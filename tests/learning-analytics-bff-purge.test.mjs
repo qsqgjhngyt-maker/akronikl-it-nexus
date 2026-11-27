@@ -197,6 +197,12 @@ test('purge preview rechecks analytics and unlinks only the deleting account in 
     assert.equal(f.db.prepare('SELECT count(*) n FROM nexus_learning_reviews').get().n,0);
     assert.equal(f.db.prepare('SELECT count(*) n FROM nexus_learning_presentations').get().n,0);
     assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
+    const legacy = await f.call(CONTROL+'self-delete-preview',
+      {method:'POST',actor:b,dtoVersion:1,payload:{requestId:randomUUID(),version:1}});
+    assert.equal(legacy.status,200,JSON.stringify(legacy.body));
+    assert.deepEqual(legacy.body.counts,{projects:0,workspaces:0,feedback:0,keys:1,providers:0,
+      courseFinalAttempts:0,courseFinalBytes:0,assistantRecords:0,assistantConnections:0,assistantApiKeys:0});
+    assert.equal(f.db.prepare('SELECT count(*) n FROM nexus_learning_events WHERE participant_id=?').get(bResearch).n,1);
     f.db.exec('DROP TRIGGER nexus_learning_privacy_unlink');
     const suspect = await f.request({requestId:randomUUID(),version:1},{path:CONTROL+'self-delete-preview',actor:b});
     assert.equal(suspect.body.error.code,'PURGE_SCHEMA_REVIEW_REQUIRED');

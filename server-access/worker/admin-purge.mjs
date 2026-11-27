@@ -76,7 +76,9 @@ export async function preparePurge(env,value,id,{self=false}={}){
  const insert=query(env.DB,'INSERT INTO nexus_admin_purge_approvals(token_hash,actor_id,session_id,target_id,target_version,scope_hash,expires_at) VALUES(?1,?2,?3,?4,?5,?6,?7)',await sha(approval),value.actor.account_id,value.actor.session_id,id,plan.member.version,plan.hash,expiresAt);
  if(self)await atomic(env,[query(env.DB,'DELETE FROM nexus_admin_purge_approvals WHERE actor_id=?1 AND target_id=?1',id),insert]);
  else await insert.run();
- return {approvalToken:approval,expiresAt,counts:plan.counts,confirmation:'DELETE '+(plan.member.username||id),serverDataOnly:true};
+ // An older BFF validates a closed DTO, including after a frontend rollback.
+ const counts=value.dtoVersion===2?plan.counts:Object.fromEntries(Object.entries(plan.counts).filter(([key])=>!key.startsWith('learning')));
+ return {approvalToken:approval,expiresAt,counts,confirmation:'DELETE '+(plan.member.username||id),serverDataOnly:true};
 }
 export async function executePurge(env,value,id,{self=false}={}){
  const {payload,actor}=value;
