@@ -1,4 +1,6 @@
 import{register,login,listKeys,revokeKey,logout,message,inspectInvitation,registrationPolicy,createAccount}from'./passkey-client.js';
+import {ACTIVITY_CONSENT,ANALYTICS_PATH,CONSENT_VERSION,RESEARCH_SIGNUP_KEY,validResearchCode} from '../../core/learning-analytics-contract.mjs';
+import {accountStoragePrefix} from '../../core/account-storage.js';
 let en=false;try{en=JSON.parse(localStorage.getItem('akronikl:it-nexus:prefs:v1')||'{}').uiLocale==='en'}catch{}
 document.documentElement.lang=en?'en':'ru';
 if(en){
@@ -7,15 +9,61 @@ if(en){
  document.querySelector('section').setAttribute('aria-label','Passkeys');
 }
 const status=document.querySelector('#status'),buttons=()=>document.querySelectorAll('button');
+const registerForm=document.querySelector('#public-register');
+const invitationProfile=document.querySelector('#invitation-profile');
+function consentOption(parent,before=null) {
+ const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+ input.type='checkbox';input.autocomplete='off';input.className='registration-analytics-check';
+ text.textContent=(en?'Optional. ':'Необязательно. ')+ACTIVITY_CONSENT[en?'en':'ru'];
+ label.className='registration-analytics-choice';label.append(input,text);parent.insertBefore(label,before);
+ return input;
+}
+function researchOption(parent,before=null) {
+ const label=document.createElement('label'),code=document.createElement('input');
+ label.textContent=en?'Research invitation code (optional)':'Код приглашения в исследование (необязательно)';
+ code.type='text';code.autocomplete='off';code.spellcheck=false;code.maxLength=47;code.pattern='nla_[A-Za-z0-9_\\-]{43}';
+ label.append(code);parent.insertBefore(label,before);
+ return code;
+}
+const publicAnalyticsChoice=consentOption(registerForm,registerForm.querySelector('[type=submit]'));
+const inviteAnalyticsChoice=consentOption(invitationProfile);
+const publicResearchCode=researchOption(registerForm,registerForm.querySelector('[type=submit]'));
+const inviteResearchCode=researchOption(invitationProfile);
+let signupConsent=null;
+async function saveSignupChoice(account,choice) {
+ const headers={accept:'application/json','x-nexus-account-expectation':account.accountId};
+ const read=await fetch('/api/v2/account/profile',{headers,credentials:'same-origin',cache:'no-store',
+   redirect:'error',signal:AbortSignal.timeout(3000)});
+ if (!read.ok) return false;
+ const profile=await read.json();
+ if (profile.accountId!==account.accountId || profile.username!==choice.username) return false;
+ if (validResearchCode(choice.code)) {
+  try {
+   sessionStorage.setItem(accountStoragePrefix(account.accountId)+RESEARCH_SIGNUP_KEY,
+    JSON.stringify({code:choice.code,expiresAt:Date.now()+300000}));
+  } catch {}
+ }
+ if (!choice.activity) return true;
+ const saved=await fetch(ANALYTICS_PATH,{method:'POST',headers:{...headers,'content-type':'application/json','x-nexus-account-control':'1'},
+   credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000),
+   body:JSON.stringify({phase:'activity-opt-in',consent:CONSENT_VERSION})});
+ return saved.ok;
+}
 async function showKeys(){const{keys}=await listKeys();const root=document.querySelector('#keys');root.replaceChildren();for(const[keyIndex,key]of keys.entries()){const row=document.createElement('div');row.className='key';const title=document.createElement('span');title.textContent=en?`Key ${keyIndex+1} · ${key.status==='active'?'active':'disabled'}`:`Ключ ${keyIndex+1} · ${key.status==='active'?'действует':'отключён'}`;row.append(title);if(key.status==='active'){const button=document.createElement('button');button.textContent=en?'Disable':'Отключить';button.onclick=()=>run(async()=>{await revokeKey(key.id);await showKeys();return en?'Key disabled.':'Ключ отключён.'});row.append(button)}root.append(row)}if(!keys.length)root.textContent=en?'No keys yet.':'Ключей пока нет.'}
 let busy=false,attempt=null;
 async function run(action){if(busy)return;busy=true;buttons().forEach(b=>b.disabled=true);status.textContent=en?'Waiting for confirmation…':'Ожидаем подтверждение…';try{status.textContent=await action()}catch(e){status.textContent=message(e,en?'en':'ru')}finally{busy=false;buttons().forEach(b=>b.disabled=false)}}
-async function openVerifiedAccount(){
+async function openVerifiedAccount(expectedSignup=signupConsent){
  const proof=await fetch('/api/v2/account',{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),headers:{accept:'application/json'}});
  if(proof.status!==200||!proof.headers.get('content-type')?.startsWith('application/json'))throw Error('SESSION_REQUIRED');
  const text=await proof.text();if(text.length>65536)throw Error('SESSION_REQUIRED');const dto=JSON.parse(text);
  if(dto.account?.status!=='active'||typeof dto.account.accountId!=='string'||!dto.account.accountId||dto.enrollmentAvailable!==false||!Array.isArray(dto.loginMethods))throw Error('SESSION_REQUIRED');
- location.assign(location.origin+'/index.html#view=home');
+ signupConsent=null;
+ let next='#view=home';
+ if(expectedSignup){
+  const saved=await saveSignupChoice(dto.account,expectedSignup).catch(()=>false);
+  if(!saved||expectedSignup.code)next='#view=account&tab=participation';
+ }
+ location.assign(location.origin+'/index.html'+next);
 }
 document.querySelector('#login').onclick=()=>run(async()=>{await login();await openVerifiedAccount();return en?'Opening Nexus…':'Открываем Nexus…'});
 document.querySelector('#public-register').addEventListener('submit',event=>{
@@ -25,7 +73,10 @@ document.querySelector('#public-register').addEventListener('submit',event=>{
   const controller=new AbortController();attempt=controller;let phase='options';
   const titles=en?{options:'Requesting registration',webauthn:'Confirm creating a key on your device',verify:'Verifying your key on the server'}:{options:'Получаем запрос для создания аккаунта',webauthn:'Подтвердите создание ключа на устройстве',verify:'Проверяем новый ключ на сервере'};
   try{
+   const consentDraft={username:username.value,activity:publicAnalyticsChoice.checked,code:publicResearchCode.value.trim()};
    await createAccount({username:username.value,displayName:displayName.value},{signal:controller.signal,onStage:value=>{phase=value;status.textContent=titles[value]+'…'}});
+   signupConsent=consentDraft.activity||consentDraft.code?consentDraft:null;
+   publicResearchCode.value='';
    form.hidden=true;document.querySelector('#login').focus();
    return en?'Account and key created. Click “Sign in with a passkey” to open Nexus.':'Аккаунт и ключ созданы. Нажмите «Войти ключом», чтобы открыть Nexus.';
   }catch(error){
@@ -43,7 +94,7 @@ async function inspect(){
  if(generation!==invitationVersion||document.querySelector('#invitation').value.trim()!==token)return null;
  invitationInfo={...result,token};
  const fields=document.querySelector('#invitation-profile');fields.hidden=!result.profileRequired;
- for(const field of fields.querySelectorAll('input'))field.required=result.profileRequired;
+ for(const field of fields.querySelectorAll('#new-username,#new-display-name'))field.required=result.profileRequired;
  return invitationInfo;
 }
 document.querySelector('#check-invitation').onclick=()=>run(async()=>{const result=await inspect();return result?.profileRequired?'Приглашение действительно. Выберите логин и имя.':'Приглашение действительно. Можно создать ключ.'});
@@ -56,9 +107,12 @@ document.querySelector('#register').onclick=()=>run(async()=>{
   username.value=username.value.trim().toLowerCase();displayName.value=displayName.value.trim();
   if(!username.reportValidity()||!displayName.reportValidity())return 'Выберите уникальный логин и укажите отображаемое имя.';
  }
+ if(info.profileRequired&&!inviteResearchCode.reportValidity())return en?'Check the optional research code.':'Проверьте необязательный код исследования.';
+ const consentDraft={username:username.value,activity:inviteAnalyticsChoice.checked,code:inviteResearchCode.value.trim()};
  await register(token,info.profileRequired?{username:username.value,displayName:displayName.value}:{});
  field.value='';invitationInfo=null;
- await openVerifiedAccount();return 'Аккаунт создан. Открываем Nexus…';
+ inviteResearchCode.value='';
+ await openVerifiedAccount(info.profileRequired&&(consentDraft.activity||consentDraft.code)?consentDraft:null);return 'Аккаунт создан. Открываем Nexus…';
 });
 const invitationFragment=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(invitationFragment!==null){

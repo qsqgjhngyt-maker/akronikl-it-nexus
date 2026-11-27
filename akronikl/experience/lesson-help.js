@@ -1,3 +1,6 @@
+import {verifiedAccount} from '../../core/account-storage.js';
+import {emitLearningActivity} from '../../core/learning-analytics-hooks.mjs';
+
 const supportedCourses = new Set(['c', 'cpp', 'onec', '1c-enterprise']);
 
 export function lessonHelpRoute(route, locale) {
@@ -79,6 +82,7 @@ export function createLessonHelp({log, isCurrent, load = loadLesson}) {
     reset();
     if (!context || !isCurrent()) return;
     const ticket = generation;
+    const account = verifiedAccount();
     const t = (ru, en) => uiLocale === 'en' ? en : ru;
     const section = doc.createElement('section');
     section.className = 'ak-lesson-help-card';
@@ -125,6 +129,10 @@ export function createLessonHelp({log, isCurrent, load = loadLesson}) {
         next.hidden = !following;
         next.textContent = following?.label ?? '';
         log.scrollTop = log.scrollHeight;
+        if (account && verifiedAccount() === account) {
+          emitLearningActivity({courseId:context.course, lessonId:context.lesson, stage:context.stage,
+            locale:context.locale, kind:'hint', helpLevel:Math.min(step + 1, 3)});
+        }
       };
       next.addEventListener('click', () => {
         if (!isCurrent() || ticket !== generation || step+1 >= guide.help.length) return;

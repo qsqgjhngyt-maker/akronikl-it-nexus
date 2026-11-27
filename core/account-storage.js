@@ -1,5 +1,6 @@
 // Контекст устанавливается bootstrap только после проверки серверной сессии.
 // Это разделение данных интерфейса, а не шифрование локального хранилища.
+import {ANALYTICS_KEY,RESEARCH_SIGNUP_KEY} from './learning-analytics-contract.mjs';
 const PREFIX='akronikl:it-nexus:account-store:v1:';
 const LEGACY_OWNER='user-4849a9d6-4cd7-4ebe-8dba-1cf81b3dac8b';
 const IDENTITY_KEY='akronikl:it-nexus:identity:v1';
@@ -17,8 +18,8 @@ const parse=value=>{try{return JSON.parse(value)}catch{return null}};
 const denied=code=>Object.assign(new Error(code),{code});
 const validId=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(value);
 const keysOf=store=>{const keys=[];for(let n=0;n<Number(store?.length||0);n++){const key=store.key(n);if(typeof key==='string')keys.push(key)}return keys};
-// This cache is intentionally excluded from all legacy adoption lists.
-const isKnown=(key,area)=>typeof key==='string'&&(area==='local'?key===ASSISTANT_CACHE||key===ASSISTANT_CACHE+':validity'||LOCAL_KEYS.has(key)||LOCAL_PREFIXES.some(prefix=>key.startsWith(prefix)):SESSION_KEYS.has(key)||SESSION_PREFIXES.some(prefix=>key.startsWith(prefix)));
+// These values are intentionally excluded from the legacy adoption lists.
+const isKnown=(key,area)=>typeof key==='string'&&(area==='local'?key===ASSISTANT_CACHE||key===ASSISTANT_CACHE+':validity'||key===ANALYTICS_KEY+':consent'||key===ANALYTICS_KEY+':dismissed'||LOCAL_KEYS.has(key)||LOCAL_PREFIXES.some(prefix=>key.startsWith(prefix)):key===RESEARCH_SIGNUP_KEY||SESSION_KEYS.has(key)||SESSION_PREFIXES.some(prefix=>key.startsWith(prefix)));
 
 // Отдельный контроллер позволяет проверять миграцию на синтетических Storage.
 export function createAccountStorageController({localStorage,sessionStorage,legacyOwnerAccountId=LEGACY_OWNER}={}){

@@ -67,7 +67,7 @@ export function createCCourseStorage() {
 
 export function bindCCourseWorkspace({
   host, locale = 'ru', lesson, lessonId = lesson?.id, starter = lesson?.practice?.starter,
-  storageScope = '', storage = createCCourseStorage(), onSaved, onRun,
+  storageScope = '', storage = createCCourseStorage(), onSaved, onRun, onLearningOutcome,
 } = {}) {
   if (!host || typeof lessonId !== 'string' || !lessonId) throw Error('C_COURSE_WORKSPACE_REQUIRED');
   const en = locale === 'en';
@@ -262,7 +262,7 @@ export function bindCCourseWorkspace({
     const runRevision = revision;
     const current = () => !disposed && host.isConnected && verifiedAccount() === account &&
       revision === runRevision;
-    let completed;
+    let completed, provider, learningOutcome;
     running = true;
     runButton.disabled = true;
     outputs.hidden = true;
@@ -270,7 +270,7 @@ export function bindCCourseWorkspace({
     studio.clearRuntimeDiagnostics();
     runStatus.textContent = t('Компилируем и запускаем программу C17…', 'Compiling and running the C17 program…');
     try {
-      const {provider} = await pickProvider(request);
+      ({provider} = await pickProvider(request));
       const result = await provider.run(request);
       if (disposed) return;
       displayOutput(result.stdout, result.stderr, [result.compilerStdout, result.compilerStderr].filter(Boolean).join('\n'));
@@ -287,11 +287,18 @@ export function bindCCourseWorkspace({
         });
       }
       completed = {lessonId, result, current: revision === runRevision};
+      if (Number.isSafeInteger(result.exitCode)) {
+        learningOutcome = result.exitCode === 0 ? 'pass' : 'runtime-error';
+      }
     } catch (error) {
       if (disposed) return;
       const diagnostic = parseRuntimeError(error, request.source, {
         locale, files: request.files, entryFile, activeFile: studio.getActiveFile(),
       });
+      if (provider && !diagnostic.providerLimit) {
+        learningOutcome = diagnostic.compilerDiagnostic || error?.code === 'WASM_LINK_ERROR'
+          ? 'compile-error' : 'runtime-error';
+      }
       if (revision === runRevision && diagnostic.compilerDiagnostic) {
         studio.setRuntimeDiagnostics([{...diagnostic, title: t('Ошибка компиляции C17', 'C17 compilation error')}]);
       }
@@ -306,6 +313,7 @@ export function bindCCourseWorkspace({
       if (!disposed) runButton.disabled = false;
     }
     if (completed) onRun?.(completed);
+    if (account && learningOutcome && current()) onLearningOutcome?.(learningOutcome);
   }
 
   function updateRecovery() {

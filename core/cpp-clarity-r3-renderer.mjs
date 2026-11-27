@@ -8,6 +8,7 @@ import {referenceCourseStyles,mountReferenceNavigation} from './reference-course
 import {evaluateReferenceRun} from './reference-practice-assessment.mjs';
 import {academyLessonMenuToggle,academyLessonMenuPanel,bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {academyPracticeHelpMarkup} from './academy-practice-help.mjs';
+import {emitLearningActivity} from './learning-analytics-hooks.mjs';
 import {auditStudyPilot,studyReviewMarkup,studyBridgeMarkup,selfAssessmentMarkup,diagnosticMarkup,addSectionGroups,addStudyFeedback,studyFeedbackBody} from './nexus-audit-study.mjs';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const R3_TOPICS=Object.freeze(Object.keys(CLARITY_COURSES));
@@ -23,6 +24,9 @@ export async function mountClarityLesson(root,{topicId,locale='ru',adapter=null,
  const en=locale==='en',say=(ru,enText)=>en?enText:ru,contentRevision=clarityContentRevision(topicId);
  let disposeTerms=null,disposeProgress=null,disposeNavigation=null,contextObserver=null;
  const notifyView=()=>{if(live())onViewChange({courseId:lesson.courseId,lessonId:topicId,sectionId:route.stage,locale,hash:location.hash});};
+ function reportLearningActivity(kind,stage,outcome){
+  if(adapter&&!offline&&live())emitLearningActivity({courseId:lesson.courseId,lessonId:topicId,stage,locale,kind,outcome});
+ }
 const words = {
  ru:{explanation:'Объяснение',selfcheck:'Самопроверка',practice:'Практика',program:'Программа курса',previous:'Предыдущая тема',next:'Следующая тема',first:'Первая тема курса',goal:'После урока',required:'Что нужно до начала',source:'Разобранный пример',output:'Ожидаемый вывод',trace:['Строка','До','После','Почему'],check:'Проверить ответ',free:'Сохранить объяснение в открытом просмотре',return:'Вернуться к объяснению',nextStage:'Дальше',review:'Образцы R3 · ожидают review 03/07',scope:'Работа хранится в памяти этого открытого просмотра. Переключение раздела и темы сохраняет её. Обновление страницы и закрытие окна удалят черновик; скачайте файл перед выходом.',work:'Моя самостоятельная работа',file:'Текущий файл',stdin:'Вход программы (stdin)',reported:'Моя запись результата внешнего запуска',record:'Записать результат для текущей версии файлов',download:'Скачать текущий файл',example:'Посмотреть пример без замены моей работы',setup:'Подготовка среды',criteria:'Как проверить свою работу',hint:'Подсказка',outside:'Эта соседняя тема пока вне трёх образцов R3.',outsideText:'Название и место взяты из действующей программы курса. Содержимое этой темы здесь не переписано. Возвращение к образцу сохраняет открытый черновик.',openR2:'Открыть действующую тему в отдельной вкладке (локальный стенд R2)',back:'Вернуться к образцу',runtime:'Экран для review: запуск кода здесь ещё не подключён. Файл можно скачать и выполнить в указанной среде. Записанный ниже результат — ваш самоотчёт, а не проверка платформой.',saved:'Записано для текущей версии. Это самоотчёт.',stale:'Файлы или вход изменились после записи результата. Выполните программу снова.',none:'Результат ещё не записан.',unrecorded:'Текст самоотчёта изменён — изменения ещё не записаны.',draft:'Необязательный браузерный черновик',draftNote:'Можно работать сразу в Конфигураторе. Этот файл не синхронизируется с 1С; снимок ниже содержит только браузерный черновик и вашу запись, а не проверенный исходник внешнего запуска.',outsideChoice:'Тема вне образцов R3',answerDraft:'Ответ ещё не проверен.',freeSaved:'Объяснение сохранено в памяти просмотра; правильность автоматически не оценивается.',close:'Закрыть',prepTitle:'Подготовка отдельной учебной среды',optional:'По необходимости',snapshot:'Версия файлов результата',notCompleted:'Открытие раздела не создаёт попытку и не завершает тему.'},
  en:{explanation:'Explanation',selfcheck:'Self-check',practice:'Practice',program:'Course outline',previous:'Previous topic',next:'Next topic',first:'First topic in this course',goal:'After this lesson',required:'Before you start',source:'Worked example',output:'Expected output',trace:['Line','Before','After','Why'],check:'Check answer',free:'Keep explanation in this open preview',return:'Return to explanation',nextStage:'Continue',review:'R3 samples · awaiting 03/07 review',scope:'Work stays in memory in this open preview. Switching stages and topics preserves it. Refreshing or closing the window discards drafts; download your file before leaving.',work:'My independent work',file:'Current file',stdin:'Program input (stdin)',reported:'My record of an external run',record:'Record result for the current file versions',download:'Download current file',example:'View example without replacing my work',setup:'Environment setup',criteria:'How to check your work',hint:'Hint',outside:'This neighbouring topic is outside the three R3 samples.',outsideText:'Its title and position come from the current course outline. Its content has not been rewritten here. Returning to a sample keeps your open draft.',openR2:'Open the current topic in a separate tab (local R2 preview)',back:'Return to sample',runtime:'Review screen: code execution is not connected here yet. Download the file and run it in the specified environment. A result entered below is your self-report, not platform verification.',saved:'Recorded for this version. This is a self-report.',stale:'Files or input changed after the result was recorded. Run your program again.',none:'No result recorded yet.',unrecorded:'Self-report text changed — edits have not been recorded.',draft:'Optional browser draft',draftNote:'You can work directly in Designer (Configurator). This file is not synchronised with 1C; the snapshot below contains only the browser draft and your record, not verified source from the external run.',outsideChoice:'Topic outside the R3 samples',answerDraft:'Answer not checked yet.',freeSaved:'Explanation kept in preview memory; correctness is not graded automatically.',close:'Close',prepTitle:'Prepare a separate learning environment',optional:'If needed',snapshot:'Result file version',notCompleted:'Opening a stage creates no attempt and completes no topic.'}
@@ -387,6 +391,22 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   node.innerHTML='<strong>'+esc(title)+'</strong>'+(result?.checks?'<p>'+result.passed+'/'+result.total+' · '+say('проверок вывода и завершения','output and exit checks')+'</p><dl>'+result.checks.map(c=>'<div><dt>'+say('Ожидалось','Expected')+'</dt><dd>'+esc(c.expected)+'</dd><dt>'+say('Получено','Actual')+'</dt><dd>'+esc(c.actual||say('(пусто)','(empty)'))+' · '+(c.ok?'✓':'×')+'</dd></div>').join('')+'</dl>':'')+(state==='failed'?'<p>'+say('Сравните ожидаемые строки с выводом; проверьте кавычки, имена и выражения. Ошибка компиляции означает, что новый код не выполнялся.','Compare expected lines with your output; check quotes, names and expressions. A compilation error means the new code did not run.')+'</p>':'')+'<p>'+say('«Сохранено» относится к файлу. «Проверено» относится только к показанным условиям. Объяснение решения и «Освоено» автоматически не оцениваются.','“Saved” describes the file. “Checked” covers only the shown conditions. Your reasoning and mastery are not graded automatically.')+'</p>';
  }
  function showResult(){if(!live())return;const r=draft().lastResult,node=root.querySelector('[data-r3-result]'),details=root.querySelector('[data-r3-snapshot]');if(!r){node.textContent=w.none;showAssessment(evaluateReferenceRun(lesson.practice.runAssessment,null));return;}let matches=false;try{if(studio&&r.inputSnapshot){const request=executionRequest(root.querySelector('#stdin')?.value||''),input={...request,languageId:CLARITY_COURSES[topicId].languageId,files:Object.entries(request.files).map(([path,content])=>({path,content}))};const digests=snapshotDigests(input);matches=digests.sourceDigest===r.sourceDigest&&digests.stdinDigest===r.stdinDigest;}}catch{}matches=matches&&r.contentRevision===contentRevision;showAssessment(evaluateReferenceRun(lesson.practice.runAssessment,r,{current:matches}));node.textContent=(r.kind==='external-self-report'?say('Сохранён самоотчёт о внешнем запуске.','External run self-report saved.'):say('Сохранён результат запуска C++. Это не оценка понимания.','C++ run result saved. This is not an assessment of understanding.'))+(r.inputSnapshot&&!matches?' '+w.stale:'');details.hidden=false;details.querySelector('pre').textContent=(r.inputSnapshot?.files.map(f=>f.path+'\n'+f.content).join('\n\n')||'')+'\n'+r.output.stdout+(r.output.stderr?'\n'+r.output.stderr:'');}
+ function observeLearningRun(onError){
+  const observer=createClarityRunObserver({session,topicId,onResult:showResult,onError});
+  return {...observer,complete(ticket,details){
+   const {result,error,provider}=details;
+   if(ticket?.record&&provider){
+    if(Number.isSafeInteger(result?.exitCode)){
+     reportLearningActivity('practice-run','practice',result.exitCode===0?'pass':'runtime-error');
+    }else if(['WASM_COMPILE_ERROR','WASM_LINK_ERROR'].includes(error?.code)){
+     reportLearningActivity('practice-run','practice','compile-error');
+    }else if(error?.anxPhase==='run'&&!error.anxProviderLimit){
+     reportLearningActivity('practice-run','practice','runtime-error');
+    }
+   }
+   return observer.complete(ticket,details);
+  }};
+ }
  async function ensureEditor(){
   if(studio||qt||!currentWork||!live())return;if(readyEditor)return readyEditor;
   readyEditor=(async()=>{
@@ -409,10 +429,10 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
     try{
      session.mark({work:true});await session.flush();if(!live())return;
      const {createSandboxController}=await import('../sandbox/sandbox.js');if(!live())return;
-     runtime??=createSandboxController({editor:ed,stdin:host.querySelector('#stdin'),output,engine:host.querySelector('#engine'),status:host.querySelector('#sandboxStatus'),routeInfo:host.querySelector('#runtimeRoute'),locale,languageId:'cpp',codeStudio:{...studio,runtimeRequest:executionRequest},onCodeChange:()=>{},runObserver:createClarityRunObserver({session,topicId,onResult:showResult,onError:()=>{
+     runtime??=createSandboxController({editor:ed,stdin:host.querySelector('#stdin'),output,engine:host.querySelector('#engine'),status:host.querySelector('#sandboxStatus'),routeInfo:host.querySelector('#runtimeRoute'),locale,languageId:'cpp',codeStudio:{...studio,runtimeRequest:executionRequest},onCodeChange:()=>{},runObserver:observeLearningRun(()=>{
       if(!live())return;showAssessment({state:'error'});
       root.querySelector('[data-r3-result]').textContent=say('Запуск завершился, но его полный снимок не сохранён. Проверка этого запуска недоступна.','The run finished, but its full snapshot was not saved. This run cannot be checked.');
-     }})});
+     })});
      await runtime.run();
     }catch(error){
      if(!live())return;
@@ -430,7 +450,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   })();return readyEditor;
  }
  function remember(){if(!session||!live())return;const next={x:Math.max(0,scrollX),y:Math.max(0,scrollY)};if(canonicalJson(session.draft.positions[route.stage])!==canonicalJson(next))session.change(d=>{d.positions[route.stage]=next;});}
- let acceptedHash=location.hash;
+ let acceptedHash=location.hash,reportedStage;
  async function showStage(stage,anchor='',rememberOld=true){
   if(!live())return;
   if(rememberOld)remember();
@@ -458,6 +478,10 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   if(!live())return;
   acceptedHash=location.hash;
   notifyView();
+  if(reportedStage!==stage){
+   reportedStage=stage;
+   reportLearningActivity('stage-open',stage);
+  }
   const position=draft().positions[stage];
   requestAnimationFrame(()=>{
    if(!live()||route.stage!==stage)return;
@@ -544,7 +568,21 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   if(event.target.matches('textarea,input'))lastEditable=event.target;
  });
  listen(root,'input',event=>{if(!session||!live())return;const el=event.target;if(el.dataset.answer){const id=el.dataset.answer;session.change(d=>{d.answers[id]={value:el.type==='radio'?Number(el.value):el.value,checked:false,contentRevision};});feedback(lesson.selfcheck.find(q=>q.id===id));}if(el.hasAttribute('data-r3-report'))session.change(d=>{d.reportDraft=el.value;});});
- listen(root,'submit',event=>{const q=lesson.selfcheck.find(q=>q.id===event.target.dataset.question);if(!q)return;event.preventDefault();if(!session||!live()||!draft().answers[q.id])return;session.change(d=>{d.answers[q.id].checked=q.kind!=='free';d.answers[q.id].contentRevision=contentRevision;});feedback(q);void session.flush().catch(()=>{});});
+ listen(root,'submit',event=>{
+  const q=lesson.selfcheck.find(q=>q.id===event.target.dataset.question);
+  if(!q)return;
+  event.preventDefault();
+  if(!session||!live())return;
+  const answer=draft().answers[q.id];
+  if(!answer)return;
+  session.change(d=>{d.answers[q.id].checked=q.kind!=='free';d.answers[q.id].contentRevision=contentRevision;});
+  feedback(q);
+  void session.flush().then(()=>{
+   if(q.kind!=='free'&&Number.isInteger(answer.value)&&Number.isInteger(q.correct)){
+    reportLearningActivity('selfcheck','selfcheck',answer.value===q.correct?'correct':'incorrect');
+   }
+  }).catch(()=>{});
+ });
  listen(root,'input',event=>{
    if(!event.target.hasAttribute('data-answer'))return;
    const option=event.target.closest('[data-question]')?.querySelector('[data-audit-assessment-option]');
@@ -643,7 +681,14 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    if(button.dataset.action==='setup'&&!CLARITY_COURSES[topicId].pilot){const [{labHelpMarkup},response]=await Promise.all([import('../courses/onec-education/lab-help.mjs'),fetch(new URL('../courses/onec-education/lab-route.v2.json',import.meta.url),{credentials:'omit'})]);if(!response.ok)throw Error('COURSE_SETUP_UNAVAILABLE');const copy=await response.json();if(live())dialog(w.prepTitle,labHelpMarkup(locale,{copy,open:true}));}
    if(button.dataset.action==='setup'&&CLARITY_COURSES[topicId].pilot){const data=await clarityResource('setup.'+locale+'.json');if(live())dialog(w.prepTitle,(data[topicId]||[]).map((s,i)=>`<section><h3>${i+1}. ${esc(s.title)}</h3><p>${esc(s.text)}</p>${(s.links||[]).map(l=>{const href=l.external?l.href:new URL('../courses/cpp-clarity-r3/'+l.href.replace(/^\.\//,''),import.meta.url).href;return `<p><a href="${esc(href)}" ${l.external?'target="_blank" rel="noopener"':'download'}>${esc(l.label)}</a></p>`;}).join('')}${s.code?code(s.code):''}</section>`).join(''));}
    if(button.hasAttribute('data-r3-create')&&session){button.disabled=true;const work=workSeed(),receipt=await adapter.createWork(work,lesson.title);if(!live())return;currentWork=work;session.attachNewWork(work,receipt);button.hidden=true;await ensureEditor();const open=root.querySelector('[data-action=lab-window]');if(open)open.disabled=false;await session.flush();}
-   if(button.hasAttribute('data-r3-record')&&session){let inputSnapshot=null,workBinding=null,digests={sourceDigest:null,stdinDigest:null},workspaceRevision=0;if(studio){session.mark({work:true});await session.flush();if(!live())return;const request=executionRequest('');inputSnapshot={...request,languageId:CLARITY_COURSES[topicId].languageId,files:Object.entries(request.files).map(([path,content])=>({path,content}))};digests=snapshotDigests(inputSnapshot);workspaceRevision=inputSnapshot.metadata.workspaceRevision;workBinding=session.binding;}const lastResult={kind:'external-self-report',runId:'report-'+crypto.randomUUID(),contentRevision,workspaceRevision,workBinding,inputSnapshot,...digests,output:{stdout:draft().reportDraft,stderr:''},exitCode:null,providerId:null};const candidate=structuredClone(draft());candidate.lastResult=lastResult;validateClarityDraft(topicId,candidate,{persisted:false});session.change(d=>{d.lastResult=lastResult;});await session.flush();showResult();}
+   if(button.hasAttribute('data-r3-record')&&session){
+    let inputSnapshot=null,workBinding=null,digests={sourceDigest:null,stdinDigest:null},workspaceRevision=0;
+    if(studio){session.mark({work:true});await session.flush();if(!live())return;const request=executionRequest('');inputSnapshot={...request,languageId:CLARITY_COURSES[topicId].languageId,files:Object.entries(request.files).map(([path,content])=>({path,content}))};digests=snapshotDigests(inputSnapshot);workspaceRevision=inputSnapshot.metadata.workspaceRevision;workBinding=session.binding;}
+    const lastResult={kind:'external-self-report',runId:'report-'+crypto.randomUUID(),contentRevision,workspaceRevision,workBinding,inputSnapshot,...digests,output:{stdout:draft().reportDraft,stderr:''},exitCode:null,providerId:null};
+    const candidate=structuredClone(draft());candidate.lastResult=lastResult;validateClarityDraft(topicId,candidate,{persisted:false});session.change(d=>{d.lastResult=lastResult;});
+    await session.flush();showResult();
+    reportLearningActivity('practice-run','practice','self-reported');
+   }
   }catch(error){status('error',error);}finally{if(live()&&button.hasAttribute('data-r3-create'))button.disabled=false;}
  });
  const invalidate=()=>{if(adapter&&!adapter.isCurrent()){dispose();root.replaceChildren();}};
@@ -651,7 +696,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
  listen(window,'beforeunload',event=>{if(session?.dirty){event.preventDefault();event.returnValue='';}});
  function dispose(){if(disposed)return;disposed=true;abort.abort();contextObserver?.disconnect();contextObserver=null;disposeProgress?.();disposeProgress=null;disposeNavigation?.();disposeNavigation=null;disposeTerms?.();disposeTerms=null;studio?.dispose();studio=null;session?.dispose();session=null;currentWork=null;initial=null;publicDraft=null;d=null;runtime=null;}
  if(lesson.extras&&learningRoute!=='reference-start'){const tools=await import('./academy-gold-presentation.js');await tools.ensureGoldStyles();if(!live()){dispose();return null;}const markup=tools.clarityLessonToolsMarkup(lesson.extras);panel('explanation').insertAdjacentHTML('beforeend',markup.explanation);panel('practice').insertAdjacentHTML('beforeend',markup.practice);tools.bindAcademyGold(root,lesson.extras);}
- if(adapter){const {mountCourseControls}=await import('./clarity-course-controls.mjs');if(!live()){dispose();return null;}disposeProgress=mountCourseControls(root,{lesson,adapter,session,isCurrent:live,onSaved:notifyView});}
+ if(adapter){const {mountCourseControls}=await import('./clarity-course-controls.mjs');if(!live()){dispose();return null;}disposeProgress=mountCourseControls(root,{lesson,adapter,session,isCurrent:live,onSaved:notifyView,onLearningActivity:reportLearningActivity});}
  disposeNavigation=mountReferenceNavigation(root,{lesson,catalog,url,isCurrent:live});
  const {mountReferenceHelp}=await import('./reference-learning-help.mjs');
  if(!live()){dispose();return null;}disposeTerms=await mountReferenceHelp(root,{lesson,locale,isCurrent:live});

@@ -6,6 +6,7 @@ import {academyPracticeHelpMarkup, academyRecallMarkup} from './academy-practice
 import {academyAssignmentsMarkup, academyCourseSections, academyCourseWorkMarkup,
   bindAcademyWorkSearch, loadAcademyWork, loadAcademyProjects} from './academy-course-work.mjs';
 import {registerUpdateParticipant} from '../pwa/interface-update.js';
+import {emitLearningActivity} from './learning-analytics-hooks.mjs';
 
 const stages = [
   ['explanation', 'Объяснение', 'Explanation'],
@@ -367,6 +368,11 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   if (!lesson) bindAcademyWorkSearch(host,locale);
 
   const status = host.querySelector('[data-c-status]');
+  function reportLearningActivity(kind, outcome) {
+    if (lesson && storage && !events.signal.aborted && isCurrent()) {
+      emitLearningActivity({courseId:'c', lessonId:lesson.id, stage, locale, kind, outcome});
+    }
+  }
   let disposeReference;
   if (lesson) {
     const active = () => !events.signal.aborted && isCurrent();
@@ -410,7 +416,8 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   if (lesson) store('last-lesson', {lessonId, stage});
   let workspace;
   if (lesson && stage === 'practice' && !readonly) {
-    workspace = bindCCourseWorkspace({host:host.querySelector('[data-c-workspace]'), locale, lesson});
+    workspace = bindCCourseWorkspace({host:host.querySelector('[data-c-workspace]'), locale, lesson,
+      onLearningOutcome:outcome => reportLearningActivity('practice-run', outcome)});
   }
   let unsavedResponse = false;
   function saveResponse(question, value) {
@@ -479,6 +486,10 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
       const answer = responses[question.id];
       panel.querySelector('[data-c-feedback]').textContent = question.feedback[answer] ??
         t('Сначала выберите ответ.', 'Choose an answer first.');
+      if (!unsavedResponse && Number.isInteger(answer) && Number.isInteger(question.correct) &&
+          answer >= 0 && answer < question.options.length) {
+        reportLearningActivity('selfcheck', answer === question.correct ? 'correct' : 'incorrect');
+      }
     }, options);
   });
   host.querySelector('[data-c-complete]')?.addEventListener('click', event => {
@@ -489,6 +500,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
     progress.add(lesson.id);
     event.currentTarget.setAttribute('aria-pressed', 'true');
     event.currentTarget.textContent = t('Отмечен изученным', 'Marked as studied');
+    reportLearningActivity('completion', 'studied');
   }, options);
 
   const heading = host.querySelector('[data-c-heading], [data-academy-course-navigation="topics"] [data-academy-nav-heading]');
@@ -521,6 +533,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
       event.returnValue = true;
     }, options);
   }
+  reportLearningActivity('stage-open');
   return {
     prepareNavigation() {
       if (!flush()) {

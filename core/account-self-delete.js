@@ -27,6 +27,7 @@ export function bindSelfDelete(locale='ru'){
    const result=await request('self-delete-preview',{method:'POST',body:{requestId:crypto.randomUUID(),version:caps.version}});if(!current())return;plan=result;
    find('owner').textContent=(en?'Account: ':'Аккаунт: ')+account.displayName+' · '+account.accountId;
    const n=plan.counts;find('summary').textContent=en?`Projects: ${n.projects}; workspaces: ${n.workspaces}; feedback: ${n.feedback}; assistant records: ${n.assistantRecords||0}; saved API keys: ${n.assistantApiKeys||0}. All sign-ins will end.`:`Проекты: ${n.projects}; пространства: ${n.workspaces}; отзывы: ${n.feedback}; записи ассистента: ${n.assistantRecords||0}; API-ключи: ${n.assistantApiKeys||0}. Все сеансы входа завершатся.`;
+   if(n.learningParticipants)find('summary').append(en?' Linked learning statistics and study results will also be deleted.':' Связанные учебные события и результаты исследований также будут удалены.');
    find('phrase').textContent=plan.confirmation;find('confirm').value='';find('consent').checked=false;find('dialog-status').textContent='';dialog.showModal();
   }catch(error){status(controlMessage(error))}finally{busy=false;controls()}
  });
@@ -39,8 +40,13 @@ export function bindSelfDelete(locale='ru'){
   try{
    const result=await request('self-delete',{method:'POST',body:{requestId:crypto.randomUUID(),version:caps.version,approvalToken:plan.approvalToken,confirmation:find('confirm').value}});
    if(!current())return;if(result.ok!==true||result.deletedServerData!==true)throw Error('CONTROL_UNAVAILABLE');
+   window.dispatchEvent(new Event('nexus:session-ending'));
    // Capture and check the owner before touching browser state. Never clear other accounts/vaults.
-   if(eraseLocal){try{clearVerifiedAccountData(account.accountId)}catch{}}
+   if(eraseLocal){
+    try{clearVerifiedAccountData(account.accountId)}catch{}
+    if(plan.counts.learningParticipants)await import('./learning-analytics-client.mjs')
+     .then(module=>module.eraseLearningOutbox(account.accountId)).catch(()=>{});
+   }
    try{sessionStorage.setItem('nexus:self-deletion-success:v1','1')}catch{}
    window.dispatchEvent(new Event('nexus:session-ended'));lockAccountStorage();document.querySelector('#app')?.replaceChildren();
    // The bootstrap owns the single sign-out navigation and invalidates all consumers.
