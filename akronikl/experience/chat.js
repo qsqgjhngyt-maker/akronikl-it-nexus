@@ -20,6 +20,10 @@ import {createLessonHelp,lessonHelpRoute} from './lesson-help.js';
 import {progressText} from '../learning/progress.js';
 import {createPersonality} from '../personality/controller.js';
 import {mountPersonalityPanel} from '../personality/panel.js';
+import {accountLocalStorage,verifiedAccount} from '../../core/account-storage.js';
+import {brainRoute,createBrainSession} from '../brain/bridge.mjs';
+import {classifyBrainIntent} from '../brain/guidance-intents.mjs';
+import {createBrainMemory} from '../brain/memory.mjs';
 
 // Один экран разговора; все прежние привилегированные действия остаются в host.
 // Cloud requires an explicit trusted host broker and user-selected connection.
@@ -29,6 +33,13 @@ export function openExperience(options) {
   const {root,trigger,onDispose=()=>{},onNavigate=()=>{},loadKnowledge=loadUiKnowledge}=options;
   const host=createUiHost(options);
   if(!host.current())throw Error('AKRONIKL_CONTEXT_CHANGED');
+  const brainMemory=options.publicMode?null:createBrainMemory({readIdentity:()=>{
+    const identity=options.readIdentity();
+    return host.current()&&identity===verifiedAccount()?identity:null;
+  },openStorage:accountLocalStorage});
+  const brain=createBrainSession({readRoute:options.readRoute,readCourseLocale:options.readCourseLocale,
+    readIdentity:options.readIdentity,isCurrent:host.current,memory:brainMemory});
+  let brainMemoryPanel=null,brainMemoryLoading=null;
   const initialHash=win.location.hash;
   let locale=options.readLocale()==='en'?'en':'ru',dead=false,closing=false,seq=0,request=null,session=null;
   let connections=null,connectionPanel=null,connectedRevision=-1,settingsOpen=false,settingsSection='basics';
@@ -142,12 +153,23 @@ export function openExperience(options) {
   const lesson=checkField(sections.privacy,'lesson',true);lesson.dataset.akLessonConsent='';
   const selection=checkField(sections.privacy,'code',false);selection.disabled=!host.selectionAvailable;selection.dataset.akCodeConsent='';
   const compilerConsent=checkField(sections.privacy,'diagnosticConsent',false);compilerConsent.disabled=true;compilerConsent.dataset.akDiagnosticConsent='';
-  const progressConsent=checkField(sections.privacy,'progressConsent',true);progressConsent.dataset.akProgressConsent='';progressConsent.addEventListener('change',()=>{progressAllowed=progressConsent.checked;stop();scheduleSave('preferences');});
+  const progressConsent=checkField(sections.privacy,'progressConsent',true);progressConsent.dataset.akProgressConsent='';progressConsent.addEventListener('change',()=>{progressAllowed=progressConsent.checked;stop();clearBrainTurns();scheduleSave('preferences');});
   label(el('p',sections.privacy,'ak-muted'),'diagnosticNote');
   label(el('p',sections.privacy,'ak-muted'),'codeNote');label(el('p',sections.privacy),'local');
   button(sections.privacy,'inspect',()=>{toggleSettings(false);void submit(t('inspect'),{kind:'context'});});
-  button(sections.privacy,'revoke',()=>{lessonAllowed=false;progressAllowed=false;codeAllowed=false;diagnosticsAllowed=false;lesson.checked=false;progressConsent.checked=false;selection.checked=false;compilerConsent.checked=false;compilerConsent.disabled=true;clear(true);status.textContent=t('revoked');});
+  button(sections.privacy,'revoke',()=>{
+    lessonAllowed=false;progressAllowed=false;codeAllowed=false;diagnosticsAllowed=false;
+    lesson.checked=false;progressConsent.checked=false;selection.checked=false;compilerConsent.checked=false;compilerConsent.disabled=true;
+    clear(true);scheduleSave('preferences');
+    try {
+      if(brainMemory?.snapshot().enabled)brainMemory.disable();
+      brainMemoryPanel?.refresh();status.textContent=t('revoked');
+    } catch {
+      status.textContent=chatText('Доступ к контексту закрыт. Не удалось удалить локальную память.','Context access revoked. Local memory could not be removed.');
+    }
+  });
   button(sections.privacy,'clear',()=>{clear(true);status.textContent=t('cleared');});
+  const brainMemoryContainer=brainMemory?el('div',sections.privacy,'ak-brain-memory-slot'):null;
   label(el('p',sections.advanced),'external');label(el('h4',sections.advanced),'diagnostics');
   const diagnostic=el('pre',sections.advanced,'ak-diagnostics');diagnostic.dataset.akTechnicalState='';
 
@@ -174,6 +196,14 @@ export function openExperience(options) {
   function refreshDiagnostics(s=connections.snapshot()){diagnostic.textContent=JSON.stringify({profile:s.profileId,phase:s.phase,code:s.code,inspection:s.inspection,measurements:lastMetrics,externalAI:s.cloudEnabled},null,2);}
   function mountModels(){connectionPanel?.dispose();connectionPanel=mountConnectionPanel({parent:sections.model,documentRef:doc,controller:connections,locale,allowWebGPU:false});const d=sections.model.querySelector('details');if(d)d.open=true;}
   mountModels();renew();
+  const brainActions={
+    simplify:['Объясни проще','Explain it more simply'],
+    diagnostic:['Почему здесь ошибка?','Why is there an error here?'],
+    similar:['Покажи похожий пример','Show me a similar example'],
+    practiceHint:['Подскажи первый шаг','Give me a hint for the first step'],
+    repeat:['Что мне повторить?','What should I review?'],
+    next:['Какую тему изучать дальше?','What should I study next?']
+  };
   function refreshHints(){
     localLessonHelp.reset();
     hints.replaceChildren();
@@ -189,10 +219,33 @@ export function openExperience(options) {
     }
     const inLesson=!!(route?.lesson||route?.lessonId);
     for(const key of [inLesson?'simple':'where','academy','saveHelp']){
-      button(hints,key,()=>{input.value=t(key);void submit(input.value,key==='simple'?resolveMessage(input.value):undefined);},'ak-chip');
+      button(hints,key,()=>{input.value=t(key);void submit(input.value,key==='simple'?
+        (study?{kind:'brain',intent:'simplify'}:resolveMessage(input.value)):undefined);},'ak-chip');
+    }
+    if(lessonAllowed&&brainRoute(route,options.readCourseLocale())){
+      const menu=el('details',hints,'ak-brain-actions');menu.dataset.akBrainActions='';
+      el('summary',menu,'ak-chip',chatText('Учебный наставник','Study tutor'));
+      const choices=el('div',menu,'ak-message-actions');
+      for(const intent of study?['diagnostic','similar','practiceHint','repeat','next']:['next']){
+        const phrase=chatText(...brainActions[intent]),action=el('button',choices,'ak-chip',phrase);
+        action.type='button';action.dataset.akBrainIntent=intent;
+        action.onclick=()=>{if(pendingFiles.length)return;menu.open=false;void submit(phrase,{kind:'brain',intent});};
+      }
     }
   }
-  function showSection(key){settingsSection=key;for(const k of Object.keys(sections)){sections[k].hidden=k!==key;tabs[k].setAttribute('aria-pressed',String(k===key));}if(key==='advanced')refreshDiagnostics();}
+  function showBrainMemory(){
+    if(!brainMemoryContainer||brainMemoryPanel||brainMemoryLoading)return;
+    brainMemoryLoading=import('../brain/memory-panel.mjs').then(module=>{
+      if(dead||!host.current())return;
+      void Promise.resolve(module.ensureBrainMemoryStyles(doc)).catch(()=>{});
+      brainMemoryPanel=module.mountBrainMemory(brainMemoryContainer,{memory:brainMemory,locale,onChange(){
+        stop();clearBrainTurns();refreshHints();
+      }});
+    }).catch(()=>{
+      if(!dead&&host.current())brainMemoryContainer.textContent=chatText('Настройки локальной памяти пока недоступны.','Local memory settings are currently unavailable.');
+    }).finally(()=>{brainMemoryLoading=null});
+  }
+  function showSection(key){settingsSection=key;for(const k of Object.keys(sections)){sections[k].hidden=k!==key;tabs[k].setAttribute('aria-pressed',String(k===key));}if(key==='advanced')refreshDiagnostics();if(key==='privacy')showBrainMemory();}
   function toggleSettings(open){settingsOpen=open;drawer.hidden=!open;drawer.inert=!open;main.inert=open;branchRow.inert=open;if(open&&hasVoiceWork())stop();dialog.dataset.settingsOpen=String(open);gear.setAttribute('aria-expanded',String(open));if(open){showSection(settingsSection);drawerTitle.focus();}else gear.focus();}
   function appendMessage(role,text,badge='system',attachments=[],restored=null){
     const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<80;welcome.hidden=true;
@@ -227,7 +280,57 @@ export function openExperience(options) {
   function platformResult(result){const item=appendMessage('assistant',result.text,'guide');if(result.reason){el('p',item,'',result.reason==='PERMISSION_CHECK_NOT_CONNECTED'?t('permissionCheck'):result.reason==='LOCAL_COPY_LOCKED'?t('locked'):result.reason==='OFFLINE_SHELL_REQUIRED'?t('offlineShell'):t('permission'));}for(const dest of result.destinations||[]){const b=el('button',item,'ak-btn',dest.label);b.type='button';b.disabled=!!dest.reason;b.addEventListener('click',()=>{if(host.current())platformResult(activeGuide.request({kind:'navigate',destinationId:dest.id}));});}
     for(const a of result.actions||[]){const b=el('button',item,'ak-btn ak-primary',a.label);b.type='button';b.dataset.akroniklConfirm='';b.addEventListener('click',()=>{if(!host.current()){dispose();return;}const r=activeGuide.confirm(a.token);if(!dead){b.disabled=true;platformResult(r);}});}addSources(item,result.sources);}
   async function navigateLesson(id){if(!host.current()){dispose();return;}stop();const ticket=seq;request=new AbortController();setBusy(true);try{const index=await loadKnowledge(options.readCourseLocale(),{signal:request.signal});if(!current(ticket))return;core.dispose();core=createAssistantCore({host:sessionHost,knowledge:[index],policy:{selection:true,diagnostics:true}});const result=await core.invoke({capability:'navigation.propose',input:{lessonId:id,locale:options.readCourseLocale()}},{signal:request.signal});if(!current(ticket))return;const proposal=result.status==='ok'&&result.actions.find(a=>a.kind==='navigation.proposal');if(proposal){dispose();onNavigate(proposal.target);}else appendMessage('assistant',t('unavailable'));}catch(error){if(current(ticket))appendMessage('assistant',chatText('Ответ не получен. ', 'No answer received. ')+(error.message==='CHAT_IMAGE_UNSUPPORTED'?chatText('Модель не поддерживает изображения.','This model does not support images.'):t('error')));}finally{if(current(ticket))setBusy(false);}}
+  function clearBrainTurns() {
+    for(const item of log.querySelectorAll('[data-ak-brain-turn]'))item.remove();
+    welcome.hidden=log.querySelector('[data-ak-message]')!==null;
+  }
+  function appendBrainTurn(role,text){
+    const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    const item=el('article',log,'ak-message ak-'+role);item.dataset.akBrainTurn=role;item.dataset.akMessage=role;
+    const title=role==='assistant'?chatText('Учебный наставник · на устройстве','Study tutor · on this device'):t('you');
+    el('small',item,role==='assistant'?'ak-message-kind':'ak-sr',title);
+    el('div',item,'ak-message-text',text);welcome.hidden=true;
+    const turns=Array.from(log.querySelectorAll('[data-ak-brain-turn]'));
+    for(const old of turns.slice(0,Math.max(turns.length-12,0)))old.remove();
+    if(bottom||role==='user')log.scrollTop=log.scrollHeight;else latest.hidden=false;
+    return item;
+  }
+  function addBrainNavigation(parent,title,target){
+    const control=el('button',parent,'ak-btn',title);control.type='button';control.dataset.akBrainNavigate=target.topicId;
+    control.onclick=()=>{if(host.current()){dispose();onNavigate(target);}};
+  }
+  async function submitBrain(intent,value){
+    stop();
+    const ticket=seq;request=new AbortController();const signal=request.signal;
+    // Locally interpreted turns never enter synchronized chat history or provider prompts.
+    appendBrainTurn('user',value);input.value='';setBusy(true);
+    try {
+      if(!lessonAllowed){appendBrainTurn('assistant',t('noLesson'));return;}
+      const answer=await brain.answer(intent,{locale,allowProgress:progressAllowed,signal});
+      if(!current(ticket))return;
+      if(!answer){appendBrainTurn('assistant',t('noStudy'));return;}
+      const item=appendBrainTurn('assistant',answer.text);item.dataset.akBrainAnswer=intent;
+      if(answer.goal)el('p',item,'ak-muted',chatText('Ваша учебная цель · ','Your study goal · ')+answer.goal);
+      if(answer.next)addBrainNavigation(item,answer.next.label,answer.next.target);
+      if(answer.sources.length){
+        const details=el('details',item,'ak-sources');el('summary',details,'',t('sources'));
+        for(const source of answer.sources){
+          const card=el('section',details,'ak-source');
+          el('strong',card,'',source.title);
+          if(source.fragment)el('p',card,'',source.fragment);
+          if(source.text&&source.text!==source.fragment)el('p',card,'',source.text);
+          if(source.contentVersion)el('small',card,'',source.lessonId+' · '+source.contentVersion);
+          if(source.target)addBrainNavigation(card,t('openLesson'),source.target);
+        }
+      }
+    }catch(error){
+      if(current(ticket)&&!signal.aborted&&error.message!=='BRAIN_CONTEXT_CHANGED')appendBrainTurn('assistant',t('unavailable'));
+    }finally{if(current(ticket))setBusy(false)}
+  }
   async function submit(value,override,voiceTurn=false){if(dead||busy||preparingFiles||!privateReady)return;value=value.trim()|| (pendingFiles.length?chatText('Разбери прикреплённые файлы.','Analyze the attached files.'):'');if(!host.current()){dispose();return;}speech.arm();const message=resolveMessage(value);if(message.kind==='invalid'){appendMessage('assistant',t('invalid'));return;}
+    const lessonRoute=brainRoute(options.readRoute(),options.readCourseLocale());
+    const localIntent=override?.kind==='brain'?override.intent:!override&&lessonRoute?classifyBrainIntent(value):null;
+    if(localIntent&&!pendingFiles.length&&!voiceTurn){await submitBrain(localIntent,value);return;}
     stop(false,{preserveVoice:voiceTurn});const ticket=seq;request=new AbortController();const signal=request.signal;let action=override??message;const attachments=pendingFiles;pendingFiles=[];renderFiles();try{tree.assertCanAsk({text:value.trim(),attachments});appendMessage('user',value.trim(),'system',attachments);}catch{pendingFiles=attachments;renderFiles();status.textContent=chatText('В чате доступно до 128 сообщений, 12 веток и '+(tree.byteLimit()/1000000).toLocaleString('ru')+' МБ. Для ответа нужно свободное место; удалите ненужное.','Chat limit: 128 messages, 12 branches and '+(tree.byteLimit()/1000000)+' MB. Keep room for a reply; delete unused content.');return;}input.value='';setBusy(true);
     try{
       if(!override&&!attachments.length&&!['platform','context'].includes(action.kind)&&(!connections.snapshot().cloudEnabled||!generalChat||isLocalNexusRequest(action))&&await answerLocalOnec(value.trim(),ticket,signal))return;
@@ -314,9 +417,9 @@ export function openExperience(options) {
     finally{hydrating=false;readyStatus();}
   }
 
-  function changeLanguage(){if(!['ru','en'].includes(language.value))return;connections.disconnect();locale=language.value;personality.update({locale});personalityPanel.setLocale(locale);privacyBoundary={};activeGuide.dispose();activeGuide=createPlatformGuide({isCurrent:host.current,readState:host.platformState,locale,onNavigate:hash=>{if(!host.current()||!allowedHash(hash))return false;dispose();onNavigate({kind:'platform',hash});return true;}});if(options.cloudBroker?.accountBound&&!generationAvailable){stop();session?.clear();renderTree();}else clear(true);for(const l of labels){if(l.attr)l.n.setAttribute(l.attr,t(l.key));else l.n.textContent=t(l.key);}gear.textContent='⚙';close.textContent='×';gear.setAttribute('aria-label',t('settings'));close.setAttribute('aria-label',t('close'));speech.configure(voicePrefs,locale);dialog.lang=locale;log.setAttribute('aria-label',locale==='en'?'Conversation with Akronikl':'Разговор с Akronikl');nav.setAttribute('aria-label',t('settings'));mountModels();refreshHints();inputHint.textContent=t(enterSends?'hint':'hintAlt');readyStatus();}
+  function changeLanguage(){if(!['ru','en'].includes(language.value))return;connections.disconnect();locale=language.value;personality.update({locale});personalityPanel.setLocale(locale);brainMemoryPanel?.setLocale(locale);privacyBoundary={};activeGuide.dispose();activeGuide=createPlatformGuide({isCurrent:host.current,readState:host.platformState,locale,onNavigate:hash=>{if(!host.current()||!allowedHash(hash))return false;dispose();onNavigate({kind:'platform',hash});return true;}});if(options.cloudBroker?.accountBound&&!generationAvailable){stop();session?.clear();renderTree();}else clear(true);for(const l of labels){if(l.attr)l.n.setAttribute(l.attr,t(l.key));else l.n.textContent=t(l.key);}gear.textContent='⚙';close.textContent='×';gear.setAttribute('aria-label',t('settings'));close.setAttribute('aria-label',t('close'));speech.configure(voicePrefs,locale);dialog.lang=locale;log.setAttribute('aria-label',locale==='en'?'Conversation with Akronikl':'Разговор с Akronikl');nav.setAttribute('aria-label',t('settings'));mountModels();refreshHints();inputHint.textContent=t(enterSends?'hint':'hintAlt');readyStatus();}
   function viewport(){const v=win.visualViewport;dialog.style.setProperty('--ak-viewport-height',(v?.height??win.innerHeight)+'px');dialog.style.setProperty('--ak-viewport-top',(v?.offsetTop??0)+'px');}
-  function dispose({retainConnection=false}={}){if(dead)return;closing=true;unsubConnection();connections.dispose({retainCloudConnection:retainConnection&&host.current()});dead=true;voiceConversation?.dispose();microphone?.dispose();aiMicrophone?.dispose();onecGuidePanel?.dispose();speech.dispose();personalState?.dispose();seq++;request?.abort();clearTimeout(slowTimer);listeners.abort();fileOperation?.abort();clearTimeout(preferenceTimer);clearTimeout(chatTimer);pendingFiles=[];fileInput.value='';filePreview.replaceChildren();observer.disconnect();unsubscribeWorkspace?.();releaseFocus();connectionPanel?.dispose();session?.dispose();core.dispose();activeGuide.dispose();personalityPanel.dispose();personality.dispose();host.dispose();codeAllowed=false;diagnosticsAllowed=false;lessonAllowed=false;input.value='';log.replaceChildren();diagnostic.textContent='';dialog.remove();onDispose();if(trigger?.isConnected&&win.location.hash===initialHash)trigger.focus();}
+  function dispose({retainConnection=false}={}){if(dead)return;closing=true;unsubConnection();connections.dispose({retainCloudConnection:retainConnection&&host.current()});dead=true;voiceConversation?.dispose();microphone?.dispose();aiMicrophone?.dispose();onecGuidePanel?.dispose();brainMemoryPanel?.dispose();brainMemory?.dispose();speech.dispose();personalState?.dispose();seq++;request?.abort();clearTimeout(slowTimer);listeners.abort();fileOperation?.abort();clearTimeout(preferenceTimer);clearTimeout(chatTimer);pendingFiles=[];fileInput.value='';filePreview.replaceChildren();observer.disconnect();unsubscribeWorkspace?.();releaseFocus();connectionPanel?.dispose();session?.dispose();core.dispose();activeGuide.dispose();personalityPanel.dispose();personality.dispose();host.dispose();codeAllowed=false;diagnosticsAllowed=false;lessonAllowed=false;input.value='';log.replaceChildren();diagnostic.textContent='';dialog.remove();onDispose();if(trigger?.isConnected&&win.location.hash===initialHash)trigger.focus();}
   const observer=new win.MutationObserver(()=>{if(!host.current())dispose();});observer.observe(root,{childList:true,subtree:true});
   const unsubscribeWorkspace=host.workspace?.subscribe?.(()=>dispose());const releaseFocus=bindDialogFocusCycle(dialog);
   form.addEventListener('submit',e=>{e.preventDefault();void submit(input.value);});
@@ -331,6 +434,9 @@ export function openExperience(options) {
   log.addEventListener('scroll',()=>{if(log.scrollHeight-log.scrollTop-log.clientHeight<80)latest.hidden=true;});
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(settingsOpen)toggleSettings(false);else dispose({retainConnection:true});});dialog.addEventListener('close',dispose);
   for(const name of ['hashchange','pagehide','nexus:session-ending','nexus:session-ended','nexus:context-invalidated'])win.addEventListener(name,dispose,{capture:true,signal:listeners.signal});
+  win.addEventListener('storage',event=>{
+    if(!brainMemoryPanel&&brainMemory?.acceptsStorageEvent(event.key)){stop();clearBrainTurns()}
+  },{signal:listeners.signal});
   win.addEventListener('online',()=>{readyStatus();if(personalState&&!offlineHelp)void personalState.flush().catch(()=>{});},{signal:listeners.signal});win.addEventListener('offline',readyStatus,{signal:listeners.signal});
   win.visualViewport?.addEventListener('resize',viewport,{signal:listeners.signal});win.visualViewport?.addEventListener('scroll',viewport,{signal:listeners.signal});
   for(const field of [theme,language,suggest,enter])field.addEventListener('change',()=>scheduleSave('preferences'));

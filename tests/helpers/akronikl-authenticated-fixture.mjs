@@ -22,7 +22,7 @@ export async function authenticatedFixture(frontend){
  const backend=await fixture(pathToFileURL(frontend+path.sep),{control:true});
  for(const name of ['0015_blog_media','0016_blog_media_parts'])backend.db.exec(await readFile(new URL('../../server-access/migrations/'+name+'.sql',import.meta.url),'utf8'));
  const network=[],errors=[];let offline=false,held=null,armHold=false,context=null;
- const mime=f=>({'.js':'text/javascript','.json':'application/json','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.md':'text/markdown'}[path.extname(f)]||'text/html');
+ const mime=f=>({'.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.md':'text/markdown'}[path.extname(f)]||'text/html');
  const server=https.createServer({key:await readFile(key),cert:await readFile(cert)},async(req,res)=>{
   const u=new URL(req.url,GATEWAY_ORIGIN),row={path:u.pathname,method:req.method,status:null,offline};network.push(row);
   if(offline){req.socket.destroy();return;}

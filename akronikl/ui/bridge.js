@@ -1,6 +1,7 @@
 import {allowedHash} from '../platform/catalog.js';
 import {createCloudSettingsBroker} from '../tutor/cloud-settings-broker.js';
 import {SERVER_ACCOUNT_ORIGIN} from '../../core/server-account-origin.js';
+import {brainLessonHash} from '../brain/bridge.mjs';
 // Лёгкая точка интеграции. Core/индекс/CSS не входят в стартовый граф Nexus.
 export function createAssistantBridge(options) {
   const {root, windowRef = globalThis.window, documentRef = globalThis.document,
@@ -28,6 +29,11 @@ export function createAssistantBridge(options) {
       active = module.openAssistantPanel({...options,cloudBroker, trigger,
         onDispose:() => {active = null;}, onNavigate:target => {
           if (currentGeneration !== generation) return;
+          if(target?.kind==='brain-lesson'){
+            const hash=brainLessonHash(target);
+            if(!hash)return false;
+            invalidate();windowRef.location.hash=hash;return true;
+          }
           invalidate();
           // target прошёл navigation.propose; только канонический маршрут, не URL источника.
           if(target?.kind==='platform' && allowedHash(target.hash)){windowRef.location.hash=target.hash;return true;}
