@@ -215,9 +215,13 @@ async function activityReport(db,now) {
 }
 
 export async function learningAnalyticsOperation(env,value,{requireAdmin}) {
-  if (env.LEARNING_ANALYTICS_ENABLED !== 'true') deny('ANALYTICS_UNAVAILABLE',503);
+  if (env.LEARNING_ANALYTICS_ENABLED === 'false') deny('ANALYTICS_UNAVAILABLE',503);
   if (value.method !== 'POST' || !validAnalyticsRequest(value.payload)) deny('INVALID_INPUT');
   const {actor,payload} = value, {DB:db} = env, now = Date.now();
+  // The existing Worker settings remain pinned across a release and its rollback.
+  if (!await first(db,"SELECT 1 ready FROM sqlite_schema WHERE type='trigger' AND name='nexus_learning_privacy_unlink'")) {
+    deny('ANALYTICS_UNAVAILABLE',503);
+  }
   if (payload.phase === 'status') return status(db,actor.account_id);
   if (payload.phase === 'invitation') return readInvitation(db,payload.code,now);
   if (payload.phase === 'activity-opt-in') {

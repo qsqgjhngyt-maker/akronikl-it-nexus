@@ -72,6 +72,14 @@ const invite = (f,studyId,options = {}) => ok(call(f, 'admin-invite',
 const join = (f,actor,code) => ok(call(f, 'join', {code,consent:CONSENT_VERSION}, actor), 'research consent');
 const stage = (topic = scope, extra = {}) => ({id:randomUUID(), ...topic,
   stage:'explanation', kind:'stage-open', at:Date.now(), outcome:null, activeMs:null, helpLevel:null, ...extra});
+
+test('Worker доступен через прежнюю конфигурацию только после установки схемы',async t=>{
+  const before=await controlFixture(),after=await fixture(t);
+  t.after(()=>before.close());
+  await rejects(call(before,'status'),503,'ANALYTICS_UNAVAILABLE');
+  delete after.env.LEARNING_ANALYTICS_ENABLED;
+  assert.deepEqual(await ok(call(after,'status')),{enrollments:[]});
+});
 const ingest = (f,actor,participant,events) => call(f, 'ingest',
   {participantId:participant.id, consent:CONSENT_VERSION, events}, actor);
 

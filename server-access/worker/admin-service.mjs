@@ -69,7 +69,7 @@ async function envelope(request,env){
  const assessment=data.path===ASSESSMENT_PATH;
  const analytics=data.path===ANALYTICS_PATH;
  if(analytics){
-  if(env.LEARNING_ANALYTICS_ENABLED!=='true')deny('ANALYTICS_UNAVAILABLE',503);
+  if(env.LEARNING_ANALYTICS_ENABLED==='false')deny('ANALYTICS_UNAVAILABLE',503);
   if(size>32768||Math.abs(Date.now()-Number(stamp))>30000)deny('SERVICE_DENIED',401);
   await query(env.DB,"DELETE FROM nexus_admin_nonces WHERE nonce IN(SELECT nonce FROM nexus_admin_nonces WHERE nonce LIKE 'la1:%' AND expires_at<?1 LIMIT 128)",new Date(Date.now()-60000).toISOString()).run();
  }
