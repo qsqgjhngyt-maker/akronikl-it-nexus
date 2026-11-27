@@ -1,8 +1,8 @@
-import {INTRO_KEY,readIntroPreference,saveIntroPreference,introVariant,staticIntro,readIntroHandoff,saveIntroHandoff,consumeIntroHandoff} from './startup-intro-policy.js';
+import {INTRO_KEY,INTRO_ENTRY_AUTOPLAY_KEY,readIntroPreference,saveIntroPreference,introVariant,staticIntro,readIntroHandoff,consumeIntroHandoff,readEntryIntroAutoplay,saveEntryIntroAutoplay,shouldAutoplayEntryIntro} from './startup-intro-policy.js';
 import {prepareIntroCover,releaseIntroCover,introCoverDismissed} from './startup-intro-cover.js';
 import {INTRO_ASSETS as INTRO_MEDIA,INTRO_VIDEO_BASE,introVideoURL,introMediaQuality} from './startup-intro-assets.js';
 import {waitForIntroBuffer,introBufferedAhead} from './startup-intro-buffer.js';
-import {installIntroEntryReturn,consumeIntroEntryReturn} from './startup-intro-entry-return.js';
+import {installIntroEntryReturn,consumeIntroEntryReturn,observeEntryIntroAuthIntent} from './startup-intro-entry-return.js';
 
 let installed=false,active=null,stylesReady,mediaBase=INTRO_VIDEO_BASE;
 const media=name=>new URL('../intro-media/'+INTRO_MEDIA[name.startsWith('mobile')?'mobile':'desktop'].version+'/'+name,import.meta.url).href;
@@ -53,7 +53,7 @@ function showIntro({preview=false}={}){
    later(()=>{root.dataset.phase='fade-video';later(()=>{root.dataset.phase='reveal';later(cleanup,500)},900)},500);
   }else{root.dataset.phase='skip';root.style.pointerEvents='none';later(cleanup,180)}
  };
- active={finish};skip.addEventListener('click',()=>finish('skip'),{signal:controls.signal});
+ skip.addEventListener('click',()=>finish('skip'),{signal:controls.signal});
  addEventListener('keydown',e=>{
   root.dataset.keyboard='';
   if(e.key==='Escape'){e.preventDefault();finish('escape')}
@@ -65,6 +65,7 @@ function showIntro({preview=false}={}){
   if(closing||root.dataset.playback==='poster')return;
   cancel(startupDeadline);cancel(stallDeadline);cancel(limit);playerEvents.abort();stopVideo();root.dataset.playback='poster';delete root.dataset.buffering;if(poster)setPoster(variant+'.jpg');status.textContent='Nexus готов к работе';later(()=>finish('fallback'),variant==='mobile'&&!preview?900:1400);
  };
+ active={preview,finish,showPoster:fallback};
  let poster;
  const setPoster=(name=variant+'-start.jpg')=>{
   const mobile=variant==='mobile';poster.style.visibility='';
@@ -128,33 +129,47 @@ function showIntro({preview=false}={}){
  },{signal});
  startupDeadline=later(fallback,8000);armLimit();video.src=sourceURL();play();
 }
-function controlsMarkup(){
- return '<legend>Запуск приложения</legend><label class="nexus-switch"><span>Показывать заставку в приложении</span><input type="checkbox" data-intro-enabled></label><label class="nexus-switch"><span>Упрощённый запуск</span><input type="checkbox" data-intro-simplified></label><p>На странице входа доступен ручной просмотр. Выбор сохраняется на этом устройстве.</p><button type="button" class="btn" data-intro-preview>Посмотреть заставку</button><p role="status" data-intro-save-status></p>';
+function controlsMarkup(entry){
+ const entryToggle=entry?'<label class="nexus-switch"><span>Показывать заставку при открытии страницы входа</span><input type="checkbox" data-entry-intro-autoplay></label>':'';
+ return '<legend>Запуск приложения</legend><label class="nexus-switch"><span>Показывать заставку в приложении</span><input type="checkbox" data-intro-enabled></label><label class="nexus-switch"><span>Упрощённый запуск</span><input type="checkbox" data-intro-simplified></label>'+entryToggle+'<p>На странице входа доступен ручной просмотр. Выбор сохраняется на этом устройстве.</p><button type="button" class="btn" data-intro-preview>Посмотреть заставку</button><p role="status" data-intro-save-status></p>';
 }
-function syncSettings(){
- const {value,writable}=preference();
- for(const panel of document.querySelectorAll('[data-intro-settings]'))for(const name of ['enabled','simplified']){const input=panel.querySelector('[data-intro-'+name+']');input.checked=value[name];input.disabled=!writable}
+function entryIntroPreference(){
+ try{return readEntryIntroAutoplay(localStorage)}catch{return {enabled:false,writable:false}}
 }
-function mountSettings(){
+function renderSettings({app:{value,writable},entry}){
+ for(const panel of document.querySelectorAll('[data-intro-settings]')){
+  for(const name of ['enabled','simplified']){const input=panel.querySelector('[data-intro-'+name+']');input.checked=value[name];input.disabled=!writable}
+  const input=panel.querySelector('[data-entry-intro-autoplay]');
+  if(input&&entry){input.checked=entry.enabled;input.disabled=!entry.writable}
+ }
+}
+function mountSettings(syncSettings){
  for(const host of document.querySelectorAll('#nexusSettingsPanel,.nexus-appearance-controls,[data-entry-intro-settings]')){
   if(host.querySelector('[data-intro-settings]'))continue;
-  const panel=document.createElement('fieldset');panel.className='nexus-intro-settings';panel.dataset.introSettings='';panel.innerHTML=controlsMarkup();
+  const panel=document.createElement('fieldset');panel.className='nexus-intro-settings';panel.dataset.introSettings='';panel.innerHTML=controlsMarkup(host.matches('[data-entry-intro-settings]'));
   for(const name of ['enabled','simplified'])panel.querySelector('[data-intro-'+name+']').addEventListener('change',e=>{
    const current=preference(),ok=current.writable&&persist({...current.value,[name]:e.target.checked});
    panel.querySelector('[data-intro-save-status]').textContent=ok?'Настройка сохранена.':'Не удалось сохранить настройку.';
-   if(ok&&(name==='enabled'&&!e.target.checked||name==='simplified'&&e.target.checked))active?.finish('settings',true);
+   syncSettings();
+  });
+  panel.querySelector('[data-entry-intro-autoplay]')?.addEventListener('change',event=>{
+   let ok=false;
+   try{ok=saveEntryIntroAutoplay(localStorage,event.target.checked)}catch{}
+   panel.querySelector('[data-intro-save-status]').textContent=ok?'Настройка сохранена.':'Не удалось сохранить настройку.';
    syncSettings();
   });
   panel.querySelector('[data-intro-preview]').addEventListener('click',()=>showIntro({preview:true}));host.append(panel);
  }
  syncSettings();
 }
-function entrySettings(){
+function entrySettings(mount){
  const footer=document.querySelector('.entry-footer');if(!footer||footer.querySelector('[data-entry-launch-settings]'))return;
  const button=document.createElement('button');button.type='button';button.className='motion-button';button.dataset.entryLaunchSettings='';button.textContent='Настройки запуска';
  button.addEventListener('click',()=>{
-  const dialog=document.createElement('dialog');dialog.className='nexus-intro-preferences';dialog.dataset.entryIntroSettings='';dialog.innerHTML='<header><h2>Запуск Nexus</h2><button type="button" class="btn" data-intro-close>Закрыть</button></header>';
-  document.body.append(dialog);mountSettings();dialog.querySelector('[data-intro-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  const dialog=document.createElement('dialog');dialog.className='nexus-intro-preferences';dialog.dataset.entryIntroSettings='';
+  dialog.setAttribute('aria-labelledby','nexus-entry-launch-title');
+  dialog.innerHTML='<header><h2 id="nexus-entry-launch-title">Запуск Nexus</h2><button type="button" class="btn" data-intro-close>Закрыть</button></header>';
+  document.body.append(dialog);mount();dialog.querySelector('[data-intro-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  });footer.append(button);
 }
 export async function installStartupIntro({surface=document.querySelector('#app')?'shell':'entry',videoBase=INTRO_VIDEO_BASE}={}){
@@ -162,19 +177,44 @@ export async function installStartupIntro({surface=document.querySelector('#app'
  mediaBase=videoBase;
  installIntroEntryReturn({surface});
  prepareIntroCover();
- let authIntent=0;
- if(surface==='entry'){
-  document.addEventListener('click',e=>{if(e.target.closest?.('[data-login],[data-provider-buttons] button,[data-key-access]'))authIntent=Date.now()},{capture:true});
-  addEventListener('pagehide',()=>{if(authIntent&&Date.now()-authIntent<900000)try{saveIntroHandoff(sessionStorage)}catch{}},{once:true});
- }
+ if(surface==='entry')observeEntryIntroAuthIntent();
  let handoff=false;try{handoff=surface==='shell'?consumeIntroHandoff(sessionStorage):(consumeIntroEntryReturn(sessionStorage)||readIntroHandoff(sessionStorage))}catch{}
+ const entrySurface=surface==='entry';
+ const readSettings=()=>({app:preference(),entry:entrySurface?entryIntroPreference():null});
+ const authorized=state=>entrySurface?state.entry.enabled:state.app.value.enabled;
+ // Включение в другой вкладке действует при следующем открытии.
+ let automaticEligible=authorized(readSettings());
+ const syncSettings=(revoked=false)=>{
+  const state=readSettings(),enabled=authorized(state);
+  automaticEligible&&=enabled&&!revoked;
+  renderSettings(state);
+  if(active&&!active.preview&&(!enabled||revoked))active.finish('settings',true);
+  else if(state.app.value.simplified)active?.showPoster();
+ };
+ addEventListener('storage',event=>{
+  try{if(event.storageArea!==localStorage)return}catch{return}
+  if(event.key!==INTRO_KEY&&event.key!==INTRO_ENTRY_AUTOPLAY_KEY&&event.key!==null)return;
+  const permissionKey=entrySurface?INTRO_ENTRY_AUTOPLAY_KEY:INTRO_KEY;
+  const stored={getItem:()=>event.newValue};
+  const revoked=event.key===permissionKey&&(entrySurface?!readEntryIntroAutoplay(stored).enabled:!readIntroPreference(stored).value.enabled);
+  syncSettings(revoked||event.key===null&&entrySurface);
+ });
  if(!await ensureStyles()){releaseIntroCover(true);return}
- mountSettings();if(surface==='entry')entrySettings();
- const observer=new MutationObserver(mountSettings);
+ const mount=()=>mountSettings(syncSettings);
+ mount();if(entrySurface)entrySettings(mount);
+ const observer=new MutationObserver(mount);
  const app=document.querySelector('#app');if(app)observer.observe(app,{childList:true});
  observer.observe(document.body,{childList:true});addEventListener('pagehide',()=>observer.disconnect(),{once:true});
- addEventListener('storage',e=>{if(e.key===INTRO_KEY){syncSettings();if(!preference().value.enabled)active?.finish('settings',true)}});
- const start=()=>{prepareIntroCover();const state=preference();if(!handoff&&state.value.enabled&&!introCoverDismissed())showIntro();else releaseIntroCover(true)};
+ const start=()=>{
+  prepareIntroCover();
+  const enabled=automaticEligible&&authorized(readSettings());
+  const autoplay=entrySurface?shouldAutoplayEntryIntro({
+   enabled,handoff,authIntent:document.documentElement.hasAttribute('data-nexus-entry-intro-auth-intent'),
+   hash:location.hash,navigationType:performance.getEntriesByType('navigation')[0]?.type,
+  }):enabled&&!handoff&&!introCoverDismissed();
+  if(autoplay)showIntro();
+  else releaseIntroCover(true);
+ };
  // Первый видимый запуск: фокус и отсутствие Web Locks не подавляют ролик ПК.
  if(document.hidden){
   const visible=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',visible);start()};
