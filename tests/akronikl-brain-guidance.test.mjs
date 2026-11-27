@@ -43,6 +43,7 @@ for (const [courseId,lessonId] of samples) {
       assert.equal(source.lessonId,lessonId);
       assert.equal(source.locale,locale);
       assert.ok(result.text.includes(source.text));
+      if(intent==='diagnostic') assert.match(result.text,locale==='en'?/^Possible cause based on this lesson\./u:/^Возможная причина по материалу урока\./u);
       const raw=await readLesson(null,{sourcePath:source.sourcePath});
       assert.equal(source.contentVersion,raw.contentRevision);
       let original;

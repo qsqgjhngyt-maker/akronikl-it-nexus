@@ -101,7 +101,8 @@ function lessonFragments(record,stage,intent) {
 function helpText(intent,quote,mode,stage,en) {
   const t=(ru,english)=>en?english:ru;
   if (intent==='diagnostic') return [
-    t('Проверим, на каком шаге результат разошёлся с ожиданием.','Find the first step where the result differs from what you expected.'),
+    t('Возможная причина по материалу урока. Чтобы подтвердить её для своей программы, проверьте, на каком шаге результат разошёлся с ожиданием.',
+      'Possible cause based on this lesson. To confirm it for your program, find the first step where the result differs from what you expected.'),
     quote,
     t('Сверьте это условие с одним входом или действием. Если расхождение сохраняется, запишите ожидаемый и фактический результат.',
       'Check that condition with one input or action. If the results still differ, note the expected and observed result.')

@@ -4,6 +4,8 @@ import http from 'node:http';
 import path from 'node:path';
 import {readFile,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {staticMime} from '../pwa/static-mime.js';
+import {decodeFixturePathname,resolveFixtureFile} from './helpers/public-fixture-path.mjs';
 const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
 const current=path.resolve(process.env.NEXUS_FRONTEND_DIR),rollback=path.resolve(process.env.NEXUS_ROLLBACK_DIR),resultFile=process.env.NEXUS_BROWSER_RESULT;
 const a=JSON.parse(await readFile(path.join(current,'BUILD_MANIFEST.json'))),b=JSON.parse(await readFile(path.join(rollback,'BUILD_MANIFEST.json')));b.rollbackGeneration||=b.assetGeneration;
@@ -12,13 +14,12 @@ assert.deepEqual(a.manifestIdentity,b.manifestIdentity,'installed PWA identity m
 let mode='rollback',browser,context,failure,offline=false;const checks=[],workerErrors=[],expectedOfflineFailures=[],externalRequests=[];
 const phrase='SYNTHETIC rollback local phrase';
 const payload={schemaVersion:1,owner:{accountId:'synthetic-rollback',displayName:'Synthetic rollback'},projects:{'synthetic-project':{id:'synthetic-project',title:'Synthetic preserved project',languageId:'cpp',workspace:{entryFile:'main.cpp',activeFile:'main.cpp',files:[{path:'main.cpp',content:'// EXACT_SYNTHETIC_SOURCE\nint main(){return 42;}\n'}]},progress:{milestones:[1]},checkpoints:[]}},state:{courses:{cpp:{lessons:{'synthetic-lesson':{completed:true,score:3}}}},skills:{marker:'SYNTHETIC_DURABLE'}},base:{projects:{},state:{courses:{},skills:{}}}};
-const mime=n=>n.endsWith('.js')?'text/javascript':n.endsWith('.css')?'text/css':n.endsWith('.json')?'application/json':n.endsWith('.webmanifest')?'application/manifest+json':n.endsWith('.png')?'image/png':n.endsWith('.webp')?'image/webp':n.endsWith('.svg')?'image/svg+xml':n.endsWith('.md')?'text/markdown':'text/html';
 const server=http.createServer(async(req,res)=>{try{
  if(offline){req.socket.destroy();return}
- const n=decodeURIComponent(new URL(req.url,'http://local.invalid').pathname).slice(1);
+ const n=decodeFixturePathname(new URL(req.url,'http://local.invalid').pathname).slice(1);
  if(n==='_fixture.html'){res.writeHead(200,{'content-type':'text/html','cache-control':'no-store'});return res.end('<!doctype html><title>Isolated rollback</title>')}if(n==='favicon.ico'){res.writeHead(204);return res.end()}
- const base=mode==='candidate'?current:rollback,target=path.resolve(base,n);if(!target.startsWith(base+path.sep))throw Error();
- const data=await readFile(target);res.writeHead(200,{'content-type':mime(n),'cache-control':n==='service-worker.js'?'no-store':'public, max-age=0'});res.end(data);
+ const base=mode==='candidate'?current:rollback,target=resolveFixtureFile(base,n);if(!target.startsWith(base+path.sep))throw Error();
+ const data=await readFile(target);res.writeHead(200,{'content-type':staticMime(n),'cache-control':n==='service-worker.js'?'no-store':'public, max-age=0'});res.end(data);
 }catch{res.writeHead(404,{'cache-control':'no-store'});res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
 const wait=async(page,generation)=>{let last;const deadline=Date.now()+60000;while(Date.now()<deadline){last=await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration(),proof=await new Promise(resolve=>{const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();resolve(null)},15000);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data)};navigator.serviceWorker.controller?.postMessage({type:'nexus-pwa-status'},[c.port2])});return {...proof,activated:r?.active?.state==='activated'&&!r.installing&&!r.waiting}});if(last?.generation===generation&&last.publicReady&&last.activated)return;await page.waitForTimeout(100)}throw Error('ROLLBACK_GENERATION_TIMEOUT '+JSON.stringify(last))};
@@ -48,7 +49,7 @@ async function openOfflineCopy(generation,vaultId){
 }
 try{
  browser=await chromium.launch({executablePath:process.env.NEXUS_CHROME_PATH,headless:true,args:['--disable-background-networking','--disable-component-update']});context=await browser.newContext();context.on('request',request=>{const u=new URL(request.url());if(['http:','https:'].includes(u.protocol)&&u.origin!==origin)externalRequests.push(request.url())});const page=await context.newPage();await page.goto(origin+'/_fixture.html');const cdp=await context.newCDPSession(page);await cdp.send('ServiceWorker.enable');cdp.on('ServiceWorker.workerErrorReported',e=>{if(offline&&/TypeError: Failed to fetch/.test(e.errorMessage?.errorMessage||''))expectedOfflineFailures.push(e);else workerErrors.push(e)});
- await check('exact historical PWA installed before the upgrade',async()=>{await page.evaluate(async()=>{await navigator.serviceWorker.register('/service-worker.js',{scope:'/',updateViaCache:'none'});await navigator.serviceWorker.ready});await wait(page,b.rollbackGeneration)});
+ await check('exact historical PWA installed before the upgrade',async()=>{await page.evaluate(()=>navigator.serviceWorker.register('/service-worker.js',{scope:'/',updateViaCache:'none'}).then(()=>{}));await wait(page,b.rollbackGeneration)});
  await page.evaluate(async()=>{localStorage.setItem('project-preserved','EXACT_SYNTHETIC_PROJECT');localStorage.setItem('progress-preserved','EXACT_SYNTHETIC_PROGRESS');window.documentMarker='SAME_DOCUMENT';await(await caches.open('synthetic-preserved')).put('/private-canary',new Response('SYNTHETIC_NOT_FOR_REPLAY'))});
  const vaultId=await page.evaluate(async({generation,payload,phrase})=>{const {createVaultStore}=await import('/releases/'+generation+'/pwa/local-vault.js'),store=createVaultStore(),session=await store.create(payload,phrase);const id=session.id;await session.lock();await store.close();return id},{generation:b.rollbackGeneration,payload,phrase});
  const original=await preserved(page,vaultId);
