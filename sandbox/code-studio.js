@@ -91,7 +91,7 @@ export function calculateEditorStageHeight({lineCount=1,lineHeight=20.15,padding
   return Math.min(max,Math.max(min,Math.ceil(lines*lh+pad+4)));
 }
 
-export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='main.cpp',files=null,activeFile=null,viewState=null,sessionKey=null,onWorkspaceChange=()=>{}}={}){
+export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='main.cpp',files=null,activeFile=null,viewState=null,sessionKey=null,indentWithTab=true,onWorkspaceChange=()=>{}}={}){
   if(!editor)return null;const en=locale==='en';
   const root=editor.closest('.code-studio');if(!root)return null;
   const initialFiles=seedFiles({source:editor.value,files,entryFile:fileName});
@@ -102,7 +102,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
   const problems=root.querySelector('#codeStudioProblems'),problemsList=root.querySelector('#codeProblemsList'),problemsCount=root.querySelector('#codeProblemsCount');
   const treeList=root.querySelector('#codeFileTreeList'),tabs=root.querySelector('#codeFileTabs');
   const histories=new Map();const fileViews=new Map();let historyTimer=null,viewTimer=null,applyingHistory=false,staticDiagnostics=[],runtimeDiagnostics=[],searchIndex=-1;
-  const SESSION_VIEW_PREFIX='akronikl:code-studio:view:v1:';const resolvedSessionKey=sessionKey?`${SESSION_VIEW_PREFIX}${String(sessionKey)}`:null;const sessionStore=(()=>{try{return accountSessionStorage()}catch{return null}})();
+  const SESSION_VIEW_PREFIX='akronikl:code-studio:view:v1:';const resolvedSessionKey=sessionKey?`${SESSION_VIEW_PREFIX}${String(sessionKey)}`:null;const sessionStore=resolvedSessionKey?(()=>{try{return accountSessionStorage()}catch{return null}})():null;
   const sanitizeView=(value={},sourceLength=Number.MAX_SAFE_INTEGER)=>({selectionStart:Math.max(0,Math.min(Number(value.selectionStart)||0,sourceLength)),selectionEnd:Math.max(0,Math.min(Number(value.selectionEnd??value.selectionStart)||0,sourceLength)),scrollTop:Math.max(0,Number(value.scrollTop)||0),scrollLeft:Math.max(0,Number(value.scrollLeft)||0)});
   const loadSessionViewState=()=>{if(!resolvedSessionKey||!sessionStore)return null;try{return JSON.parse(sessionStore.getItem(resolvedSessionKey)||'null')}catch{return null}};
   const saveSessionViewState=value=>{if(!resolvedSessionKey||!sessionStore)return;try{sessionStore.setItem(resolvedSessionKey,JSON.stringify(value))}catch{}};
@@ -192,7 +192,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
     if(event.key==='F3'){event.preventDefault();selectSearch(event.shiftKey?-1:1);return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();return}
-    if(event.key==='Tab'){
+    if(indentWithTab&&event.key==='Tab'){
       event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;
       if(start===end){insertText('  ',start,end);return}
       const lineStart=editor.value.lastIndexOf('\n',start-1)+1;const blockEnd=editor.value.indexOf('\n',end);const stop=blockEnd===-1?editor.value.length:blockEnd;const block=editor.value.slice(lineStart,stop);const lines=block.split('\n');const next=event.shiftKey?lines.map(x=>x.startsWith('  ')?x.slice(2):x.startsWith('\t')?x.slice(1):x).join('\n'):lines.map(x=>'  '+x).join('\n');editor.setRangeText(next,lineStart,stop,'select');syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertText');return

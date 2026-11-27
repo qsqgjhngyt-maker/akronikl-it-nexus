@@ -131,7 +131,7 @@ function showIntro({preview=false}={}){
 }
 function controlsMarkup(entry){
  const entryToggle=entry?'<label class="nexus-switch"><span>Показывать заставку при открытии страницы входа</span><input type="checkbox" data-entry-intro-autoplay></label>':'';
- return '<legend>Запуск приложения</legend><label class="nexus-switch"><span>Показывать заставку в приложении</span><input type="checkbox" data-intro-enabled></label><label class="nexus-switch"><span>Упрощённый запуск</span><input type="checkbox" data-intro-simplified></label>'+entryToggle+'<p>На странице входа доступен ручной просмотр. Выбор сохраняется на этом устройстве.</p><button type="button" class="btn" data-intro-preview>Посмотреть заставку</button><p role="status" data-intro-save-status></p>';
+ return '<legend>Запуск приложения</legend><label class="nexus-switch"><span>Показывать заставку в приложении</span><input type="checkbox" data-intro-enabled></label><label class="nexus-switch"><span>Упрощённый запуск</span><input type="checkbox" data-intro-simplified></label>'+entryToggle+'<p>Выбор сохраняется на этом устройстве.</p><button type="button" class="btn" data-intro-preview>Посмотреть заставку</button><p role="status" data-intro-save-status></p>';
 }
 function entryIntroPreference(){
  try{return readEntryIntroAutoplay(localStorage)}catch{return {enabled:false,writable:false}}

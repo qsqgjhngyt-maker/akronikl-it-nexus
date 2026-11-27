@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {isStudioEntry,skipAutomaticIntro} from '../core/startup-intro-policy.js';
+import {readEntryIntroAutoplay,saveEntryIntroAutoplay,shouldAutoplayEntryIntro} from '../core/startup-intro-policy.js';
 import assert from 'node:assert/strict';
 import {INTRO_KEY,INTRO_VERSION,INTRO_HANDOFF_KEY,readIntroPreference,saveIntroPreference,introVariant,staticIntro,readIntroHandoff,saveIntroHandoff,consumeIntroHandoff} from '../core/startup-intro-policy.js';
 
@@ -13,6 +14,20 @@ test('Reload пропускает заставку на любой страни�
  for(const navigationType of ['navigate','',undefined]){
   assert.equal(skipAutomaticIntro({hash:'#view=home',navigationType}),false);
   assert.equal(skipAutomaticIntro({hash:'#view=project-studio',navigationType}),true);
+ }
+});
+test('Заставка на входе включена по умолчанию и отключается на устройстве',()=>{
+ let stored=null;
+ const storage={getItem:()=>stored,setItem:(_key,value)=>{stored=value}};
+ assert.deepEqual(readEntryIntroAutoplay(storage),{enabled:true,writable:true});
+ assert.equal(saveEntryIntroAutoplay(storage,false),true);
+ assert.deepEqual(readEntryIntroAutoplay(storage),{enabled:false,writable:true});
+ assert.equal(saveEntryIntroAutoplay(storage,true),true);
+ assert.equal(readEntryIntroAutoplay(storage).enabled,true);
+ assert.deepEqual(readEntryIntroAutoplay({getItem(){throw Error()}}),{enabled:false,writable:false});
+ assert.equal(shouldAutoplayEntryIntro({enabled:true}),true);
+ for(const context of [{handoff:true},{authIntent:true},{hash:'#lesson-preview'},{navigationType:'reload'}]){
+  assert.equal(shouldAutoplayEntryIntro({enabled:true,...context}),false);
  }
 });
 test('Desktop, телефоны и планшеты выбирают кадр по ориентации и ширине',()=>{
