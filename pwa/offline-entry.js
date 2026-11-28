@@ -264,6 +264,18 @@ async function renderCurrent(seq){
  if(['projects','project-studio'].includes(route.get('view')))return projectList();
  const kind=route.has('lesson')?'lesson':route.has('practicum')?'practicum':'exercise';
  const lessonId=route.get('lesson');
+ if(route.get('course')==='python'){
+  const {mountPythonCourse}=await import('../core/python-course.mjs');
+  const active=()=>seq===renderSequence;
+  if(!active())return;
+  root.innerHTML='<section data-python-course></section>';
+  const mounted=await mountPythonCourse(root.querySelector('[data-python-course]'),{
+   lessonId,stage:route.get('stage'),locale:route.get('locale')||locale,isCurrent:active,
+   openAssistant:button=>assistantBridge.open(button),
+  });
+  if(!active()){mounted?.dispose();return;}
+  clarityController=mounted;return;
+ }
  if(route.get('course')==='c'){
   const {mountCCourse}=await import('../core/c-course.mjs');
   const active=()=>seq===renderSequence;

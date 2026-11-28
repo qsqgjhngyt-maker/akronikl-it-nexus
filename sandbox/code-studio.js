@@ -32,8 +32,9 @@ function bracketPair(source,caret){
   return null;
 }
 
+const pythonKeywords=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
 function cFamilyHighlight(source,matched=[],languageId='cpp'){
-  const keywords=languageId==='c'?C_KEYWORDS:CPP_KEYWORDS;
+  const python=languageId==='python',keywords=python?pythonKeywords:languageId==='c'?C_KEYWORDS:CPP_KEYWORDS;
   const matchSet=new Set(matched||[]);let i=0;let lineStart=true;const out=[];
   const push=(text,cls='',start=i)=>{
     if(!text)return;
@@ -44,10 +45,10 @@ function cFamilyHighlight(source,matched=[],languageId='cpp'){
     const start=i,ch=source[i],next=source[i+1];
     if(ch==='\n'){push(ch,'',start);i++;lineStart=true;continue}
     if(lineStart&&/[ \t]/.test(ch)){let j=i;while(j<source.length&&/[ \t]/.test(source[j]))j++;push(source.slice(i,j),'',i);i=j;continue}
-    if(lineStart&&ch==='#'){let j=i;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-preprocessor',i);i=j;lineStart=false;continue}
+    if((lineStart||python)&&ch==='#'){let j=i;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),python?'tok-comment':'tok-preprocessor',i);i=j;lineStart=false;continue}
     lineStart=false;
-    if(ch==='/'&&next==='/'){let j=i+2;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-comment',i);i=j;continue}
-    if(ch==='/'&&next==='*'){let j=i+2;while(j<source.length-1&&!(source[j]==='*'&&source[j+1]==='/'))j++;j=Math.min(source.length,j+2);push(source.slice(i,j),'tok-comment',i);lineStart=source.slice(i,j).endsWith('\n');i=j;continue}
+    if(!python&&ch==='/'&&next==='/'){let j=i+2;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-comment',i);i=j;continue}
+    if(!python&&ch==='/'&&next==='*'){let j=i+2;while(j<source.length-1&&!(source[j]==='*'&&source[j+1]==='/'))j++;j=Math.min(source.length,j+2);push(source.slice(i,j),'tok-comment',i);lineStart=source.slice(i,j).endsWith('\n');i=j;continue}
     if(ch==='"'||ch==="'"){
       const quote=ch;let j=i+1,escaped=false;while(j<source.length){const c=source[j];if(c==='\n'&&!escaped)break;if(!escaped&&c===quote){j++;break}escaped=!escaped&&c==='\\';if(c!=='\\')escaped=false;j++}push(source.slice(i,j),quote==='"'?'tok-string':'tok-char',i);i=j;continue
     }
@@ -131,7 +132,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
     updateFileLabels();
   };
   const renderGutter=()=>{if(!gutter)return;const lines=editor.value.split('\n').length;const levels=new Map();for(const item of activeDiagnostics()){if(!item?.line)continue;const current=levels.get(Number(item.line));const next=item.providerLimit?'limit':item.level==='warning'?'warning':'error';if(!current||next==='error'||(next==='warning'&&current==='limit'))levels.set(Number(item.line),next)}gutter.innerHTML=Array.from({length:lines},(_,i)=>{const level=levels.get(i+1)||'',active=i===editor.value.slice(0,editor.selectionStart).split('\n').length-1;return `<span class="${level?`problem-line ${level}`:''}${active?' current-editor-line':''}">${i+1}</span>`}).join('')};
-  const renderHighlight=()=>{if(!highlight)return;const pair=bracketPair(editor.value,editor.selectionStart);highlight.innerHTML=`<code>${['cpp','c'].includes(languageId)?cFamilyHighlight(editor.value,pair,languageId):genericHighlight(editor.value,pair)}</code>`;highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft};
+  const renderHighlight=()=>{if(!highlight)return;const pair=bracketPair(editor.value,editor.selectionStart);highlight.innerHTML=`<code>${['cpp','c','python'].includes(languageId)?cFamilyHighlight(editor.value,pair,languageId):genericHighlight(editor.value,pair)}</code>`;highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft};
   const renderCursor=()=>{if(!cursorEl)return;const pos=editor.selectionStart;const before=editor.value.slice(0,pos);const lines=before.split('\n');const line=lines.length,col=lines.at(-1).length+1;cursorEl.textContent=`Ln ${line}, Col ${col}`};
   const initialStageHeight=stage?Math.max(240,Math.round(stage.getBoundingClientRect?.().height||parseFloat(getComputedStyle(stage).height)||340)):340;
   let currentStageHeight=initialStageHeight;
@@ -198,7 +199,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
       const lineStart=editor.value.lastIndexOf('\n',start-1)+1;const blockEnd=editor.value.indexOf('\n',end);const stop=blockEnd===-1?editor.value.length:blockEnd;const block=editor.value.slice(lineStart,stop);const lines=block.split('\n');const next=event.shiftKey?lines.map(x=>x.startsWith('  ')?x.slice(2):x.startsWith('\t')?x.slice(1):x).join('\n'):lines.map(x=>'  '+x).join('\n');editor.setRangeText(next,lineStart,stop,'select');syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertText');return
     }
     if(event.key==='Enter'){
-      event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;const before=editor.value.slice(0,start);const after=editor.value.slice(end);const line=before.slice(before.lastIndexOf('\n')+1);const indent=(line.match(/^\s*/)||[''])[0];const opens=/\{\s*$/.test(line),closes=/^\s*\}/.test(after);let text=`\n${indent}${opens?'  ':''}`,caretOffset=text.length;if(opens&&closes){text+=`\n${indent}`;caretOffset=`\n${indent}  `.length}editor.setRangeText(text,start,end,'end');const caret=start+caretOffset;editor.setSelectionRange(caret,caret);syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertLineBreak');return
+      event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;const before=editor.value.slice(0,start);const after=editor.value.slice(end);const line=before.slice(before.lastIndexOf('\n')+1);const indent=(line.match(/^\s*/)||[''])[0];const python=languageId==='python';const opens=python?/:\s*$/.test(line):/\{\s*$/.test(line),closes=!python&&/^\s*\}/.test(after);let text=`\n${indent}${opens?(python?'    ':'  '):''}`,caretOffset=text.length;if(opens&&closes){text+=`\n${indent}`;caretOffset=`\n${indent}  `.length}editor.setRangeText(text,start,end,'end');const caret=start+caretOffset;editor.setSelectionRange(caret,caret);syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertLineBreak');return
     }
   });
   root.querySelector('#codeUndo')?.addEventListener('click',undo);root.querySelector('#codeRedo')?.addEventListener('click',redo);root.querySelector('#codeSearch')?.addEventListener('click',openSearch);root.querySelector('#codeSearchClose')?.addEventListener('click',closeSearch);root.querySelector('#codeSearchNext')?.addEventListener('click',()=>selectSearch(1));root.querySelector('#codeSearchPrev')?.addEventListener('click',()=>selectSearch(-1));root.querySelector('#codeAddFile')?.addEventListener('click',addFile);root.querySelector('#codeLoadDemo')?.addEventListener('click',loadDemoProject);

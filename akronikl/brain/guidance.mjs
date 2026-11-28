@@ -1,7 +1,7 @@
 import {completeExcerpt} from '../tutor/evidence.js';
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 
-const COURSES = new Set(['cpp','c','onec','1c-enterprise']);
+const COURSES = new Set(['cpp','c','onec','1c-enterprise','python']);
 const LOCALES = new Set(['ru','en']);
 const INTENTS = new Set(['simplify','diagnostic','similar','practiceHint','repeat','next']);
 const STAGES = new Set(['explanation','selfcheck','practice']);
@@ -33,9 +33,9 @@ function excerpt(value,limit) {
 async function canonicalLesson(context,signal,loadLesson) {
   const {course,lesson,locale}=context;
   const filename=lesson+'.'+locale+'.json';
-  let sourcePath='courses/c/lessons/'+filename, revision, record;
+  let sourcePath='courses/'+course+'/lessons/'+filename, revision, record;
   signal?.throwIfAborted();
-  if (course !== 'c') {
+  if (!['c','python'].includes(course)) {
     const [{CLARITY_COURSES},{clarityContentRevision}] = await Promise.all([
       import('../../core/clarity-course-registry.mjs'),import('../../core/cpp-clarity-r3-state.mjs')
     ]);
@@ -188,7 +188,7 @@ function recommendation({intent,courseId,lessonId,locale,graph,profile,reference
 }
 
 export async function answerBrain({intent,courseId,lessonId,stage='explanation',locale='ru',
-  courseLocale=locale,graph,profile,reference,preferences,signal,loadLesson}={}) {
+  courseLocale=locale,graph,profile,reference,preferences,diagnostic,signal,loadLesson}={}) {
   if (!INTENTS.has(intent)) return null;
   signal?.throwIfAborted();
   const en=locale==='en', t=(ru,english)=>en?english:ru;
@@ -216,7 +216,11 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
     if (!quote) continue;
     const evidence=source({label:article.record.title,courseId,lessonId,locale:courseLocale,revision:article.revision,
       fragment:field.fragment,sourcePath:article.sourcePath,stage:field.stage,anchor:field.anchor,text:quote});
-    return reply(helpText(intent,quote,mode,stage,en),[evidence]);
+    const pythonDiagnostic = courseId==='python'&&intent==='diagnostic'&&
+      ['SyntaxError','IndentationError','NameError','TypeError','ValueError','EOFError','ZeroDivisionError',
+        'IndexError','KeyError','UnboundLocalError'].includes(diagnostic);
+    const lead = pythonDiagnostic ? t('При запуске Python сообщил ', 'The Python run reported ') + diagnostic + '.\n\n' : '';
+    return reply(lead+helpText(intent,quote,mode,stage,en),[evidence]);
   }
   return unavailable();
 }

@@ -27,12 +27,13 @@ export function annotateReferenceTerms(scope,entries,{limit=18}={}){
  }
  return used.size;
 }
-export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>true,c17=false,relatedTitles={}}){
+export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>true,c17=false,courseReference=null,relatedTitles={}}){
  const en=locale==='en',say=(ru,eng)=>en?eng:ru,abort=new AbortController();let disposed=false,dialog=null,drawer=null,disposeDrawer=null,drawerTask=null,editorSelection=null;
- const active=()=>!disposed&&isCurrent(),scope=c17?root:root.querySelector('.r3-lesson'),course=c17?'c':lesson.courseId;
+ const localReference=courseReference??(c17?'c':null);
+ const active=()=>!disposed&&isCurrent(),scope=localReference?root:root.querySelector('.r3-lesson'),course=lesson.courseId;
  const explicit=new Set((lesson.terms||[]).filter(t=>typeof t==='string'));
- const syntax=c17?lesson.teaching?.syntax:null;
- const index=c17?[...lesson.terms].map(t=>({...t,term:t.term??t.title,aliases:t.aliases??[]})):
+ const syntax=localReference?lesson.teaching?.syntax:null;
+ const index=localReference?[...lesson.terms].filter(t=>typeof t==='object').map(t=>({...t,term:t.term??t.title,aliases:t.aliases??[]})):
   (await resource('index.'+locale+'.json')).filter(t=>t.context===course||course!=='cpp'&&(t.context==='onec-common'||explicit.has(t.id))).sort((a,b)=>Number(explicit.has(b.id))-Number(explicit.has(a.id)));
  if(syntax)index.sort((a,b)=>Number(b.id===syntax.termId)-Number(a.id===syntax.termId));
  if(!active())return()=>{};
@@ -40,7 +41,7 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
  const localObjects=(lesson.terms||[]).filter(t=>t&&typeof t==='object'&&typeof t.term==='string');
  const fallbacks=localObjects.filter(t=>!index.some(x=>norm(x.term)===norm(t.term)||x.aliases.some(a=>norm(a)===norm(t.term)))).map((t,i)=>({id:'lesson-term-'+i,term:t.term,aliases:t.aliases||[],context:course,definition:t.definition,local:true}));
  const entries=[...index,...fallbacks];
- for(const panel of scope.querySelectorAll(c17?'.c-main':'[data-r3-panel]'))annotateReferenceTerms(panel,entries);
+ for(const panel of scope.querySelectorAll(localReference?'.c-main':'[data-r3-panel]'))annotateReferenceTerms(panel,entries);
  const toolbar=scope.querySelector('[data-reference-help]');
  const floating=document.createElement('div');floating.className='lesson-floating academy-reference-actions';
  floating.innerHTML=[
@@ -54,19 +55,19 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
  function close(){dialog?.close()}
  async function ensureDrawer(){
   if(drawer)return drawer;
-  drawerTask??=(c17?resource('reference.'+locale+'.json','c'):resource('cards.'+locale+'.json')).then(cards=>{
+  drawerTask??=(localReference?resource('reference.'+locale+'.json',localReference):resource('cards.'+locale+'.json')).then(cards=>{
    if(!active())return null;
    const localSyntax=syntax?{id:syntax.termId,form:syntax.form,example:syntax.example,
     purpose:lesson.goal,breakdown:syntax.explanation,mistake:syntax.mistake}:null;
    const byId=new Map(cards.map(card=>[card.id,card]));
-   const curatedByTerm=c17?new Map(cards.map(card=>[norm(card.term),card])):null;
+   const curatedByTerm=localReference?new Map(cards.map(card=>[norm(card.term),card])):null;
    if(curatedByTerm)for(const entry of entries){
     const curated=curatedByTerm.get(norm(entry.term));
     if(curated)byId.set(entry.id,curated);
    }
    if(localSyntax)byId.set(localSyntax.id,{...byId.get(localSyntax.id),...localSyntax});
    const seen=new Set(entries.map(entry=>norm(entry.term)));
-   const courseEntries=c17?cards.filter(card=>{
+   const courseEntries=localReference?cards.filter(card=>{
     const term=norm(card.term);
     if(seen.has(term))return false;
     seen.add(term);return true;
@@ -90,7 +91,7 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
         Array.isArray(value)?'<ul>'+value.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':'<p>'+esc(value)+'</p>';
       return '<section><h4>'+labels[i]+'</h4>'+content+'</section>';
      }).join('');
-     const related=c.lessons?.length?'<p>'+say('Связанные уроки','Related lessons')+' '+c.lessons.map(id=>'<a href="#'+new URLSearchParams({course:id.startsWith('1c-enterprise.')?'1c-enterprise':id.startsWith('cpp.')?'cpp':id.startsWith('c.')?'c':'onec',lesson:id,locale,stage:'explanation'})+'">'+esc(relatedTitles[id]??id)+'</a>').join(' · ')+'</p>':'';
+     const related=c.lessons?.length?'<p>'+say('Связанные уроки','Related lessons')+' '+c.lessons.map(id=>'<a href="#'+new URLSearchParams({course:id.split('.')[0],lesson:id,locale,stage:'explanation'})+'">'+esc(relatedTitles[id]??id)+'</a>').join(' · ')+'</p>':'';
      const source=safeUrl(c.source?.url);
      detail.insertAdjacentHTML('beforeend',body+(c.category?'<p>'+esc(c.category)+' · '+(c.level==='later'?say('Позже','Later'):say('Нужно сейчас','Needed now'))+'</p>':'')+related+
       (source?'<p>'+say('Источник','Source')+': <a href="'+esc(source)+'" target="_blank" rel="noopener">'+esc(c.source.section)+'</a> · '+esc(c.checkedAt)+'</p>':''));
@@ -118,8 +119,8 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
    if(!d||!active()||!b.isConnected||d.open)return;
    if(dialog&&dialog!==d)close();dialog=d;
    const useSyntax=b.hasAttribute('data-reference-editor-help');
-   if(c17)d.querySelector('#termDrawerTitle').textContent=useSyntax?
-    say('Синтаксис C17','C17 syntax'):say('Справочник терминов','Terminology reference');
+   if(localReference)d.querySelector('#termDrawerTitle').textContent=useSyntax?
+    (c17?say('Синтаксис C17','C17 syntax'):say('Синтаксис Python','Python syntax')):say('Справочник терминов','Terminology reference');
    const ed=root.querySelector('#editor');
    editorSelection=ed?{start:ed.selectionStart,end:ed.selectionEnd,direction:ed.selectionDirection,
     top:ed.scrollTop,left:ed.scrollLeft}:null;

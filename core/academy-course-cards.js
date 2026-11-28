@@ -17,6 +17,8 @@ export function academyCourseCards(catalog) {
     const course=entry.id==='programming' ? byId.get('cpp')??entry : entry;
     if (course.id==='c') return {...course,profile:{topics:59,modules:12,name:course.title,
       outcome:{ru:'Писать и проверять программы на C17.',en:'Write and test C17 programs.'}}};
+    if (course.id==='python') return {...course,profile:{topics:16,modules:4,name:course.title,
+      outcome:{ru:'Написать и проверить свой менеджер задач на Python.',en:'Build and test your own task manager in Python.'}}};
     const profile=availableCourseCards[course.id];
     if (!profile) return course;
     return {...course,profile,...(course.id==='cpp'?{}:{category:'one-c',categoryTitle:category1c})};

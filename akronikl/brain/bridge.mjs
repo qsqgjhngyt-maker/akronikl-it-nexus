@@ -1,7 +1,7 @@
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 import {referenceRouteFor} from '../../core/reference-course-routes.mjs';
 
-const COURSES=new Set(['cpp','c','onec','1c-enterprise']);
+const COURSES=new Set(['cpp','c','onec','1c-enterprise','python']);
 const STAGES=new Set(['explanation','selfcheck','practice']);
 const ROUTE_KEYS=new Set(['course','lesson','locale','stage','section','focus','at']);
 const sectionId=value=>typeof value==='string'&&/^[a-z0-9-]{1,100}$/.test(value);
@@ -45,7 +45,7 @@ function targetFor(hash,route,graph) {
   return brainLessonHash(target)?target:null;
 }
 
-export function createBrainSession({readRoute,readCourseLocale,readIdentity,isCurrent,memory}) {
+export function createBrainSession({readRoute,readCourseLocale,readIdentity,readPythonDiagnostic,isCurrent,memory}) {
   async function answer(intent,{locale,allowProgress,signal}) {
     const contentLocale=readCourseLocale(),route=brainRoute(readRoute(),contentLocale),identity=readIdentity();
     if(!route||!isCurrent()) return null;
@@ -54,12 +54,14 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,isCu
     const useProgress=consent&&first.useProgress===true&&allowProgress===true;
     const preference=consent?first.explanation:'balanced';
     const goal=consent&&['next','repeat'].includes(intent)?first.goals[0]?.text:null;
+    const diagnostic=route.course==='python'&&intent==='diagnostic'?readPythonDiagnostic?.():null;
     const same=()=>{
       signal?.throwIfAborted();
       const now=brainRoute(readRoute(),readCourseLocale());
       if (!isCurrent()||readIdentity()!==identity||!now||now.course!==route.course||
           now.lesson!==route.lesson||now.stage!==route.stage||now.locale!==route.locale||
-          now.copy!==route.copy||now.reference!==route.reference) throw Error('BRAIN_CONTEXT_CHANGED');
+          now.copy!==route.copy||now.reference!==route.reference||
+          diagnostic&&readPythonDiagnostic?.()!==diagnostic) throw Error('BRAIN_CONTEXT_CHANGED');
       if (consent) {
         const current=memory.snapshot();
         if(!current.enabled||!current.available||current.useProgress!==first.useProgress||
@@ -79,7 +81,7 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,isCu
       profile=learner.deriveLearnerProfile(graph,evidence);
     }
     const result=await guidance.answerBrain({intent,courseId:route.course,lessonId:route.lesson,stage:route.stage,
-      locale,courseLocale:contentLocale,graph,profile,reference:route.reference,preferences:{explanation:preference},signal});
+      locale,courseLocale:contentLocale,graph,profile,reference:route.reference,preferences:{explanation:preference},diagnostic,signal});
     same();
     if (!result) return null;
     const sources=(result.sources??[]).map(source=>({...source,target:targetFor(source.hash,route,graph)}));

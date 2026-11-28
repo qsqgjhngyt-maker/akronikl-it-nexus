@@ -35,7 +35,7 @@ export function academyCourseRoute({course,locale,tab,path,lesson,section,stage=
     query.set('stage',stage);
     if (section) query.set('at',section);
   } else if (tab && tab!=='overview') {
-    if (tab==='final' && course!=='c') query.set('assessment','final');
+    if (tab==='final' && !['c','python'].includes(course)) query.set('assessment','final');
     else query.set('tab',tab);
   } else if (path && path!=='topics') query.set('path',path);
   return '#' + query;
@@ -67,7 +67,7 @@ function card({title,description,href,detail,criterion,steps},locale,action) {
   </article>`;
 }
 
-export function academyCourseWorkMarkup({course,locale,modules,outline,work,projects,tab='overview',path='topics'}) {
+export function academyCourseWorkMarkup({course,locale,modules,outline,work,projects,tab='overview',path='topics',counts={}}) {
   const t = (ru, english) => en(locale) ? english : ru;
   const words = labels(locale);
   const lessonHref = (lesson, section, stage) => academyCourseRoute({course,locale,lesson,section,stage});
@@ -82,7 +82,7 @@ export function academyCourseWorkMarkup({course,locale,modules,outline,work,proj
   </header>`;
   if (tab==='projects' || tab==='final') {
     const chosen = tab==='final' ? projects.filter(project=>project.final) : projects;
-    const entries=chosen.map(project => card({...project,href:lessonHref(project.lesson,undefined,project.stage),
+    const entries=chosen.map(project => card({...project,href:lessonHref(project.lesson,project.section,project.stage),
       steps:project.steps?.map(step=>({...step,href:lessonHref(step.lesson,undefined,step.stage)}))},
     locale,t('Открыть проект','Open project'))).join('');
     return `<section class="academy-work" data-academy-work-tab="${tab}">${header}<div class="academy-work-grid">${entries}</div></section>`;
@@ -99,7 +99,7 @@ export function academyCourseWorkMarkup({course,locale,modules,outline,work,proj
     }).join('')}</div></section>`;
   }
   const filters = `<nav class="academy-work-filters" aria-label="${t('Тип учебного материала','Learning material type')}">${['topics','tasks','labs'].map(id =>
-    `<a href="${escape(academyCourseRoute({course,locale,path:id}))}"${path===id?' aria-current="page"':''}>${words[id]} <span>${count}</span></a>`).join('')}</nav>`;
+    `<a href="${escape(academyCourseRoute({course,locale,path:id}))}"${path===id?' aria-current="page"':''}>${words[id]} <span>${counts[id]??count}</span></a>`).join('')}</nav>`;
   const selected = path==='topics' ? outline : modules.map(module => {
     const entries = module.topics.map(topic => {
       const item = work?.[topic.id];

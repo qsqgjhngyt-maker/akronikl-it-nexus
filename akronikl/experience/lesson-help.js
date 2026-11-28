@@ -1,7 +1,7 @@
 import {verifiedAccount} from '../../core/account-storage.js';
 import {emitLearningActivity} from '../../core/learning-analytics-hooks.mjs';
 
-const supportedCourses = new Set(['c', 'cpp', 'onec', '1c-enterprise']);
+const supportedCourses = new Set(['c', 'cpp', 'onec', '1c-enterprise', 'python']);
 
 export function lessonHelpRoute(route, locale) {
   const course = route?.courseId ?? route?.course;
@@ -16,11 +16,11 @@ export function lessonHelpRoute(route, locale) {
 
 async function loadLesson({course, lesson, locale}) {
   const file = lesson + '.' + locale + '.json';
-  if (course !== 'c') {
+  if (!['c','python'].includes(course)) {
     const {clarityResource} = await import('../../core/cpp-clarity-r3-renderer.mjs');
     return clarityResource('lessons/' + file);
   }
-  const response = await fetch(new URL('../../courses/c/lessons/' + file, import.meta.url), {credentials:'omit'});
+  const response = await fetch(new URL('../../courses/' + course + '/lessons/' + file, import.meta.url), {credentials:'omit'});
   if (!response.ok) throw Error('LESSON_HELP_UNAVAILABLE');
   return response.json();
 }
@@ -129,7 +129,7 @@ export function createLessonHelp({log, isCurrent, load = loadLesson}) {
         next.hidden = !following;
         next.textContent = following?.label ?? '';
         log.scrollTop = log.scrollHeight;
-        if (account && verifiedAccount() === account) {
+        if (context.course!=='python' && account && verifiedAccount() === account) {
           emitLearningActivity({courseId:context.course, lessonId:context.lesson, stage:context.stage,
             locale:context.locale, kind:'hint', helpLevel:Math.min(step + 1, 3)});
         }

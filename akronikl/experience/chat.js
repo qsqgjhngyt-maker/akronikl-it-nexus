@@ -38,7 +38,7 @@ export function openExperience(options) {
     return host.current()&&identity===verifiedAccount()?identity:null;
   },openStorage:accountLocalStorage});
   const brain=createBrainSession({readRoute:options.readRoute,readCourseLocale:options.readCourseLocale,
-    readIdentity:options.readIdentity,isCurrent:host.current,memory:brainMemory});
+    readIdentity:options.readIdentity,readPythonDiagnostic:options.readPythonDiagnostic,isCurrent:host.current,memory:brainMemory});
   let brainMemoryPanel=null,brainMemoryLoading=null;
   const initialHash=win.location.hash;
   let locale=options.readLocale()==='en'?'en':'ru',dead=false,closing=false,seq=0,request=null,session=null;

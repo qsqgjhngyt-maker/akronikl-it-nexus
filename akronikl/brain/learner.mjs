@@ -4,7 +4,7 @@ import {verifiedAccount} from '../../core/account-storage.js';
 import {LESSON_METADATA} from './learner-catalog.mjs';
 
 export const LEARNER_MODEL_VERSION = 'akronikl-learner-v1';
-const COURSE_IDS = ['cpp', 'c', 'onec', '1c-enterprise'];
+const COURSE_IDS = ['cpp', 'c', 'onec', '1c-enterprise', 'python'];
 const PUBLIC_ROOT = new URL('../../courses/', import.meta.url);
 const graphs = new Map();
 // Links documented in the introductory route and the existing C++ skill view.
@@ -34,6 +34,11 @@ async function readCurriculum(courseId, file, fetchImpl, signal) {
 }
 
 function courseTopics(courseId, locale, source, manifest) {
+  if (courseId === 'python') {
+    if (source.courseId!==courseId || !Array.isArray(source.modules)) throw Error('BRAIN_CURRICULUM_INVALID');
+    return {revision:source.contentVersion,rows:source.modules.flatMap(module=>
+      module.topics.map(topic=>({...topic,moduleId:module.id,title:readText(topic.title,locale)})))};
+  }
   if (courseId === 'cpp') {
     if (source.courseId !== courseId || !Array.isArray(source.lessons)) throw Error('BRAIN_CURRICULUM_INVALID');
     return {

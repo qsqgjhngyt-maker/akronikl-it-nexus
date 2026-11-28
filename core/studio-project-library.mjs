@@ -1,6 +1,7 @@
 const courseProjectLabels = [
   ['cpp','Программирование на C++','C++ programming'],
   ['c','Программирование на C17','C17 programming'],
+  ['python','Программирование на Python','Python programming'],
   ['onec','Программирование 1С','1C programming'],
   ['1c-enterprise','1С:Предприятие','1C:Enterprise'],
   ['independent','Без привязки к курсу','No linked course'],
