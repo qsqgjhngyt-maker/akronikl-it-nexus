@@ -2,11 +2,14 @@ import {createAssetStore} from './durable-store.js';
 import {stagePublicGeneration} from './public-install.js';
 import {publicRecord,verifyResponse,assetResponse,failure} from './policy.js';
 import {RUNTIME_GRAPH_ID,RUNTIME_RESOURCES} from './runtime-manifest.js';
+import {publicGeneration} from './public-generation.js';
 const config=__NEXUS_PWA_CONFIG__,store=createAssetStore(),origin=self.location.origin;
 const base=new URL(self.registration.scope).pathname;
 const publicAssets=config.assets.map(r=>({...r,url:new URL(r.url,self.registration.scope).pathname})),records=[...publicAssets,...(config.lazyAssets??[]).map(r=>({...r,url:new URL(r.url,self.registration.scope).pathname})),...RUNTIME_RESOURCES];
-const pythonRoot=base+'releases/'+config.generation+'/sandbox/python/pyodide-';
-const pythonAssets=records.filter(record=>record.url.startsWith(pythonRoot)&&record.url.endsWith('.bin'));
+const pythonAssets=records.filter(record=>{
+ const path=publicGeneration(record.url);
+ return path?.generation===config.generation&&/^sandbox\/python\/pyodide-[\d.]+\/[a-z]+(?:-\d+)?\.bin$/u.test(record.url.slice(path.prefix.length));
+});
 let publicCheck;
 const checkPublic=()=>publicCheck??=(store.ready(config.generation,publicAssets).finally(()=>{publicCheck=null}));
 const resolveURL=record=>new URL(record.url,origin).href;

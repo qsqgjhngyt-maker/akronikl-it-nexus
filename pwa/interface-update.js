@@ -1,4 +1,5 @@
 // Проверка публичной версии. Никогда не очищает хранилища и не перезагружает редактор сама.
+import {publicGeneration} from './public-generation.js';
 const participants=new Set();let mounted;
 export function registerUpdateParticipant(participant){participants.add(participant);return()=>participants.delete(participant)}
 export async function flushBeforeInterfaceUpdate(){
@@ -10,7 +11,7 @@ export function validInterfaceRelease(v){return !!v&&typeof v==='object'&&typeof
 export function workerStatus(worker,{timeout=20000}={}){
  return new Promise((resolve,reject)=>{if(!worker)return reject(Error('Новая офлайн-версия ещё не установлена.'));const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();reject(Error('Проверка офлайн-версии не завершилась. Повторите проверку при сети.'))},timeout);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data)};worker.postMessage({type:'nexus-pwa-status'},[c.port2])});
 }
-export function currentInterfaceGeneration(url=import.meta.url){return new URL(url).pathname.match(/\/releases\/(ui1a-[a-z0-9-]+)\//)?.[1]||'local-source'}
+export function currentInterfaceGeneration(url=import.meta.url){return publicGeneration(new URL(url).pathname)?.generation??'local-source'}
 export function mountInterfaceUpdate({fetchImpl=globalThis.fetch,navigatorImpl=globalThis.navigator,documentImpl=globalThis.document,locationImpl=globalThis.location,generation=currentInterfaceGeneration(),reload=()=>locationImpl.reload()}={}){
  if(mounted?.isConnected)return mounted;
  const root=documentImpl.createElement('aside');root.className='nexus-interface-update glass-panel';root.setAttribute('aria-label','Версия и обновление Nexus');root.hidden=true;

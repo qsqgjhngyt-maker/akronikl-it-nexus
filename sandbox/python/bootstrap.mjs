@@ -37,6 +37,28 @@ function frameMain() {
 
 export const frameScript = `(${frameMain.toString()})();`;
 
+function sealLessonFilesystem(interpreter) {
+  const fs = interpreter.FS;
+  const readOnlyErrno = interpreter.runPython('import errno\nerrno.EROFS');
+  const denyWrite = () => { throw new fs.ErrnoError(readOnlyErrno); };
+  // The pinned Emscripten build stores MEMFS file contents and nodes outside WASM memory.
+  // Foundation tasks use stdin and stdout; mount and seed main.py before sealing the back end.
+  // Keep TTY operations intact and apply the policy to the shared node and stream tables.
+  const operations = fs.filesystems.MEMFS.ops_table;
+  const writeOperations = [
+    [operations.dir.node, ['setattr', 'mknod', 'rename', 'unlink', 'rmdir', 'symlink']],
+    [operations.file.node, ['setattr']],
+    [operations.file.stream, ['write', 'allocate', 'mmap', 'msync']],
+    [operations.link.node, ['setattr']],
+  ];
+  for (const [table, names] of writeOperations) {
+    for (const name of names) {
+      if (typeof table[name] !== 'function') throw new Error('Unexpected Python MEMFS operations');
+      Object.defineProperty(table, name, { value: denyWrite, writable: false, configurable: false });
+    }
+  }
+}
+
 // Only the pinned loader calls these worker-side bindings. Exclude the host globals from Pyodide.
 export function workerMain() {
   addEventListener('message', async ({ data, ports }) => {
@@ -96,6 +118,8 @@ export function workerMain() {
       interpreter.setStdin({ read, isatty: false });
       interpreter.setStdout({ write: (buffer) => write(buffer, false), isatty: false });
       interpreter.setStderr({ write: (buffer) => write(buffer, true), isatty: false });
+      interpreter.FS.writeFile('main.py', source, { encoding: 'utf8' });
+      sealLessonFilesystem(interpreter);
     } catch {
       send({ type: 'boot-error' });
       return;
@@ -103,7 +127,6 @@ export function workerMain() {
 
     send({ type: 'running', pythonVersion });
     try {
-      interpreter.FS.writeFile('main.py', source, { encoding: 'utf8' });
       const exit = interpreter.runPython(`
 import sys
 import traceback
@@ -174,5 +197,5 @@ export function buildWorkerSource({ glue, loader }) {
     ${withoutSourceMap(closedLoader)}
     return globalThis.loadPyodide({ indexURL: 'https://python.invalid/', jsglobals: noHostGlobals,
       enableRunUntilComplete: false, args: ['main.py'] });
-  }\n(${workerMain.toString()})();`;
+  }\n${sealLessonFilesystem.toString()}\n(${workerMain.toString()})();`;
 }

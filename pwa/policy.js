@@ -1,4 +1,5 @@
 // Only exact, producer-hashed public bytes have offline authority. No legacy cache lookup.
+import {isGenerationFile} from './public-generation.js';
 export const failure=code=>Object.assign(new Error(code),{code});
 export const sha256=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 export function privateTarget(url){
@@ -6,7 +7,7 @@ export function privateTarget(url){
  return /[\\\u0000-\u001f\u007f]/.test(path)||/^\/(?:api|account|oauth|auth)(?:\/|$)/i.test(path)||/^\/(?:index\.html|nexus-shell\.html)?$/.test(path);
 }
 function publicOnecFragment(url){
- if(!/^\/releases\/ui1a-[a-z0-9-]+\/courses\/onec-education\/index\.html$/.test(url.pathname)||url.hash.length>180)return false;
+ if(!isGenerationFile(url.pathname,'courses/onec-education/index.html')||url.hash.length>180)return false;
  const p=new URLSearchParams(url.hash.slice(1)),keys=[...p.keys()],course=p.get('course');
  if(!['onec','1c-enterprise'].includes(course)||new Set(keys).size!==keys.length||keys.some(k=>!['course','locale','lesson','assessment'].includes(k)))return false;
  if(p.has('locale')&&!['ru','en'].includes(p.get('locale')))return false;
@@ -22,7 +23,7 @@ export function publicRecord(request,origin,records,version){
  // Только exact producer-hashed публичный HTML: прежний opaque 3D loader или
  // закрытый набор параметров двух курсов. Fragment не расширяет bytes authority,
  // не хранит работу/аккаунт/оценку и не допускает API, root shell или другие URL.
- if(u.hash&&!(record&&u.origin===origin&&request.mode==='navigate'&&record.mime==='text/html'&&((/^\/releases\/ui1a-[a-z0-9-]+\/pwa\/graphics-frame\.html$/.test(u.pathname)&&/^#[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(u.hash))||publicOnecFragment(u))))return null;
+ if(u.hash&&!(record&&u.origin===origin&&request.mode==='navigate'&&record.mime==='text/html'&&((isGenerationFile(u.pathname,'pwa/graphics-frame.html')&&/^#[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(u.hash))||publicOnecFragment(u))))return null;
  const piperQuery=record&&u.origin===origin&&/\/akronikl\/experience\/piper-worker\.js$/.test(u.pathname)&&['?voice=uyut7-pilot5&transport=chunks-v1&source=yandex-public-v1','?voice=uyut7-pilot5&transport=chunks-v1','?voice=uyut7-pilot5','?voice=irina'].includes(u.search);
  if(u.search&&!piperQuery&&!(u.origin===origin&&u.search==='?v='+(record?.version||version)))return null;
  return record||null;
@@ -51,6 +52,6 @@ export const GRAPHICS_FRAME_CSP="sandbox allow-scripts; default-src 'none'; scri
 export function assetResponse(record,bytes){
  const headers={'content-type':record.mime,'cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*','x-nexus-verified-sha256':record.sha256};
  // Sandbox задаётся HTTP policy: навигация остаётся SW-eligible, результат opaque.
- if(/^\/releases\/ui1a-[a-z0-9-]+\/pwa\/graphics-frame\.html$/.test(record.url)&&record.mime==='text/html')headers['content-security-policy']=GRAPHICS_FRAME_CSP;
+ if(isGenerationFile(record.url,'pwa/graphics-frame.html')&&record.mime==='text/html')headers['content-security-policy']=GRAPHICS_FRAME_CSP;
  return new Response(bytes,{headers});
 }

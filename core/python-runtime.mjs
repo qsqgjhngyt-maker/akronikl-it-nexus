@@ -1,9 +1,10 @@
 import manifest from '../sandbox/python/pack-manifest.mjs';
 import { buildWorkerSource, frameScript } from '../sandbox/python/bootstrap.mjs';
+import { publicGeneration } from '../pwa/public-generation.js';
 
 const packURL = new URL(`../sandbox/python/pyodide-${manifest.version}/`, import.meta.url);
 const frameURL = new URL('../sandbox/python/frame.html', import.meta.url);
-const generation = packURL.pathname.match(/\/releases\/(ui1a-[a-z0-9-]+)\//)?.[1];
+const generation = publicGeneration(packURL.pathname)?.generation;
 const cacheName = `nexus-python-runtime-${generation??'source'}-${manifest.version}-${manifest.assets[2].sha256.slice(0, 12)}`;
 const totalBytes = manifest.assets.reduce((total, asset) => total + asset.bytes, 0);
 const encoder = new TextEncoder();
@@ -12,6 +13,7 @@ const limit = Object.freeze({ source: 64 * 1024, input: 64 * 1024, output: 32 * 
 const failure = (code) => Object.assign(new Error(code), { code });
 const key = (name) => new URL(`/_nexus-public-python-cache/${cacheName}/${name}`, packURL).href;
 const marker = key('ready');
+let documentRun;
 
 export const pythonRuntimeInfo = Object.freeze({ pythonVersion: manifest.pythonVersion,
   runtime: manifest.name, version: manifest.version, downloadBytes: totalBytes,
@@ -192,7 +194,7 @@ export function createPythonRuntime() {
 
   async function run({ source, stdin = '', timeoutMs = limit.run, onProgress = () => {} } = {}) {
     if (disposed) throw failure('PYTHON_RUNTIME_CLOSED');
-    if (activeRun) throw failure('PYTHON_RUNTIME_BUSY');
+    if (documentRun) throw failure('PYTHON_RUNTIME_BUSY');
     if (typeof source !== 'string' || typeof stdin !== 'string' ||
         source.length > limit.source || stdin.length > limit.input ||
         encoder.encode(source).byteLength > limit.source) throw failure('PYTHON_RUNTIME_INPUT_LIMIT');
@@ -217,6 +219,7 @@ export function createPythonRuntime() {
         channel?.port1.close();
         channel?.port2.close();
         iframe?.remove();
+        if (documentRun === operation) documentRun = undefined;
         if (error) reject(error);
         else resolve(result);
       }
@@ -224,6 +227,7 @@ export function createPythonRuntime() {
       const bootFailed = () => finish(null, failure('PYTHON_RUNTIME_BOOT'));
       const operation = { stop: () => finish(emptyResult('stopped', pythonVersion)) };
       activeRun = operation;
+      documentRun = operation;
 
       function receive(event) {
         if (event.source !== iframe?.contentWindow || event.origin !== 'null') return;
