@@ -6,7 +6,7 @@ import {createLearningSession,createClarityRunObserver} from './cpp-clarity-r3-s
 import {emptyClarityDraft,validateClarityDraft,answerIsChecked,CLARITY_CONTENT_REVISION,snapshotDigests,canonicalJson} from './cpp-clarity-r3-state.mjs';
 import {referenceCourseStyles,mountReferenceNavigation} from './reference-course-ui.mjs';
 import {evaluateReferenceRun} from './reference-practice-assessment.mjs';
-import {academyLessonMenuToggle,academyLessonMenuPanel,bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
+import {academyLessonMenuToggle,academyLessonMenuPanel,academyLessonResourcesMarkup,bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {academyPracticeHelpMarkup,academyWorkspaceAction} from './academy-practice-help.mjs';
 import {loadWorkspaceExercises} from './academy-course-work.mjs';
 import {emitLearningActivity} from './learning-analytics-hooks.mjs';
@@ -372,7 +372,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   </nav>
  </header><nav class="course-controls academy-lesson-neighbors" aria-label="${say('Уроки','Lessons')}">
    ${neighbor(course.topics[idx-1],'← '+w.previous)}${neighbor(course.topics[idx+1],w.next+' →')}
- </nav><p data-r3-save role="status" aria-live="polite">${adapter?say('Ответы и работа сохраняются на этом устройстве.','Answers and work are saved on this device.'):(external?say('Просмотр материалов. Войдите в аккаунт, чтобы сохранять ответы и работу.','Read-only materials. Sign in to save answers and work.'):say('Просмотр материалов. Войдите в аккаунт или откройте личную копию C++, чтобы сохранять работу.','Read-only materials. Sign in or open your C++ local copy to save work.'))}</p><button class="btn" data-r3-retry hidden>${say('Повторить сохранение','Retry saving')}</button><button class="btn" data-r3-export data-r3-emergency-export hidden>${say('Скачать несохранённую работу','Download unsaved work')}</button>${stages.map(s=>`<section data-r3-panel="${s}" class="stage-body" tabindex="-1" ${s===route.stage?'':'hidden'}>${s==='explanation'?explanation():s==='selfcheck'?selfcheck():practice()}</section>`).join('')}<p>${w.notCompleted}</p></div>`;
+ </nav><p data-r3-save role="status" aria-live="polite">${adapter?say('Ответы и работа сохраняются на этом устройстве.','Answers and work are saved on this device.'):(external?say('Просмотр материалов. Войдите в аккаунт, чтобы сохранять ответы и работу.','Read-only materials. Sign in to save answers and work.'):say('Просмотр материалов. Войдите в аккаунт или откройте личную копию C++, чтобы сохранять работу.','Read-only materials. Sign in or open your C++ local copy to save work.'))}</p><button class="btn" data-r3-retry hidden>${say('Повторить сохранение','Retry saving')}</button><button class="btn" data-r3-export data-r3-emergency-export hidden>${say('Скачать несохранённую работу','Download unsaved work')}</button>${stages.map(s=>`<section data-r3-panel="${s}" class="stage-body" tabindex="-1" ${s===route.stage?'':'hidden'}>${s==='explanation'?explanation()+academyLessonResourcesMarkup(locale,{sources:author?.reading()}):s==='selfcheck'?selfcheck():practice()}</section>`).join('')}<p>${w.notCompleted}</p></div>`;
  // Поля ответа доступны только после подключения session, справки и первого showStage.
  // Иначе ранний fill/ввод может прийти в ещё не принятый приложением экран.
  const answerFieldsets=[...root.querySelectorAll('[data-question] fieldset')];
@@ -527,8 +527,12 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    if(!live()||route.stage!==stage)return;
    const focused=root.getRootNode().activeElement||document.activeElement;
    if(focused?.matches('input,textarea,button,a'))return;
-   if(anchor)root.querySelector('#'+CSS.escape(anchor))?.scrollIntoView({block:'start'});
-   else scrollTo({left:position.x,top:position.y,behavior:'instant'});
+   if(anchor){
+    const target=root.querySelector('#'+CSS.escape(anchor));
+    const sources=target?.closest('[data-academy-lesson-resources] > details');
+    if(sources)sources.open=true;
+    target?.scrollIntoView({block:'start'});
+   }else scrollTo({left:position.x,top:position.y,behavior:'instant'});
   });
  }
  function download(value,name='my-work'){
@@ -758,7 +762,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
     }catch{button.textContent=say('Выделите код для копирования','Select the code to copy');}
    }
    if(button.dataset.action==='restore-starter')await confirmStarterRestore();
-   if(author&&button.dataset.action==='reading')dialog(say('Источники объяснения','Lesson sources'),author.reading());
+   if(author&&button.dataset.action==='reading')dialog(say('Источники объяснения','Lesson sources'),author.reading({anchors:false}));
    if(author&&button.dataset.recall){const content=author.recall(button.dataset.recall);if(content){const owner=button.closest('[data-question]')||button.closest('[data-r3-panel]');const target=lastEditable&&root.contains(lastEditable)&&owner?.contains(lastEditable)&&lastEditable.getClientRects().length?lastEditable:button,x=scrollX,y=scrollY,start=target.selectionStart,end=target.selectionEnd,top=target.scrollTop,left=target.scrollLeft;const node=dialog(content.title,content.body);node.onclose=()=>{node.remove();if(!live())return;target.focus({preventScroll:true});if(typeof start==='number')target.setSelectionRange(start,end);target.scrollTop=top;target.scrollLeft=left;scrollTo(x,y);};}}
    if(button.hasAttribute('data-r3-export'))download();
    if(button.hasAttribute('data-r3-retry'))await session?.retry();

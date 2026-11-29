@@ -110,6 +110,11 @@ try {
       assert.equal(catalogRequests.length,0,'Ordinary opening must not request the library catalog');
       assert.equal(libraryModules.length,0,'Ordinary opening must not load the library dialog');
       const initialExternalRequests = externalRequests;
+      const lessonResources = root.locator('[data-academy-lesson-resources]');
+      assert.equal(await lessonResources.getByRole('heading').innerText(),locale==='en'?'Study resources':'Материалы по теме');
+      assert.equal(await lessonResources.locator('[data-academy-resource-kind]').count(),2);
+      assert.equal(await menu.getAttribute('aria-expanded'),'false');
+      const menuLinks = new Map();
       for (const kind of ['reading','video']) {
         await menu.press('Enter');
         const items = root.locator('.academy-lesson-menu-items');
@@ -121,6 +126,7 @@ try {
         await dialog.locator('[data-library-results]:not([aria-busy])').waitFor();
         const links = dialog.locator('.academy-library-source a');
         assert.ok(await links.count(),course+' '+kind+' requires verified resources');
+        menuLinks.set(kind,await links.evaluateAll(nodes=>nodes.map(node=>node.href)));
         if (kind==='reading') {
           const access = await dialog.locator('.academy-library-source .academy-library-meta').first().innerText();
           assert.ok(access.endsWith(locale==='en'?' · Free':' · Бесплатно'),course+' should offer free reading first');
@@ -133,6 +139,22 @@ try {
         await root.locator('dialog.academy-library-dialog').waitFor({state:'detached'});
         assert.equal(await menu.evaluate(node => node === node.getRootNode().activeElement),true);
       }
+      for (const kind of ['reading','video']) {
+        const direct = lessonResources.locator('[data-academy-resource-kind="'+kind+'"]');
+        await direct.scrollIntoViewIfNeeded();
+        const directBox = await direct.boundingBox();
+        assert.ok(directBox.height>=44 && directBox.x>=0 && directBox.x+directBox.width<=width+1);
+        assert.equal(await menu.getAttribute('aria-expanded'),'false');
+        if(kind==='reading'&&width===390)await lessonResources.screenshot({path:path.join(out,course+'-'+locale+'-390-resources.png')});
+        await direct.press('Enter');
+        const directDialog=root.locator('dialog.academy-library-dialog[open]');
+        await directDialog.locator('[data-library-results]:not([aria-busy])').waitFor();
+        assert.deepEqual(await directDialog.locator('.academy-library-source a').evaluateAll(nodes=>nodes.map(node=>node.href)),menuLinks.get(kind));
+        await page.keyboard.press('Escape');
+        await directDialog.waitFor({state:'detached'});
+        assert.equal(await direct.evaluate(node=>node===node.getRootNode().activeElement),true);
+      }
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
       assert.equal(catalogRequests.length,1);
       assert.equal(libraryModules.length,1);
       assert.ok(catalogRequests[0].endsWith('/'+course+'.json'));

@@ -1,6 +1,6 @@
 import {courseBackMarkup, courseHeroMarkup, courseContinueMarkup} from './academy-course-header.mjs';
 import {courseNavigationMarkup} from './academy-course-navigation.mjs';
-import {academyLessonMenuToggle, academyLessonMenuPanel} from './academy-lesson-menu.mjs';
+import {academyLessonMenuToggle, academyLessonMenuPanel, academyLessonResourcesMarkup} from './academy-lesson-menu.mjs';
 import {academyPracticeHelpMarkup, academyRecallMarkup, academyWorkspaceAction} from './academy-practice-help.mjs';
 import {academyCourseSections, academyCourseWorkMarkup} from './academy-course-work.mjs';
 
@@ -114,6 +114,7 @@ function explanation({lesson,t}) {
       <details><summary>${t('Сверить диагностику','Compare the diagnostic')}</summary>
       ${code(Array.isArray(item.stderrIncludes)?item.stderrIncludes.join('\n'):item.stderrIncludes)}
       ${item.explanation?`<p>${escape(item.explanation)}</p>`:''}</details></section>`).join('')}
+    ${academyLessonResourcesMarkup(lesson.locale)}
   </div></div>`;
 }
 

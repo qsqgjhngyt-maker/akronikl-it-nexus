@@ -1,7 +1,7 @@
 import {courseBackMarkup, courseHeroMarkup, courseContinueMarkup} from './academy-course-header.mjs';
 import {bindCCourseWorkspace, createCCourseStorage, runCCourseExample} from './c-course-workspace.mjs';
 import {courseNavigationMarkup} from './academy-course-navigation.mjs';
-import {academyLessonMenuToggle, academyLessonMenuPanel, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
+import {academyLessonMenuToggle, academyLessonMenuPanel, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {academyPracticeHelpMarkup, academyRecallMarkup, academyWorkspaceAction} from './academy-practice-help.mjs';
 import {academyAssignmentsMarkup, academyCourseSections, academyCourseWorkMarkup,
   bindAcademyWorkSearch, loadAcademyWork, loadAcademyProjects, loadWorkspaceExercises} from './academy-course-work.mjs';
@@ -212,8 +212,7 @@ function explanation(lesson, t, readonly) {
     '</h2>' + (teaching?.scene ? '<p class="c-intro-scene">' + escape(teaching.scene) + '</p>' : '') +
     '<p>' + escape(lesson.goal) + '</p>' + (prerequisites.length ? '<h3>' +
       t('Что пригодится', 'What you will use') + '</h3>' + list(prerequisites) : '') + '</header>' + sections + diagnostics +
-    (bibliography ? '<details class="c-panel"><summary>' + t('Дополнительное чтение', 'Further reading') + '</summary><ul>' +
-    bibliography + '</ul></details>' : '') + '</div></div>';
+    academyLessonResourcesMarkup(lesson.locale,{sources:bibliography?'<ul>'+bibliography+'</ul>':''}) + '</div></div>';
 }
 
 function selfcheck(lesson, t, responses) {
