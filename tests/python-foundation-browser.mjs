@@ -73,7 +73,7 @@ try {
   await go(page,practice);
   const opener=page.locator('[data-python-work]').first().locator('[data-python-open-work]');
   await opener.click();
-  const workWindow=page.locator('dialog.gold-work-dialog[open]');
+  const workWindow=page.locator('dialog.gold-work-dialog');
   const task=workWindow.locator('[data-gold-work-panel="task"]');
   await task.locator('[data-python-work-task]').waitFor();
   await task.locator('.c-test summary').first().click();
