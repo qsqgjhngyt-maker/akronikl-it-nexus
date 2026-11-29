@@ -1,0 +1,465 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m4-v1",
+  "id": "python.recursive-reduction",
+  "courseId": "python",
+  "moduleId": "python.m4",
+  "course": "Python",
+  "module": "Structure of a standalone program",
+  "locale": "en",
+  "title": "Recursion: base case and a smaller problem",
+  "goal": "State a base result, a verifiable reduction and how returned values assemble the answer.",
+  "prerequisites": [
+    {
+      "text": "Distinguish local values belonging to different calls.",
+      "lessonId": "python.scope"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-recursive-base-step",
+      "term": "Base case and recursive step",
+      "aliases": [
+        "recursion",
+        "base case",
+        "recursive step",
+        "рекурсия"
+      ],
+      "definition": "Recursion defines a result using the same calculation on a smaller input and stops at a base case.",
+      "simple": "Recursion defines a result using the same calculation on a smaller input and stops at a base case.",
+      "purpose": "State a base result, a verifiable reduction and how returned values assemble the answer.",
+      "conditions": "Every valid input must reach a base case.",
+      "form": "def cost(n):\n    if n == 0:\n        return 0\n    return n + cost(n - 1)",
+      "example": "def fence(level):\n    if level == 0:\n        return 0\n    return 2 * level + fence(level - 1)\n\nprint(fence(3))\n",
+      "breakdown": [
+        "fence(3) holds six while waiting for fence(2). fence(2) holds four and fence(1) holds two.",
+        "fence(0) immediately returns zero. As the calls return, the results are 2, 6 and 12."
+      ],
+      "observation": "12",
+      "mistake": "For RecursionError, check the base and argument sequence. With a base n == 0, n + 1 cannot reach it from a positive value.",
+      "lessons": [
+        "python.recursive-reduction"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Recursive functions",
+        "url": "https://proproprogs.ru/python_base/python3-rekursivnye-funkcii"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Define the two parts of the computation",
+      "paragraphs": [
+        "A base case returns the answer without recursion. A fence with no levels needs zero slats. Check the base before indexing or making another call.",
+        "A recursive step calls the same function on a smaller problem. Each call retains its own arguments while waiting for the result. Name the quantity that shrinks and explain why it reaches the base for every accepted input.",
+        "The answer is assembled as the calls return. Each fence level contributes its own count. A loop often fits a long linear scan because it avoids a stack of waiting calls."
+      ]
+    },
+    {
+      "id": "call-return",
+      "title": "Recurse down, then return",
+      "paragraphs": [
+        "Predict the total cost of a stepped fence with three levels."
+      ],
+      "code": {
+        "source": "def fence(level):\n    if level == 0:\n        return 0\n    return 2 * level + fence(level - 1)\n\nprint(fence(3))\n",
+        "stdin": "",
+        "output": "12\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "fence(3) holds six while waiting for fence(2). fence(2) holds four and fence(1) holds two.",
+        "fence(0) immediately returns zero. As the calls return, the results are 2, 6 and 12."
+      ],
+      "trace": [
+        [
+          "1",
+          "fence(3)",
+          "6 + fence(2)",
+          "The recursive part is pending."
+        ],
+        [
+          "2",
+          "fence(0)",
+          "0",
+          "The base case returns directly."
+        ],
+        [
+          "3",
+          "fence(1), fence(2), fence(3)",
+          "2 → 6 → 12",
+          "Returned values build up the result."
+        ]
+      ]
+    },
+    {
+      "id": "prefix",
+      "title": "Recursing without copying the list",
+      "paragraphs": [
+        "The count parameter selects the remaining prefix of the same list."
+      ],
+      "code": {
+        "source": "def prefix_sum(values, count):\n    if count == 0:\n        return 0\n    return prefix_sum(values, count - 1) + values[count - 1]\n\nrows = [3, 0, -2]\nprint(prefix_sum(rows, 2))\nprint(prefix_sum(rows, len(rows)))\nprint(prefix_sum([], 0))\n",
+        "stdin": "",
+        "output": "3\n1\n0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each call shrinks the item count. It passes the same list.",
+        "At count zero, no position is read. That makes the empty-list sum zero."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "For RecursionError, check the base and argument sequence. With a base n == 0, n + 1 cannot reach it from a positive value.",
+        "If count=0 raises IndexError or accesses position -1, move the base test before reading a list item."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Try a different reduction",
+      "paragraphs": [
+        "Define the base and next argument for counting how often a positive number is halved. Trace 1 and 9 by hand.",
+        "n <= 1 takes zero steps. The sequence 9 → 4 → 2 → 1 takes three steps."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What does the base case do at n == 0?",
+      "feedback": "It returns the answer without a new call.",
+      "recall": "call-return"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which recursive argument moves a positive n one step toward n==0?",
+      "correct": 0,
+      "options": [
+        "n - 1",
+        "n + 1",
+        "n"
+      ],
+      "feedback": [
+        "It decreases toward the base.",
+        "It moves away from zero.",
+        "The problem is unchanged."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does prefix_sum([], 0) avoid reading a last element?",
+      "feedback": "The base case returns zero before the index operation can run.",
+      "recall": "prefix"
+    }
+  ],
+  "skill": {
+    "id": "python.recursive-reduction-skill",
+    "prerequisites": [
+      "python.scope"
+    ]
+  },
+  "teaching": {
+    "scene": "A stepped fence uses two extra slats per level. Its three-level cost is the slats used at the top plus the count for the two levels below.",
+    "predict": {
+      "prompt": "Which fence call returns first, and for what argument?",
+      "answer": "fence(0) first returns zero, and each waiting call uses the result in order."
+    },
+    "syntax": {
+      "termId": "python-recursive-base-step",
+      "form": "def cost(n):\n    if n == 0:\n        return 0\n    return n + cost(n - 1)",
+      "example": "def fence(level):\n    if level == 0:\n        return 0\n    return 2 * level + fence(level - 1)\n\nprint(fence(3))\n",
+      "explanation": "Recursion defines a result using the same calculation on a smaller input and stops at a base case.",
+      "mistake": "For RecursionError, check the base and argument sequence. With a base n == 0, n + 1 cannot reach it from a positive value."
+    },
+    "practice": {
+      "strategy": "Record the result for the smallest input first.",
+      "diagnosis": "Trace one argument chain downward and each result coming back up."
+    },
+    "apply": {
+      "prompt": "Define the base and next argument for counting how often a positive number is halved. Trace 1 and 9 by hand.",
+      "answer": "n <= 1 takes zero steps. The sequence 9 → 4 → 2 → 1 takes three steps."
+    },
+    "application": {
+      "prompt": "Define the base and next argument for counting how often a positive number is halved. Trace 1 and 9 by hand.",
+      "answer": "n <= 1 takes zero steps. The sequence 9 → 4 → 2 → 1 takes three steps.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.scope",
+      "prompt": "Do two calls share the same local n?",
+      "answer": "Each call has its own parameter binding."
+    },
+    "bridge": {
+      "lessonId": "python.exceptions",
+      "prompt": "Next distinguish a broken contract from an ordinary result.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.recursive-reduction.task-1",
+    "title": "Count pieces in a tiered display",
+    "task": "Write recursive pieces(n). Tier n uses n + 1 pieces, and the tiers below form problem n − 1. Print the total.",
+    "hint": "The base needs no recursive call.",
+    "hints": [
+      "The base needs no recursive call.",
+      "Add this tier's cost to the remaining result.",
+      "n=1 takes two pieces."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "An integer n in 0–30.",
+    "output": "Total pieces.",
+    "constraints": "n=0 means no tiers and returns zero.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def pieces(n):\n    # TODO\n    pass\n\nprint(pieces(int(input())))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "call-return",
+    "stdin": "3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "3\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "1\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "5\n",
+        "output": "20\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.recursive-reduction.task-1",
+      "title": "Count pieces in a tiered display",
+      "task": "Write recursive pieces(n). Tier n uses n + 1 pieces, and the tiers below form problem n − 1. Print the total.",
+      "hint": "The base needs no recursive call.",
+      "hints": [
+        "The base needs no recursive call.",
+        "Add this tier's cost to the remaining result.",
+        "n=1 takes two pieces."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "An integer n in 0–30.",
+      "output": "Total pieces.",
+      "constraints": "n=0 means no tiers and returns zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def pieces(n):\n    # TODO\n    pass\n\nprint(pieces(int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "call-return",
+      "stdin": "3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n",
+          "output": "9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "1\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "5\n",
+          "output": "20\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.recursive-reduction.task-2",
+      "title": "Repair the size reduction",
+      "task": "Fix the recursive step of a space counter. Print the number of ordinary space characters.",
+      "hint": "Process the last character separately.",
+      "hints": [
+        "Process the last character separately.",
+        "Decrease count in the next call.",
+        "Handle an empty prefix before reading the last character."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One line of up to 30 characters.",
+      "output": "Number of space characters ' '.",
+      "constraints": "Preserve leading and trailing spaces.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def spaces(text, count):\n    if count == 0:\n        return 0\n    last_is_space = 1 if text[count - 1] == ' ' else 0\n    return last_is_space + spaces(text, count)\n\ntext = input()\nprint(spaces(text, len(text)))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "a b  c\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "a b  c\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": " \n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "  А Б \n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.recursive-reduction.task-3",
+      "title": "Count halvings",
+      "task": "Recursively count how many n // 2 steps take n to one or below.",
+      "hint": "Give both initial base values zero steps.",
+      "hints": [
+        "Give both initial base values zero steps.",
+        "Each call with n > 1 adds one step.",
+        "Inputs eight and nine take the same number of steps."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "An integer n in 0–1000000.",
+      "output": "The integer step count.",
+      "constraints": "If n is already zero or one, report zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: define steps(n) with a base case and a smaller recursive input.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "9\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "1\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "2\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "17\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

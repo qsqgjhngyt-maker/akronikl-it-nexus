@@ -5,7 +5,7 @@ import {accountStoragePrefix,initializeAccountStorage,verifiedAccount} from '../
 import {clarityContentRevision} from '../core/cpp-clarity-r3-state.mjs';
 import {deriveLearnerProfile,LEARNER_MODEL_VERSION,loadLearnerGraph,readLearnerEvidence} from '../akronikl/brain/learner.mjs';
 
-const courseCounts = {cpp:67,c:59,onec:52,'1c-enterprise':32};
+const courseCounts = {cpp:67,c:65,onec:52,'1c-enterprise':32,python:80};
 const fetchLocal = async url => ({ok:true,json:async()=>JSON.parse(await readFile(url,'utf8'))});
 const courseJson = (course,file) => readFile(new URL('../courses/'+course+'/'+file,import.meta.url),'utf8').then(JSON.parse);
 const graph = (id,locale='ru') => loadLearnerGraph(id,locale,{fetchImpl:fetchLocal});
@@ -34,6 +34,12 @@ test('all shipped topics keep their identifiers, reviewed objectives and route c
         assert.equal(row.objectives[0],authored.goal,topic.id);
         assert.equal(row.revision,authored.contentRevision,topic.id);
         if(courseId==='cpp')assert.equal(row.revision,clarityContentRevision(topic.id));
+      }
+      if (courseId==='python') for (const [locale,row] of [['ru',topic],['en',en.topics[index]]]) {
+        const authored=await courseJson('python','lessons/'+topic.id+'.'+locale+'.json');
+        assert.equal(row.objectives[0],authored.goal,topic.id);
+        assert.equal(row.revision,authored.contentRevision,topic.id);
+        assert.ok(row.skillIds.includes(authored.skill.id),topic.id+' lesson skill is reachable');
       }
     }
   }
@@ -87,7 +93,7 @@ test('the real course readers return only approved evidence from the current acc
   try {
     initializeAccountStorage({accountId:'synthetic-brain-student',status:'active'});
     const current=verifiedAccount(),own=accountStoragePrefix(current.accountId),other=accountStoragePrefix('synthetic-other-account');
-    const [cpp,c,onec,enterprise]=await Promise.all(Object.keys(courseCounts).map(id=>graph(id)));
+    const [cpp,c,onec,enterprise,python]=await Promise.all(Object.keys(courseCounts).map(id=>graph(id)));
     const cppId='cpp.programming-process',cppRevision=clarityContentRevision(cppId);
     storage.setItem(own+'akronikl:it-nexus:state:v1',JSON.stringify({
       schemaVersion:1,courses:{cpp:{lessons:{
@@ -123,6 +129,7 @@ test('the real course readers return only approved evidence from the current acc
     const granted={readIdentity:verifiedAccount,allowProgress:true};
     const cppEvidence=await readLearnerEvidence(cpp,granted);
     const cEvidence=await readLearnerEvidence(c,granted);
+    assert.deepEqual(await readLearnerEvidence(python,granted),[]);
     assert.equal(deriveLearnerProfile(cpp,cppEvidence).topics[0].status,'practised');
     assert.deepEqual(cEvidence,[{topicId:'c.what-is-c',kind:'marked-studied'}]);
     assert.equal(deriveLearnerProfile(c,cEvidence).topics[0].status,'studied');

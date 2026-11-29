@@ -1,0 +1,488 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m4-v1",
+  "id": "python.argument-shapes",
+  "courseId": "python",
+  "moduleId": "python.m4",
+  "course": "Python",
+  "module": "Структура самостоятельной программы",
+  "locale": "ru",
+  "title": "Аргументы по умолчанию, *args и **kwargs",
+  "goal": "Разберите вызов по параметрам и создайте функцию, которая принимает только оговорённые варианты ввода.",
+  "prerequisites": [
+    {
+      "text": "Объявлять функцию, вызывать её с аргументом и читать результат return.",
+      "lessonId": "python.functions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-function-argument-shapes",
+      "term": "Обычные, вариативные и именованные аргументы",
+      "aliases": [
+        "default",
+        "*args",
+        "**kwargs",
+        "keyword",
+        "позиция"
+      ],
+      "definition": "Умолчание подставляется при пропуске. *args собирает лишние позиции, **kwargs собирает лишние именованные параметры.",
+      "simple": "Умолчание подставляется при пропуске. *args собирает лишние позиции, **kwargs собирает лишние именованные параметры.",
+      "purpose": "Разберите вызов по параметрам и создайте функцию, которая принимает только оговорённые варианты ввода.",
+      "conditions": "Объявите обязательные параметры, допустимые опции и правила для неизвестных ключей.",
+      "form": "def build(item, *counts, **options):\n    return item, counts, options",
+      "example": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+      "breakdown": [
+        "Сначала обязательный name получает 'bolt'.",
+        "При первом вызове copies получает 1. Во втором явно передано 0, поэтому значение по умолчанию не используется."
+      ],
+      "observation": "bolt 1\nbolt 0",
+      "mistake": "Если вызов выдал TypeError при повторном name=..., найдите один и тот же параметр, переданный и по позиции, и по имени.",
+      "lessons": [
+        "python.argument-shapes"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Параметры функций, значения по умолчанию, произвольные списки аргументов",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#more-on-defining-functions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Параметры образуют договор вызова",
+      "paragraphs": [
+        "Обычный аргумент назначается параметру по позиции или по имени. Если параметр с умолчанием пропущен, Python берёт это умолчание. Явные 0 и пустая строка остаются переданными значениями.",
+        "Синтаксис *counts собирает лишние позиции в кортеж, **options собирает лишние имена в словарь. Имена args и kwargs — соглашение. В вызове `f(*values, **options)` звёздочки выполняют обратное действие. Они раскрывают список позиций и словарь именованных аргументов.",
+        "Договор всё равно задаёт допустимые имена и типы. **options сам принимает также опечатки. Явно отклоняйте неизвестные ключи, если операция поддерживает только несколько настроек. Значение по умолчанию вычисляется один раз при определении функции. Для нового списка на каждый вызов создавайте его внутри функции."
+      ]
+    },
+    {
+      "id": "defaults",
+      "title": "Пропуск и явное значение",
+      "paragraphs": [
+        "При печати пропуск означает одну копию. Предскажите оба результата до запуска."
+      ],
+      "code": {
+        "source": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+        "stdin": "",
+        "output": "bolt 1\nbolt 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Сначала обязательный name получает 'bolt'.",
+        "При первом вызове copies получает 1. Во втором явно передано 0, поэтому значение по умолчанию не используется."
+      ],
+      "trace": [
+        [
+          "1",
+          "label('bolt')",
+          "copies=1",
+          "Аргумент пропущен."
+        ],
+        [
+          "2",
+          "label('bolt', copies=0)",
+          "copies=0",
+          "Ноль передан явно."
+        ]
+      ]
+    },
+    {
+      "id": "packing",
+      "title": "Лишние позиции и имена",
+      "paragraphs": [
+        "Перед запуском выпишите tuple и dict, которые получит pack, для обоих вызовов."
+      ],
+      "code": {
+        "source": "def pack(item, *counts, **options):\n    return item, counts, options\n\nprint(pack('bolt'))\nprint(pack('bolt', 2, 5, zone='blue'))\n",
+        "stdin": "",
+        "output": "('bolt', (), {})\n('bolt', (2, 5), {'zone': 'blue'})\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "После связывания item оставшиеся позиции идут в кортеж counts.",
+        "Оставшиеся именованные аргументы попадают в словарь options."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если вызов выдал TypeError при повторном name=..., найдите один и тот же параметр, переданный и по позиции, и по имени.",
+        "Если функция с **options принимает priorty, проверьте ключи словаря до расчёта. Автоматической проверки допустимых ключей внутри **options нет."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Сохраните строгий договор",
+      "paragraphs": [
+        "Предскажите результат pack('bolt', *[2, 5], **{'zone': 'blue'}). Затем придумайте, как отклонить неизвестное имя.",
+        "Распаковка создаёт тот же вызов, что pack('bolt', 2, 5, zone='blue'). Функция может сравнить имена из options со списком допустимых."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Когда используется значение по умолчанию?",
+      "feedback": "Когда аргумент этому параметру не передали.",
+      "recall": "defaults"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Как упакованы 2, 5 и zone='blue' в pack('bolt', 2, 5, zone='blue')?",
+      "correct": 1,
+      "options": [
+        "Все три значения в одном списке.",
+        "counts=(2, 5), options={'zone': 'blue'}",
+        "counts=(2, 5, 'blue'), options={}"
+      ],
+      "feedback": [
+        "Два аргумента позиционные, один именованный.",
+        "Верно: позиции отдельно от именованных параметров.",
+        "zone пришёл по имени."
+      ],
+      "recall": "packing"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему **options не гарантирует допустимость имени?",
+      "feedback": "Она собирает лишние именованные аргументы. Допустимость ключа проверяет тело функции.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.argument-shapes-skill",
+    "prerequisites": [
+      "python.functions"
+    ]
+  },
+  "teaching": {
+    "scene": "В мастерской одной этикетке обычно нужна одна копия. Для партии добавляются количества, а для отчёта — именованная зона. Пропущенный параметр, явный ноль и опечатка означают разные вещи.",
+    "predict": {
+      "prompt": "Какой результат даст label('bolt', copies=0)?",
+      "answer": "bolt 0. Значение 0 передано явно."
+    },
+    "syntax": {
+      "termId": "python-function-argument-shapes",
+      "form": "def build(item, *counts, **options):\n    return item, counts, options",
+      "example": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+      "explanation": "Умолчание подставляется при пропуске. *args собирает лишние позиции, **kwargs собирает лишние именованные параметры.",
+      "mistake": "Если вызов выдал TypeError при повторном name=..., найдите один и тот же параметр, переданный и по позиции, и по имени."
+    },
+    "practice": {
+      "strategy": "Запишите для каждого вызова имя параметра и фактическое значение.",
+      "diagnosis": "Проверьте пропуск, явный ноль и опечатку в именованной настройке."
+    },
+    "apply": {
+      "prompt": "Предскажите результат pack('bolt', *[2, 5], **{'zone': 'blue'}). Затем придумайте, как отклонить неизвестное имя.",
+      "answer": "Распаковка создаёт тот же вызов, что pack('bolt', 2, 5, zone='blue'). Функция может сравнить имена из options со списком допустимых."
+    },
+    "application": {
+      "prompt": "Предскажите результат pack('bolt', *[2, 5], **{'zone': 'blue'}). Затем придумайте, как отклонить неизвестное имя.",
+      "answer": "Распаковка создаёт тот же вызов, что pack('bolt', 2, 5, zone='blue'). Функция может сравнить имена из options со списком допустимых.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.functions",
+      "prompt": "Что попадает в функцию при вызове total(4)?",
+      "answer": "Число 4 связывается с первым принимающим параметром."
+    },
+    "bridge": {
+      "lessonId": "python.scope",
+      "prompt": "Дальше выясните, где видны параметры и локальные имена.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.argument-shapes.task-1",
+    "title": "Метки для печати",
+    "task": "Напишите функцию label(item, copies=1). При пустой второй строке вызовите её с умолчанием, иначе передайте число копий и покажите результат.",
+    "hint": "Проверьте пустоту исходной строки до int.",
+    "hints": [
+      "Проверьте пустоту исходной строки до int.",
+      "При пропуске вызовите label только с названием.",
+      "Отдельно запустите пустую строку и 0."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Непустая строка названия. Вторая строка пустая либо содержит целое от 0 до 20.",
+    "output": "Название, пробел, число копий.",
+    "constraints": "Явный 0 сохраняется.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def label(item, copies=1):\n    # TODO\n    pass\n\n# TODO: read two lines and call label.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "defaults",
+    "stdin": "blue tape\n3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "blue tape\n3\n",
+        "output": "blue tape 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "glue\n\n",
+        "output": "glue 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "pen\n0\n",
+        "output": "pen 0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.argument-shapes.task-1",
+      "title": "Метки для печати",
+      "task": "Напишите функцию label(item, copies=1). При пустой второй строке вызовите её с умолчанием, иначе передайте число копий и покажите результат.",
+      "hint": "Проверьте пустоту исходной строки до int.",
+      "hints": [
+        "Проверьте пустоту исходной строки до int.",
+        "При пропуске вызовите label только с названием.",
+        "Отдельно запустите пустую строку и 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Непустая строка названия. Вторая строка пустая либо содержит целое от 0 до 20.",
+      "output": "Название, пробел, число копий.",
+      "constraints": "Явный 0 сохраняется.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def label(item, copies=1):\n    # TODO\n    pass\n\n# TODO: read two lines and call label.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "defaults",
+      "stdin": "blue tape\n3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "blue tape\n3\n",
+          "output": "blue tape 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "glue\n\n",
+          "output": "glue 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "pen\n0\n",
+          "output": "pen 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.argument-shapes.task-2",
+      "title": "Раскройте добавки",
+      "task": "Исправьте вызов функции total, чтобы числа из списка стали отдельными позиционными аргументами. Выведите результат с учётом добавок.",
+      "hint": "Сравните список как один аргумент и его элементы как несколько.",
+      "hints": [
+        "Сравните список как один аргумент и его элементы как несколько.",
+        "Используйте звёздочку в вызове.",
+        "Пустой список не добавляет аргументов."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Целое начальное число. Во второй строке от 0 до 15 целых изменений через пробел.",
+      "output": "Одно целое.",
+      "constraints": "Сохраните существующий total(base, *deltas).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total(base, *deltas):\n    return base + sum(deltas)\n\nbase = int(input())\ndeltas = [int(word) for word in input().split()]\nprint(total(base, deltas))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "packing",
+      "stdin": "10\n2 5\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "10\n2 5\n",
+          "output": "17\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "8\n\n",
+          "output": "8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "1\n-3 2 0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.argument-shapes.task-3",
+      "title": "Проверьте настройки отчёта",
+      "task": "Получите опции задачи, проверьте допустимость и передайте их в configure(**options). При ошибке выведите invalid. Иначе напечатайте число копий и приоритет.",
+      "hint": "Сравните сколько строк заявлено и сколько получено. Пустой набор должен быть явно задан числом 0.",
+      "hints": [
+        "Сравните сколько строк заявлено и сколько получено. Пустой набор должен быть явно задан числом 0.",
+        "После проверки числа строк разбирайте пары. Заметьте дубликат до записи и преобразуйте число отдельно от имени.",
+        "Ошибка разбора возвращает invalid. Распакуйте **options только после того, как весь ввод проверен."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Первая строка: целое n от 0 до 8. После неё ровно n строк, в каждой имя и целое число через пробел.",
+      "output": "Два числа через пробел либо invalid.",
+      "constraints": "Допустимы copies от 0 до 5 и priority от 1 до 3, оба по умолчанию 1. Отклоняйте повтор, неизвестное имя и неверный формат или число строк.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def configure(copies=1, priority=1):\n    return copies, priority\n\n# TODO: validate before calling configure.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "2\npriority 3\ncopies 0\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "2\npriority 3\ncopies 0\n",
+          "output": "0 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "1 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "1\ncopies 5\n",
+          "output": "5 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "1\npriorty 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "2\ncopies 1\ncopies 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "1\npriority 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отрицательное число строк",
+          "input": "-1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Число строк превышает предел",
+          "input": "9\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Неверный формат числа",
+          "input": "1\ncopies nope\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "В строке нет значения",
+          "input": "1\ncopies\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ожидаемой строки нет",
+          "input": "2\npriority 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Лишняя строка после списка",
+          "input": "0\ncopies 4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

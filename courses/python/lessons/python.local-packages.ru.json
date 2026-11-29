@@ -1,0 +1,447 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.local-packages",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Модули и инструменты",
+  "locale": "ru",
+  "title": "Пакеты, __init__.py и установка в .venv",
+  "goal": "Прочитайте путь импорта и соберите локальный пакет из двух файлов, используя интерпретатор своей .venv.",
+  "prerequisites": [
+    {
+      "text": "Проверять выбранный интерпретатор и понимать зависимость как часть условий запуска.",
+      "lessonId": "python.dependency-versions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-package-init",
+      "term": "Обычный пакет и __init__.py",
+      "aliases": [
+        "package",
+        "__init__.py",
+        "import",
+        "pip",
+        "venv"
+      ],
+      "definition": "Пакет объединяет модули под общим именем. __init__.py запускается при инициализации обычного пакета.",
+      "simple": "Пакет объединяет модули под общим именем. __init__.py запускается при инициализации обычного пакета.",
+      "purpose": "Прочитайте путь импорта и соберите локальный пакет из двух файлов, используя интерпретатор своей .venv.",
+      "conditions": "Проверьте имя папки, точный путь импорта и интерпретатор проекта.",
+      "form": "from labeltools.labels import badge",
+      "example": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+      "breakdown": [
+        "urllib — пакет. parse — модуль внутри пакета. Последнее имя quote берётся из модуля.",
+        "Сначала функция получает исходный текст и правила safe. Результат остаётся строкой."
+      ],
+      "observation": "blue%20tape\nbox%2F7",
+      "mistake": "ModuleNotFoundError с первым именем пути у локального пакета проверьте по папке запуска и имени пакета. Если ошибка упоминает последнее имя после import, проверьте, объявлено ли оно в выбранном модуле.",
+      "lessons": [
+        "python.local-packages"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Пакеты",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#packages"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Пакет группирует модули",
+      "paragraphs": [
+        "В обычном пакете есть папка, например labeltools, и файл __init__.py. Он может быть пустым. Модуль labels.py внутри папки доступен по пути labeltools.labels, а `from labeltools.labels import badge` связывает имя badge.",
+        "Python ищет пакет по пути импорта. Пустой __init__.py подходит, когда при импорте не нужно выполнять настройку или переэкспортировать имена. В этой теме используется обычный пакет.",
+        "Свой пакет в папке проекта можно импортировать прямо. Для установки сторонней зависимости во время локальной работы вызывайте Python выбранной .venv с `-m pip`. Например, `python -m pip --version` после выбора интерпретатора показывает связанный с ним pip."
+      ]
+    },
+    {
+      "id": "import-path",
+      "title": "Прочитайте путь импорта слева направо",
+      "paragraphs": [
+        "Выделите имя пакета, модуля и функции. quote обрабатывает только текст этой строки."
+      ],
+      "code": {
+        "source": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+        "stdin": "",
+        "output": "blue%20tape\nbox%2F7\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "urllib — пакет. parse — модуль внутри пакета. Последнее имя quote берётся из модуля.",
+        "Сначала функция получает исходный текст и правила safe. Результат остаётся строкой."
+      ]
+    },
+    {
+      "id": "module-object",
+      "title": "Модуль и имя внутри него",
+      "paragraphs": [
+        "Проверьте, что меняется при двух видах импорта."
+      ],
+      "code": {
+        "source": "import urllib.parse\nfrom urllib.parse import quote\n\nprint(urllib.parse.quote('a b'))\nprint(quote('a b'))\n",
+        "stdin": "",
+        "output": "a%20b\na%20b\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "В первой строке доступ идёт по полному пути до функции.",
+        "Во второй строке локальное имя quote уже связано оператором from."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "ModuleNotFoundError с первым именем пути у локального пакета проверьте по папке запуска и имени пакета. Если ошибка упоминает последнее имя после import, проверьте, объявлено ли оно в выбранном модуле.",
+        "Не называйте учебный файл urllib.py или collections.py: он может оказаться раньше настоящего модуля в пути импорта и изменить поведение примеров."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Разложите собственный путь",
+      "paragraphs": [
+        "У вас есть папка labeltools с __init__.py и файлом tally.py, где объявлена функция total. Запишите строку, которая импортирует total.",
+        "from labeltools.tally import total. Python сначала находит пакет, затем модуль tally, затем получает его имя total."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Может ли __init__.py обычного пакета быть пустым?",
+      "feedback": "Да. Импорт модуля с нужной функцией может идти через полный путь.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Как импортировать badge из labeltools/labels.py?",
+      "correct": 1,
+      "options": [
+        "from labels import labeltools",
+        "from labeltools.labels import badge",
+        "from badge import labeltools"
+      ],
+      "feedback": [
+        "Сначала укажите пакет, затем модуль.",
+        "Верно, последнее имя — функция внутри модуля.",
+        "badge — имя внутри модуля."
+      ],
+      "recall": "import-path"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Зачем запускать pip через Python выбранной .venv?",
+      "feedback": "Так команда относится к тому же пакету и каталогу установки, которые будут доступны проекту при запуске.",
+      "recall": "idea"
+    }
+  ],
+  "skill": {
+    "id": "python.local-packages-skill",
+    "prerequisites": [
+      "python.dependency-versions"
+    ]
+  },
+  "teaching": {
+    "scene": "В учебном проекте растёт набор функций для этикеток. Один файл считает, другой оформляет текст. Пакет объединяет их под общим именем. Проект запускается из папки, где видны пакет и стартовый сценарий.",
+    "predict": {
+      "prompt": "В from urllib.parse import quote какое имя появится прямо в текущем коде?",
+      "answer": "quote. Оно будет связано с функцией из модуля urllib.parse."
+    },
+    "syntax": {
+      "termId": "python-package-init",
+      "form": "from labeltools.labels import badge",
+      "example": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+      "explanation": "Пакет объединяет модули под общим именем. __init__.py запускается при инициализации обычного пакета.",
+      "mistake": "ModuleNotFoundError с первым именем пути у локального пакета проверьте по папке запуска и имени пакета. Если ошибка упоминает последнее имя после import, проверьте, объявлено ли оно в выбранном модуле."
+    },
+    "practice": {
+      "strategy": "Нарисуйте дерево папки. Подпишите имя пакета и имена модулей.",
+      "diagnosis": "Сначала проверьте локальный импорт без установки. Затем проверьте окружение командой pip --version."
+    },
+    "apply": {
+      "prompt": "У вас есть папка labeltools с __init__.py и файлом tally.py, где объявлена функция total. Запишите строку, которая импортирует total.",
+      "answer": "from labeltools.tally import total. Python сначала находит пакет, затем модуль tally, затем получает его имя total."
+    },
+    "application": {
+      "prompt": "У вас есть папка labeltools с __init__.py и файлом tally.py, где объявлена функция total. Запишите строку, которая импортирует total.",
+      "answer": "from labeltools.tally import total. Python сначала находит пакет, затем модуль tally, затем получает его имя total.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dependency-versions",
+      "prompt": "Как проверить, к какому Python относится pip?",
+      "answer": "Вызовите выбранный интерпретатор с аргументами -m pip --version и проверьте путь в выводе."
+    },
+    "bridge": {
+      "lessonId": "python.reproducible-checks",
+      "prompt": "Дальше зафиксируем команду запуска и выполним повторяемые проверки.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.local-packages.task-1",
+    "title": "Код для текста этикетки",
+    "task": "Импортируйте quote из urllib.parse. Напечатайте закодированную строку, включая замену пробела и косой черты.",
+    "hint": "Укажите модуль parse внутри urllib.",
+    "hints": [
+      "Укажите модуль parse внутри urllib.",
+      "Без safe='' функция оставит / как допустимый символ.",
+      "Проверьте один пробел и одну / в разных входах."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Одна строка текста, возможно пустая.",
+    "output": "Строка, которую даёт quote с safe=''.",
+    "constraints": "Передавайте исходную строку целиком.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO: import quote from the correct module, then call it with input().\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "import-path",
+    "stdin": "blue tape\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "blue tape\n",
+        "output": "blue%20tape\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "box/7\n",
+        "output": "box%2F7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Дополнительная проверка",
+        "input": "Маяк\n",
+        "output": "%D0%9C%D0%B0%D1%8F%D0%BA\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.local-packages.task-1",
+      "title": "Код для текста этикетки",
+      "task": "Импортируйте quote из urllib.parse. Напечатайте закодированную строку, включая замену пробела и косой черты.",
+      "hint": "Укажите модуль parse внутри urllib.",
+      "hints": [
+        "Укажите модуль parse внутри urllib.",
+        "Без safe='' функция оставит / как допустимый символ.",
+        "Проверьте один пробел и одну / в разных входах."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка текста, возможно пустая.",
+      "output": "Строка, которую даёт quote с safe=''.",
+      "constraints": "Передавайте исходную строку целиком.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: import quote from the correct module, then call it with input().\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "import-path",
+      "stdin": "blue tape\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "blue tape\n",
+          "output": "blue%20tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "box/7\n",
+          "output": "box%2F7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "Маяк\n",
+          "output": "%D0%9C%D0%B0%D1%8F%D0%BA\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-packages.task-2",
+      "title": "Почините импорт счётчика",
+      "task": "Исправьте импорт и выведите, сколько раз встречается последнее введённое слово в первом ряду.",
+      "hint": "Counter приходит из collections.",
+      "hints": [
+        "Counter приходит из collections.",
+        "Выберите имя после import, не добавляйте его к пути модуля.",
+        "У отсутствующего слова счётчик возвращает 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Строка слов через пробел, затем отдельное слово для поиска.",
+      "output": "Одно целое.",
+      "constraints": "Счётчик должен работать для пустого ряда и отсутствующего ключа.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections.Counter import Counter\n\ncounts = Counter(input().split())\nprint(counts[input()])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "a b a c\na\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "a b a c\na\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\na\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "east west\nnorth\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-packages.task-3",
+      "title": "Проверьте обычный пакет в списке файлов",
+      "task": "По имени пакета, имени модуля и списку учебных путей проверьте обычный пакет. Для полного набора напечатайте путь импорта вида labeltools.labels.",
+      "hint": "Сформируйте два ожидаемых пути из имён.",
+      "hints": [
+        "Сформируйте два ожидаемых пути из имён.",
+        "Наличие файла в другой папке не подходит.",
+        "Если отсутствуют оба, первым идёт missing-init."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "На первых двух строках имена пакета и модуля. Затем число n от 0 до 12 и n относительных путей через /.",
+      "output": "Путь через точку, missing-init или missing-module.",
+      "constraints": "Проверьте `<пакет>/__init__.py` первым, затем `<пакет>/<модуль>.py`. Сравнивайте пути целиком.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: read the mock file list and validate exact paths.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "labeltools\nlabels\n3\nrun.py\nlabeltools/__init__.py\nlabeltools/labels.py\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "labeltools\nlabels\n3\nrun.py\nlabeltools/__init__.py\nlabeltools/labels.py\n",
+          "output": "labeltools.labels\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "labeltools\nlabels\n1\nlabeltools/labels.py\n",
+          "output": "missing-init\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "labeltools\nlabels\n2\nlabeltools/__init__.py\nother/labels.py\n",
+          "output": "missing-module\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "kit\nreaders\n0\n",
+          "output": "missing-init\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Локально. Соберите пакет labeltools",
+    "requirements": [
+      "Отдельная учебная папка и выбранный локальный Python 3.",
+      "В новой учебной папке выполните py -3.12 -m venv .venv в Windows или python3.12 -m venv .venv в macOS и Linux."
+    ],
+    "steps": [
+      "В учебной папке создайте папку labeltools. Поместите в неё пустой __init__.py.",
+      "Создайте labeltools/labels.py. Напишите `def badge(name):` и строку с четырьмя пробелами, затем `return name.strip().upper()`.",
+      "Сохраните пример как run_labels.py рядом с папкой labeltools и запустите его из учебной папки через `.\\.venv\\Scripts\\python.exe run_labels.py` в Windows или `.venv/bin/python run_labels.py` в macOS/Linux.",
+      "Тем же интерпретатором вызовите -m pip --version. Необязательный следующий шаг: при наличии доверенного локального wheel проверьте установку командой -m pip install --no-index с путём к этому файлу."
+    ],
+    "source": "from labeltools.labels import badge\n\nprint(badge(' blue tape '))",
+    "expected": "Программа печатает BLUE TAPE. `-m pip --version` показывает путь пакета pip внутри выбранной .venv, если pip установлен."
+  }
+}

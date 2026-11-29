@@ -1,0 +1,505 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-bridge-v1",
+  "id": "python.context-managers",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "Context managers and with",
+  "goal": "Use a stream for the duration of an operation, copy data before closure, and verify cleanup on normal and exceptional exits.",
+  "prerequisites": [
+    {
+      "text": "Understand text files and distinguish an open stream from data copied into a string.",
+      "lessonId": "python.text-files-local"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-context-managers",
+      "term": "Context managers and with",
+      "aliases": [
+        "with",
+        "StringIO",
+        "context manager",
+        "closed",
+        "seek"
+      ],
+      "definition": "A context manager defines entry and exit actions. io streams close at with exit, including an exceptional exit.",
+      "simple": "A context manager defines entry and exit actions. io streams close at with exit, including an exceptional exit.",
+      "purpose": "Use a stream for the duration of an operation, copy data before closure, and verify cleanup on normal and exceptional exits.",
+      "conditions": "After writing, the cursor is past the final character. To read the whole buffer, call seek(0) while still inside the block.",
+      "form": "with StringIO(text) as stream:\n    copied = stream.readline()\nprint(stream.closed)",
+      "example": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+      "breakdown": [
+        "Inside the block readline reads the first line and closed is False.",
+        "At block exit, the stream closes. The first string still prints.",
+        "closed is True after leaving the block."
+      ],
+      "observation": "False\nseals\nTrue",
+      "mistake": "A copied string survives, while a closed stream cannot be read. Check the cursor before reading after writes.",
+      "lessons": [
+        "python.context-managers"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "IOBase and StringIO",
+        "url": "https://docs.python.org/3.12/library/io.html#io.IOBase"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "When a practice log closes",
+      "paragraphs": [
+        "A context manager defines entry and exit actions. with StringIO(text) as source opens an in-memory stream, and IOBase closes it at block exit.",
+        "The stream and the string it supplied are separate objects. Read inside with. The string remains usable after closure, but do not read the closed stream.",
+        "Use with open(..., encoding=\"utf-8\") for a local text file. Browser tasks use in-memory StringIO without creating a file on the computer."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Stream state and the stored line",
+      "paragraphs": [
+        "Predict source.closed inside and after with. Does the copied tag survive?"
+      ],
+      "code": {
+        "source": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+        "stdin": "",
+        "output": "False\nseals\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Inside the block readline reads the first line and closed is False.",
+        "At block exit, the stream closes. The first string still prints.",
+        "closed is True after leaving the block."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Stream position and lifetime",
+      "paragraphs": [
+        "After writing, the cursor is past the final character. To read the whole buffer, call seek(0) while still inside the block.",
+        "with invokes the manager’s exit action but does not imply the exception is handled. StringIO closes and leaves the exception for the outer except."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check on a different input",
+      "paragraphs": [
+        "Save text with buffer.getvalue() inside with and use the copied string afterwards. For read() after write(), rewind first."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Where do you verify that the stream closed?",
+      "options": [
+        "Before entering with",
+        "Immediately after the first read",
+        "After leaving with"
+      ],
+      "correct": 2,
+      "feedback": [
+        "The block has not used the stream yet.",
+        "The stream is open then.",
+        "Correct. Check closed after leaving."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
+      "feedback": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.context-managers-skill",
+    "prerequisites": [
+      "python.text-files-local"
+    ]
+  },
+  "teaching": {
+    "scene": "A parcel station reads the first tag in a log. It must display the tag after the stream is no longer needed.",
+    "predict": {
+      "prompt": "Predict source.closed inside and after with. Does the copied tag survive?",
+      "answer": "False inside, then seals, then True. first is a separate string."
+    },
+    "syntax": {
+      "termId": "python-context-managers",
+      "form": "with StringIO(text) as stream:\n    copied = stream.readline()\nprint(stream.closed)",
+      "example": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+      "explanation": "A context manager defines entry and exit actions. io streams close at with exit, including an exceptional exit.",
+      "mistake": "A copied string survives, while a closed stream cannot be read. Check the cursor before reading after writes."
+    },
+    "practice": {
+      "strategy": "Keep reading and writing inside with; compare copied data and closed after exit.",
+      "diagnosis": "A copied string survives, while a closed stream cannot be read. Check the cursor before reading after writes."
+    },
+    "apply": {
+      "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
+      "answer": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler."
+    },
+    "application": {
+      "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
+      "answer": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.text-files-local",
+      "prompt": "Which encoding did the local text file use explicitly?",
+      "answer": "UTF-8. It defines the decoding from bytes to text."
+    }
+  },
+  "practice": {
+    "id": "python.context-managers.task-1",
+    "title": "Keep the first tag",
+    "task": "Save the first line inside with. Print label and the tag, or empty. On the second line print the actual closed value after exit.",
+    "hint": "The string retains its name after with.",
+    "hints": [
+      "The string retains its name after with.",
+      "Inspect closed after the block.",
+      "Replace the placeholder with stream.closed."
+    ],
+    "criteria": [
+      "The label survives and closed is True.",
+      "Empty input prints empty and True."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Before running, predict the result for the first test."
+      },
+      {
+        "where": "Code Studio",
+        "action": "The string retains its name after with."
+      },
+      {
+        "where": "Code Studio",
+        "action": "After editing, compare the boundary and ordinary cases separately."
+      }
+    ],
+    "input": "One text line; later lines are unused.",
+    "output": "label TEXT or empty, then True.",
+    "constraints": "Remove only the trailing LF. Keep it in memory.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nfrom io import StringIO\n\nwith StringIO(sys.stdin.readline()) as stream:\n    label = stream.readline().rstrip('\\n')\n\nprint('label', label) if label else print('empty')\nprint(False)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "label A\n",
+    "cases": [
+      {
+        "label": "Ordinary tag",
+        "input": "label A\n",
+        "output": "label label A\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Cyrillic",
+        "input": "лента\n",
+        "output": "label лента\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Blank line",
+        "input": "\n",
+        "output": "empty\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Two lines",
+        "input": "tape\nnext\n",
+        "output": "label tape\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "No final LF",
+        "input": "tag",
+        "output": "label tag\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.context-managers.task-1",
+      "title": "Keep the first tag",
+      "task": "Save the first line inside with. Print label and the tag, or empty. On the second line print the actual closed value after exit.",
+      "hint": "The string retains its name after with.",
+      "hints": [
+        "The string retains its name after with.",
+        "Inspect closed after the block.",
+        "Replace the placeholder with stream.closed."
+      ],
+      "criteria": [
+        "The label survives and closed is True.",
+        "Empty input prints empty and True."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "The string retains its name after with."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "One text line; later lines are unused.",
+      "output": "label TEXT or empty, then True.",
+      "constraints": "Remove only the trailing LF. Keep it in memory.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nwith StringIO(sys.stdin.readline()) as stream:\n    label = stream.readline().rstrip('\\n')\n\nprint('label', label) if label else print('empty')\nprint(False)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "label A\n",
+      "cases": [
+        {
+          "label": "Ordinary tag",
+          "input": "label A\n",
+          "output": "label label A\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Cyrillic",
+          "input": "лента\n",
+          "output": "label лента\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Blank line",
+          "input": "\n",
+          "output": "empty\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two lines",
+          "input": "tape\nnext\n",
+          "output": "label tape\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "No final LF",
+          "input": "tag",
+          "output": "label tag\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.context-managers.task-2",
+      "title": "Rewind the buffer",
+      "task": "Write exactly two input lines to StringIO. Rewind, read both lines before closure, and print them joined by \" | \".",
+      "hint": "Find the cursor after writing twice.",
+      "hints": [
+        "Find the cursor after writing twice.",
+        "read begins at the current cursor.",
+        "Add buffer.seek(0) before read inside with."
+      ],
+      "criteria": [
+        "Keep order and blank fields.",
+        "Three lines print only invalid."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Find the cursor after writing twice."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "Two lines of text, either of which may be empty.",
+      "output": "The first line, \" | \", and the second; or invalid.",
+      "constraints": "Use with. Line endings are not part of either tag.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nrows = sys.stdin.read().splitlines()\nif len(rows) != 2:\n    print('invalid')\nelse:\n    with StringIO() as buffer:\n        for row in rows:\n            buffer.write(row + '\\n')\n        # TODO: rewind before reading.\n        labels = buffer.read().splitlines()\n    print(' | '.join(labels))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "A\nB\n",
+      "cases": [
+        {
+          "label": "Two tags",
+          "input": "A\nB\n",
+          "output": "A | B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty first line",
+          "input": "\nB\n",
+          "output": " | B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty second line",
+          "input": "A\n\n",
+          "output": "A | \n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "One line",
+          "input": "A\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Three lines",
+          "input": "A\nB\nC\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.context-managers.task-3",
+      "title": "Verify cleanup after rejection",
+      "task": "Read the first line inside with. Raise ValueError for STOP, handle it outside and print blocked. Other text prints label and the tag; empty text prints empty. Then show the closed flag.",
+      "hint": "Only STOP raises the error.",
+      "hints": [
+        "Only STOP raises the error.",
+        "Leave except outside with.",
+        "In the STOP branch raise ValueError(\"blocked\")."
+      ],
+      "criteria": [
+        "STOP prints blocked and True.",
+        "Lowercase stop is a regular tag."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Only STOP raises the error."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "First line; strip surrounding whitespace.",
+      "output": "blocked, label TEXT, or empty, followed by True.",
+      "constraints": "Catch ValueError only. STOP is case-sensitive.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nstream = StringIO(sys.stdin.readline())\ntry:\n    with stream as source:\n        label = source.readline().strip()\n        if label == 'STOP':\n            pass  # TODO: raise the signal that outer except handles.\n        print('label', label) if label else print('empty')\nexcept ValueError:\n    print('blocked')\nprint(stream.closed)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "STOP\n",
+      "cases": [
+        {
+          "label": "Stop marker",
+          "input": "STOP\n",
+          "output": "blocked\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ordinary input",
+          "input": "label B\n",
+          "output": "label label B\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different case",
+          "input": "stop\n",
+          "output": "label stop\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "No tag",
+          "input": " \n",
+          "output": "empty\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Spaces around STOP",
+          "input": " STOP \n",
+          "output": "blocked\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "A local exercise with a real file",
+    "requirements": [
+      "Local Python 3, a text editor, and a separate empty practice directory."
+    ],
+    "steps": [
+      "Make UTF-8 label.txt with tape on its first line.",
+      "Save the example as label_demo.py beside the text file. Run py -3.12 label_demo.py on Windows or python3.12 label_demo.py on macOS and Linux, from this folder.",
+      "Replace the file contents with marker and rerun. Compare the first line and the closed flag."
+    ],
+    "expected": "First tape and True on two lines, then marker and True.",
+    "source": "with open('label.txt', encoding='utf-8') as source:\n    label = source.readline().rstrip('\\n')\n\nprint(label)\nprint(source.closed)\n"
+  }
+}

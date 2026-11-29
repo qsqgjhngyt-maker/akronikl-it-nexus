@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.inheritance-polymorphism",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Inheritance, a shared interface and polymorphism",
+  "goal": "Use one interface for two kinds of objects and explain when a replaceable component expresses a policy better.",
+  "prerequisites": [
+    {
+      "text": "Compose an object and delegate work to one of its parts.",
+      "lessonId": "python.object-composition"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-inheritance-polymorphism",
+      "term": "Overriding and a shared interface",
+      "aliases": [
+        "inheritance",
+        "polymorphism",
+        "override",
+        "super()"
+      ],
+      "definition": "A subclass may override a method while retaining its contract for callers.",
+      "simple": "A subclass may override a method while retaining its contract for callers.",
+      "purpose": "Use one interface for two kinds of objects and explain when a replaceable component expresses a policy better.",
+      "conditions": "Test the same call on both instances. For a changeable policy consider a component with its own interface.",
+      "form": "class StudentBooking(Booking):\n    def price(self):\n        return 2 * self.seats",
+      "example": "class Booking:\n    def __init__(self, seats):\n        self.seats = seats\n\n    def price(self):\n        return 4 * self.seats\n\nclass StudentBooking(Booking):\n    def price(self):\n        return 2 * self.seats\n\ndef checkout(booking):\n    return booking.price()\n\nprint(checkout(Booking(3)))\nprint(checkout(StudentBooking(3)))\n",
+      "breakdown": [
+        "StudentBooking inherits __init__ and creates the same seats field.",
+        "checkout calls price on the object. On StudentBooking, Python resolves the override."
+      ],
+      "observation": "12\n6",
+      "mistake": "If both outputs use the base price, check whether the method is called through the instance. Booking.price(booking) selects the base implementation explicitly.",
+      "lessons": [
+        "python.inheritance-polymorphism"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Inheritance",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#inheritance"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Keep a shared method contract",
+      "paragraphs": [
+        "In class StudentBooking(Booking), the parentheses name the base class. Without another initializer, the subclass uses the base __init__. It can override price while preserving its call signature.",
+        "checkout calls booking.price() and receives a total. It uses both objects through the same operation, whose implementation depends on the object. This is polymorphism. Inheritance helps when both objects fulfill the booking contract.",
+        "When a policy varies independently from the object's state, store it as a separate component. Order retains its seats and passes calculation to its selected rate. Different components can provide one amount method."
+      ]
+    },
+    {
+      "id": "dispatch",
+      "title": "Two booking types, one price call",
+      "paragraphs": [
+        "Trace the method used for a regular booking and a student booking."
+      ],
+      "code": {
+        "source": "class Booking:\n    def __init__(self, seats):\n        self.seats = seats\n\n    def price(self):\n        return 4 * self.seats\n\nclass StudentBooking(Booking):\n    def price(self):\n        return 2 * self.seats\n\ndef checkout(booking):\n    return booking.price()\n\nprint(checkout(Booking(3)))\nprint(checkout(StudentBooking(3)))\n",
+        "stdin": "",
+        "output": "12\n6\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "StudentBooking inherits __init__ and creates the same seats field.",
+        "checkout calls price on the object. On StudentBooking, Python resolves the override."
+      ],
+      "trace": [
+        [
+          "1",
+          "Booking(3)",
+          "price() → 12",
+          "The base implementation is selected."
+        ],
+        [
+          "2",
+          "StudentBooking(3)",
+          "price() → 6",
+          "The subclass override is selected."
+        ]
+      ]
+    },
+    {
+      "id": "replace-part",
+      "title": "One order with a replaceable rate plan",
+      "paragraphs": [
+        "Replace the rate component on the same order. Track which order field stays the same."
+      ],
+      "code": {
+        "source": "class PerSeat:\n    def amount(self, seats):\n        return seats * 4\n\nclass FlatRate:\n    def amount(self, seats):\n        return 9\n\nclass Order:\n    def __init__(self, seats, rate):\n        self.seats = seats\n        self.rate = rate\n\n    def total(self):\n        return self.rate.amount(self.seats)\n\norder = Order(3, PerSeat())\nprint(order.total())\norder.rate = FlatRate()\nprint(order.total(), order.seats)\n",
+        "stdin": "",
+        "output": "12\n9 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Order stores a rate object as one part of its model.",
+        "Replacing the plan leaves the same Order with its three seats."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If both outputs use the base price, check whether the method is called through the instance. Booking.price(booking) selects the base implementation explicitly.",
+        "If an override needs a different signature or returns text in place of a total, the shared caller loses its contract. Check name, arguments and return value."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Change a policy while retaining state",
+      "paragraphs": [
+        "Change the Order example to one seat. Predict both totals and the final seat count after swapping the policy.",
+        "Before the swap the total is four, then nine. seats stays at one."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How does StudentBooking acquire seats without defining __init__?",
+      "feedback": "It uses the inherited Booking initializer.",
+      "recall": "dispatch"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which call allows the StudentBooking override?",
+      "correct": 0,
+      "options": [
+        "booking.price()",
+        "Booking.price(booking)",
+        "booking.seats"
+      ],
+      "feedback": [
+        "Python resolves the method from the actual instance.",
+        "This selects Booking's implementation directly.",
+        "This reads an attribute."
+      ],
+      "recall": "diagnostics"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does Order store rate as a field?",
+      "feedback": "It lets callers replace the plan independently of the order's identity and seat count.",
+      "recall": "replace-part"
+    }
+  ],
+  "skill": {
+    "id": "python.inheritance-polymorphism-skill",
+    "prerequisites": [
+      "python.object-composition"
+    ]
+  },
+  "teaching": {
+    "scene": "A venue accepts regular and student bookings. Pricing uses the seat count and the checkout calls one method, price. A draft order can replace its pricing policy before confirmation.",
+    "predict": {
+      "prompt": "What total does checkout(StudentBooking(3)) obtain through the shared method?",
+      "answer": "Six because the call on StudentBooking selects its override."
+    },
+    "syntax": {
+      "termId": "python-inheritance-polymorphism",
+      "form": "class StudentBooking(Booking):\n    def price(self):\n        return 2 * self.seats",
+      "example": "class Booking:\n    def __init__(self, seats):\n        self.seats = seats\n\n    def price(self):\n        return 4 * self.seats\n\nclass StudentBooking(Booking):\n    def price(self):\n        return 2 * self.seats\n\ndef checkout(booking):\n    return booking.price()\n\nprint(checkout(Booking(3)))\nprint(checkout(StudentBooking(3)))\n",
+      "explanation": "A subclass may override a method while retaining its contract for callers.",
+      "mistake": "If both outputs use the base price, check whether the method is called through the instance. Booking.price(booking) selects the base implementation explicitly."
+    },
+    "practice": {
+      "strategy": "Record the shared name, input and return type, then test both classes.",
+      "diagnosis": "When only the calculation policy varies, isolate a component and test replacing it on the same object."
+    },
+    "apply": {
+      "prompt": "Change the Order example to one seat. Predict both totals and the final seat count after swapping the policy.",
+      "answer": "Before the swap the total is four, then nine. seats stays at one."
+    },
+    "application": {
+      "prompt": "Change the Order example to one seat. Predict both totals and the final seat count after swapping the policy.",
+      "answer": "Before the swap the total is four, then nine. seats stays at one.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-composition",
+      "prompt": "How does Order use a method on the object stored in a field?",
+      "answer": "Through the dotted call self.rate.amount(...)."
+    },
+    "bridge": {
+      "lessonId": "python.object-equality-repr",
+      "prompt": "Next define value equality and representations.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.inheritance-polymorphism.task-1",
+    "title": "Select a label type",
+    "task": "Return the name as-is for simple. For framed return [name] using FramedSign. The script calls one render method.",
+    "hint": "The parent already stores name.",
+    "hints": [
+      "The parent already stores name.",
+      "Override render alone.",
+      "Select the class before making the common call."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "Two lines: simple or framed and the name.",
+    "output": "One line from the selected instance.",
+    "constraints": "FramedSign inherits Sign's initializer. Preserve spaces within the name.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Sign:\n    def __init__(self, name):\n        self.name = name\n\n    def render(self):\n        return self.name\n\nclass FramedSign(Sign):\n    # TODO\n    pass\n\n# TODO: read the mode and name; call render once.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "dispatch",
+    "stdin": "framed\nBlue bay\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "framed\nBlue bay\n",
+        "output": "[Blue bay]\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "simple\nBlue bay\n",
+        "output": "Blue bay\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "framed\n\n",
+        "output": "[]\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "framed\n Маяк \n",
+        "output": "[ Маяк ]\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.inheritance-polymorphism.task-1",
+      "title": "Select a label type",
+      "task": "Return the name as-is for simple. For framed return [name] using FramedSign. The script calls one render method.",
+      "hint": "The parent already stores name.",
+      "hints": [
+        "The parent already stores name.",
+        "Override render alone.",
+        "Select the class before making the common call."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Two lines: simple or framed and the name.",
+      "output": "One line from the selected instance.",
+      "constraints": "FramedSign inherits Sign's initializer. Preserve spaces within the name.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Sign:\n    def __init__(self, name):\n        self.name = name\n\n    def render(self):\n        return self.name\n\nclass FramedSign(Sign):\n    # TODO\n    pass\n\n# TODO: read the mode and name; call render once.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "dispatch",
+      "stdin": "framed\nBlue bay\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "framed\nBlue bay\n",
+          "output": "[Blue bay]\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "simple\nBlue bay\n",
+          "output": "Blue bay\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "framed\n\n",
+          "output": "[]\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "framed\n Маяк \n",
+          "output": "[ Маяк ]\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.inheritance-polymorphism.task-2",
+      "title": "Repair method dispatch",
+      "task": "Fix checkout so it uses the supplied object's price. Print totals at four and two per seat, on one line.",
+      "hint": "The subclass price is already implemented.",
+      "hints": [
+        "The subclass price is already implemented.",
+        "Locate the call that explicitly selects the base class.",
+        "Call price through the booking parameter."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "An integer seat count in 0–100.",
+      "output": "Two space-separated integers.",
+      "constraints": "Keep Booking and its Discount subclass.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Booking:\n    def __init__(self, seats):\n        self.seats = seats\n\n    def price(self):\n        return 4 * self.seats\n\nclass Discount(Booking):\n    def price(self):\n        return 2 * self.seats\n\ndef checkout(booking):\n    return Booking.price(booking)\n\nseats = int(input())\nprint(checkout(Booking(seats)), checkout(Discount(seats)))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n",
+          "output": "12 6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "12\n",
+          "output": "48 24\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.inheritance-polymorphism.task-3",
+      "title": "Swap an order's rate plan",
+      "task": "Create one order with a package count. Calculate its price under the first plan, then replace that with the second. Print both totals and the order's retained count.",
+      "hint": "Store the count and plan object separately.",
+      "hints": [
+        "Store the count and plan object separately.",
+        "Both plans provide amount(count).",
+        "Replace rate and call total() again."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Three lines: package count in 0–20, first plan and second plan.",
+      "output": "Three space-separated integers: first total, second total, and package count.",
+      "constraints": "by-unit charges three per package. flat charges eleven per order, including zero packages.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: model both rate policies and use them on the same order.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "replace-part",
+      "stdin": "3\nby-unit\nflat\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\nby-unit\nflat\n",
+          "output": "9 11 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "7\nflat\nby-unit\n",
+          "output": "11 21 7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\nflat\nby-unit\n",
+          "output": "11 0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "3\nflat\nflat\n",
+          "output": "11 11 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

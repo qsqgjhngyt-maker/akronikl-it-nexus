@@ -1,0 +1,465 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-bridge-v1",
+  "id": "python.decorators",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Decorators and function wrappers",
+  "goal": "Wrap a function, preserve arguments and its return value, and verify its name using wraps.",
+  "prerequisites": [
+    {
+      "text": "Pass a function as a value, as in a sorting key.",
+      "lessonId": "python.sorting-keys"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-decorators",
+      "term": "Decorators and function wrappers",
+      "aliases": [
+        "wrapper",
+        "decorator",
+        "wraps",
+        "functools",
+        "*args",
+        "**kwargs"
+      ],
+      "definition": "A decorator builds a callable from another function. wraps copies its metadata, while the wrapper implements call behavior.",
+      "simple": "A decorator builds a callable from another function. wraps copies its metadata, while the wrapper implements call behavior.",
+      "purpose": "Wrap a function, preserve arguments and its return value, and verify its name using wraps.",
+      "conditions": "If a decorated call produces None, look for return before func(...). Also verify return wrapper returns the callable rather than calling it during setup.",
+      "form": "@wraps(func)\ndef wrapper(*args, **kwargs):\n    return func(*args, **kwargs)",
+      "example": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+      "breakdown": [
+        "Calling crate_label enters wrapper.",
+        "wrapper prints start and returns the original function’s string.",
+        "wraps preserves the name crate_label. The wrapper accumulates no state between calls."
+      ],
+      "observation": "start\ncrate-7\ncrate_label",
+      "mistake": "wraps does not forward arguments or return a result on your behalf. Keep kwargs and return when required.",
+      "lessons": [
+        "python.decorators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "functools.wraps",
+        "url": "https://docs.python.org/3.12/library/functools.html#functools.wraps"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A common action around a calculation",
+      "paragraphs": [
+        "A decorator receives a function and returns a callable wrapper. @announce above def binds the name to announce(original_function). The wrapper body runs when the decorated function is called.",
+        "Forward *args and **kwargs from wrapper to preserve positional and keyword arguments. Return the result unchanged when the contract calls for it.",
+        "functools.wraps transfers metadata such as the original function name and docstring. Forwarding arguments and returning the result still belong in the wrapper body."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "One trace line per call",
+      "paragraphs": [
+        "What does crate_label(7) produce, and what changes if wraps is removed but the wrapper remains?"
+      ],
+      "code": {
+        "source": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+        "stdin": "",
+        "output": "start\ncrate-7\ncrate_label\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Calling crate_label enters wrapper.",
+        "wrapper prints start and returns the original function’s string.",
+        "wraps preserves the name crate_label. The wrapper accumulates no state between calls."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where arguments and results can be lost",
+      "paragraphs": [
+        "If a decorated call produces None, look for return before func(...). Also verify return wrapper returns the callable rather than calling it during setup.",
+        "Forwarding *args alone loses keywords. Test a named argument different from its default."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check on a different input",
+      "paragraphs": [
+        "Apply one wrapper to two short functions with different arguments. Run both in order and check two matching markers and two distinct results."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How do you preserve both metadata and result?",
+      "options": [
+        "Add wraps only",
+        "Add wraps and return func’s result",
+        "Call wrapper during definition"
+      ],
+      "correct": 1,
+      "feedback": [
+        "wraps handles metadata, not the return value.",
+        "Correct. Metadata and returned data need separate checks.",
+        "Call the wrapper later, with real arguments."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
+      "feedback": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.decorators-skill",
+    "prerequisites": [
+      "python.sorting-keys"
+    ]
+  },
+  "teaching": {
+    "scene": "A packaging log needs the same start marker before each label. Existing functions already calculate their own results.",
+    "predict": {
+      "prompt": "What does crate_label(7) produce, and what changes if wraps is removed but the wrapper remains?",
+      "answer": "The lines are start, crate-7, and crate_label. Without wraps the last line becomes wrapper."
+    },
+    "syntax": {
+      "termId": "python-decorators",
+      "form": "@wraps(func)\ndef wrapper(*args, **kwargs):\n    return func(*args, **kwargs)",
+      "example": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+      "explanation": "A decorator builds a callable from another function. wraps copies its metadata, while the wrapper implements call behavior.",
+      "mistake": "wraps does not forward arguments or return a result on your behalf. Keep kwargs and return when required."
+    },
+    "practice": {
+      "strategy": "Write and test an independent function first. Wrap it, then test result, output, and function name separately.",
+      "diagnosis": "wraps does not forward arguments or return a result on your behalf. Keep kwargs and return when required."
+    },
+    "apply": {
+      "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
+      "answer": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used."
+    },
+    "application": {
+      "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
+      "answer": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.sorting-keys",
+      "prompt": "Does sorted(..., key=rule) receive a number or a function as key?",
+      "answer": "It receives a function. Sorting calls it for the elements."
+    }
+  },
+  "practice": {
+    "id": "python.decorators.task-1",
+    "title": "Keep the result after a shared check",
+    "task": "The checked wrapper prints checked once, calls boxes, and returns its result. Complete the return. Invalid input must never call it.",
+    "hint": "boxes calculates its own result.",
+    "hints": [
+      "boxes calculates its own result.",
+      "wrapper already calls the original function.",
+      "Place return before the call so its value reaches print."
+    ],
+    "criteria": [
+      "7 yields checked then 14.",
+      "Invalid input does not print checked."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Before running, predict the result for the first test."
+      },
+      {
+        "where": "Code Studio",
+        "action": "boxes calculates its own result."
+      },
+      {
+        "where": "Code Studio",
+        "action": "After editing, compare the boundary and ordinary cases separately."
+      }
+    ],
+    "input": "First line has 1–2 ASCII digits. Surrounding spaces are admitted.",
+    "output": "checked and the doubled integer on two lines, or only invalid.",
+    "constraints": "Keep @wraps; do not store a call counter.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nfrom functools import wraps\n\ndef checked(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('checked')\n        func(*args, **kwargs)  # TODO: forward the result.\n    return wrapper\n\n@checked\ndef boxes(n):\n    return n * 2\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(boxes(int(raw)))\nelse:\n    print('invalid')\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "7\n",
+    "cases": [
+      {
+        "label": "Ordinary count",
+        "input": "7\n",
+        "output": "checked\n14\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero",
+        "input": "0\n",
+        "output": "checked\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Two digits",
+        "input": "99\n",
+        "output": "checked\n198\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Malformed input",
+        "input": "3x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.decorators.task-1",
+      "title": "Keep the result after a shared check",
+      "task": "The checked wrapper prints checked once, calls boxes, and returns its result. Complete the return. Invalid input must never call it.",
+      "hint": "boxes calculates its own result.",
+      "hints": [
+        "boxes calculates its own result.",
+        "wrapper already calls the original function.",
+        "Place return before the call so its value reaches print."
+      ],
+      "criteria": [
+        "7 yields checked then 14.",
+        "Invalid input does not print checked."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "boxes calculates its own result."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "First line has 1–2 ASCII digits. Surrounding spaces are admitted.",
+      "output": "checked and the doubled integer on two lines, or only invalid.",
+      "constraints": "Keep @wraps; do not store a call counter.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef checked(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('checked')\n        func(*args, **kwargs)  # TODO: forward the result.\n    return wrapper\n\n@checked\ndef boxes(n):\n    return n * 2\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(boxes(int(raw)))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7\n",
+      "cases": [
+        {
+          "label": "Ordinary count",
+          "input": "7\n",
+          "output": "checked\n14\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero",
+          "input": "0\n",
+          "output": "checked\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two digits",
+          "input": "99\n",
+          "output": "checked\n198\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Malformed input",
+          "input": "3x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.decorators.task-2",
+      "title": "Forward the named prefix",
+      "task": "upper_result capitalizes the returned string. Forward the named prefix correctly to label.",
+      "hint": "Check label with prefix rack.",
+      "hints": [
+        "Check label with prefix rack.",
+        "Positional arguments are in args; named arguments are in kwargs.",
+        "Call func(*args, **kwargs), then upper()."
+      ],
+      "criteria": [
+        "rack blue yields RACK-BLUE.",
+        "Invalid input produces no label."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Check label with prefix rack."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "Two ASCII-letter words separated by whitespace: prefix and name.",
+      "output": "PREFIX-NAME, or invalid.",
+      "constraints": "prefix is a keyword-only parameter of label.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef upper_result(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args).upper()\n    return wrapper\n\n@upper_result\ndef label(name, *, prefix='id'):\n    return f'{prefix}-{name}'\n\nparts = sys.stdin.readline().split()\nif len(parts) == 2 and all(part.isascii() and part.isalpha() for part in parts):\n    print(label(parts[1], prefix=parts[0]))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "rack blue\n",
+      "cases": [
+        {
+          "label": "Nondefault prefix",
+          "input": "rack blue\n",
+          "output": "RACK-BLUE\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Mixed case",
+          "input": "pArT small\n",
+          "output": "PART-SMALL\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Incomplete input",
+          "input": "blue\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Digit in prefix",
+          "input": "a9 blue\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.decorators.task-3",
+      "title": "Retain name and documentation",
+      "task": "Add wraps in pass_result. The decorated report must retain its name report and docstring items. Then call report with the input number and independently for zero.",
+      "hint": "Compare __name__ and __doc__ in the starter.",
+      "hints": [
+        "Compare __name__ and __doc__ in the starter.",
+        "wraps is already imported.",
+        "Put @wraps(func) directly above def wrapper."
+      ],
+      "criteria": [
+        "Both calls are independent.",
+        "Name and docstring remain intact."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Compare __name__ and __doc__ in the starter."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "First line, 1–2 ASCII decimal digits. Ignore surrounding whitespace.",
+      "output": "Three lines: report items, items N, items 0. Invalid input gives only invalid.",
+      "constraints": "Do not assign __name__ manually or store preceding call data.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef pass_result(func):\n    # TODO: retain the wrapped function metadata.\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper\n\n@pass_result\ndef report(number):\n    \"\"\"items\"\"\"\n    return f'items {number}'\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(report.__name__, report.__doc__)\n    print(report(int(raw)))\n    print(report(0))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Ordinary number",
+          "input": "5\n",
+          "output": "report items\nitems 5\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two zero calls",
+          "input": "0\n",
+          "output": "report items\nitems 0\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two digits",
+          "input": "12\n",
+          "output": "report items\nitems 12\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty input",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

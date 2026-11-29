@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-bridge-v1",
+  "id": "python.small-transforms",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Small transforms with lambda, map, filter and dict",
+  "goal": "Choose between a short expression and a named function, verify selection order, and retain original record numbers.",
+  "prerequisites": [
+    {
+      "text": "Read a list comprehension and distinguish transformation from selection.",
+      "lessonId": "python.list-comprehensions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-small-transforms",
+      "term": "Small transforms with lambda, map, filter and dict",
+      "aliases": [
+        "lambda",
+        "map",
+        "filter",
+        "dict comprehension",
+        "словарное включение"
+      ],
+      "definition": "map transforms values, filter selects values, and a dictionary comprehension builds key-value pairs under an explicit rule.",
+      "simple": "map transforms values, filter selects values, and a dictionary comprehension builds key-value pairs under an explicit rule.",
+      "purpose": "Choose between a short expression and a named function, verify selection order, and retain original record numbers.",
+      "conditions": "map and filter produce iterators. Printing the object does not display its elements. Consume it once, or use a list when you need a second pass.",
+      "form": "{position: value for position, value in enumerate(values, 1) if keep(value)}",
+      "example": "counts = [3, 4, 7]\n\ndef ready(count):\n    return count >= 4\n\nselected = filter(ready, counts)\nprint(' '.join(map(lambda count: str(count * 10), selected)))\nindex = {position: count for position, count in enumerate(counts, 1) if ready(count)}\nprint(index)\n",
+      "breakdown": [
+        "ready rejects 3 and keeps 4 and 7.",
+        "The short lambda converts only the admitted values.",
+        "The dictionary enumerates the original list starting at one."
+      ],
+      "observation": "40 70\n{2: 4, 3: 7}",
+      "mistake": "Do not convert before applying a threshold in original units or renumber values after filtering.",
+      "lessons": [
+        "python.small-transforms"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Builtin map and filter; dictionary comprehensions",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#dictionaries"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "One purpose for each transform",
+      "paragraphs": [
+        "filter keeps elements selected by a predicate in the original order. map transforms each element. In this small pipeline the contract requires selection before unit conversion.",
+        "lambda suits a short expression. Give a reused or more involved rule a name with def. ready has a name here because both filtering and indexing use it.",
+        "A dictionary comprehension {key: value for ... if ...} creates a lookup table. Use enumerate before filtering to retain original record numbers."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Select, transform, and show positions",
+      "paragraphs": [
+        "For 3, 4, 7, which values and positions survive the threshold of four?"
+      ],
+      "code": {
+        "source": "counts = [3, 4, 7]\n\ndef ready(count):\n    return count >= 4\n\nselected = filter(ready, counts)\nprint(' '.join(map(lambda count: str(count * 10), selected)))\nindex = {position: count for position, count in enumerate(counts, 1) if ready(count)}\nprint(index)\n",
+        "stdin": "",
+        "output": "40 70\n{2: 4, 3: 7}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "ready rejects 3 and keeps 4 and 7.",
+        "The short lambda converts only the admitted values.",
+        "The dictionary enumerates the original list starting at one."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "What an accidental operation order loses",
+      "paragraphs": [
+        "map and filter produce iterators. Printing the object does not display its elements. Consume it once, or use a list when you need a second pass.",
+        "Numbering entries after filtering removes gaps. A repeated dictionary key keeps the last assigned value. Position keys are unique in this example."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check on a different input",
+      "paragraphs": [
+        "For 0, 5, 0, 8, keeping only nonzero values leaves positions 2 and 4. Check an all-zero input separately."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Where should enumerate go to retain original positions?",
+      "options": [
+        "Before filtering",
+        "After filtering",
+        "After printing"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Correct. The original gaps remain.",
+        "That gives new numbers in the selected list.",
+        "The report is already complete at that point."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why is filter(ready, map(...)) wrong here if map multiplies by ten?",
+      "feedback": "The threshold of four uses the original units. Converting first would let the original 3 pass as 30.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.small-transforms-skill",
+    "prerequisites": [
+      "python.list-comprehensions"
+    ]
+  },
+  "teaching": {
+    "scene": "A shift lead prints only ready batches. The report needs converted units and the original numbers in the log.",
+    "predict": {
+      "prompt": "For 3, 4, 7, which values and positions survive the threshold of four?",
+      "answer": "4 and 7 survive. The converted line is 40 70, and positions 2 and 3 give {2: 4, 3: 7}."
+    },
+    "syntax": {
+      "termId": "python-small-transforms",
+      "form": "{position: value for position, value in enumerate(values, 1) if keep(value)}",
+      "example": "counts = [3, 4, 7]\n\ndef ready(count):\n    return count >= 4\n\nselected = filter(ready, counts)\nprint(' '.join(map(lambda count: str(count * 10), selected)))\nindex = {position: count for position, count in enumerate(counts, 1) if ready(count)}\nprint(index)\n",
+      "explanation": "map transforms values, filter selects values, and a dictionary comprehension builds key-value pairs under an explicit rule.",
+      "mistake": "Do not convert before applying a threshold in original units or renumber values after filtering."
+    },
+    "practice": {
+      "strategy": "Write the input values, then mark selection, conversion, and the required position in separate columns.",
+      "diagnosis": "Do not convert before applying a threshold in original units or renumber values after filtering."
+    },
+    "apply": {
+      "prompt": "Why is filter(ready, map(...)) wrong here if map multiplies by ten?",
+      "answer": "The threshold of four uses the original units. Converting first would let the original 3 pass as 30."
+    },
+    "application": {
+      "prompt": "Why is filter(ready, map(...)) wrong here if map multiplies by ten?",
+      "answer": "The threshold of four uses the original units. Converting first would let the original 3 pass as 30.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.list-comprehensions",
+      "prompt": "What does if at the end of a list comprehension represent?",
+      "answer": "It determines inclusion; it is distinct from the resulting expression."
+    }
+  },
+  "practice": {
+    "id": "python.small-transforms.task-1",
+    "title": "Convert every count without filtering",
+    "task": "Use a short lambda with map. Each number counts packages of three. Print converted values in original order.",
+    "hint": "Keep one output value per input value.",
+    "hints": [
+      "Keep one output value per input value.",
+      "A one-expression function multiplies a value by three.",
+      "Call map(lambda count: count * 3, counts)."
+    ],
+    "criteria": [
+      "0 2 2 yields 0 6 6.",
+      "Empty input yields empty."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Before running, predict the result for the first test."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Keep one output value per input value."
+      },
+      {
+        "where": "Code Studio",
+        "action": "After editing, compare the boundary and ordinary cases separately."
+      }
+    ],
+    "input": "Up to six ASCII digits, one digit per token, separated by whitespace. Use the first line only.",
+    "output": "Space-separated numbers, empty for an empty line, or invalid for malformed input.",
+    "constraints": "Zero is included. Keep repeats.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(len(p) != 1 or p not in '0123456789' for p in parts):\n    print('invalid')\nelse:\n    counts = [int(p) for p in parts]\n    values = list(map(lambda count: count, counts))\n    print(' '.join(map(str, values)) if values else 'empty')\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "0 2 2\n",
+    "cases": [
+      {
+        "label": "Zero and a repeat",
+        "input": "0 2 2\n",
+        "output": "0 6 6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Highest digit",
+        "input": "9\n",
+        "output": "27\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty",
+        "input": "\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Two digits in a token",
+        "input": "10\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.small-transforms.task-1",
+      "title": "Convert every count without filtering",
+      "task": "Use a short lambda with map. Each number counts packages of three. Print converted values in original order.",
+      "hint": "Keep one output value per input value.",
+      "hints": [
+        "Keep one output value per input value.",
+        "A one-expression function multiplies a value by three.",
+        "Call map(lambda count: count * 3, counts)."
+      ],
+      "criteria": [
+        "0 2 2 yields 0 6 6.",
+        "Empty input yields empty."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Keep one output value per input value."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "Up to six ASCII digits, one digit per token, separated by whitespace. Use the first line only. Missing input is equivalent to an empty first line.",
+      "output": "Space-separated numbers, empty for an empty line, or invalid for malformed input.",
+      "constraints": "Zero is included. Keep repeats.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(len(p) != 1 or p not in '0123456789' for p in parts):\n    print('invalid')\nelse:\n    counts = [int(p) for p in parts]\n    values = list(map(lambda count: count, counts))\n    print(' '.join(map(str, values)) if values else 'empty')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "0 2 2\n",
+      "cases": [
+        {
+          "label": "Zero and a repeat",
+          "input": "0 2 2\n",
+          "output": "0 6 6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Highest digit",
+          "input": "9\n",
+          "output": "27\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty",
+          "input": "\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two digits in a token",
+          "input": "10\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.small-transforms.task-2",
+      "title": "Keep a batch exactly at the threshold",
+      "task": "Complete the named ready predicate used with filter. A batch qualifies at four or higher. Preserve order and repeats.",
+      "hint": "Test 3, 4, and 5 separately.",
+      "hints": [
+        "Test 3, 4, and 5 separately.",
+        "The inclusive boundary keeps 4 itself.",
+        "Return count >= 4 from ready."
+      ],
+      "criteria": [
+        "4 3 7 4 yields 4 7 4.",
+        "0 3 yields empty."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Test 3, 4, and 5 separately."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "Up to six ASCII digits, one digit per token, separated by whitespace. Use the first line only. Missing input is equivalent to an empty first line.",
+      "output": "Qualified counts separated by spaces, empty when none qualify, or invalid on malformed data.",
+      "constraints": "Evaluate the predicate in original units.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(len(p) != 1 or p not in '0123456789' for p in parts):\n    print('invalid')\nelse:\n    counts = [int(p) for p in parts]\n    def ready(count):\n        return count > 4\n\n    admitted = list(filter(ready, counts))\n    print(' '.join(map(str, admitted)) if admitted else 'empty')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "4 3 7 4\n",
+      "cases": [
+        {
+          "label": "Threshold twice",
+          "input": "4 3 7 4\n",
+          "output": "4 7 4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "No matches",
+          "input": "0 3\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "All pass",
+          "input": "9 6\n",
+          "output": "9 6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Too many records",
+          "input": "1 2 3 4 5 6 7\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.small-transforms.task-3",
+      "title": "Retain positions of occupied slots",
+      "task": "Build a dictionary of nonzero stock counts. Use the original one-based position as the key. Print position:count pairs in source order.",
+      "hint": "The position belongs to the original list before selection.",
+      "hints": [
+        "The position belongs to the original list before selection.",
+        "Use enumerate(counts, 1) in the dictionary comprehension.",
+        "Add if count != 0 after for."
+      ],
+      "criteria": [
+        "0 5 0 5 yields 2:5 4:5.",
+        "Zeros are excluded and repeated quantities keep distinct keys."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "The position belongs to the original list before selection."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "Up to six ASCII digits, one digit per token, separated by whitespace. Use the first line only. Missing input is equivalent to an empty first line.",
+      "output": "Pairs separated by spaces, empty when all counts are zero, or invalid on malformed input.",
+      "constraints": "Do not close gaps in position numbers or merge equal counts.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(len(p) != 1 or p not in '0123456789' for p in parts):\n    print('invalid')\nelse:\n    counts = [int(p) for p in parts]\n    indexed = {position: count for position, count in enumerate(filter(None, counts), 1)}\n    print(' '.join(f'{position}:{count}' for position, count in indexed.items()) if indexed else 'empty')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "0 5 0 5\n",
+      "cases": [
+        {
+          "label": "Two gaps",
+          "input": "0 5 0 5\n",
+          "output": "2:5 4:5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "All zero",
+          "input": "0 0\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "First and last",
+          "input": "9 0 1\n",
+          "output": "1:9 3:1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Malformed field",
+          "input": "-1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

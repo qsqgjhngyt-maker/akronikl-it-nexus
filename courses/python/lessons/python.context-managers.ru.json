@@ -1,0 +1,505 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-bridge-v1",
+  "id": "python.context-managers",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Менеджеры контекста и with",
+  "goal": "Откройте поток на время операции, сохраните данные до закрытия и проверьте освобождение при обычном выходе и при ошибке.",
+  "prerequisites": [
+    {
+      "text": "Понимать тему текстовых файлов и различать открытый поток и данные в строке.",
+      "lessonId": "python.text-files-local"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-context-managers",
+      "term": "Менеджеры контекста и with",
+      "aliases": [
+        "with",
+        "StringIO",
+        "context manager",
+        "closed",
+        "seek"
+      ],
+      "definition": "Менеджер контекста задаёт действия входа и выхода. Потоки io закрываются после выхода из with, в том числе при исключении.",
+      "simple": "Менеджер контекста задаёт действия входа и выхода. Потоки io закрываются после выхода из with, в том числе при исключении.",
+      "purpose": "Откройте поток на время операции, сохраните данные до закрытия и проверьте освобождение при обычном выходе и при ошибке.",
+      "conditions": "После записи курсор находится за последним символом. Чтобы затем прочитать весь буфер, выполните seek(0) внутри блока.",
+      "form": "with StringIO(text) as stream:\n    copied = stream.readline()\nprint(stream.closed)",
+      "example": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+      "breakdown": [
+        "Внутри блока readline читает первую строку, а closed ещё False.",
+        "При выходе поток закрывается. Строка first доступна для печати.",
+        "closed показывает True после завершения блока."
+      ],
+      "observation": "False\nseals\nTrue",
+      "mistake": "Строка сохраняется, но читать из закрытого потока уже нельзя. При чтении после записи проверьте позицию.",
+      "lessons": [
+        "python.context-managers"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "IOBase and StringIO",
+        "url": "https://docs.python.org/3.12/library/io.html#io.IOBase"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Когда закрывается учебный журнал",
+      "paragraphs": [
+        "Менеджер контекста задаёт действия входа и выхода из блока. with StringIO(text) as source открывает поток в памяти, а IOBase закрывает его при выходе из блока.",
+        "Поток и прочитанная строка — разные объекты. Читайте внутри with. Строку можно использовать после закрытия, а новые чтения из закрытого потока выполнять нельзя.",
+        "Для текстового файла используйте with open(..., encoding=\"utf-8\") локально. В браузерной проверке используем in-memory StringIO, который не создаёт файл на компьютере."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Поток состояний и сохранённая строка",
+      "paragraphs": [
+        "Предскажите значение source.closed внутри и после with. Сохранится ли сама метка?"
+      ],
+      "code": {
+        "source": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+        "stdin": "",
+        "output": "False\nseals\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Внутри блока readline читает первую строку, а closed ещё False.",
+        "При выходе поток закрывается. Строка first доступна для печати.",
+        "closed показывает True после завершения блока."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Положение и время жизни потока",
+      "paragraphs": [
+        "После записи курсор находится за последним символом. Чтобы затем прочитать весь буфер, выполните seek(0) внутри блока.",
+        "with гарантирует действия менеджера при выходе, но сам по себе не означает, что исключение обработано. StringIO закрывается и оставляет исключение для except снаружи."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте на другом входе",
+      "paragraphs": [
+        "Сохраните текст через buffer.getvalue() внутри with, затем используйте копию строки. Для read() после write() сначала перемотайте буфер."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Где проверить, что поток закрыт?",
+      "options": [
+        "До входа в with",
+        "Сразу после первого чтения",
+        "После выхода из with"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Поток ещё не прошёл работу блока.",
+        "На этом этапе он открыт.",
+        "Верно. closed сообщает факт закрытия."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Внутри with произошла ValueError. Почему except стоит снаружи в опыте с меткой STOP?",
+      "feedback": "Так проверяется, что менеджер уже закрыл поток и исключение дошло до обработчика.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.context-managers-skill",
+    "prerequisites": [
+      "python.text-files-local"
+    ]
+  },
+  "teaching": {
+    "scene": "Приёмка посылок читает первую метку журнала. Её нужно показать после того, как поток больше не нужен.",
+    "predict": {
+      "prompt": "Предскажите значение source.closed внутри и после with. Сохранится ли сама метка?",
+      "answer": "False внутри, затем seals и True. Строка first сохраняется отдельно от потока."
+    },
+    "syntax": {
+      "termId": "python-context-managers",
+      "form": "with StringIO(text) as stream:\n    copied = stream.readline()\nprint(stream.closed)",
+      "example": "from io import StringIO\n\nwith StringIO('seals\\nlabels\\n') as source:\n    first = source.readline().strip()\n    print(source.closed)\n\nprint(first)\nprint(source.closed)\n",
+      "explanation": "Менеджер контекста задаёт действия входа и выхода. Потоки io закрываются после выхода из with, в том числе при исключении.",
+      "mistake": "Строка сохраняется, но читать из закрытого потока уже нельзя. При чтении после записи проверьте позицию."
+    },
+    "practice": {
+      "strategy": "Чтение и запись оставляйте внутри with; после выхода сравнивайте сохранённые значения и признак closed.",
+      "diagnosis": "Строка сохраняется, но читать из закрытого потока уже нельзя. При чтении после записи проверьте позицию."
+    },
+    "apply": {
+      "prompt": "Внутри with произошла ValueError. Почему except стоит снаружи в опыте с меткой STOP?",
+      "answer": "Так проверяется, что менеджер уже закрыл поток и исключение дошло до обработчика."
+    },
+    "application": {
+      "prompt": "Внутри with произошла ValueError. Почему except стоит снаружи в опыте с меткой STOP?",
+      "answer": "Так проверяется, что менеджер уже закрыл поток и исключение дошло до обработчика.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.text-files-local",
+      "prompt": "Какая кодировка была явно задана в локальном текстовом файле?",
+      "answer": "UTF-8. Она определяет преобразование байтов в текст."
+    }
+  },
+  "practice": {
+    "id": "python.context-managers.task-1",
+    "title": "Сохраните первую метку",
+    "task": "Сохраните прочитанную строку в переменной внутри with. Напечатайте label и метку либо empty. На следующей строке напечатайте реальный closed после выхода.",
+    "hint": "У строки своё имя после блока with.",
+    "hints": [
+      "У строки своё имя после блока with.",
+      "Флаг closed читается после блока.",
+      "Передайте в print значение stream.closed вместо заглушки."
+    ],
+    "criteria": [
+      "Метка сохраняется и флаг True.",
+      "Пустой вход печатает empty и True."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "До запуска запишите вывод для первого контрольного входа."
+      },
+      {
+        "where": "Code Studio",
+        "action": "У строки своё имя после блока with."
+      },
+      {
+        "where": "Code Studio",
+        "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+      }
+    ],
+    "input": "Первая текстовая строка; другие строки не нужны.",
+    "output": "label ТЕКСТ или empty, затем True.",
+    "constraints": "Удаляйте только конечный LF. Работайте в памяти.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nfrom io import StringIO\n\nwith StringIO(sys.stdin.readline()) as stream:\n    label = stream.readline().rstrip('\\n')\n\nprint('label', label) if label else print('empty')\nprint(False)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "label A\n",
+    "cases": [
+      {
+        "label": "Обычная метка",
+        "input": "label A\n",
+        "output": "label label A\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Кириллица",
+        "input": "лента\n",
+        "output": "label лента\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустая строка",
+        "input": "\n",
+        "output": "empty\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Две строки",
+        "input": "tape\nnext\n",
+        "output": "label tape\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Не заканчивается LF",
+        "input": "tag",
+        "output": "label tag\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.context-managers.task-1",
+      "title": "Сохраните первую метку",
+      "task": "Сохраните прочитанную строку в переменной внутри with. Напечатайте label и метку либо empty. На следующей строке напечатайте реальный closed после выхода.",
+      "hint": "У строки своё имя после блока with.",
+      "hints": [
+        "У строки своё имя после блока with.",
+        "Флаг closed читается после блока.",
+        "Передайте в print значение stream.closed вместо заглушки."
+      ],
+      "criteria": [
+        "Метка сохраняется и флаг True.",
+        "Пустой вход печатает empty и True."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "У строки своё имя после блока with."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая текстовая строка; другие строки не нужны.",
+      "output": "label ТЕКСТ или empty, затем True.",
+      "constraints": "Удаляйте только конечный LF. Работайте в памяти.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nwith StringIO(sys.stdin.readline()) as stream:\n    label = stream.readline().rstrip('\\n')\n\nprint('label', label) if label else print('empty')\nprint(False)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "label A\n",
+      "cases": [
+        {
+          "label": "Обычная метка",
+          "input": "label A\n",
+          "output": "label label A\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Кириллица",
+          "input": "лента\n",
+          "output": "label лента\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая строка",
+          "input": "\n",
+          "output": "empty\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Две строки",
+          "input": "tape\nnext\n",
+          "output": "label tape\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Не заканчивается LF",
+          "input": "tag",
+          "output": "label tag\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.context-managers.task-2",
+      "title": "Верните курсор к началу",
+      "task": "Запишите ровно две входные строки в StringIO. Вернитесь к началу и прочитайте обе строки до закрытия. Напечатайте их через \" | \".",
+      "hint": "Найдите позицию после двух записей.",
+      "hints": [
+        "Найдите позицию после двух записей.",
+        "Вызов read начинает с текущей позиции.",
+        "Добавьте buffer.seek(0) перед read внутри with."
+      ],
+      "criteria": [
+        "Сохраняются порядок и пустые поля.",
+        "При трёх строках вывод только invalid."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Найдите позицию после двух записей."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Две текстовые строки, любая может быть пустой.",
+      "output": "Первая строка, \" | \", вторая; либо invalid.",
+      "constraints": "Используйте with. Конечные переводы строк не входят в метки.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nrows = sys.stdin.read().splitlines()\nif len(rows) != 2:\n    print('invalid')\nelse:\n    with StringIO() as buffer:\n        for row in rows:\n            buffer.write(row + '\\n')\n        # TODO: rewind before reading.\n        labels = buffer.read().splitlines()\n    print(' | '.join(labels))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "A\nB\n",
+      "cases": [
+        {
+          "label": "Две метки",
+          "input": "A\nB\n",
+          "output": "A | B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая первая",
+          "input": "\nB\n",
+          "output": " | B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая вторая",
+          "input": "A\n\n",
+          "output": "A | \n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Одна строка",
+          "input": "A\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Три строки",
+          "input": "A\nB\nC\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.context-managers.task-3",
+      "title": "Проверьте закрытие при отказе",
+      "task": "Разберите первую строку внутри with. Для STOP возбудите ValueError, обработайте его снаружи и напечатайте blocked. Для другой метки печатайте label и метку, для пустой empty. Затем покажите признак закрытия.",
+      "hint": "Ошибка нужна только для метки STOP.",
+      "hints": [
+        "Ошибка нужна только для метки STOP.",
+        "Оставьте except снаружи with.",
+        "В ветке STOP выполните raise ValueError(\"blocked\")."
+      ],
+      "criteria": [
+        "Для STOP вывод blocked и True.",
+        "Метка stop без заглавных букв принимается."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Ошибка нужна только для метки STOP."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая строка; удаляйте пробельные символы по краям.",
+      "output": "blocked, label ТЕКСТ или empty и затем True.",
+      "constraints": "except только для ValueError. Сравнение STOP чувствительно к регистру.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom io import StringIO\n\nstream = StringIO(sys.stdin.readline())\ntry:\n    with stream as source:\n        label = source.readline().strip()\n        if label == 'STOP':\n            pass  # TODO: raise the signal that outer except handles.\n        print('label', label) if label else print('empty')\nexcept ValueError:\n    print('blocked')\nprint(stream.closed)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "STOP\n",
+      "cases": [
+        {
+          "label": "Условная остановка",
+          "input": "STOP\n",
+          "output": "blocked\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Обычный ввод",
+          "input": "label B\n",
+          "output": "label label B\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Другой регистр",
+          "input": "stop\n",
+          "output": "label stop\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нет метки",
+          "input": " \n",
+          "output": "empty\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пробелы вокруг STOP",
+          "input": " STOP \n",
+          "output": "blocked\nTrue\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Локальная работа с настоящим файлом",
+    "requirements": [
+      "Python 3, редактор и отдельная пустая учебная папка."
+    ],
+    "steps": [
+      "Создайте label.txt в UTF-8 с первой строкой «лента» без кавычек.",
+      "Сохраните пример как label_demo.py рядом с файлом. В этой папке выполните py -3.12 label_demo.py в Windows или python3.12 label_demo.py в macOS и Linux.",
+      "Замените содержимое на «маркер». Повторите опыт, сравните первую строку и признак закрытия."
+    ],
+    "expected": "Сначала лента и True на двух строках. После замены маркер и True.",
+    "source": "with open('label.txt', encoding='utf-8') as source:\n    label = source.readline().rstrip('\\n')\n\nprint(label)\nprint(source.closed)\n"
+  }
+}
