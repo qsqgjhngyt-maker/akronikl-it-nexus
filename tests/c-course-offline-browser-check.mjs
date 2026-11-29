@@ -121,7 +121,10 @@ try {
     await root.locator('footer').getByRole('link', { name:'Next: self-check →' }).click();
     await root.locator('footer').getByRole('link', { name:'Go to practice →' }).click();
     await root.getByText('View reference solution', { exact:true }).click();
-    assert.match(await root.innerText(), /offline lesson is available for reading/);
+    const studioLink=root.locator('[data-c-work-launch] a');
+    assert.match(await studioLink.innerText(), /Open task and Code Studio in Nexus/);
+    assert.match(await studioLink.getAttribute('href'), /\/#course=c&lesson=[^&]+&stage=practice&locale=en/);
+    assert.match(await root.locator('[data-c-work-launch] p').innerText(), /internet connection/);
     assert.equal(await root.locator('#editor,[data-c-run],[data-c-complete]').count(), 0);
     assert.equal(await page.evaluate(async prefix => {
       const { verifiedAccount } = await import('/' + prefix + 'core/account-storage.js');

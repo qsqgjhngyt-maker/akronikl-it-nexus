@@ -108,6 +108,7 @@ export function bindCCourseWorkspace({
   let revision = 0;
   let opening = false;
   let workWindow;
+  let exerciseContext = null;
 
   host.innerHTML = `
     <section class="sandbox-block" aria-label="Code Studio · C17">
@@ -275,8 +276,9 @@ export function bindCCourseWorkspace({
     if (running || disposed) return;
     const request = studio.runtimeRequest(stdin.value);
     const runRevision = revision;
+    const exercise = exerciseContext;
     const current = () => !disposed && host.isConnected && verifiedAccount() === account &&
-      revision === runRevision;
+      revision === runRevision && exercise === exerciseContext;
     let completed, provider, learningOutcome;
     running = true;
     runButton.disabled = true;
@@ -287,7 +289,7 @@ export function bindCCourseWorkspace({
     try {
       ({provider} = await pickProvider(request));
       const result = await provider.run(request);
-      if (disposed) return;
+      if (disposed || exercise !== exerciseContext) return;
       displayOutput(result.stdout, result.stderr, [result.compilerStdout, result.compilerStderr].filter(Boolean).join('\n'));
       const exactC17 = result.languageId === 'c' && result.target === MODERN_CPP_TOOLCHAIN.target &&
         provider.id === 'wasm-cpp';
@@ -306,7 +308,7 @@ export function bindCCourseWorkspace({
         learningOutcome = result.exitCode === 0 ? 'pass' : 'runtime-error';
       }
     } catch (error) {
-      if (disposed) return;
+      if (disposed || exercise !== exerciseContext) return;
       const diagnostic = parseRuntimeError(error, request.source, {
         locale, files: request.files, entryFile, activeFile: studio.getActiveFile(),
       });
@@ -325,10 +327,13 @@ export function bindCCourseWorkspace({
         t(`${status} Результат до последних изменений.`, `${status} The result predates your last changes.`);
     } finally {
       running = false;
-      if (!disposed) runButton.disabled = false;
+      if (!disposed) {
+        runButton.disabled = false;
+        if (exercise !== exerciseContext) runStatus.textContent = '';
+      }
     }
     if (completed) onRun?.(completed);
-    if (account && learningOutcome && current()) onLearningOutcome?.(learningOutcome);
+    if (!exercise && account && learningOutcome && current()) onLearningOutcome?.(learningOutcome);
   }
 
   function updateRecovery() {
@@ -432,32 +437,48 @@ export function bindCCourseWorkspace({
     stdin.focus();
   }
 
-  async function openWorkWindow(opener = openButton, input) {
+  async function openWorkWindow(opener = openButton, input, exercise = null) {
     if (disposed || opening) return;
     if (workWindow) {
       useCaseInput(input);
       return;
     }
-    const task = course.querySelector('[data-c-work-task]');
+    const task = exercise ?? course.querySelector('[data-c-work-task]');
     if (!task) return;
     opening = true;
-    openButton.disabled = true;
+    opener.disabled = true;
     launchStatus.textContent = '';
     try {
       const {ensureGoldStyles, openGoldWorkspace} = await import('./academy-gold-presentation.js');
       await ensureGoldStyles();
       if (disposed || !host.isConnected) return;
+      if (exercise) {
+        exerciseContext = {exercise};
+        clearFileResults();
+        outputs.hidden = true;
+        studio.clearRuntimeDiagnostics();
+        runStatus.textContent = running
+          ? t('Дождитесь завершения предыдущего запуска.', 'Wait for the previous run to finish.') : '';
+      }
       workWindow = openGoldWorkspace(course, opener, {lessonId, locale}, {
         workspace: host,
         task,
-        taskAdditions: [course.querySelector('[data-c-work-cases]'), course.querySelector('[data-c-reference-solution]')],
-        moveTask: true,
+        taskAdditions: exercise?[]:[course.querySelector('[data-c-work-cases]'), course.querySelector('[data-c-reference-solution]')],
+        moveTask: !exercise,
         mobilePanel: 'task',
         editorTabLabel: t('Редактор', 'Editor'),
         beforeClose: flush,
         bindTask: null,
         onShowEditor: () => studio.recalculateEditorHeight(),
-        onClose: () => { workWindow = null; },
+        onClose: () => {
+          workWindow = null;
+          if (!exercise) return;
+          exerciseContext = null;
+          clearFileResults();
+          outputs.hidden = true;
+          studio.clearRuntimeDiagnostics();
+          runStatus.textContent = '';
+        },
       });
       if (workWindow) useCaseInput(input);
     } catch {
@@ -465,8 +486,9 @@ export function bindCCourseWorkspace({
         'Не удалось открыть рабочее окно. Попробуйте ещё раз.',
         'The work window could not be opened. Please try again.');
     } finally {
+      if (!workWindow) exerciseContext = null;
       opening = false;
-      if (!disposed) openButton.disabled = false;
+      if (!disposed) opener.disabled = false;
     }
   }
 
@@ -495,6 +517,11 @@ export function bindCCourseWorkspace({
   }, {signal});
   openButton?.addEventListener('click', () => void openWorkWindow(), {signal});
   course?.addEventListener('click', event => {
+    const exerciseButton = event.target.closest('[data-c-open-exercise]');
+    if (exerciseButton) {
+      void openWorkWindow(exerciseButton, undefined, exerciseButton.closest('[data-academy-assignment]'));
+      return;
+    }
     const button = event.target.closest('[data-c-case-input]');
     const test = button && lesson.practice.cases[Number(button.dataset.cCaseInput)];
     if (test) void openWorkWindow(button, test.input);

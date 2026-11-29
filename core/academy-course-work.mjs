@@ -24,6 +24,12 @@ export function loadAcademyWork(course, locale) {
   return fetchCatalog('academy-work/' + course + '.' + locale + '.json');
 }
 
+export async function loadWorkspaceExercises(course,lessonId,{assignments=false}={}) {
+  const catalog = course === 'c' ? 'c/exercise-workspace.json'
+    : assignments ? 'clarity/onec-exercise-workspace.json' : 'clarity/exercise-workspace.json';
+  return (await fetchCatalog(catalog))[lessonId] ?? [];
+}
+
 export async function loadAcademyProjects(course, locale) {
   return (await fetchCatalog('academy-work-projects.' + locale + '.json'))[course] ?? [];
 }
@@ -56,18 +62,22 @@ export function academyCourseSections({course,locale,active}) {
     ({href:academyCourseRoute({course,locale,tab}),title:words[tab],active:tab===active})));
 }
 
-export function academyAssignmentsMarkup(items,locale,{embedded=false}={}) {
+export function academyAssignmentsMarkup(items,locale,{embedded=false,workspaceAction,anchorPrefix}={}) {
   if (!items?.length) return '';
   return `<section class="academy-exercises${embedded?'':' practice-card c-panel'}"${embedded?'':' id="academy-assignments" tabindex="-1"'}>
     ${embedded?'':`<h2>${en(locale)?'Assignments':'Задания'}</h2>`}
-    ${items.map(item => `<article><h3>${escape(item.title)}</h3><p>${escape(item.task)}</p>${
+    ${items.map((item,index) => {
+      const action=workspaceAction?.(item,index)??'';
+      const anchor=anchorPrefix&&action?` id="${escape(anchorPrefix+index)}" tabindex="-1"`:'';
+      return `<article data-academy-assignment${anchor}><h3>${escape(item.title)}</h3><p>${escape(item.task)}</p>${action}${
       item.hints?.length?`<details><summary>${en(locale)?'Show a hint':'Открыть подсказку'}</summary>
         ${item.hints.map((hint,index)=>`<details><summary>${en(locale)?'Step':'Шаг'} ${index+1}</summary>
           <p>${escape(hint)}</p></details>`).join('')}</details>`:''}${
       item.criteria?.length?`<details><summary>${en(locale)?'How to check':'Как проверить'}</summary>
         <ul>${item.criteria.map(line=>`<li>${escape(line)}</li>`).join('')}</ul></details>`:''}${
       item.answer?`<details><summary>${en(locale)?'Compare after your attempt':'Свериться после попытки'}</summary>
-        <p>${escape(item.answer)}</p></details>`:''}</article>`).join('')}
+        <p>${escape(item.answer)}</p></details>`:''}</article>`;
+    }).join('')}
   </section>`;
 }
 

@@ -7,7 +7,8 @@ import {emptyClarityDraft,validateClarityDraft,answerIsChecked,CLARITY_CONTENT_R
 import {referenceCourseStyles,mountReferenceNavigation} from './reference-course-ui.mjs';
 import {evaluateReferenceRun} from './reference-practice-assessment.mjs';
 import {academyLessonMenuToggle,academyLessonMenuPanel,bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
-import {academyPracticeHelpMarkup} from './academy-practice-help.mjs';
+import {academyPracticeHelpMarkup,academyWorkspaceAction} from './academy-practice-help.mjs';
+import {loadWorkspaceExercises} from './academy-course-work.mjs';
 import {emitLearningActivity} from './learning-analytics-hooks.mjs';
 import {auditStudyPilot,studyReviewMarkup,studyBridgeMarkup,selfAssessmentMarkup,diagnosticMarkup,addSectionGroups,addStudyFeedback,studyFeedbackBody} from './nexus-audit-study.mjs';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,7 +19,7 @@ export async function mountClarityLesson(root,{topicId,locale='ru',adapter=null,
  if(!R3_TOPICS.includes(topicId))throw Error('R3_TOPIC_REJECTED');
  const [lesson,catalog]=await Promise.all([clarityResource('lessons/'+topicId+'.'+locale+'.json'),clarityResource('courses.json')]);
  if(!isCurrent())return null;
- let disposed=false,studio=null,runtime=null,session=null,publicDraft=emptyClarityDraft(topicId),initial=null,readyEditor=null;
+ let disposed=false,studio=null,runtime=null,session=null,publicDraft=emptyClarityDraft(topicId),initial=null,readyEditor=null,exerciseContext=null;
  const live=()=>!disposed&&isCurrent()&&(!adapter||adapter.isCurrent());
  const route={id:topicId,locale,stage:'explanation'},course=catalog.find(c=>c.topics.some(t=>t.id===topicId)),topic=course.topics.find(t=>t.id===topicId);
  const en=locale==='en',say=(ru,enText)=>en?enText:ru,contentRevision=clarityContentRevision(topicId);
@@ -191,6 +192,30 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   </div>`:'';
   return programFiles(files,say('Посмотреть заготовку','View the starter files'),preview,true);
  }
+ function lessonWorkAction(){
+  return academyWorkspaceAction({locale,id:'r3-work-description',action:'data-action="lab-window"',
+   mode:external?(currentWork?'onec':'onecDraft'):adapter?'code':'preview',disabled:external&&!currentWork});
+ }
+ const exerciseTitle=index=>say('Дополнительное задание ','Additional exercise ')+(index+1);
+ function exerciseWorkAction(index,kind,title){
+  return academyWorkspaceAction({locale,id:'r3-'+kind+'-'+index+'-work-description',
+   action:'data-action="exercise-work-window"',title,disabled:external&&!currentWork,
+   mode:external?(currentWork?'onec':'onecDraft'):adapter?'exercise':'preview'});
+ }
+ let exerciseIndexes,assignmentIndexes,assignmentItems;
+ function updateExerciseActions(){
+  const buttons=root.querySelectorAll('[data-r3-exercise] [data-r3-exercise-action]');
+  for(const slot of buttons){
+   const index=Number(slot.closest('[data-r3-exercise]').dataset.r3Exercise);
+   slot.innerHTML=exerciseIndexes?.includes(index)?exerciseWorkAction(index,'exercise',exerciseTitle(index)):'';
+  }
+ }
+ async function prepareExerciseActions(){
+  if(qt||!lesson.practice.exercises?.length||external&&(!session||!lesson.practice.files.length))return;
+  if(exerciseIndexes)return;
+  exerciseIndexes=await loadWorkspaceExercises(lesson.courseId,topicId).catch(()=>[]);
+  if(live())updateExerciseActions();
+ }
  function workspaceCallout(p){
   const projects=[
    [p.blockPracticum||lesson.extras?.blockPracticum,'block-practicum',say('Практикум блока','Block practicum')],
@@ -198,9 +223,8 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   ].filter(([item])=>item);
   return `<section class="environment" data-r3-workspace-callout>
    <h2>${say('Где выполнять работу','Where to do the work')}</h2>
-   <p>${external?say('Настоящий запуск выполняется в своей учебной 1С. После создания необязательного черновика можно открыть условие рядом с его редактором; окно не синхронизирует файлы с Конфигуратором.','Actual execution takes place in your learning 1C. After creating an optional draft you can open the task beside its editor; this window does not synchronise files with Designer.'):say('Откройте рабочее окно, чтобы видеть условие и контрольные случаи рядом с текущим редактором.','Open the work window to see the task and reference cases beside your current editor.')}</p>
-   <div class="work-actions"><button type="button" class="btn primary" aria-haspopup="dialog" data-action="lab-window" ${external&&!currentWork?'disabled':''}>${say('Задание и Code Studio','Task and Code Studio')}</button>
-    <a class="btn" href="#view=code-studio">${say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a>
+   <div data-r3-main-work-action>${lessonWorkAction()}</div>
+   <div class="work-actions"><a class="btn" href="#view=code-studio">${say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a>
     ${projects.map(([,anchor,label])=>`<a class="btn" href="${url(topicId,'practice',locale,anchor)}">${label}</a>`).join('')}
    </div>
   </section>`;
@@ -238,8 +262,8 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    const workspace=`<aside class="gold-workspace-callout">
     <p>${say('Сверяйте запуск с контрольными случаями этой лабораторной. Заготовку можно скопировать в свою работу или в отдельный проект.',
      'Compare the run with this lab’s reference cases. Copy the starter into your work or into a separate project.')}</p>
-    <div class="gold-workspace-actions">${session&&!qt?`<button type="button" class="btn primary" aria-haspopup="dialog" data-action="canonical-lab-window">${say('Задание и Code Studio','Task and Code Studio')}</button>`:''}
-    <a class="btn" href="${qt?'#view=project-studio':'#view=code-studio'}">${qt?'Project Studio':say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a></div></aside>`;
+    ${session&&!qt?academyWorkspaceAction({locale,id:'r3-lab-work-description',action:'data-action="canonical-lab-window"'}):''}
+    <div class="gold-workspace-actions"><a class="btn" href="${qt?'#view=project-studio':'#view=code-studio'}">${qt?'Project Studio':say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a></div></aside>`;
    target.innerHTML=tools.goldLaboratoryMarkup(gold,undefined,{workspace});
    canonicalLabTask=target.querySelector('[data-gold-laboratory]');
    tools.bindAcademyGold(target,gold);
@@ -270,7 +294,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   ${practicePassport(p)}${starterDisclosure(p)}
   <section class="environment"><strong>${w.setup}</strong><p>${external?esc(p.environment):qt?say('Графическое приложение Qt выполняется в Project Studio. Для первоначальной подготовки Qt нужна сеть. Ваш C++ собирается на устройстве; консольный runner не запускает этот интерфейс.','The Qt graphical application runs in Project Studio. Initial Qt preparation requires a connection. Your C++ builds on the device; the console runner cannot run this interface.'):say('Штатный C++ runner Nexus. Технический запуск и объяснение решения проверяются отдельно.','The standard Nexus C++ runner. Execution and understanding are assessed separately.')}</p>${external?`<button class="btn" data-action="setup">${w.setup}</button>`:''}</section>
   ${external&&p.externalRoute?`<p>${esc(p.externalRoute)}</p>`:''}${practiceHelp(p)}${practiceSteps(p)}${external?queryTransfer(p.transfer):''}
-  ${p.exercises?`<section class="practice-card"><h2>${say('От разбора к самостоятельному действию','From the example to independent work')}</h2><ol>${p.exercises.map(x=>`<li><p>${esc(x.task)}</p><details><summary>${w.criteria}</summary><p>${esc(x.criteria)}</p></details></li>`).join('')}</ol></section>`:''}
+  ${p.exercises?`<section class="practice-card"><h2>${say('От разбора к самостоятельному действию','From the example to independent work')}</h2><ol>${p.exercises.map((x,index)=>`<li data-r3-exercise="${index}"><p>${esc(x.task)}</p><div data-r3-exercise-action></div><details><summary>${w.criteria}</summary><p>${esc(x.criteria)}</p></details></li>`).join('')}</ol></section>`:''}
   ${external?`<details class="practice-card" id="academy-assignments" data-academy-lesson-assignments>
     <summary>${say('Задания урока','Lesson assignments')}</summary><div data-academy-assignment-content></div></details>`:''}
   ${canCreate?`<h2>${w.draft}</h2><p>${w.draftNote}</p><button class="btn" data-r3-create ${adapter?'':'disabled'} ${currentWork?'hidden':''}>${say('Создать свою работу в Studio','Create my Studio work')}</button>`:''}
@@ -385,7 +409,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
  function executionRequest(stdin){const request=studio.runtimeRequest(stdin),m=lesson.practice.metadata||{};return {...request,metadata:{...request.metadata,...(m.translationUnits?{translationUnits:m.translationUnits}:{}),...(m.includeRoots?{includeRoots:m.includeRoots}:{})}};}
  function showAssessment(result){
   const node=root.querySelector('[data-reference-assessment]');if(!node)return;
-  node.hidden=!lesson.practice.runAssessment;if(node.hidden)return;
+  node.hidden=!!exerciseContext||!lesson.practice.runAssessment;if(node.hidden)return;
   const state=result?.state||'unrun';node.dataset.state=state;
   const title={unrun:say('Не проверено: запустите текущую работу.','Not checked: run your current work.'),running:say('Выполняется текущая программа…','Running the current program…'),error:say('Текущий запуск не завершён','The current run did not complete'),stale:say('Предыдущая проверка устарела: код, вход или редакция задания изменились. Запустите снова.','The previous check is stale: code, input or task revision changed. Run again.'),unsupported:say('Для этого ввода нет автоматического сравнения. Сопоставьте результат с правилом задачи самостоятельно.','No automatic comparison is available for this input. Compare the result with the task rule yourself.'),passed:say('Вывод совпал с контрольным случаем','Output matches the reference case'),failed:say('Проверка выявила отличие','The check found a difference')}[state];
   node.innerHTML='<strong>'+esc(title)+'</strong>'+(result?.checks?'<p>'+result.passed+'/'+result.total+' · '+say('проверок вывода и завершения','output and exit checks')+'</p><dl>'+result.checks.map(c=>'<div><dt>'+say('Ожидалось','Expected')+'</dt><dd>'+esc(c.expected)+'</dd><dt>'+say('Получено','Actual')+'</dt><dd>'+esc(c.actual||say('(пусто)','(empty)'))+' · '+(c.ok?'✓':'×')+'</dd></div>').join('')+'</dl>':'')+(state==='failed'?'<p>'+say('Сравните ожидаемые строки с выводом; проверьте кавычки, имена и выражения. Ошибка компиляции означает, что новый код не выполнялся.','Compare expected lines with your output; check quotes, names and expressions. A compilation error means the new code did not run.')+'</p>':'')+'<p>'+say('«Сохранено» относится к файлу. «Проверено» относится только к показанным условиям. Объяснение решения и «Освоено» автоматически не оцениваются.','“Saved” describes the file. “Checked” covers only the shown conditions. Your reasoning and mastery are not graded automatically.')+'</p>';
@@ -420,28 +444,44 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    host.querySelector('#stdin')?.addEventListener('input',()=>{session.mark({work:true});showResult();});
    host.querySelector('#runCode')?.addEventListener('click',async()=>{
     const button=host.querySelector('#runCode');if(button.disabled)return;
+    const exerciseRun=exerciseContext;
     button.disabled=true;showAssessment({state:'running'});
     const output=host.querySelector('#output');output.className='output';
     output.textContent=say('Ожидаем результат текущего запуска…','Waiting for the current run result…');
-    root.querySelector('[data-r3-snapshot]').hidden=true;
-    root.querySelector('[data-r3-result]').textContent=say('Выполняется текущий запуск. Прежний результат к нему не относится.','The current run is in progress. The previous result does not apply to it.');
+    if(!exerciseRun){
+     root.querySelector('[data-r3-snapshot]').hidden=true;
+     root.querySelector('[data-r3-result]').textContent=say('Выполняется текущий запуск. Прежний результат к нему не относится.','The current run is in progress. The previous result does not apply to it.');
+    }
     try{
-     session.mark({work:true});await session.flush();if(!live())return;
-     const {createSandboxController}=await import('../sandbox/sandbox.js');if(!live())return;
-     runtime??=createSandboxController({editor:ed,stdin:host.querySelector('#stdin'),output,engine:host.querySelector('#engine'),status:host.querySelector('#sandboxStatus'),routeInfo:host.querySelector('#runtimeRoute'),locale,languageId:'cpp',codeStudio:{...studio,runtimeRequest:executionRequest},onCodeChange:()=>{},runObserver:observeLearningRun(()=>{
-      if(!live())return;showAssessment({state:'error'});
-      root.querySelector('[data-r3-result]').textContent=say('Запуск завершился, но его полный снимок не сохранён. Проверка этого запуска недоступна.','The run finished, but its full snapshot was not saved. This run cannot be checked.');
-     })});
+     session.mark({work:true});await session.flush();if(!live()||exerciseRun!==exerciseContext)return;
+     const {createSandboxController}=await import('../sandbox/sandbox.js');if(!live()||exerciseRun!==exerciseContext)return;
+     if(!runtime){
+      const lessonObserver=observeLearningRun(()=>{
+       if(!live())return;showAssessment({state:'error'});
+       root.querySelector('[data-r3-result]').textContent=say('Запуск завершился, но его полный снимок не сохранён. Проверка этого запуска недоступна.','The run finished, but its full snapshot was not saved. This run cannot be checked.');
+      });
+      const runObserver={
+       ...lessonObserver,
+       capture:request=>exerciseContext?{exercise:exerciseContext,request}:lessonObserver.capture(request),
+       isCurrent:(ticket,request)=>ticket?.exercise
+        ?live()&&ticket.exercise===exerciseContext&&canonicalJson(ticket.request)===canonicalJson(request)
+        :!exerciseContext&&lessonObserver.isCurrent(ticket,request),
+       complete:(ticket,details)=>ticket&&!ticket.exercise?lessonObserver.complete(ticket,details):undefined,
+      };
+      runtime=createSandboxController({editor:ed,stdin:host.querySelector('#stdin'),output,engine:host.querySelector('#engine'),
+       status:host.querySelector('#sandboxStatus'),routeInfo:host.querySelector('#runtimeRoute'),locale,languageId:'cpp',
+       codeStudio:{...studio,runtimeRequest:executionRequest},runObserver});
+     }
      await runtime.run();
     }catch(error){
-     if(!live())return;
+     if(!live()||exerciseRun!==exerciseContext)return;
      const currentResultKnown=host.querySelector('[data-reference-assessment]')?.dataset.state==='failed';
      if(!currentResultKnown)showAssessment({state:'error'});
      const message=session.error?say('Не удалось сохранить работу перед запуском. Повторите сохранение; ваш код остаётся в редакторе.','Could not save your work before running. Retry saving; your code remains in the editor.'):say('Среда выполнения недоступна или запуск завершился ошибкой. Повторите запуск. Если ошибка повторяется, сохраните работу и обновите страницу.','The runtime is unavailable or the run failed. Try running again. If it keeps failing, save your work and reload the page.');
      host.querySelector('#sandboxStatus').textContent=message;
      // Исторический снимок остаётся в черновике, но не выдаётся за текущий вывод.
      if(!output.classList.contains('error-output')){output.className='output error-output';output.textContent=message;}
-     if(!currentResultKnown)root.querySelector('[data-r3-result]').textContent=say('Результат текущего запуска не получен. Прежний результат не подтверждает эту попытку.','No result was obtained for the current run. The previous result does not validate this attempt.');
+     if(!exerciseRun&&!currentResultKnown)root.querySelector('[data-r3-result]').textContent=say('Результат текущего запуска не получен. Прежний результат не подтверждает эту попытку.','No result was obtained for the current run. The previous result does not validate this attempt.');
      if(session.error)status('error',error);
     }finally{if(live())button.disabled=false;}
    });
@@ -466,6 +506,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   panel(stage).focus({preventScroll:true});
   if(stage==='practice'){
    await ensureEditor();
+   await prepareExerciseActions();
    if(anchor==='academy-assignments'){
     const assignments=root.querySelector('[data-academy-lesson-assignments]');
     if(assignments)assignments.open=true;
@@ -545,6 +586,13 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   showError:message=>{libraryStatus.textContent=message;},
  });
  const assignments=root.querySelector('[data-academy-lesson-assignments]');
+ function updateAssignmentActions(){
+  for(const [index,card] of [...assignments.querySelectorAll('[data-academy-assignment]')].entries()){
+   if(!assignmentIndexes?.includes(index))continue;
+   card.querySelector('[data-academy-workspace-action]')?.remove();
+   card.querySelector('p')?.insertAdjacentHTML('afterend',exerciseWorkAction(index,'assignment',assignmentItems[index].title));
+  }
+ }
  const canonicalLab=root.querySelector('[data-cpp-canonical-lab]')?.closest('details');
  if(canonicalLab)listen(canonicalLab,'toggle',()=>{if(canonicalLab.open)void showCanonicalLab()});
  if(assignments)listen(assignments,'toggle',async()=>{
@@ -553,9 +601,13 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   target.dataset.loaded='pending';
   try{
    const {loadAcademyWork,academyAssignmentsMarkup}=await import('./academy-course-work.mjs');
-   const index=await loadAcademyWork(lesson.courseId,locale);
+   const [index,workspaceAssignments]=await Promise.all([loadAcademyWork(lesson.courseId,locale),
+    session&&lesson.practice.files.length?loadWorkspaceExercises(lesson.courseId,topicId,{assignments:true}).catch(()=>[]):[]]);
    if(!live())return;
-   target.innerHTML=academyAssignmentsMarkup(index[topicId].assignments,locale,{embedded:true});
+   assignmentItems=index[topicId].assignments;
+   assignmentIndexes=workspaceAssignments;
+   target.innerHTML=academyAssignmentsMarkup(assignmentItems,locale,{embedded:true});
+   updateAssignmentActions();
    target.dataset.loaded='true';
   }catch{
    if(!live())return;
@@ -667,6 +719,37 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
      onShowEditor:()=>studio.recalculateEditorHeight(),
     });
    }
+   if(button.dataset.action==='exercise-work-window'&&currentWork){
+    const source=button.closest('[data-r3-exercise],[data-academy-assignment]');
+    if(!source||exerciseContext||root.querySelector('.gold-work-dialog[open]'))return;
+    await ensureEditor();
+    const {ensureGoldStyles,openGoldWorkspace}=await import('./academy-gold-presentation.js');
+    await ensureGoldStyles();
+    if(!live()||route.stage!=='practice'||!source.isConnected||root.querySelector('.gold-work-dialog[open]'))return;
+    const workspace=root.querySelector('[data-r3-editor]');
+    const task=document.createElement('section');
+    if(source.hasAttribute('data-r3-exercise')){
+     const heading=document.createElement('h3');
+     heading.textContent=exerciseTitle(Number(source.dataset.r3Exercise));
+     task.append(heading,...Array.from(source.children,node=>node.cloneNode(true)));
+    }else task.append(source.cloneNode(true));
+    const output=workspace.querySelector('#output');
+    const previous=output&&{nodes:[...output.childNodes],className:output.className};
+    if(output){
+     output.className='output';
+     output.textContent=say('Здесь появится вывод для проверки этого задания.','Output for this exercise will appear here.');
+    }
+    exerciseContext={source};
+    function leaveExercise(){
+     exerciseContext=null;
+     if(output){output.className=previous.className;output.replaceChildren(...previous.nodes);}
+     showResult();
+    }
+    const opened=openGoldWorkspace(lessonElement,button,{lessonId:topicId,locale},{workspace,task,mobilePanel:'task',
+     editorTabLabel:say('Редактор','Editor'),bindTask:null,onShowEditor:()=>studio.recalculateEditorHeight(),onClose:leaveExercise});
+    if(opened)showResult();
+    else leaveExercise();
+   }
    if(button.dataset.action==='copy-reference'||button.dataset.action==='copy-starter'){
     const source=button.dataset.action==='copy-starter'?button.previousElementSibling.querySelector('code').textContent:button.closest('[data-lab-reference-content]').querySelector('[data-reference-source] code').textContent;
     try{
@@ -681,7 +764,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    if(button.hasAttribute('data-r3-retry'))await session?.retry();
    if(button.dataset.action==='setup'&&!CLARITY_COURSES[topicId].pilot){const [{labHelpMarkup},response]=await Promise.all([import('../courses/onec-education/lab-help.mjs'),fetch(new URL('../courses/onec-education/lab-route.v2.json',import.meta.url),{credentials:'omit'})]);if(!response.ok)throw Error('COURSE_SETUP_UNAVAILABLE');const copy=await response.json();if(live())dialog(w.prepTitle,labHelpMarkup(locale,{copy,open:true}));}
    if(button.dataset.action==='setup'&&CLARITY_COURSES[topicId].pilot){const data=await clarityResource('setup.'+locale+'.json');if(live())dialog(w.prepTitle,(data[topicId]||[]).map((s,i)=>`<section><h3>${i+1}. ${esc(s.title)}</h3><p>${esc(s.text)}</p>${(s.links||[]).map(l=>{const href=l.external?l.href:new URL('../courses/cpp-clarity-r3/'+l.href.replace(/^\.\//,''),import.meta.url).href;return `<p><a href="${esc(href)}" ${l.external?'target="_blank" rel="noopener"':'download'}>${esc(l.label)}</a></p>`;}).join('')}${s.code?code(s.code):''}</section>`).join(''));}
-   if(button.hasAttribute('data-r3-create')&&session){button.disabled=true;const work=workSeed(),receipt=await adapter.createWork(work,lesson.title);if(!live())return;currentWork=work;session.attachNewWork(work,receipt);button.hidden=true;await ensureEditor();const open=root.querySelector('[data-action=lab-window]');if(open)open.disabled=false;await session.flush();}
+   if(button.hasAttribute('data-r3-create')&&session){button.disabled=true;const work=workSeed(),receipt=await adapter.createWork(work,lesson.title);if(!live())return;currentWork=work;session.attachNewWork(work,receipt);button.hidden=true;await ensureEditor();const action=root.querySelector('[data-r3-main-work-action]');if(action)action.innerHTML=lessonWorkAction();updateExerciseActions();if(assignmentItems)updateAssignmentActions();await session.flush();}
    if(button.hasAttribute('data-r3-record')&&session){
     let inputSnapshot=null,workBinding=null,digests={sourceDigest:null,stdinDigest:null},workspaceRevision=0;
     if(studio){session.mark({work:true});await session.flush();if(!live())return;const request=executionRequest('');inputSnapshot={...request,languageId:CLARITY_COURSES[topicId].languageId,files:Object.entries(request.files).map(([path,content])=>({path,content}))};digests=snapshotDigests(inputSnapshot);workspaceRevision=inputSnapshot.metadata.workspaceRevision;workBinding=session.binding;}
