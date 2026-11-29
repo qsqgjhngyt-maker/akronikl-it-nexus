@@ -99,6 +99,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "When a line becomes an integer",
+      "paragraphs": [
+        "The output cells 18 came from a record with a space and a tab. The helper first read the raw line, then parsed the numeric part, and assigned cells only after checking the range. Distinguish three levels: what the user sent, what parsing recognized, and what became a valid value for this task.",
+        "Leading whitespace can be accepted, but the rest of the line cannot be ignored. In 12C the prefix 12 can be parsed, yet C violates the whole-line contract. In 12 13 the second token causes the same problem. For +5 with surrounding whitespace, only the allowed delimiters remain.",
+        "No input and a line with no number are different read events: end-of-stream arrives without a record, while an empty line has already been read. Both yield invalid in this task. A later collection may legitimately end with no measurements. Do not substitute 0 for an unreadable number: that would change its meaning.",
+        "Large inputs can exceed the permissible range before value is used. The supplied helper uses C string conversion and an explicit tail check. Reading the first number does not certify the whole line. This differs from merely extracting a token with a C++ input stream."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "The number parses but the record fails",
       "paragraphs": [
@@ -219,6 +229,43 @@
       }
     ],
     "exercises": [
+      {
+        "title": "Three spellings of 5",
+        "task": "Compare 5, +5 with surrounding whitespace, and 5C. For each line record what numerical prefix is recognized and the final output.",
+        "criteria": [
+          "The first two produce temperature 5, the third produces invalid."
+        ],
+        "hints": [
+          "A sign and whitespace at the end are allowed.",
+          "A letter after the number is not a delimiter."
+        ],
+        "answer": "All three prefixes represent 5, but only the first two full lines meet the contract."
+      },
+      {
+        "title": "One side of the boundary",
+        "task": "Run -40, -41, 60, and 61. Explain why rounding or clamping would violate the task.",
+        "criteria": [
+          "-40 and 60 are accepted; -41 and 61 are rejected."
+        ],
+        "hints": [
+          "Both boundary values are included.",
+          "The criterion is acceptance or rejection without modifying the value."
+        ],
+        "answer": "The closed interval from -40 through 60 is valid. The adjacent values outside it produce only invalid."
+      },
+      {
+        "title": "Demonstrate that the tail is checked",
+        "task": "Choose two runs with the same first number, one followed by a tab and the other by a second number. Record the observable difference.",
+        "criteria": [
+          "For example, 3 followed by a tab gives temperature 3; 3 0 gives invalid.",
+          "The explanation identifies the surplus token."
+        ],
+        "hints": [
+          "The check starts just after parsing the first integer.",
+          "After skipping whitespace, the record must end."
+        ],
+        "answer": "The tab is skipped as whitespace. The second record still contains the token 0, so the end of the line has not been reached."
+      },
       {
         "title": "Transfer a boundary check",
         "task": "Give a line containing -1 that is rejected because of its tail, then a line with the same number that is accepted. Explain the difference.",
@@ -393,7 +440,8 @@
       "form": "char *end;\nlong value = strtol(line, &end, 10);\nwhile (isspace((unsigned char)*end)) {\n    ++end;\n}",
       "example": "char line[] = \"18 units\";\nchar *end;\nlong value = strtol(line, &end, 10);",
       "explanation": "strtol sets end to the first unparsed byte. After whitespace is skipped, the byte at that address reveals whether part of the record remains.",
-      "mistake": "An allowed numeric value establishes only the number. In `18 units`, the remaining text contains letters."
+      "mistake": "An allowed numeric value establishes only the number. In `18 units`, the remaining text contains letters.",
+      "application": "Validate an entire record when the input contract permits exactly one integer on a line."
     },
     "focus": "    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);"
   }

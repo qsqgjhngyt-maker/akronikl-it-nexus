@@ -84,6 +84,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Follow the write to its object",
+      "paragraphs": [
+        "value holds 8 in its own storage. &value gives that location’s address. p points to value, so reading *p and reading value give the same number.",
+        "Before the addition, p points to value. *p += 3 changes value from 8 to 11. The address stored in p stays the same. Both displayed values are now 11.",
+        "Two counters are two objects. For selection 2 the starter wrongly sets selected to left. The correct addition then updates the wrong object. Track both the selected object and its new value.",
+        "A pointer must refer to a live object of a suitable type at the time of its access. Both counters exist in main throughout selection and update."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Use the address of the selected object",
       "paragraphs": [
@@ -278,6 +288,33 @@
     ],
     "exercises": [
       {
+        "title": "Two expressions, one slot",
+        "task": "For int count = 5; int *p = &count; *p += 2;, give count and *p. Which address changed?",
+        "hints": [
+          "&count obtains the live object’s address.",
+          "The addition writes to the object designated by *p."
+        ],
+        "answer": "Both readings are 7. p still holds &count."
+      },
+      {
+        "title": "Correct the selected pointer",
+        "task": "Run the starter for selection 2 and explain the result. Fix only the selection of selected, then retry 1 and 2.",
+        "hints": [
+          "Both branches currently select left.",
+          "For 2 only the right counter should change."
+        ],
+        "answer": "For 2 the starter prints 7 10. Assign &right in branch 2. Then 1 gives 7 10 and 2 gives 4 13."
+      },
+      {
+        "title": "Trace two successive actions",
+        "task": "For left = 4 and right = 10, trace selected = &left; *selected += 3; selected = &right; *selected += 3;. Give the two final values.",
+        "hints": [
+          "selected is reassigned after the first write.",
+          "Only later writes use the new target."
+        ],
+        "answer": "The results are 7 and 13. Reassigning the pointer does not undo the first write."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. Set the counters to 20 and -1 and the increment to 5. Predict and verify the result for selection 2, then restore your exercise code.",
         "criteria": [
@@ -312,7 +349,8 @@
       "form": "int *pointer = &object;\n*pointer = new_value;",
       "example": "int count = 8;\nint *chosen = &count;\n*chosen += 3;",
       "explanation": "& computes an address. In an expression, * denotes the object at a valid address. A write through * changes that object.",
-      "mistake": "With int *p = value, an integer is supplied where an address is needed. &value obtains the address of the live value object."
+      "mistake": "With int *p = value, an integer is supplied where an address is needed. &value obtains the address of the live value object.",
+      "application": "Use a pointer when one shared update targets one of several objects chosen by validated input."
     },
     "focus": "    int value = 8;\n    int *p = &value;\n\n    *p += 3;\n    printf(\"%d %d\\n\", value, *p);"
   }

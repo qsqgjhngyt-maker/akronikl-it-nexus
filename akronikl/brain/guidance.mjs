@@ -3,7 +3,7 @@ import {lessonHelpRoute} from '../experience/lesson-help.js';
 
 const COURSES = new Set(['cpp','c','onec','1c-enterprise','python']);
 const LOCALES = new Set(['ru','en']);
-const INTENTS = new Set(['simplify','diagnostic','similar','practiceHint','repeat','next']);
+const INTENTS = new Set(['simplify','diagnostic','similar','practiceHint','repeat','next','reading','video']);
 const STAGES = new Set(['explanation','selfcheck','practice']);
 const IDENTIFIER = /^[a-z0-9.-]{3,100}$/u;
 const REVISION = /^[a-zA-Z0-9._-]{1,120}$/u;
@@ -71,7 +71,9 @@ function sectionQuote(section) {
 
 function lessonFragments(record,stage,intent) {
   const teaching=record.teaching, practice=record.practice;
-  const recall=stage==='selfcheck' && Array.isArray(record.selfcheck)?record.selfcheck[0]?.recall:practice?.returnAnchor;
+  const pythonPractice=record.courseId==='python'?record.practices?.[0]:null;
+  const recall=stage==='selfcheck' && Array.isArray(record.selfcheck)?record.selfcheck[0]?.recall:
+    practice?.returnAnchor??pythonPractice?.returnAnchor;
   const section=record.sections.find(row=>row?.id===recall)
     ?? record.sections.find(row=>row?.id==='idea'||row?.id==='orientation') ?? record.sections[0];
   const base=sectionQuote(section);
@@ -82,16 +84,20 @@ function lessonFragments(record,stage,intent) {
   if (intent==='diagnostic') return [
     field(teaching?.practice?.diagnosis,'teaching.practice.diagnosis'),
     field(practice?.passport?.errors,'practice.passport.errors'),
+    pythonPractice?field(record.terms?.[0]?.mistake,'terms[0].mistake','explanation'):null,
     sectionQuote(record.sections.find(row=>row?.id==='diagnostics')),base
   ];
   if (intent==='practiceHint') return [
-    field(practice?.hint,'practice.hint'),field(teaching?.practice?.strategy,'teaching.practice.strategy'),base
+    field(practice?.hint,'practice.hint'),
+    pythonPractice?field(pythonPractice.hints?.[0],'practices[0].hints[0]'):null,
+    field(teaching?.practice?.strategy,'teaching.practice.strategy'),base
   ];
   const independent=Array.isArray(practice?.exercises)?practice.exercises.findIndex(row=>
     typeof row?.task==='string'&&row.task.trim()&&row.task!==practice?.task):-1;
   const worked=record.sections.find(row=>row?.id==='example'||row?.id==='example-1'||row?.id==='variation');
   return [
     field(teaching?.apply?.prompt,'teaching.apply.prompt','explanation'),
+    pythonPractice?sectionQuote(record.sections.find(row=>row?.id==='transfer')):null,
     independent>=0?field(practice.exercises[independent].task,'practice.exercises['+independent+'].task'):null,
     sectionQuote(worked),base,
     field(record.goal,'goal','explanation')
@@ -200,6 +206,16 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
   }
   const context=lessonHelpRoute({courseId,lessonId,stage},courseLocale);
   if (!context) return unavailable();
+  if (intent==='reading'||intent==='video') {
+    const {checkedAcademyResources}=await import('../../core/academy-lesson-library.mjs');
+    signal?.throwIfAborted();
+    const materials=await checkedAcademyResources({courseId,topicId:lessonId,kind:intent,locale:courseLocale}).catch(()=>[]);
+    signal?.throwIfAborted();
+    return {...reply(materials.length?
+      t('Для этого урока есть материалы в библиотеке.','These resources are available in the lesson library.') :
+      t('Для этой темы пока нет проверенной рекомендации.','A verified recommendation is not available for this topic yet.')),
+      materials};
+  }
   let article;
   try {
     article=await canonicalLesson(context,signal,loadLesson);

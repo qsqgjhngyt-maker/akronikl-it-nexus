@@ -111,6 +111,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "A stream exists only after opening succeeds",
+      "paragraphs": [
+        "The example opens input/reading.txt. The relative path starts at the program’s working directory; input is part of the path. The assignment uses a different fixture, input/shift.txt.",
+        "fopen(..., \"rb\") returns a stream pointer or NULL. NULL means no resource was acquired, so skip resource cleanup for that pointer and report open-error.",
+        "An acquired stream needs fclose even if no reading occurred. A zero return from close is success. Report close-error rather than opened when close fails.",
+        "rb does not create a missing file or overwrite input. Compare file names and bytes before and after running. A stdout line alone does not verify input preservation."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Distinguish a build error from an open failure",
       "paragraphs": [
@@ -296,6 +306,33 @@
     ],
     "exercises": [
       {
+        "title": "Check the exact file path",
+        "task": "The project contains input/shift.txt but the program asks for shift.txt. Predict the status and give the corrected path.",
+        "hints": [
+          "A relative path does not search every subdirectory.",
+          "Read mode does not create a missing path."
+        ],
+        "answer": "With no root-level fixture expect open-error and exit code 1. Use input/shift.txt for the supplied file."
+      },
+      {
+        "title": "Fill in the open expression",
+        "task": "The starter sets input to NULL. Replace the placeholder with fopen. Use separate fixtures for a present and an absent file.",
+        "hints": [
+          "Use rb to read the fixture.",
+          "Check the exact path in the file list."
+        ],
+        "answer": "fopen(\"input/shift.txt\", \"rb\") yields opened and code 0 on a successful close with the original fixture. Missing input yields open-error and code 1."
+      },
+      {
+        "title": "What the output proves",
+        "task": "A variant prints opened after fopen and never calls fclose. Explain what observation is missing and where to obtain it.",
+        "hints": [
+          "Opening and closing are separate events.",
+          "fclose provides its own return status."
+        ],
+        "answer": "Require fclose(input) == 0 before opened. Check failure to open separately and skip fclose when input is NULL."
+      },
+      {
         "title": "Test a missing file without deleting the log",
         "task": "In a separate copy, temporarily request the absent input/next-shift.txt. Run with empty stdin. Restore the original path. Leave input/shift.txt present but empty in this copy, and run again.",
         "criteria": [
@@ -330,7 +367,8 @@
       "form": "FILE *stream = fopen(path, mode);\nif (stream == NULL) { /* handle failure */ }",
       "example": "FILE *input = fopen(\"input/reading.txt\", \"rb\");\nif (input == NULL) { return 1; }\nif (fclose(input) == EOF) { return 1; }",
       "explanation": "A FILE * represents a stream. Take the error path after a failed open. Close each stream acquired successfully and check the result.",
-      "mistake": "Passing NULL to fclose is invalid. Reading an empty file might immediately give EOF even though opening and closing it succeeds."
+      "mistake": "Passing NULL to fclose is invalid. Reading an empty file might immediately give EOF even though opening and closing it succeeds.",
+      "application": "Check stream creation before use and record who closes a stream. Keep the path, access mode, and returned status distinct."
     },
     "focus": "    FILE *input = fopen(\"input/reading.txt\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-error\");\n        return 1;\n    }\n    if (fclose(input) == EOF) {\n        puts(\"close-error\");\n        return 1;\n    }"
   }

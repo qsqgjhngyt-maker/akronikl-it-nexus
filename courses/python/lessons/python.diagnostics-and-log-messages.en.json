@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.diagnostics-and-log-messages",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "Diagnostics and error messages",
+  "goal": "Add stable stage labels and row numbers. Verify that rejected rows do not change the report.",
+  "prerequisites": [
+    {
+      "lessonId": "python.observable-behavior-tests",
+      "text": "You can test both the result and the absence of unwanted side effects."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-diagnostics-and-log-messages",
+      "term": "Diagnostic code",
+      "aliases": [
+        "logging",
+        "error message",
+        "строка",
+        "код причины"
+      ],
+      "definition": "A diagnostic code names a failure category. A row number or stage locates it without copying raw input into messages.",
+      "simple": "A useful message gives a row number and a stable reason. The example determines a reason separately and pairs it with the row.",
+      "purpose": "Add stable stage labels and row numbers. Verify that rejected rows do not change the report.",
+      "conditions": "Set the message format before implementing it. Repeated checks depend on stable reasons and order.",
+      "form": "print(\"row\", index, reason)",
+      "example": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+      "breakdown": [
+        "enumerate(start=1) preserves the physical line number.",
+        "classify selects exactly one outcome. It does not copy raw row contents into the log."
+      ],
+      "observation": "1 ok\n2 out-of-range\n3 not-int\n",
+      "mistake": "If every failure is invalid, test malformed input and an out-of-range number separately. Preserve the row number operators can locate.",
+      "lessons": [
+        "python.diagnostics-and-log-messages"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Logging HOWTO",
+        "url": "https://docs.python.org/3.12/howto/logging.html#when-to-use-logging"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Report the stage and reason",
+      "paragraphs": [
+        "A useful message gives a row number and a stable reason. The example determines a reason separately and pairs it with the row.",
+        "Avoid repeating the entire rejected value. Extra fields might be personal, and separators can break the reporting format.",
+        "This exercise prints diagnostic rows to stdout because its contract specifies that stream. Applications often separate reports from logging, using levels and handlers from logging."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Three rows, three distinct outcomes",
+      "paragraphs": [
+        "The contract permits integers 0–99. Label the stage each row reaches."
+      ],
+      "code": {
+        "source": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+        "stdin": "",
+        "output": "1 ok\n2 out-of-range\n3 not-int\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "enumerate(start=1) preserves the physical line number.",
+        "classify selects exactly one outcome. It does not copy raw row contents into the log."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Keep only the useful details",
+      "paragraphs": [
+        "In application logs, separate technical diagnostics from user-facing text. WARNING can identify a rejected row when the rest of the report is still usable.",
+        "Feed two repeated failures into a test. Verify that both warnings retain input order."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "The count is right but the cause is missing",
+      "paragraphs": [
+        "If every failure is invalid, test malformed input and an out-of-range number separately. Preserve the row number operators can locate.",
+        "Set the message format before implementing it. Repeated checks depend on stable reasons and order."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to an import workflow",
+      "paragraphs": [
+        "A 102-row file has a malformed delimiter at 17 and an invalid quantity at 25. What details are needed?",
+        "Row numbers 17 and 25, causes shape and amount, the rejection count, and a separate report of accepted values."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Why can a total-only test miss a defect?",
+      "feedback": "A rejection may have the wrong cause or change other state without affecting that total.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What records a checkable reason without copying raw input?",
+      "options": [
+        "The entire original row",
+        "Row 17: amount",
+        "A generic error"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Extra fields clutter the message and can disclose input.",
+        "Yes. It captures both location and cause.",
+        "This omits location and cause."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A 102-row file has a malformed delimiter at 17 and an invalid quantity at 25. What details are needed?",
+      "feedback": "Row numbers 17 and 25, causes shape and amount, the rejection count, and a separate report of accepted values.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.diagnostics-and-log-messages-skill",
+    "prerequisites": [
+      "python.observable-behavior-tests"
+    ]
+  },
+  "teaching": {
+    "scene": "A training log upload lost two records. A lone “error” does not show where to look. A row number and reason let an operator find the issue.",
+    "predict": {
+      "prompt": "What happens to -3 and gap? Is the cause the same?",
+      "answer": "-3 converts but violates the range, while gap fails conversion. 5 is accepted."
+    },
+    "syntax": {
+      "termId": "python-diagnostics-and-log-messages",
+      "form": "print(\"row\", index, reason)",
+      "example": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+      "explanation": "A diagnostic code names a failure category. A row number or stage locates it without copying raw input into messages.",
+      "mistake": "If every failure is invalid, test malformed input and an out-of-range number separately. Preserve the row number operators can locate."
+    },
+    "practice": {
+      "strategy": "Calculate the accepted report independently. Insert an invalid row and compare reports.",
+      "diagnosis": "If every failure is invalid, test malformed input and an out-of-range number separately. Preserve the row number operators can locate."
+    },
+    "apply": {
+      "prompt": "A 102-row file has a malformed delimiter at 17 and an invalid quantity at 25. What details are needed?",
+      "answer": "Row numbers 17 and 25, causes shape and amount, the rejection count, and a separate report of accepted values."
+    },
+    "application": {
+      "prompt": "A 102-row file has a malformed delimiter at 17 and an invalid quantity at 25. What details are needed?",
+      "answer": "Row numbers 17 and 25, causes shape and amount, the rejection count, and a separate report of accepted values.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.observable-behavior-tests",
+      "prompt": "Why can a total-only test miss a defect?",
+      "answer": "A rejection may have the wrong cause or change other state without affecting that total."
+    },
+    "bridge": {
+      "lessonId": "python.linear-search",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.diagnostics-and-log-messages.task-1",
+    "title": "Assign a stable failure code",
+    "task": "Report the reason under the example rules.",
+    "input": "One line.",
+    "output": "ok, not-int or out-of-range.",
+    "constraints": "Allow surrounding spaces accepted by int; valid range 0–99.",
+    "hint": "Convert first.",
+    "hints": [
+      "Convert first.",
+      "Then check its range.",
+      "The same failure keeps the same code."
+    ],
+    "criteria": [
+      "Distinct causes yield distinct markers."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def classify(raw):\n    return \"ok\"\n\nprint(classify(input()))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "99\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "99\n",
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "High boundary"
+      },
+      {
+        "input": "100\n",
+        "output": "out-of-range\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Beyond the range"
+      },
+      {
+        "input": "x\n",
+        "output": "not-int\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Non-integer"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.diagnostics-and-log-messages.task-1",
+      "title": "Assign a stable failure code",
+      "task": "Report the reason under the example rules.",
+      "input": "One line.",
+      "output": "ok, not-int or out-of-range.",
+      "constraints": "Allow surrounding spaces accepted by int; valid range 0–99.",
+      "hint": "Convert first.",
+      "hints": [
+        "Convert first.",
+        "Then check its range.",
+        "The same failure keeps the same code."
+      ],
+      "criteria": [
+        "Distinct causes yield distinct markers."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    return \"ok\"\n\nprint(classify(input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "99\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "99\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "High boundary"
+        },
+        {
+          "input": "100\n",
+          "output": "out-of-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Beyond the range"
+        },
+        {
+          "input": "x\n",
+          "output": "not-int\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Non-integer"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-2",
+      "title": "Preserve the row number",
+      "task": "Print only rejections with their original row numbers.",
+      "input": "N from 0 to 10, followed by N rows.",
+      "output": "row I REASON per rejected row.",
+      "constraints": "Use the example classify. I starts at 1.",
+      "hint": "Count all source rows, not just failed rows.",
+      "hints": [
+        "Count all source rows, not just failed rows.",
+        "Assign the number before filtering.",
+        "An empty log gives empty output."
+      ],
+      "criteria": [
+        "Preserve actual positions even when accepted rows are silent."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\n# TODO: read rows and print numbered rejections\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\n2\nx\n0\n-3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\n2\nx\n0\n-3\n",
+          "output": "row 2 not-int\nrow 4 out-of-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Failure after success"
+        },
+        {
+          "input": "0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No rows"
+        },
+        {
+          "input": "2\n0\n99\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "All accepted"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-3",
+      "title": "Check a logging threshold",
+      "task": "Configure an isolated Logger for the exercise stream. Print records that meet the chosen logging threshold.",
+      "input": "WARNING or ERROR.",
+      "output": "With WARNING print warning:row 2 and error:row 4. With ERROR print only error:row 4.",
+      "constraints": "The handler writes to StringIO, and its contents are printed to stdout. info:accepted is below either threshold.",
+      "hint": "Create a logging.Logger with the selected threshold.",
+      "hints": [
+        "Create a logging.Logger with the selected threshold.",
+        "Attach a StreamHandler to StringIO.",
+        "Send the given simple message strings."
+      ],
+      "criteria": [
+        "The threshold changes selection while preserving message content and order."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import io\nimport logging\n\nthreshold = input()\nbuffer = io.StringIO()\n# TODO: create the logger, add a handler and write the three messages\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "WARNING\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "WARNING\n",
+          "output": "warning:row 2\nerror:row 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Two messages"
+        },
+        {
+          "input": "ERROR\n",
+          "output": "error:row 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Only errors"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-4",
+      "title": "Reconcile accepted totals",
+      "task": "Emit short rejection codes and the total of accepted readings.",
+      "input": "N from 0 to 10, followed by N rows.",
+      "output": "First row I REASON for each failure, then total S.",
+      "constraints": "Allow integers 0–99. Rejected rows do not affect the total.",
+      "hint": "Reuse classify.",
+      "hints": [
+        "Reuse classify.",
+        "Convert accepted rows to numbers for summing.",
+        "Add only after validation."
+      ],
+      "criteria": [
+        "The accepted total can be independently recomputed."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\n# TODO: preserve the total and report rejections\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\nbad\n6\n2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\nbad\n6\n2\n",
+          "output": "row 1 not-int\ntotal 8\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Early rejection"
+        },
+        {
+          "input": "2\n99\n100\n",
+          "output": "row 2 out-of-range\ntotal 99\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "At upper bound"
+        },
+        {
+          "input": "0\n",
+          "output": "total 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty"
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m9.lab",
+    "title": "Lab. A log report with rejected rows",
+    "task": "Build a request parser and reconciliation report. On each rejected record, identify its line and cause and continue. Reconcile accepted values by hand.",
+    "input": "N from 0 to 12, then N rows code|amount. Legal codes are A, B and C, and amount must parse with int to 0–50.",
+    "output": "Print row I shape or row I amount for each failure in input order, then total CODE S for accepted codes in alphabetical order. End with rejected N.",
+    "constraints": "I starts at 1. Validate shape and code before amount. An accepted zero creates a group. Leave rejected field contents out of the log.",
+    "hint": "Return the parsed pair only after all checks succeed.",
+    "hints": [
+      "Return the parsed pair only after all checks succeed.",
+      "Raise RecordError with a reason code.",
+      "Update totals in else after success, and emit failures in order."
+    ],
+    "criteria": [
+      "All published cases match. Independent tests show whether totals survive two distinct failures."
+    ],
+    "steps": [
+      "Write the output contract and trace the first two cases by hand.",
+      "Implement delimiter and code validation. Give integer conversion and its range their own check.",
+      "Preserve the previous total on every RecordError. Print rejection lines and the summary as specified.",
+      "Add two test cases and record input, expectation and actual result. State which defect each catches."
+    ],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class RecordError(ValueError):\n    def __init__(self, code):\n        super().__init__(code)\n        self.code = code\n\ndef parse_record(raw):\n    # TODO: validate shape, code, and amount; return (code, amount)\n    raise RecordError(\"shape\")\n\ntotals = {}\nrejected = 0\nfor index in range(1, int(input()) + 1):\n    # TODO: handle one record, preserving accepted totals\n    input()\n\nprint(\"rejected\", rejected)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "5\nB|3\nA|bad\nC|0\nB|2\nD|7\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "5\nB|3\nA|bad\nC|0\nB|2\nD|7\n",
+        "output": "row 2 amount\nrow 5 shape\ntotal B 5\ntotal C 0\nrejected 2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Accept after rejection"
+      },
+      {
+        "input": "0\n",
+        "output": "rejected 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty log"
+      },
+      {
+        "input": "3\nC|3\nB|50\nA|1\n",
+        "output": "total A 1\ntotal B 50\ntotal C 3\nrejected 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Canonical ordering"
+      },
+      {
+        "input": "3\nD|bad\nA|51\nB|1|2\n",
+        "output": "row 1 shape\nrow 2 amount\nrow 3 shape\nrejected 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Shape validated first"
+      },
+      {
+        "input": "3\nA|2\nA|-4\nA|3\n",
+        "output": "row 2 amount\ntotal A 5\nrejected 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Rejected row does not inflate group"
+      },
+      {
+        "input": "2\n\nA| 0 \n",
+        "output": "row 1 shape\ntotal A 0\nrejected 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Blank row and amount spacing"
+      }
+    ]
+  }
+}

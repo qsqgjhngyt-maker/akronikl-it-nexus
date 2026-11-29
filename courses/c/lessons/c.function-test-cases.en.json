@@ -79,6 +79,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "A test that distinguishes results",
+      "paragraphs": [
+        "At x = 50, a changed comparison can choose a different clamp50 branch while both paths still return 50. Choose evidence for the contract instead of assuming every branch has distinct output.",
+        "For bonus, 49 and 51 yield 0 and 5 with either correct >= or incorrect >. At exactly 50 they differ: the contract gives 5 and the broken version gives 0.",
+        "Write expectations independently of the function’s implementation. The driver compares a returned int and reports the outcome. bonus prints nothing, so formatting cannot hide the computed value.",
+        "Run one deliberate mistake in a copy: change >= to >, rerun the same three arguments, and locate the first different line. Restore the code and rerun with the expectations unchanged."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -232,6 +242,33 @@
     ],
     "exercises": [
       {
+        "title": "The distinguishing input",
+        "hints": [
+          "Look for the exact comparison threshold.",
+          "The contract includes 50."
+        ],
+        "answer": "Add 50 → 5. Strict > returns 0 at the boundary even though both original tests pass.",
+        "task": "You have only 45 and 55 with expected 0 and 5. Add the smallest test that catches > and explain why it works."
+      },
+      {
+        "title": "Equal value, different branches",
+        "hints": [
+          "Below 50 the value is preserved.",
+          "The clamp ceiling itself is 50."
+        ],
+        "answer": "The returns are 49, 50, 50. At 50 alone the return cannot distinguish the branches; 51 checks the observable clamping effect.",
+        "task": "Compare clamp50 for 49, 50 and 51. Can the 50 result tell you whether the upper clamp branch ran?"
+      },
+      {
+        "title": "Review the driver message",
+        "hints": [
+          "Record 5 at 50 before changing code.",
+          "Distinguish one failed check from the suite summary."
+        ],
+        "answer": "The disagreement is 50: expected 5, got 0. After restoration the driver ends with passed 3.",
+        "task": "Use the broken > in a copy, record the argument, expectation, and result, then restore >= and rerun without editing tests."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a copy, set the threshold to 60 and design three tests around it.",
         "criteria": [
@@ -266,7 +303,8 @@
       "form": "int actual = function_under_test(input);\nif (actual != expected) {\n    puts(\"fail\");\n}",
       "example": "int actual = clamp50(51);\nif (actual != 50) {\n    puts(\"fail\");\n}",
       "explanation": "A test driver supplies known input, compares the return value with an independently calculated expectation and reports mismatches.",
-      "mistake": "One passing edge case covers only that input. Add the exact boundary between its two neighbors."
+      "mistake": "One passing edge case covers only that input. Add the exact boundary between its two neighbors.",
+      "application": "Write direct function tests when you can state arguments and expected returns without reading stdin or parsing presentation output."
     },
     "focus": "static int clamp50(int number)\n{\n    if (number < 0) {\n        return 0;\n    }\n    if (number > 50) {\n        return 50;\n    }\n    return number;\n}\n\nint main(void)\n{\n    printf(\"%d %d %d\\n\", clamp50(-5), clamp50(70), clamp50(50));\n    return 0;\n}"
   }

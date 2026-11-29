@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m3-callback-v1",
+  "id": "c.function-pointers",
+  "locale": "en",
+  "courseId": "c",
+  "moduleId": "c.m3",
+  "course": "C programming",
+  "module": "Functions and decomposition",
+  "title": "Function pointers and operation selection",
+  "goal": "Connect an operation to a signature, pass it for a later call, and test that modes select distinct operations.",
+  "prerequisites": [
+    {
+      "text": "Distinguish a function declaration, its name, and a call expression."
+    },
+    {
+      "text": "Check numeric inputs and end-to-end output separately."
+    }
+  ],
+  "terms": [
+    {
+      "id": "callback-signature",
+      "term": "Function pointer",
+      "title": "Function pointer",
+      "definition": "A value referring to a function, with a type that describes its parameters and result. Another function can receive and call it."
+    },
+    {
+      "id": "callback",
+      "term": "Callback",
+      "title": "Callback",
+      "definition": "A function that another part of the program receives and calls."
+    },
+    {
+      "id": "dispatch",
+      "term": "Dispatch",
+      "title": "Dispatch",
+      "definition": "A mapping from an input mode to the function that implements the corresponding action."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Same input, different calculation rules",
+      "paragraphs": [
+        "A duration station reads seconds. It doubles a duration in one mode and adds a service interval in another. Input, printing, and invocation can stay the same while the selected rule changes.",
+        "typedef int (*DurationRule)(int) gives a name to the type of a pointer to a function taking and returning int. The parentheses bind the asterisk to DurationRule.",
+        "The name double_seconds designates a function, while double_seconds(7) immediately calls it and produces a number. Passing the name allows the recipient to call the function later."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two calls through a shared wrapper",
+      "paragraphs": [
+        "Predict both output lines for input 4. The second argument determines the operation in apply."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\ntypedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}\n\nstatic int triple(int value)\n{\n    return value * 3;\n}\n\nstatic int apply(int value, Adjustment adjustment)\n{\n    return adjustment(value);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", apply(4, add_two));\n    printf(\"%d\\n\", apply(4, triple));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "6\n12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first apply call receives 4 and a pointer to add_two.",
+        "Inside apply, adjustment(value) calls the selected function. The first output is 6.",
+        "The second apply call receives a pointer to triple. It starts from 4 again and produces 12."
+      ],
+      "trace": [
+        [
+          "apply(4, add_two)",
+          "add_two(4)",
+          "6"
+        ],
+        [
+          "apply(4, triple)",
+          "triple(4)",
+          "12"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Follow a selected function to its actual call",
+      "paragraphs": [
+        "Adjustment describes one int going in and one int coming out. Both add_two and triple match that type, so apply can invoke either with the same expression.",
+        "A pointer variable’s name does not specify a particular operation. For the first call adjustment refers to add_two; for the second it refers to triple. The call site remains the same.",
+        "Separate selection from invocation in the assignment. Validate mode 1 or 2 and the admitted duration, then store a pointer to the right function and execute it.",
+        "One input can accidentally give the same result for both choices. Doubling 4 and adding 4 both give 8. Test on 7, which distinguishes the answers 14 and 11."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Type mistakes and dispatch mistakes",
+      "paragraphs": [
+        "Do not assign the int result of add_two(4) to a function pointer. Pass add_two without invoking it.",
+        "Do not cast an incompatible function signature to force a call. Calling through an incompatible type has undefined behavior.",
+        "A clean build cannot tell whether two same-type functions were swapped. Check each mode on the same input with two distinct expected results."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Add an operation without changing the call",
+      "paragraphs": [
+        "For a new unchanged mode, give identity(int) the same signature and add it to the selection code.",
+        "With three modes a switch can make the selection clear. Reject unrecognised values before assigning and calling the pointer.",
+        "Check the input range as part of an operation’s contract. Matching signatures do not prove that doubling an arbitrary int is safe."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.3.2.1, §6.3.2.3, §6.5.2.2, §6.7.6.3",
+      "language": "English",
+      "purpose": "Conversion of function designators, compatible signatures, and function calls."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What do the two calls to apply print for 4?",
+      "options": [
+        "6 and 12",
+        "4 and 4",
+        "6 and 6"
+      ],
+      "correct": 0,
+      "feedback": [
+        "The first call adds two, and the second triples its own input 4.",
+        "The wrapper does call the selected rule.",
+        "The second call selects a different operation."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\ntypedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}\n\nstatic int triple(int value)\n{\n    return value * 3;\n}\n\nstatic int apply(int value, Adjustment adjustment)\n{\n    return adjustment(value);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", apply(4, add_two));\n    printf(\"%d\\n\", apply(4, triple));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "name",
+      "kind": "choice",
+      "prompt": "What belongs in the second argument of apply to double the value with your double_value function?",
+      "options": [
+        "double_value",
+        "double_value(4)",
+        "int"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Use the function name with the matching signature.",
+        "A call already returns an int.",
+        "int is a type name, not a function."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "test",
+      "kind": "choice",
+      "prompt": "Which input distinguishes doubling from adding four?",
+      "options": [
+        "4",
+        "7",
+        "They always coincide"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Both evaluate to 8 at 4.",
+        "For 7 the results are 14 and 11.",
+        "Equality holds only at a particular input."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "Add mode 3 to preserve the value. What changes before adjusted_duration, and why does that function body stay the same?",
+      "feedback": "Add identity(int), admit 3 at input, and select the new function for that mode. adjusted_duration already takes a compatible function pointer and invokes it.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Choose a duration adjustment",
+    "task": "Enter mode 1 or 2 on the first line and 0–90 seconds on the second. Mode 1 doubles the duration; mode 2 adds four seconds. For valid input print seconds, one space, and the result. A missing or invalid required line gives only invalid. Ignore later input. Repair the DurationRule selection in the starter without editing the calculation functions.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\ntypedef int (*DurationRule)(int);\n\nstatic int double_seconds(int value)\n{\n    return value * 2;\n}\n\nstatic int add_service_time(int value)\n{\n    return value + 4;\n}\n\nstatic int adjusted_duration(int seconds, DurationRule rule)\n{\n    return rule(seconds);\n}\n\nint main(void)\n{\n    int mode, seconds;\n    if (read_integer(1, 2, &mode) != READ_OK ||\n        read_integer(0, 90, &seconds) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    DurationRule rule = mode == 1 ? add_service_time : double_seconds /* TODO: match mode to rule. */;\n    printf(\"seconds %d\\n\", adjusted_duration(seconds, rule));\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "1\n7\n",
+    "returnAnchor": "example",
+    "hint": "Mode 1 selects double_seconds and mode 2 selects add_service_time. Use each function name without calling it in the selection expression.",
+    "criteria": [
+      "Seven seconds produces seconds 14 for mode 1 and seconds 11 for mode 2.",
+      "Zero produces seconds 0 or seconds 4 respectively.",
+      "The caller rejects an invalid mode or a duration above 90 before invocation."
+    ],
+    "cases": [
+      {
+        "label": "Double the duration",
+        "input": "1\n7\n",
+        "output": "seconds 14\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Service interval",
+        "input": "2\n7\n",
+        "output": "seconds 11\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero in mode one",
+        "input": "1\n0\n",
+        "output": "seconds 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero in mode two",
+        "input": "2\n0\n",
+        "output": "seconds 4\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact upper limit",
+        "input": "1\n90\n",
+        "output": "seconds 180\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Invalid mode",
+        "input": "3\n7\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Duration exceeds limit",
+        "input": "2\n91\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Missing second line",
+        "input": "2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Nonnumeric character",
+        "input": "1\n1x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Extra input after two lines",
+        "input": "2\n5\nextra\n",
+        "output": "seconds 9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\ntypedef int (*DurationRule)(int);\n\nstatic int double_seconds(int value)\n{\n    return value * 2;\n}\n\nstatic int add_service_time(int value)\n{\n    return value + 4;\n}\n\nstatic int adjusted_duration(int seconds, DurationRule rule)\n{\n    return rule(seconds);\n}\n\nint main(void)\n{\n    int mode, seconds;\n    if (read_integer(1, 2, &mode) != READ_OK ||\n        read_integer(0, 90, &seconds) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    DurationRule rule = mode == 1 ? double_seconds : add_service_time;\n    printf(\"seconds %d\\n\", adjusted_duration(seconds, rule));\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Calculate both results for seven seconds.",
+        "why": "The outcomes distinguish the two operations.",
+        "expected": "Expect 14 and 11."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Repair the DurationRule selection, then run each mode for seven and zero.",
+        "why": "Zero isolates the constant adjustment.",
+        "expected": "At zero expect 0 and 4."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Try mode three, then duration ninety-one.",
+        "why": "Rejected input requires no calculation.",
+        "expected": "Both runs print invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Recognise the call expression",
+        "task": "Describe the types of add_two and add_two(4) when the second argument of apply expects Adjustment.",
+        "hints": [
+          "Pass the function pointer without a call.",
+          "Parentheses perform the calculation."
+        ],
+        "answer": "add_two converts to a pointer with the right type. add_two(4) has type int and value 6."
+      },
+      {
+        "title": "Find swapped modes",
+        "task": "Run the starter with seven seconds in both modes, then repair the selection.",
+        "hints": [
+          "The current expression lists add_service_time for mode one.",
+          "Both assignments compile because the signatures match."
+        ],
+        "answer": "The starter gives 11 then 14. Select double_seconds for 1 and add_service_time for 2; now it gives 14 then 11."
+      },
+      {
+        "title": "Recognise an uninformative test",
+        "task": "Why do two runs for duration four fail to verify selection? Choose a different shared input.",
+        "hints": [
+          "Both rules produce eight for four.",
+          "At zero a constant addition changes the result."
+        ],
+        "answer": "The two runs at four cannot catch swapped rules. At zero modes 1 and 2 should give seconds 0 and seconds 4."
+      },
+      {
+        "title": "Add a third mode",
+        "task": "In a separate copy, add mode 3 to preserve the input. Keep adjusted_duration and the two original rules.",
+        "criteria": [
+          "Mode 3 and value 7 produce seconds 7.",
+          "Modes 1 and 2 still yield 14 and 11 for 7.",
+          "Mode 4 is rejected."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.checked-callback-dispatch",
+    "prerequisites": [
+      "c.function-boundary-driver"
+    ]
+  },
+  "teaching": {
+    "scene": "Two instrument modes use different formulas while the surrounding application stays the same. Separate selection from invocation.",
+    "focus": "return adjustment(value);",
+    "predict": {
+      "prompt": "Which pointer enters the second apply call in the example, and what does that call return?",
+      "answer": "It receives triple and returns 12 for input 4."
+    },
+    "apply": {
+      "prompt": "Choose an input that distinguishes value + 4 from value * 2.",
+      "answer": "Seven works: the results are 11 and 14."
+    },
+    "practice": {
+      "strategy": "Define one operation type. Record the selection and check both paths on a shared input with different expected values.",
+      "diagnosis": "If the two end-to-end outputs are switched, inspect pointer selection before invoking it. Both calculation functions may already be right."
+    },
+    "syntax": {
+      "termId": "callback-signature",
+      "form": "typedef int (*Adjustment)(int);\nAdjustment rule = add_two;\nint result = rule(4);",
+      "example": "typedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}",
+      "explanation": "Parentheses around *Adjustment mark a pointer to a function. The expression rule(4) calls the function currently selected.",
+      "mistake": "Do not assign the result of a call in place of a pointer, or call through an incompatible type.",
+      "application": "Use a common type for compatible functions when one wrapper chooses the calculation at run time."
+    }
+  }
+}

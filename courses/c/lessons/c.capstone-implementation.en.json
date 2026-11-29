@@ -106,6 +106,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Update the model independently of printing",
+      "paragraphs": [
+        "inventory_find searches by ID and returns a pointer to an existing record or NULL. In the worked example find 20 prints 20 0. A zero quantity does not mean the record is absent.",
+        "set 20 7 calls the model, which changes just record 20. A successful return yields ok. The next find must see 7 in the model, not a variable from parsing the previous command.",
+        "This function does not insert new records. For an unknown ID return zero without changing the array. Test the last and an absent ID, then read both records after the command.",
+        "main validates the text syntax. inventory_set also enforces quantity bounds because it can be called directly. Tests at both levels provide distinct evidence."
+      ]
+    },
+    {
       "id": "model-test",
       "title": "A model check without file data",
       "paragraphs": [
@@ -289,6 +299,33 @@
     "hint": "Compare with looking up a record. Mark two outcomes of scanning the records: finding the same ID, and reaching the end without a match. Which outcome permits a quantity change?",
     "exercises": [
       {
+        "title": "Trace a match at the end",
+        "task": "With records 14:3 and 72:0 write stdout for find 72, set 72 8, and find 72.",
+        "hints": [
+          "The first lookup finds a real zero value.",
+          "The update affects the existing position with ID 72 only."
+        ],
+        "answer": "The lines are 72 0, ok, and 72 8. Record 14:3 stays unchanged."
+      },
+      {
+        "title": "Repair the model's update",
+        "task": "In inventory.c complete the ID match and quantity write. How do you check the no-match path?",
+        "hints": [
+          "Write only in the matching branch.",
+          "Return zero after a full scan with no match."
+        ],
+        "answer": "set 72 8 gives ok and subsequent inventory_find returns 72 8. set 99 8 yields missing and leaves both old quantities unchanged."
+      },
+      {
+        "title": "Distinguish command errors from a missing ID",
+        "task": "Compare set 99 8 and set 72 -1. Which is syntactically accepted but does not find a record?",
+        "hints": [
+          "Admitted quantities use decimal digits.",
+          "An absent ID has its own result."
+        ],
+        "answer": "set 99 8 is a valid command and yields missing. set 72 -1 is rejected as invalid with exit status two, before an update."
+      },
+      {
         "title": "One more check",
         "task": "In a separate native folder, build a short main.c that constructs an Inventory in memory and calls inventory_set. Observe 1 for a present ID and 0 for an absent one. Compare both quantities as well.",
         "criteria": [
@@ -349,7 +386,8 @@
       "form": "int inventory_set(Inventory *stock, int id, int quantity);",
       "example": "puts(inventory_set(stock, id, quantity) ? \"ok\" : \"missing\");",
       "explanation": "The header gives the caller argument and return types. The caller can print ok or missing from the return status. The actual field update belongs in inventory.c.",
-      "mistake": "An ok line alone does not prove the value was stored. Follow it with a lookup or compare the report."
+      "mistake": "An ok line alone does not prove the value was stored. Follow it with a lookup or compare the report.",
+      "application": "Keep lookup and update in the model. Test object values separately from their presentation through commands."
     },
     "focus": "        const char *p = line + 4;\n        int quantity;\n        if (read_number(&p, 1, &id) && *p++ == ' ' &&\n            read_number(&p, 0, &quantity) && *p == '\\0') {\n            puts(inventory_set(stock, id, quantity) ? \"ok\" : \"missing\");\n            return 0;\n        }"
   }

@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.generators-yield",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Генераторы и yield",
+  "goal": "Напишите генератор, который отдаёт один элемент за запрос, и проследите, где он продолжает работу.",
+  "prerequisites": [
+    {
+      "text": "Использовать next и обрабатывать исчерпание.",
+      "lessonId": "python.iterators"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-generator-yield",
+      "term": "Генератор с yield",
+      "aliases": [
+        "yield",
+        "generator",
+        "next",
+        "генератор"
+      ],
+      "definition": "yield отдаёт один элемент и приостанавливает функцию до следующего запроса.",
+      "simple": "yield отдаёт один элемент и приостанавливает функцию до следующего запроса.",
+      "purpose": "Напишите генератор, который отдаёт один элемент за запрос, и проследите, где он продолжает работу.",
+      "conditions": "Значения готовятся по мере запроса.",
+      "form": "def positive(values):\n    for value in values:\n        if value > 0:\n            yield value",
+      "example": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+      "breakdown": [
+        "При создании stream тело ещё не выполняется.",
+        "Следующий next продолжает после первого yield."
+      ],
+      "observation": "ready\nstart\nA\ncontinue\nB",
+      "mistake": "Если после первого элемента остальные исчезают, найдите return в цикле. return завершает проход, yield приостанавливает его.",
+      "lessons": [
+        "python.generators-yield"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Генераторы",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#generators"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "yield отдаёт значение и запоминает место",
+      "paragraphs": [
+        "Вызов функции, содержащей yield, возвращает генератор. Первый next запускает тело до первого yield. После отдачи значения сохраняются локальные переменные и позиция.",
+        "Следующий next продолжает сразу после yield. Когда тело заканчивается, следующий запрос сообщает о конце прохода. Новый вызов функции начинает новый проход."
+      ]
+    },
+    {
+      "id": "pause",
+      "title": "Остановка в yield и продолжение",
+      "paragraphs": [
+        "Сначала запишите порядок пяти строк. Вызов функции создаёт генератор."
+      ],
+      "code": {
+        "source": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+        "stdin": "",
+        "output": "ready\nstart\nA\ncontinue\nB\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "При создании stream тело ещё не выполняется.",
+        "Следующий next продолжает после первого yield."
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Выдавайте подходящее по одному",
+      "paragraphs": [
+        "По отметке next можно понять, докуда генератор дошёл."
+      ],
+      "code": {
+        "source": "def accepted(values):\n    for value in values:\n        if value >= 0:\n            yield value * 2\n\nstream = accepted([-1, 0, 4, -2, 3])\nprint(next(stream))\nprint(list(stream))\n",
+        "stdin": "",
+        "output": "0\n[8, 6]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первый запрос пропускает -1 и останавливается после выдачи 0.",
+        "list забирает оставшиеся подходящие значения."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если после первого элемента остальные исчезают, найдите return в цикле. return завершает проход, yield приостанавливает его.",
+        "Если отладочное действие внутри генератора не появилось, значит нужная часть тела ещё не потребовалась. Запросите элемент и сверяйте порядок."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Возьмите только первое принятое значение",
+      "paragraphs": [
+        "Добавьте в accepted печать каждого проверяемого числа перед if. Вызовите только один next. Какие значения успеют провериться?",
+        "Будут проверены -1 и 0. После yield для 0 вычисление остановится, до 4 дело не дойдёт."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Подготовится ли первое значение от одного вызова labels()?",
+      "feedback": "Нет. Генератор начинает исполняться при next.",
+      "recall": "pause"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какая строка приостанавливает генератор, отдавая результат?",
+      "correct": 1,
+      "options": [
+        "return value",
+        "yield value",
+        "print(value)"
+      ],
+      "feedback": [
+        "return завершает тело.",
+        "Следующий запрос продолжит после yield.",
+        "print пишет в вывод, не отдавая элемент итератору."
+      ],
+      "recall": "filter"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Можно ли повторить тот же проход через один генератор?",
+      "feedback": "Для нового полного прохода заново вызовите функцию генератора.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.generators-yield-skill",
+    "prerequisites": [
+      "python.iterators"
+    ]
+  },
+  "teaching": {
+    "scene": "Для большой партии этикеток нужны только первые три. Генератор может выдать их до того, как будет обработан хвост партии.",
+    "predict": {
+      "prompt": "Какая строка появится первой: ready или start?",
+      "answer": "ready. Генератор ещё не начал выполнять тело."
+    },
+    "syntax": {
+      "termId": "python-generator-yield",
+      "form": "def positive(values):\n    for value in values:\n        if value > 0:\n            yield value",
+      "example": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+      "explanation": "yield отдаёт один элемент и приостанавливает функцию до следующего запроса.",
+      "mistake": "Если после первого элемента остальные исчезают, найдите return в цикле. return завершает проход, yield приостанавливает его."
+    },
+    "practice": {
+      "strategy": "Проверьте первый запрос и продолжение с теми же локальными переменными.",
+      "diagnosis": "Добавьте источник без подходящих элементов."
+    },
+    "apply": {
+      "prompt": "Добавьте в accepted печать каждого проверяемого числа перед if. Вызовите только один next. Какие значения успеют провериться?",
+      "answer": "Будут проверены -1 и 0. После yield для 0 вычисление остановится, до 4 дело не дойдёт."
+    },
+    "application": {
+      "prompt": "Добавьте в accepted печать каждого проверяемого числа перед if. Вызовите только один next. Какие значения успеют провериться?",
+      "answer": "Будут проверены -1 и 0. После yield для 0 вычисление остановится, до 4 дело не дойдёт.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.iterators",
+      "prompt": "Что показывает list(stream), если stream уже частично прочитан?",
+      "answer": "Только оставшиеся значения."
+    },
+    "bridge": {
+      "lessonId": "python.list-or-stream",
+      "prompt": "В следующей теме выберем между хранением всех результатов и одним проходом.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.generators-yield.task-1",
+    "title": "Сгенерируйте квадраты",
+    "task": "Напишите генератор квадратов от 1 до n. Напечатайте результаты по порядку.",
+    "hint": "Цикл идёт от 1 до n включительно.",
+    "hints": [
+      "Цикл идёт от 1 до n включительно.",
+      "Возвращайте каждый квадрат через yield.",
+      "Сверьте n=1 и n=3."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Целое n от 0 до 20.",
+    "output": "Квадраты через пробел.",
+    "constraints": "При n=0 напечатайте пустую строку.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def squares(n):\n    # TODO\n    pass\n\nprint(*squares(int(input())))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "pause",
+    "stdin": "4\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "4\n",
+        "output": "1 4 9 16\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "1\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.generators-yield.task-1",
+      "title": "Сгенерируйте квадраты",
+      "task": "Напишите генератор квадратов от 1 до n. Напечатайте результаты по порядку.",
+      "hint": "Цикл идёт от 1 до n включительно.",
+      "hints": [
+        "Цикл идёт от 1 до n включительно.",
+        "Возвращайте каждый квадрат через yield.",
+        "Сверьте n=1 и n=3."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Целое n от 0 до 20.",
+      "output": "Квадраты через пробел.",
+      "constraints": "При n=0 напечатайте пустую строку.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def squares(n):\n    # TODO\n    pass\n\nprint(*squares(int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "pause",
+      "stdin": "4\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n",
+          "output": "1 4 9 16\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "1\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-2",
+      "title": "Исправьте раннее завершение",
+      "task": "Почините генератор, чтобы он выдавал все положительные значения.",
+      "hint": "Первое найденное число не конец обхода.",
+      "hints": [
+        "Первое найденное число не конец обхода.",
+        "Замените команду выдачи элемента.",
+        "Проверьте два положительных с пропуском между ними."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Строка целых через пробел.",
+      "output": "Все положительные числа в исходном порядке.",
+      "constraints": "0 исключается.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def positives(values):\n    for value in values:\n        if value > 0:\n            return value\n\nvalues = [int(word) for word in input().split()]\nprint(*positives(values))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "2 -5 3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "2 -5 3\n",
+          "output": "2 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0 -1\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "-3 8\n",
+          "output": "8\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-3",
+      "title": "Первые два подходящих",
+      "task": "Из генератора возьмите максимум два числа от порога. Каждый отсутствующий элемент замените none.",
+      "hint": "Отбор делает генератор.",
+      "hints": [
+        "Отбор делает генератор.",
+        "Создайте один проход.",
+        "Сделайте два next с умолчанием."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Порог и строка целых через пробел.",
+      "output": "Две строки, в каждой число или none.",
+      "constraints": "Сравнение включает порог.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def selected(values, threshold):\n    # TODO\n    pass\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "filter",
+      "stdin": "5\n1 5 7 9\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n1 5 7 9\n",
+          "output": "5\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "6\n1 6 2\n",
+          "output": "6\nnone\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "1\n\n",
+          "output": "none\nnone\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-4",
+      "title": "Сохраните сумму между запросами",
+      "task": "Для каждого целого напечатайте текущую сумму с начала. Используйте генератор накопленных сумм.",
+      "hint": "Инициализируйте сумму один раз перед циклом.",
+      "hints": [
+        "Инициализируйте сумму один раз перед циклом.",
+        "Прибавляйте перед yield.",
+        "Проверьте уменьшение и пустой ряд."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Строка целых через пробел.",
+      "output": "Накопленные суммы через пробел.",
+      "constraints": "Отрицательные числа уменьшают итог.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4 -2 3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4 -2 3\n",
+          "output": "4 2 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "0 0 -1\n",
+          "output": "0 0 -1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

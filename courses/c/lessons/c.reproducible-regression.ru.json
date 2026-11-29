@@ -92,6 +92,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Оставьте вход, который отличает версии",
+      "paragraphs": [
+        "Для 7x в примере strtol читает префикс 7 и оставляет x. Вывод invalid подтверждает, что проверяется вся строка. Для « 7 » пробелы допустимы, и программа печатает 7.",
+        "В практике заготовка не отклоняет остаток после числа и выдаёт slots 12 на 12x. Запишите ровно этот вход, точный вывод и код, затем внесите одну правку рядом с проверкой end.",
+        "После изменения повторите 12x, а не заменяйте его новым случаем. Запустите рядом 12 и « 12 », чтобы доказать сохранение допустимых входов. Проверьте отрицательное число и верхние соседи 30/31.",
+        "Код 0 следует договору даже для rejected-строки, поскольку программа успешно объяснила отказ. Поэтому запись проверки включает код, stdout и пустой stderr, а не только факт запуска."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Запишите, где закончился прогон",
       "paragraphs": [
@@ -294,13 +304,171 @@
     ],
     "exercises": [
       {
+        "title": "Сравните три соседние строки",
+        "task": "Для 12x, 12 и « 12 » запишите исходный и исправленный stdout. Почему значимы одинаковые строки на двух контрольных входах?",
+        "hints": [
+          "12x имеет числовой префикс, но неверный остаток.",
+          "Обе другие строки разрешены."
+        ],
+        "answer": "Заготовка даёт slots 12 на всех трёх. После правки первая даёт invalid, другие сохраняют slots 12."
+      },
+      {
+        "title": "Восстановите проверку остатка",
+        "task": "В заготовке ветка *end != '\\0' пуста. Какие строки следует проверить до и после return 0?",
+        "hints": [
+          "Минимальный дефект даёт цифра с буквой.",
+          "Пробелы уже пропускаются перед проверкой."
+        ],
+        "answer": "Сохраните 12x и 12 или « 12 ». После изменения на 12x печатается invalid, а нормальная строка остаётся slots 12."
+      },
+      {
+        "title": "Оформите наблюдение целиком",
+        "task": "Тест на 31 напечатал invalid и вернул 0. Является ли нулевой код проблемой? Запишите ожидаемый контракт для 30 и 31.",
+        "hints": [
+          "Обработка отказа входит в нормальный вывод.",
+          "30 — включительная граница."
+        ],
+        "answer": "Код 0 ожидается для обоих. 30 даёт slots 30, 31 — invalid; stderr в обоих случаях пуст."
+      },
+      {
         "title": "Самостоятельный перенос",
         "task": "В отдельной копии смените диапазон на 0–9 и сохраните один минимальный вход с хвостом, обычный граничный вход и его наружного соседа.",
         "criteria": [
           "Например, 9x даёт invalid, 9 — slots 9, 10 — invalid. В журнале указаны конкретные байты stdin, точный stdout и код каждого запуска."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · регрессия с двумя независимыми отказами",
+      "goal": "Поймайте отдельно ошибку разбора и ошибку верхней границы. Сохраните исходные запросы и заполните таблицу stdout, stderr и кода завершения до и после исправления.",
+      "steps": [
+        "Откройте лабораторную как отдельную работу Code Studio. Прочитайте договор: целое от 10 до 18 на первой строке. Допускаются знак и окружающие пробелы. Длина до LF — не более 63 байтов. Отклоняйте суффикс и неверный диапазон.",
+        "До правок запишите ожидания для 12x и 18. Для первого должен сработать parse-rejected, для второго — accepted. Запустите заготовку, запишите фактические stdout, stderr и код, затем найдите первое различие.",
+        "Исправьте полный разбор. Повторите 12x и контроль « 12 ». Только после этого измените верхнюю границу и повторите 18, 19 и 17 без подмены входов.",
+        "Проверьте 9 и 10, строку из пробелов и допустимую верхнюю границу без LF. Для каждого отказа укажите, успела ли программа получить допустимое целое до проверки диапазона.",
+        "Запустите весь набор после правок. Если доступна нативная инструментированная сборка, зафиксируйте её отдельно с точными запусками. Браузерный результат сам по себе относится к договору ввода и вывода."
+      ],
+      "evidence": [
+        "Сохранённые два исходных дефекта и отдельные проходы исправления каждого.",
+        "Одни и те же входы до и после, с отдельными столбцами stdout, stderr и exit code.",
+        "Записана проверка, которая доказывает отсутствие регрессии в принятии пробелов и соседних значений."
+      ],
+      "check": "12x даёт stdout invalid и stderr parse-rejected. 18 даёт stdout slots 18 и stderr accepted. 19 даёт stdout invalid и stderr range-rejected. Во всех трёх случаях код 0.",
+      "criteria": [
+        "Для валидного входа stdout — slots N, stderr — accepted, код 0.",
+        "Если вся строка не разобралась, stdout invalid и stderr parse-rejected, код 0. При корректном числе вне диапазона stderr range-rejected, stdout invalid, код 0.",
+        "Каждый вывод состоит из одной строки с завершающим LF. Игнорируйте строки после первой."
+      ],
+      "hint": "Проверка остатка относится к read_value. Верхняя граница принимает ровно 18; проверка в main должна отклонять только число больше неё.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        /* TODO: reject leftover bytes before returning a parsed integer. */\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value)) {\n        puts(\"invalid\");\n        fputs(\"parse-rejected\\n\", stderr);\n        return 0;\n    }\n    if (value < 10 || value >= 18 /* TODO: the limit is inclusive. */) {\n        puts(\"invalid\");\n        fputs(\"range-rejected\\n\", stderr);\n        return 0;\n    }\n    printf(\"slots %ld\\n\", value);\n    fputs(\"accepted\\n\", stderr);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "12x\n",
+      "cases": [
+        {
+          "label": "Минимальный неверный суффикс",
+          "input": "12x\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Разрешённый верхний край",
+          "input": "18\n",
+          "output": "slots 18\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Выше верхнего края",
+          "input": "19\n",
+          "output": "invalid\n",
+          "stderr": "range-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Ниже нижнего края",
+          "input": "9\n",
+          "output": "invalid\n",
+          "stderr": "range-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Нижний край",
+          "input": "10\n",
+          "output": "slots 10\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Сосед верхней границы",
+          "input": "17\n",
+          "output": "slots 17\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Знак и пробелы",
+          "input": " \t+12 \t\n",
+          "output": "slots 12\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Разрешённый EOF без LF",
+          "input": "18",
+          "output": "slots 18\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая строка",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Длинная строка с пробелами",
+          "input": "12                                                              \n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Встроенный нулевой байт",
+          "input": "1\u00008\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Игнорирование следующей строки",
+          "input": "12\nanything\n",
+          "output": "slots 12\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value)) {\n        puts(\"invalid\");\n        fputs(\"parse-rejected\\n\", stderr);\n        return 0;\n    }\n    if (value < 10 || value > 18) {\n        puts(\"invalid\");\n        fputs(\"range-rejected\\n\", stderr);\n        return 0;\n    }\n    printf(\"slots %ld\\n\", value);\n    fputs(\"accepted\\n\", stderr);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.pin-reproducible-regression",
@@ -330,7 +498,8 @@
       "form": "long value = strtol(line, &end, 10);\n/* Check whether a number was consumed and inspect its suffix. */",
       "example": "while (isspace((unsigned char)*end)) {\n    ++end;\n}\nif (*end != '\\0') {\n    return 0;\n}",
       "explanation": "strtol разбирает максимальную числовую часть и сообщает, где остановился. Проверка после пропуска пробелов отвечает за полноту контракта строки.",
-      "mistake": "Проверка одной успешной строки не воспроизводит исходный дефект. Сохраните тот же сбойный ввод и рядом контроль, который должен остаться исправным."
+      "mistake": "Проверка одной успешной строки не воспроизводит исходный дефект. Сохраните тот же сбойный ввод и рядом контроль, который должен остаться исправным.",
+      "application": "Сохраняйте исходный дефект как воспроизводимый тест. После изменения выполняйте тот же тест и отдельные контроли допустимых данных."
     },
     "focus": "    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;"
   }

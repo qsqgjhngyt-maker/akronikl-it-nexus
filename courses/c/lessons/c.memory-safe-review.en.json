@@ -112,6 +112,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Two guards before access, one copy after",
+      "paragraphs": [
+        "The parsed index has signed type long. Reject negative values first. Compare the nonnegative index against length without an unchecked narrowing conversion.",
+        "The worked example admits indices 0 and 1 in a two-value array. Index 1 is accessed only after both guards and stored in saved. Index 2 and minus one are rejected before any access.",
+        "The assignment has three values. An extra condition allowing only index zero conflicts with the contract. Keep negative and out-of-range rejection while removing the unintended restriction.",
+        "An address into a local array does not remain a valid access path after its block ends. Copy the selected number to the outer saved object before printing later."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Establish the safe order from the source",
       "paragraphs": [
@@ -300,6 +310,33 @@
     ],
     "exercises": [
       {
+        "title": "Check three admitted accesses",
+        "task": "For 21, 34, and 55, give exact output for 0, 1, 2, and 3.",
+        "hints": [
+          "The three valid indices start at zero.",
+          "Three equals the length and cannot be read."
+        ],
+        "answer": "Expect 21, 34, 55, and invalid respectively."
+      },
+      {
+        "title": "Repair an overly restrictive guard",
+        "task": "The starter rejects 1 and 2 even though both are valid. Find the extra restriction and retain the two protective bounds checks.",
+        "hints": [
+          "Inspect the condition that allows only index zero.",
+          "The upper bound depends on count."
+        ],
+        "answer": "Remove the zero-only condition or its rejection for nonzero input. Keep input < 0 and the index >= count guard before access."
+      },
+      {
+        "title": "Save the number, not its address",
+        "task": "The second element must be printed after the block. Explain what survives and why retaining a pointer does not support that output.",
+        "hints": [
+          "The inner block contains the array’s lifetime.",
+          "saved lives in the outer scope."
+        ],
+        "answer": "Copy 34 to saved before leaving. The value remains available; accessing the former array slot through a pointer is no longer valid."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use {4, 7, 9, 12}; derive count with sizeof and choose three tests at the new boundary.",
         "criteria": [
@@ -335,7 +372,8 @@
       "form": "if (index >= count) {\n    /* reject before indexing */\n}",
       "example": "uintmax_t index = (uintmax_t)input;\nif (index >= count) {\n    return 0;\n}\n*out = values[(size_t)index];",
       "explanation": "Reject negative inputs before the cast. uintmax_t lets you compare the nonnegative index with count before narrowing to size_t.",
-      "mistake": "Index count is beyond the last element. Even an in-range index does not make a read safe after the array elements cease to exist."
+      "mistake": "Index count is beyond the last element. Even an in-range index does not make a read safe after the array elements cease to exist.",
+      "application": "Review negative inputs, array bounds, and lifetimes separately. Remove only the extra restriction that is not a memory-safety guard."
     },
     "focus": "    if (input < 0) {\n        return 0;\n    }\n    uintmax_t index = (uintmax_t)input;\n    if (index >= count) {\n        return 0;\n    }\n    *out = values[(size_t)index];\n    return 1;\n}"
   }

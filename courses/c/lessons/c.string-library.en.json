@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Exact match and shared prefix",
+      "paragraphs": [
+        "Both REF strings terminate at the fourth slot. strcmp visits matching pairs and finds two zero bytes at the same position. It returns 0 and the example prints equal.",
+        "For REF and REF!, the first three pairs match. The following position compares the first string’s zero with the second string’s nonzero character. strcmp returns a negative value and the < 0 check prints before. The standard does not prescribe the exact magnitude.",
+        "strncmp with a bound of 3 returns 0 for these strings: the rule checks only that initial region. A command dictionary should not accept OK! just because it starts with OK. Use strcmp for an exact match.",
+        "Check the reader’s status before comparing. An empty line exists as '\\0' in the buffer, while an empty stream provides no record. The assignment returns unknown for the former and invalid for the latter."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Prefix matching gives another result",
       "paragraphs": [
@@ -315,6 +325,33 @@
     ],
     "exercises": [
       {
+        "title": "Three dictionary outcomes",
+        "task": "Give the exact output for ADJ, ADJ!, and a blank first line. Classify a completely empty input separately.",
+        "hints": [
+          "Matching the key requires termination immediately after J.",
+          "A blank record and a missing record have different statuses."
+        ],
+        "answer": "ADJ gives known 3. ADJ! and a blank line give unknown. The empty input gives invalid."
+      },
+      {
+        "title": "Exactly three prefix characters",
+        "task": "Compare strcmp(\"REF\", \"REF!\") with strncmp(\"REF\", \"REF!\", 3). Explain why a test for exactly -1 would be incorrect.",
+        "hints": [
+          "The first string terminates after the three matching characters.",
+          "The function promises the result’s sign, not its magnitude."
+        ],
+        "answer": "strcmp returns a value below 0; strncmp returns 0. Use < 0 to test ordering."
+      },
+      {
+        "title": "Repair a false match",
+        "task": "The starter compares a prefix. Predict OK and OK!, fix the key checks, and confirm that the input limit still holds.",
+        "hints": [
+          "Compare the whole string through its terminator.",
+          "Keep the reader before the dictionary comparison."
+        ],
+        "answer": "Use strcmp(text, \"OK\") == 0 and the same kind of check for ADJ. Results are known 2 and unknown. Nine bytes give invalid before comparison."
+      },
+      {
         "title": "Try it on your own",
         "task": "In the lesson editor, after saving a copy of main.c in a separate text file, change the dictionary to RUN and STOP and keep the limit. Check the labelled WASI cases against their expected output. Restore your saved main.c after the experiment.",
         "criteria": [
@@ -352,7 +389,8 @@
       "form": "if (strcmp(input, key) == 0) {\n    puts(\"equal\");\n}",
       "example": "int order = strcmp(\"REF\", \"REF!\");\nif (order < 0) {\n    puts(\"before\");\n}",
       "explanation": "strcmp from <string.h> compares two terminated strings. Zero means equality. The sign of any other result gives their order.",
-      "mistake": "A bare if (strcmp(input, key)) takes the branch when the strings differ. Compare with zero when you need a match."
+      "mistake": "A bare if (strcmp(input, key)) takes the branch when the strings differ. Compare with zero when you need a match.",
+      "application": "Use strcmp for exact commands and strncmp for an explicitly bounded prefix. Both require properly prepared string data, never an out-of-range address."
     },
     "focus": "    const char key[] = \"REF\";\n    const char reading[] = \"REF\";\n    const char longer[] = \"REF!\";\n    if (strcmp(key, reading) == 0) {\n        puts(\"equal\");\n    }\n    if (strcmp(key, longer) < 0) {\n        puts(\"before\");"
   }

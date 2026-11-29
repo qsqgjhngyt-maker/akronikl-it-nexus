@@ -5,9 +5,21 @@ import {parseRuntimeError} from '../sandbox/diagnostics.js';
 import {MODERN_CPP_TOOLCHAIN} from '../sandbox/runtime-assets.js';
 import {showRuntimeFileResults} from '../sandbox/runtime-files.js';
 import {pickProvider} from '../sandbox/sandbox.js';
+import {saveAcademyWorkProject} from './academy-course-work.mjs';
 
 const entryFile = 'main.c';
 const courseStoragePrefix = 'akronikl:it-nexus:c-course:v1:';
+
+export async function runCCourseExample(example) {
+  const files = [{path:entryFile, content:example.source},
+    ...Object.entries(example.files??{}).map(([path,content])=>({path,content})),
+  ];
+  const request = {languageId:'c', entryFile, source:example.source, stdin:example.stdin??'', files,
+    metadata:{entryFile}};
+  const {provider} = await pickProvider(request);
+  if (provider.id!=='wasm-cpp') throw Error('C17_RUNTIME_UNAVAILABLE');
+  return provider.run(request);
+}
 
 function normalizeFiles(value) {
   if (!Array.isArray(value)) return [];
@@ -111,6 +123,8 @@ export function bindCCourseWorkspace({
         <button type="button" class="btn" data-c-download>${t('Скачать мою работу', 'Download my work')}</button>
       </div>
       <p class="sandbox-status" data-c-save role="status"></p>
+      ${account&&lesson?.practice?.title?`<button type="button" class="btn" data-c-save-project>${
+        t('Сохранить копию в «Мои проекты»','Save a copy in My projects')}</button><p data-c-project-message aria-live="polite"></p>`:''}
       <p class="sandbox-status" data-c-result role="status"></p>
       <section data-c-output hidden>
         <h4>${t('Вывод программы (stdout)', 'Program output (stdout)')}</h4>
@@ -445,6 +459,24 @@ export function bindCCourseWorkspace({
   find('[data-c-starter]').addEventListener('click', restoreStarter, {signal});
   recoverButton.addEventListener('click', recoverWork, {signal});
   find('[data-c-download]').addEventListener('click', downloadWork, {signal});
+  find('[data-c-save-project]')?.addEventListener('click', async event => {
+    const button=event.currentTarget, message=find('[data-c-project-message]');
+    if (verifiedAccount()!==account || !flush()) return;
+    button.disabled=true;
+    try {
+      const work=lesson.practice;
+      const project=await saveAcademyWorkProject({courseId:'c',
+        projectId:work.id??(storageScope?lessonId+'.'+storageScope:lessonId),title:work.title,
+        description:work.task,languageId:'c',entryFile,files:snapshot().files});
+      if (disposed) return;
+      const link=document.createElement('a');
+      link.href='#view=project-studio&project='+encodeURIComponent(project.id);
+      link.textContent=t('Открыть сохранённую копию','Open the saved copy');
+      message.replaceChildren(link);
+    } catch {
+      if (!disposed) message.textContent=t('Копию не удалось сохранить. Повторите попытку.','The copy could not be saved. Try again.');
+    } finally { if (!disposed) button.disabled=false; }
+  }, {signal});
   openButton?.addEventListener('click', openWorkWindow, {signal});
   globalThis.addEventListener('pagehide', flush, {signal});
   globalThis.addEventListener('beforeunload', event => {

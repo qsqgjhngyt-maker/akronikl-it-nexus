@@ -58,7 +58,7 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
   drawerTask??=(localReference?resource('reference.'+locale+'.json',localReference):resource('cards.'+locale+'.json')).then(cards=>{
    if(!active())return null;
    const localSyntax=syntax?{id:syntax.termId,form:syntax.form,example:syntax.example,
-    purpose:lesson.goal,breakdown:syntax.explanation,mistake:syntax.mistake}:null;
+    purpose:syntax.purpose??lesson.goal,application:syntax.application,breakdown:syntax.explanation,mistake:syntax.mistake}:null;
    const byId=new Map(cards.map(card=>[card.id,card]));
    const curatedByTerm=localReference?new Map(cards.map(card=>[norm(card.term),card])):null;
    if(curatedByTerm)for(const entry of entries){
@@ -82,8 +82,8 @@ export async function mountReferenceHelp(root,{lesson,locale='ru',isCurrent=()=>
     article.dataset.referenceCard='';article.querySelector('code').dataset.referenceHeading='';const c=byId.get(article.dataset.termCardId);if(!c)continue;
     const detail=document.createElement('details');detail.className='reference-syntax';detail.dataset.referenceDetails='';detail.innerHTML='<summary>'+say('Синтаксис и примеры','Syntax and examples')+'</summary>';
     detail.addEventListener('toggle',()=>{if(!detail.open||detail.dataset.loaded)return;detail.dataset.loaded='true';
-     const labels=en?['Definition','Why it is useful','Form','Example','Walkthrough','Expected observation','Common mistake']:['Точное определение','Зачем нужно','Форма записи','Пример','Разбор','Что наблюдать','Типичная ошибка'];
-     const fields=['definition','purpose','form','example','breakdown','observation','mistake'];
+     const labels=en?['Definition','Why it is useful','When to use it','Form','Example','Walkthrough','Expected observation','Common mistake']:['Точное определение','Зачем нужно','Когда применять','Форма записи','Пример','Разбор','Что наблюдать','Типичная ошибка'];
+     const fields=['definition','purpose','application','form','example','breakdown','observation','mistake'];
      const body=fields.map((k,i)=>{
       const value=c[k];
       if(!value)return '';

@@ -1,4 +1,6 @@
 const requests = [
+  ['reading', /^(?:что почитать(?: по (?:этой )?теме)?|посоветуй (?:книгу|чтение)|what (?:should|can) i read(?: about (?:this|the) topic)?|recommend (?:a book|reading))$/u],
+  ['video', /^(?:что посмотреть(?: по (?:этой )?теме)?|посоветуй видео(?: по теме)?|what (?:should|can) i watch(?: about (?:this|the) topic)?|recommend (?:a )?video)$/u],
   ['simplify', /^(?:объясни(?:те)? (?:это |урок |тему |этот урок |эту тему )?(?:попроще|проще|простыми словами)|не понял(?:а)?|explain(?: (?:this|the|this lesson|this topic|it))? (?:more simply|simply|in simpler terms)|simpler|i don['’]t understand)$/u],
   ['diagnostic', /^(?:почему (?:здесь |тут |возникла |получилась |появилась )?(?:эта )?ошибка|почему (?:это )?не работает|как найти причину ошибки|помоги разобраться с ошибкой|why (?:is there |am i getting |did i get )?(?:this |an |the )?error(?: here)?|why (?:doesn['’]t this|did this not) work|help me (?:find|understand) (?:this |the )?error)$/u],
   ['similar', /^(?:покажи(?:те)? (?:похожий|аналогичный|другой|практический) пример|(?:дай|приведи|предложи) (?:похожий пример|аналогичную задачу|похожую задачу|похожее упражнение)|похожий пример|(?:(?:show|give) (?:me )?)?(?:a similar|a comparable|another) (?:example|exercise|problem))$/u],

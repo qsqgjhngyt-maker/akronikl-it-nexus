@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.boundary-test-tables",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Граничные случаи и табличные тесты",
+  "goal": "Составьте проверку на обеих сторонах границы, затем найдите первый случай, в котором чужая версия нарушает правила.",
+  "prerequisites": [
+    {
+      "lessonId": "python.domain-exceptions",
+      "text": "Умеете выразить правило принятия и назвать причину отказа."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-boundary-test-tables",
+      "term": "Таблица входа и ожиданий",
+      "aliases": [
+        "boundary",
+        "cases",
+        "граница",
+        "table-driven"
+      ],
+      "definition": "Строка тестовой таблицы хранит вход и отдельно выведенный из условия ответ. Сравнение каждой строки даёт воспроизводимый факт.",
+      "simple": "У каждого порога выпишите предыдущее число, сам порог и следующее число. Отметьте, у какой записи должен измениться результат.",
+      "purpose": "Составьте проверку на обеих сторонах границы, затем найдите первый случай, в котором чужая версия нарушает правила.",
+      "conditions": "Номера строк теста начинаются с 1. Порядок влияет на первый показанный отказ, но не на истинность отдельных тестов.",
+      "form": "for value, expected in cases:\n    actual = calculate(value)",
+      "example": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+      "breakdown": [
+        "9 находится с левой стороны порога, 10 на правой включаемой.",
+        "61 проверяет уже другую границу: допустимость полного входа."
+      ],
+      "observation": "9 short True\n10 ready True\n60 ready True\n61 invalid True\n",
+      "mistake": "Если две версии совпали на обычных входах, допишите специально те значения, для которых > и >= дают разные ответы.",
+      "lessons": [
+        "python.boundary-test-tables"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Тесты и подслучаи",
+        "url": "https://docs.python.org/3.12/library/unittest.html#distinguishing-test-iterations-using-subtests"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Поставьте соседние числа рядом",
+      "paragraphs": [
+        "У каждого порога выпишите предыдущее число, сам порог и следующее число. Отметьте, у какой записи должен измениться результат.",
+        "Сначала заполните ожидаемые ответы по тексту правила. Если вычислить их той же функцией, таблица повторит дефект.",
+        "Вывод первого расходящегося случая сокращает поиск. Вывод всех расхождений полезен, если надо увидеть очертания дефекта."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Порог из спецификации",
+      "paragraphs": [
+        "Длительность 0–60, short от 0 до 9, ready от 10. Сравните прогноз с таблицей."
+      ],
+      "code": {
+        "source": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+        "stdin": "",
+        "output": "9 short True\n10 ready True\n60 ready True\n61 invalid True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "9 находится с левой стороны порога, 10 на правой включаемой.",
+        "61 проверяет уже другую границу: допустимость полного входа."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Тест на лишнюю строку",
+      "paragraphs": [
+        "Даже правильная отметка ready может нарушить контракт, если функция печатает лишнюю строку. Сверяйте наблюдаемое поведение в формате, обещанном вызывающему.",
+        "В таблицу добавьте пустой набор тестов, если ваш инструмент допускает отсутствие строк. Свяжите это решение с понятным итоговым сообщением."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Ожидание должно быть независимым",
+      "paragraphs": [
+        "Если две версии совпали на обычных входах, допишите специально те значения, для которых > и >= дают разные ответы.",
+        "Номера строк теста начинаются с 1. Порядок влияет на первый показанный отказ, но не на истинность отдельных тестов."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте другую границу",
+      "paragraphs": [
+        "Запись допускает температуру от −20 до +20. Какие три значения лучше различат проверку > −20 и >= −20?",
+        "−21, −20, −19. Только −20 отличается между двумя правилами. Верхняя граница требует своей тройки."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Если время 10 минут удовлетворяет минимуму, какое сравнение принимает границу?",
+      "feedback": "minutes >= 10. Значение 9 с этим правилом не принимается.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какой вход различает short при < 10 и при <= 10?",
+      "options": [
+        "9",
+        "10",
+        "11"
+      ],
+      "correct": 1,
+      "feedback": [
+        "9 меньше 10 в обеих версиях.",
+        "Точно. Этот случай проверяет включение границы.",
+        "11 больше 10 в обеих версиях."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Запись допускает температуру от −20 до +20. Какие три значения лучше различат проверку > −20 и >= −20?",
+      "feedback": "−21, −20, −19. Только −20 отличается между двумя правилами. Верхняя граница требует своей тройки.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.boundary-test-tables-skill",
+    "prerequisites": [
+      "python.domain-exceptions"
+    ]
+  },
+  "teaching": {
+    "scene": "В смену принимают до 60 минут. С 10 минут включительно заявку можно передать дальше. Проверка только числа 15 не ловит ни неверную границу, ни ошибку про максимальную длительность.",
+    "predict": {
+      "prompt": "Если в условии short заменить < 10 на <= 10, какая из проверяемых строк расходится?",
+      "answer": "Ровно 10. Для 9, 60 и 61 результат не меняется."
+    },
+    "syntax": {
+      "termId": "python-boundary-test-tables",
+      "form": "for value, expected in cases:\n    actual = calculate(value)",
+      "example": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+      "explanation": "Строка тестовой таблицы хранит вход и отдельно выведенный из условия ответ. Сравнение каждой строки даёт воспроизводимый факт.",
+      "mistake": "Если две версии совпали на обычных входах, допишите специально те значения, для которых > и >= дают разные ответы."
+    },
+    "practice": {
+      "strategy": "Составьте ожидаемую таблицу до первого запуска чужой функции.",
+      "diagnosis": "Если две версии совпали на обычных входах, допишите специально те значения, для которых > и >= дают разные ответы."
+    },
+    "apply": {
+      "prompt": "Запись допускает температуру от −20 до +20. Какие три значения лучше различат проверку > −20 и >= −20?",
+      "answer": "−21, −20, −19. Только −20 отличается между двумя правилами. Верхняя граница требует своей тройки."
+    },
+    "application": {
+      "prompt": "Запись допускает температуру от −20 до +20. Какие три значения лучше различат проверку > −20 и >= −20?",
+      "answer": "−21, −20, −19. Только −20 отличается между двумя правилами. Верхняя граница требует своей тройки.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.domain-exceptions",
+      "prompt": "Если время 10 минут удовлетворяет минимуму, какое сравнение принимает границу?",
+      "answer": "minutes >= 10. Значение 9 с этим правилом не принимается."
+    },
+    "bridge": {
+      "lessonId": "python.assert-and-unittest",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.boundary-test-tables.task-1",
+    "title": "Проверьте минимальную готовность",
+    "task": "Дополните status по правилу из примера и примените его к списку значений.",
+    "input": "Одна строка целых минут.",
+    "output": "Отметка для каждого числа отдельной строкой.",
+    "constraints": "От 0 до 12 чисел. Для минут вне 0–60 вывод invalid.",
+    "hint": "Проверьте диапазон.",
+    "hints": [
+      "Проверьте диапазон.",
+      "Сравните с 10.",
+      "Три отметки взаимоисключающие."
+    ],
+    "criteria": [
+      "Ровно 10 уже ready."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def status(minutes):\n    return \"short\"\n\nfor minutes in map(int, input().split()):\n    print(status(minutes))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "9 10 11\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "9 10 11\n",
+        "output": "short\nready\nready\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Граница 10"
+      },
+      {
+        "input": "-1 0 60 61\n",
+        "output": "invalid\nshort\nready\ninvalid\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Границы диапазона"
+      },
+      {
+        "input": "\n",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пустой ряд"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.boundary-test-tables.task-1",
+      "title": "Проверьте минимальную готовность",
+      "task": "Дополните status по правилу из примера и примените его к списку значений.",
+      "input": "Одна строка целых минут.",
+      "output": "Отметка для каждого числа отдельной строкой.",
+      "constraints": "От 0 до 12 чисел. Для минут вне 0–60 вывод invalid.",
+      "hint": "Проверьте диапазон.",
+      "hints": [
+        "Проверьте диапазон.",
+        "Сравните с 10.",
+        "Три отметки взаимоисключающие."
+      ],
+      "criteria": [
+        "Ровно 10 уже ready."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def status(minutes):\n    return \"short\"\n\nfor minutes in map(int, input().split()):\n    print(status(minutes))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "9 10 11\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "9 10 11\n",
+          "output": "short\nready\nready\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Граница 10"
+        },
+        {
+          "input": "-1 0 60 61\n",
+          "output": "invalid\nshort\nready\ninvalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Границы диапазона"
+        },
+        {
+          "input": "\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой ряд"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-2",
+      "title": "Найдите расхождение",
+      "task": "Прочитайте чужие ожидаемые ответы и покажите первый отличающийся результат.",
+      "input": "Число N и N строк вида minutes expected.",
+      "output": "first I ACTUAL или all-ok.",
+      "constraints": "N от 0 до 20. policy из примера, I начинается с 1.",
+      "hint": "Обход с enumerate можно заменить явным номером.",
+      "hints": [
+        "Обход с enumerate можно заменить явным номером.",
+        "Сначала прочитайте все N строк либо остановитесь на первой ошибке.",
+        "Только отсутствие расхождений даёт all-ok."
+      ],
+      "criteria": [
+        "Номер указывает первую несовпавшую строку, не длительность."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\n# TODO: find first row with a mismatch\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\n0 short\n10 short\n61 ready\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\n0 short\n10 short\n61 ready\n",
+          "output": "first 2 ready\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Вторая проверка"
+        },
+        {
+          "input": "2\n60 ready\n-1 invalid\n",
+          "output": "all-ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Все совпали"
+        },
+        {
+          "input": "0\n",
+          "output": "all-ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Тестов нет"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-3",
+      "title": "Таблица тарифа",
+      "task": "Для каждого веса сопоставьте свой расчёт с ожидаемым тарифом. Подсчитайте несовпадения.",
+      "input": "N (0–20), затем N пар вес тариф.",
+      "output": "mismatches N.",
+      "constraints": "Вес 0–100. До 5 включительно тариф 4, от 6 до 10 включительно 9, остальным 15.",
+      "hint": "Отдельно сформулируйте расчёт тарифа.",
+      "hints": [
+        "Отдельно сформулируйте расчёт тарифа.",
+        "Сверьте 5 и 10 включительно.",
+        "Ряд с одной ошибкой отличает счётчик от булева флага."
+      ],
+      "criteria": [
+        "Подсчитаны все различия, включая повторную ошибку того же типа."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def tariff(weight):\n    return 4\n\n# TODO: compare all tariff cases\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\n5 4\n6 9\n10 9\n11 15\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\n5 4\n6 9\n10 9\n11 15\n",
+          "output": "mismatches 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Соседи порогов"
+        },
+        {
+          "input": "3\n5 9\n10 15\n11 15\n",
+          "output": "mismatches 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Два отличия"
+        },
+        {
+          "input": "0\n",
+          "output": "mismatches 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустая таблица"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-4",
+      "title": "Поймайте неправильную границу",
+      "task": "Обе функции работают на обычных входах. По переданному списку определите, где мутация меняет ответ.",
+      "input": "Одна строка целых 0–30.",
+      "output": "На каждое отличие diff N, в исходном порядке; если отличий нет, same.",
+      "constraints": "Оригинал принимает >= 10; мутация принимает > 10. Повторные входы сохраняются.",
+      "hint": "Сформируйте две функции сравнения.",
+      "hints": [
+        "Сформируйте две функции сравнения.",
+        "На каждом входе сравните два bool.",
+        "Повтор входа 10 — отдельная строка."
+      ],
+      "criteria": [
+        "Тест действительно отличает исходное правило от испорченного."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def approved(minutes):\n    return minutes >= 10\n\ndef candidate(minutes):\n    return minutes > 10\n\n# TODO: compare the outcomes\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "9 10 12\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "9 10 12\n",
+          "output": "diff 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "На пороге"
+        },
+        {
+          "input": "0 9 11 30\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Вне порога"
+        },
+        {
+          "input": "10 10\n",
+          "output": "diff 10\ndiff 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор"
+        }
+      ]
+    }
+  ]
+}

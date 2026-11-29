@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.observable-behavior-tests",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Тестирование наблюдаемого поведения",
+  "goal": "Проверьте ответ и состояние после вызова. Покажите, почему разные реализации могут удовлетворять одному контракту.",
+  "prerequisites": [
+    {
+      "lessonId": "python.assert-and-unittest",
+      "text": "Умеете проверить значение и отказ в unittest или по таблице."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-observable-behavior-tests",
+      "term": "Наблюдаемый контракт",
+      "aliases": [
+        "contract",
+        "behavior",
+        "black box",
+        "наблюдение"
+      ],
+      "definition": "Тест поведения сравнивает доступные вызывающему свойства: возвращаемое значение, изменение состояния, отказ и формат вывода.",
+      "simple": "Если контракт обещает не менять последовательность, сравните её до и после вызова. Снимок нужно сделать копированием: второе имя того же списка не сохранит исходные значения.",
+      "purpose": "Проверьте ответ и состояние после вызова. Покажите, почему разные реализации могут удовлетворять одному контракту.",
+      "conditions": "Давайте каждой реализации независимый экземпляр входа. Иначе первая может изменить данные для второй.",
+      "form": "before = values.copy()\nanswer = operation(values)\nassert values == before",
+      "example": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+      "breakdown": [
+        "Сумма проверяет одно обещание.",
+        "Сравнение со снимком замечает изменение порядка у первой реализации."
+      ],
+      "observation": "6 False\n6 True\n",
+      "mistake": "before = values создаёт ещё одно имя для списка. Для списка целых before = values.copy() сохраняет показанное состояние.",
+      "lessons": [
+        "python.observable-behavior-tests"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Методы проверки TestCase",
+        "url": "https://docs.python.org/3.12/library/unittest.html#assert-methods"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Результат и побочный эффект",
+      "paragraphs": [
+        "Если контракт обещает не менять последовательность, сравните её до и после вызова. Снимок нужно сделать копированием: второе имя того же списка не сохранит исходные значения.",
+        "Если порядок выдачи важен, сравните последовательности. Если договорён только набор, сначала выразите это в самом контракте.",
+        "Не требуйте конкретного синтаксиса внутри функции, когда его не требует задача. Цикл и sum могут давать одинаковое наблюдаемое поведение."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Одинаковые суммы на разном состоянии",
+      "paragraphs": [
+        "Контракт требует сумму и сохранение порядка. Сравните два запуска на независимых копиях."
+      ],
+      "code": {
+        "source": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+        "stdin": "",
+        "output": "6 False\n6 True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Сумма проверяет одно обещание.",
+        "Сравнение со снимком замечает изменение порядка у первой реализации."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Когда изменение разрешено",
+      "paragraphs": [
+        "Очередь обещает удалить первый элемент. В тесте проверьте возвращённый номер и остаток очереди, например после next на [4, 2] ожидаются 4 и [2].",
+        "Если вход пуст, заранее определите статус операции и состояние после отказа."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Снимок или второе имя",
+      "paragraphs": [
+        "before = values создаёт ещё одно имя для списка. Для списка целых before = values.copy() сохраняет показанное состояние.",
+        "Давайте каждой реализации независимый экземпляр входа. Иначе первая может изменить данные для второй."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Смена реализации",
+      "paragraphs": [
+        "Функция поиска заменила список на словарь, но зовётся так же. Какие тесты следует оставить?",
+        "Сохраните тесты на найденный ключ, отсутствующий ключ, дубликаты по договору и наблюдаемые изменения."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Зачем задать ожидание для входа до запуска функции?",
+      "feedback": "Ожидание выведено из договора и не повторяет возможный дефект реализации.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какой тест ловит сортировку входного списка при той же сумме?",
+      "options": [
+        "Проверить только сумму",
+        "Сравнить список с копией до вызова",
+        "Сравнить имя функции"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Сумма не меняется при перестановке.",
+        "Верно. Копия удерживает исходный порядок.",
+        "Имя не показывает поведение."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Функция поиска заменила список на словарь, но зовётся так же. Какие тесты следует оставить?",
+      "feedback": "Сохраните тесты на найденный ключ, отсутствующий ключ, дубликаты по договору и наблюдаемые изменения.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.observable-behavior-tests-skill",
+    "prerequisites": [
+      "python.assert-and-unittest"
+    ]
+  },
+  "teaching": {
+    "scene": "Две функции дают одинаковую сумму. Одна незаметно пересортировывает список, который будет нужен следующему шагу. Тест результата это пропустит.",
+    "predict": {
+      "prompt": "Для 3 1 2 будут ли совпадать суммы? Какой список останется у каждой версии?",
+      "answer": "Обе дают 6. После total_sorting останется [1, 2, 3], после total_untouched [3, 1, 2]."
+    },
+    "syntax": {
+      "termId": "python-observable-behavior-tests",
+      "form": "before = values.copy()\nanswer = operation(values)\nassert values == before",
+      "example": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+      "explanation": "Тест поведения сравнивает доступные вызывающему свойства: возвращаемое значение, изменение состояния, отказ и формат вывода.",
+      "mistake": "before = values создаёт ещё одно имя для списка. Для списка целых before = values.copy() сохраняет показанное состояние."
+    },
+    "practice": {
+      "strategy": "Перечислите, что увидит вызывающий до и после вызова. Сравните каждое обещание отдельным тестом.",
+      "diagnosis": "before = values создаёт ещё одно имя для списка. Для списка целых before = values.copy() сохраняет показанное состояние."
+    },
+    "apply": {
+      "prompt": "Функция поиска заменила список на словарь, но зовётся так же. Какие тесты следует оставить?",
+      "answer": "Сохраните тесты на найденный ключ, отсутствующий ключ, дубликаты по договору и наблюдаемые изменения."
+    },
+    "application": {
+      "prompt": "Функция поиска заменила список на словарь, но зовётся так же. Какие тесты следует оставить?",
+      "answer": "Сохраните тесты на найденный ключ, отсутствующий ключ, дубликаты по договору и наблюдаемые изменения.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.assert-and-unittest",
+      "prompt": "Зачем задать ожидание для входа до запуска функции?",
+      "answer": "Ожидание выведено из договора и не повторяет возможный дефект реализации."
+    },
+    "bridge": {
+      "lessonId": "python.diagnostics-and-log-messages",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.observable-behavior-tests.task-1",
+    "title": "Заметьте изменение списка",
+    "task": "Вызовите обе готовые функции и покажите, изменили ли они исходный порядок.",
+    "input": "Строка целых, до 10.",
+    "output": "Две строки: total N unchanged True|False. Сортирующая версия первая.",
+    "constraints": "Каждый вызов получает одинаковый набор.",
+    "hint": "Сделайте отдельную копию для каждого варианта.",
+    "hints": [
+      "Сделайте отдельную копию для каждого варианта.",
+      "Перед каждым вызовом сделайте снимок.",
+      "Сравните списки после вызова."
+    ],
+    "criteria": [
+      "Тест объясняет, почему уже отсортированные входы слабее."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\n# TODO: run both implementations\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "3 1 2\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "3 1 2\n",
+        "output": "total 6 unchanged False\ntotal 6 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Порядок изменится"
+      },
+      {
+        "input": "1 2 2\n",
+        "output": "total 5 unchanged True\ntotal 5 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Уже упорядочено"
+      },
+      {
+        "input": "\n",
+        "output": "total 0 unchanged True\ntotal 0 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пусто"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.observable-behavior-tests.task-1",
+      "title": "Заметьте изменение списка",
+      "task": "Вызовите обе готовые функции и покажите, изменили ли они исходный порядок.",
+      "input": "Строка целых, до 10.",
+      "output": "Две строки: total N unchanged True|False. Сортирующая версия первая.",
+      "constraints": "Каждый вызов получает одинаковый набор.",
+      "hint": "Сделайте отдельную копию для каждого варианта.",
+      "hints": [
+        "Сделайте отдельную копию для каждого варианта.",
+        "Перед каждым вызовом сделайте снимок.",
+        "Сравните списки после вызова."
+      ],
+      "criteria": [
+        "Тест объясняет, почему уже отсортированные входы слабее."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\n# TODO: run both implementations\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 1 2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 1 2\n",
+          "output": "total 6 unchanged False\ntotal 6 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Порядок изменится"
+        },
+        {
+          "input": "1 2 2\n",
+          "output": "total 5 unchanged True\ntotal 5 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Уже упорядочено"
+        },
+        {
+          "input": "\n",
+          "output": "total 0 unchanged True\ntotal 0 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-2",
+      "title": "Почините снимок",
+      "task": "Заготовка ставит before = values перед добавлением. Исправьте наблюдение, чтобы печатался исходный состав.",
+      "input": "Первая строка — целые через пробел, вторая — добавляемый элемент.",
+      "output": "Строка before и исходные значения, затем after и итоговые. Ноль элементов даёт только слово.",
+      "constraints": "До 8 первоначальных значений.",
+      "hint": "Перед append сохраните элементы, а не имя.",
+      "hints": [
+        "Перед append сохраните элементы, а не имя.",
+        "copy подходит для списка целых.",
+        "Распаковка в print поддерживает пустой список."
+      ],
+      "criteria": [
+        "before не меняется при добавлении."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\nbefore = values\nvalues.append(int(input()))\nprint(\"before\", *before)\nprint(\"after\", *values)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 2\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 2\n3\n",
+          "output": "before 1 2\nafter 1 2 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Добавление"
+        },
+        {
+          "input": "\n5\n",
+          "output": "before\nafter 5\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустое начало"
+        },
+        {
+          "input": "7\n7\n",
+          "output": "before 7\nafter 7 7\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-3",
+      "title": "Две версии фильтра",
+      "task": "Сравните готовые цикл и выражение списка. Проверьте их контракт на отрицательных значениях, нуле и повторах.",
+      "input": "Целые через пробел.",
+      "output": "values и сохранённые значения; затем same.",
+      "constraints": "Обе функции оставляют только >= 0 и сохраняют порядок.",
+      "hint": "Результаты списка сравниваются через ==.",
+      "hints": [
+        "Результаты списка сравниваются через ==.",
+        "Дайте обеим функциям один вход.",
+        "Пустой вывод значений всё равно содержит values."
+      ],
+      "criteria": [
+        "Повторы не исчезают, и ноль остаётся."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def filter_loop(values):\n    kept = []\n    for value in values:\n        if value >= 0:\n            kept.append(value)\n    return kept\n\ndef filter_expression(values):\n    return [value for value in values if value >= 0]\n\n# TODO: compare implementations\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "2 -2 0 2 -1 1\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "2 -2 0 2 -1 1\n",
+          "output": "values 2 0 2 1\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Сохраняется порядок"
+        },
+        {
+          "input": "-5 -9\n",
+          "output": "values\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Всё отфильтровано"
+        },
+        {
+          "input": "\n",
+          "output": "values\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-4",
+      "title": "Контракт выдачи",
+      "task": "Доведите действие checkout до наблюдаемого результата и состояния. При отказе оставляйте исходный список.",
+      "input": "Список кодов через пробел, затем один код.",
+      "output": "issued CODE или missing CODE, затем remaining и оставшиеся коды.",
+      "constraints": "Удалите только первое совпадение. До 12 кодов.",
+      "hint": "Найдите первое совпадение через index или по позиции в цикле.",
+      "hints": [
+        "Найдите первое совпадение через index или по позиции в цикле.",
+        "Удаляйте только после успешного поиска.",
+        "Сравните остаток для отсутствующего и повторного кода."
+      ],
+      "criteria": [
+        "Проверяются выход и состояние, видимое следующей операции."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "items = input().split()\nrequest = input()\n# TODO: return status and report remaining items\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B A\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B A\nA\n",
+          "output": "issued A\nremaining B A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Дубликат"
+        },
+        {
+          "input": "B A\nX\n",
+          "output": "missing X\nremaining B A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отказ сохраняет порядок"
+        },
+        {
+          "input": "B\nB\n",
+          "output": "issued B\nremaining\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Последний элемент"
+        }
+      ]
+    }
+  ]
+}

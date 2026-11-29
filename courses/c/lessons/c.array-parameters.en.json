@@ -88,6 +88,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "One buffer with different active ranges",
+      "paragraphs": [
+        "Three sensor slots hold 5, 8, and 2. For all three, the accumulator goes 0 → 5 → 13 → 15. If only the first two have been checked, sum(readings, 2) stops at 13.",
+        "In sum, the parameter const int values[] is adjusted to a pointer to const int. The function receives a starting address and the separate length value. No element count accompanies the pointer, so sizeof values inside the function would measure the pointer.",
+        "In main, readings names the array object itself. There sizeof readings divided by the size of one element yields capacity. Choose the active prefix separately: its length may be zero and cannot exceed capacity.",
+        "Check the two limits separately in practice. At length = 0, nothing is read even for a very low threshold. At length = 4 and threshold 8, exactly two readings qualify. The caller rejects length = 5 before the call."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "The result reveals where the loop stopped",
       "paragraphs": [
@@ -290,6 +300,33 @@
     ],
     "exercises": [
       {
+        "title": "One row, three prefixes",
+        "task": "For 5, 8, 2, and 8, count values at least 8 at active lengths 0, 3, and 4. Mark the index where the second match appears.",
+        "hints": [
+          "A prefix of length 3 uses indices 0, 1, and 2.",
+          "An exact threshold match counts."
+        ],
+        "answer": "The counts are 0, 1, and 2. The second match occurs at index 3."
+      },
+      {
+        "title": "Where sizeof belongs",
+        "task": "A student wants to replace length in sum with sizeof values / sizeof values[0]. Explain where capacity can be computed and who chooses the active prefix.",
+        "hints": [
+          "The values parameter has pointer type.",
+          "The declaration of the original array is in main."
+        ],
+        "answer": "Calculate capacity from the original array in main. Choose and validate the active length there and pass it to sum."
+      },
+      {
+        "title": "Restore the last active slot",
+        "task": "The starter loop uses index < length - 1. Test 0 and 8, then 4 and 8, with one value per line. Explain which run exposes the defect and repair the bound.",
+        "hints": [
+          "Both versions execute zero iterations for an empty prefix.",
+          "The final 8 is at index 3."
+        ],
+        "answer": "Input 0 and 8 gives 0 in both versions. With 4 and 8 the starter gives 1, skipping index 3. Use index < length. The result is then 2."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save your code to a local text file. In the lesson editor, replace readings with 6, 4, 6, 9 and 6. Keep threshold 6 and try the full length 5, the prefix of length 2, and length 0. Restore your saved code afterwards.",
         "criteria": [
@@ -324,7 +361,8 @@
       "form": "static int sum(const int values[], int length);\n/* Caller gives the number of usable slots. */\nint total = sum(readings, active);",
       "example": "const int readings[] = {5, 8, 2};\nint total = sum(readings, 2);",
       "explanation": "The length parameter gives the active element count. Loop indices range from 0 through length − 1. Length 0 performs no reads.",
-      "mistake": "For an array parameter, `sizeof values` inside the function gives the pointer size. Pass the element count explicitly."
+      "mistake": "For an array parameter, `sizeof values` inside the function gives the pointer size. Pass the element count explicitly.",
+      "application": "Pass the active length even when a buffer already exists. The caller knows and checks capacity; the function processes exactly the stated range."
     },
     "focus": "static int sum(const int values[], int length)\n{\n    int total = 0;\n    for (int index = 0; index < length; ++index) {\n        total += values[index];\n    }\n    return total;\n}\n\nint main(void)\n{\n    const int readings[] = {5, 8, 2};\n    int capacity = (int)(sizeof readings / sizeof readings[0]);\n    printf(\"%d\\n\", sum(readings, capacity));\n    printf(\"%d\\n\", sum(readings, 0));\n    return 0;\n}"
   }

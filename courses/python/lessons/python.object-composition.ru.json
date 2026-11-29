@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-composition",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Композиция: объект из частей",
+  "goal": "Соберите составную модель, передайте расчёт компоненту и проверьте, когда части разделяют состояние.",
+  "prerequisites": [
+    {
+      "text": "Вызвать метод и объяснить, какой объект меняется.",
+      "lessonId": "python.object-methods"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-object-composition",
+      "term": "Композиция объектов",
+      "aliases": [
+        "composition",
+        "item",
+        "delegate",
+        "часть"
+      ],
+      "definition": "Составной объект хранит один или несколько других объектов и может вызывать их методы.",
+      "simple": "Составной объект хранит один или несколько других объектов и может вызывать их методы.",
+      "purpose": "Соберите составную модель, передайте расчёт компоненту и проверьте, когда части разделяют состояние.",
+      "conditions": "Проверьте, какие части имеют независимое состояние и какие общие.",
+      "form": "self.item = item\nreturn self.item.cost(self.count)",
+      "example": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+      "breakdown": [
+        "Request сохраняет сам экземпляр Item в поле item.",
+        "total передаёт количество методу cost; цена остаётся обязанностью Item."
+      ],
+      "observation": "bolt\n12",
+      "mistake": "AttributeError на self.item.cost возникает, если в item положили строку или цену вместо экземпляра Item. Проследите, что передано конструктору.",
+      "lessons": [
+        "python.object-composition"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Объекты и имена",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#a-word-about-names-and-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Объект хранится в поле другого объекта",
+      "paragraphs": [
+        "Поле request.item может хранить экземпляр Item. Получив его, заявка вызывает метод cost. Такой объект из частей называют композицией.",
+        "Передача существующего Item не создаёт копию. Если несколько заявок держат один и тот же объект, все видят изменения. Решите, какую информацию нужно сохранять отдельно."
+      ]
+    },
+    {
+      "id": "parts",
+      "title": "Заявка вызывает метод своей позиции",
+      "paragraphs": [
+        "Проследите, какие данные хранятся в заявке и в её позиции."
+      ],
+      "code": {
+        "source": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+        "stdin": "",
+        "output": "bolt\n12\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Request сохраняет сам экземпляр Item в поле item.",
+        "total передаёт количество методу cost; цена остаётся обязанностью Item."
+      ]
+    },
+    {
+      "id": "shared",
+      "title": "Две заявки и одна общая позиция",
+      "paragraphs": [
+        "Измените объект Item, который обе заявки получили при создании."
+      ],
+      "code": {
+        "source": "class Item:\n    def __init__(self, price):\n        self.price = price\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n\nitem = Item(7)\nleft = Request(item)\nright = Request(item)\nitem.price = 9\nprint(left.item.price, right.item.price)\nprint(left.item is right.item)\n",
+        "stdin": "",
+        "output": "9 9\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Оба поля указывают на один экземпляр.",
+        "Общая цена обновляется сразу для двух заявок. Если цена должна фиксироваться, храните её значением в каждой заявке."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "AttributeError на self.item.cost возникает, если в item положили строку или цену вместо экземпляра Item. Проследите, что передано конструктору.",
+        "Если обновление цены портит старую заявку, уточните правило. Текущую цену берут из каталога, а согласованную цену хранят полем заявки."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Зафиксируйте согласованную цену",
+      "paragraphs": [
+        "Добавьте в Request поле agreed_price. После присваивания item.price = 9 сравните старую и текущую цены.",
+        "Если при создании согласовали 7, agreed_price останется 7, а item.price будет 9."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Откуда Request получает имя позиции?",
+      "feedback": "Через поле item, затем атрибут name этой части.",
+      "recall": "parts"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что будет у двух заявок, если обе получили один Item и его price сменился?",
+      "correct": 1,
+      "options": [
+        "Вторая сохраняет старое число.",
+        "Обе видят новую цену.",
+        "Появится второй Item."
+      ],
+      "feedback": [
+        "Общая ссылка видит изменение.",
+        "Обе читают одно поле одного объекта.",
+        "Присваивание полю не создаёт экземпляр."
+      ],
+      "recall": "shared"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Как сохранить согласованную цену, но оставить доступ к актуальной?",
+      "feedback": "Сохраните число agreed_price отдельно, оставив item для актуальной цены.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.object-composition-skill",
+    "prerequisites": [
+      "python.object-methods"
+    ]
+  },
+  "teaching": {
+    "scene": "В заявке мастерской есть позиция с ценой и число единиц. Для текущего каталога цену можно обновлять, а для подписанного заказа её нужно сохранить. Эти два сценария требуют разных способов связи.",
+    "predict": {
+      "prompt": "Если два экземпляра Request ссылаются на один Item, какую цену они увидят после присваивания item.price = 9?",
+      "answer": "Обе заявки увидят 9. Сменилось состояние общей части."
+    },
+    "syntax": {
+      "termId": "python-object-composition",
+      "form": "self.item = item\nreturn self.item.cost(self.count)",
+      "example": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+      "explanation": "Составной объект хранит один или несколько других объектов и может вызывать их методы.",
+      "mistake": "AttributeError на self.item.cost возникает, если в item положили строку или цену вместо экземпляра Item. Проследите, что передано конструктору."
+    },
+    "practice": {
+      "strategy": "Подпишите на схеме, кто хранит цену и кто число единиц.",
+      "diagnosis": "Проверьте отдельно разделяемую и фиксированную цену после обновления."
+    },
+    "apply": {
+      "prompt": "Добавьте в Request поле agreed_price. После присваивания item.price = 9 сравните старую и текущую цены.",
+      "answer": "Если при создании согласовали 7, agreed_price останется 7, а item.price будет 9."
+    },
+    "application": {
+      "prompt": "Добавьте в Request поле agreed_price. После присваивания item.price = 9 сравните старую и текущую цены.",
+      "answer": "Если при создании согласовали 7, agreed_price останется 7, а item.price будет 9.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-methods",
+      "prompt": "Как обратиться к методу объекта billet из другого объекта?",
+      "answer": "Вызовите через имя объекта и точку, например billet.total()."
+    },
+    "bridge": {
+      "lessonId": "python.object-equality-repr",
+      "prompt": "Дальше сравним два экземпляра по смыслу и запишем их состояние для диагностики.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-composition.task-1",
+    "title": "Итог заявки",
+    "task": "Создайте позицию цены и заявку количества. Напечатайте стоимость, вызвав total.",
+    "hint": "Создайте Item до Request.",
+    "hints": [
+      "Создайте Item до Request.",
+      "Сохраните item как объект.",
+      "Для нуля итог 0."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Неотрицательная цена и количество на двух строках.",
+    "output": "Одно целое.",
+    "constraints": "total получает стоимость через item.cost(count).",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        pass\n\nrequest = Request(Item(int(input())), int(input()))\nprint(request.total())\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "parts",
+    "stdin": "7\n3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "7\n3\n",
+        "output": "21\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n8\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "5\n0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-composition.task-1",
+      "title": "Итог заявки",
+      "task": "Создайте позицию цены и заявку количества. Напечатайте стоимость, вызвав total.",
+      "hint": "Создайте Item до Request.",
+      "hints": [
+        "Создайте Item до Request.",
+        "Сохраните item как объект.",
+        "Для нуля итог 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Неотрицательная цена и количество на двух строках.",
+      "output": "Одно целое.",
+      "constraints": "total получает стоимость через item.cost(count).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        pass\n\nrequest = Request(Item(int(input())), int(input()))\nprint(request.total())\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "parts",
+      "stdin": "7\n3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "7\n3\n",
+          "output": "21\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n8\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "5\n0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-2",
+      "title": "Почините обращение к имени",
+      "task": "Исправьте программу, чтобы она напечатала имя позиции из объекта внутри заявки.",
+      "hint": "Посмотрите, какие поля есть у Request.",
+      "hints": [
+        "Посмотрите, какие поля есть у Request.",
+        "Поле item само является объектом.",
+        "Путь к имени проходит через item."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка названия.",
+      "output": "Исходное название.",
+      "constraints": "Название хранится только в SaleItem.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class SaleItem:\n    def __init__(self, name):\n        self.name = name\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n\nrequest = Request(SaleItem(input()))\nprint(request.name)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "tap\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "tap\n",
+          "output": "tap\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "wood glue\n",
+          "output": "wood glue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "Фильтр\n",
+          "output": "Фильтр\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-3",
+      "title": "Старая и текущая цена",
+      "task": "В заявке сохраните согласованную цену. После смены каталога напечатайте старую и текущую, в таком порядке.",
+      "hint": "При создании заявки прочитайте текущее число.",
+      "hints": [
+        "При создании заявки прочитайте текущее число.",
+        "Сохраните и ссылку, и число отдельными полями.",
+        "Проверьте обновление на меньшую цену."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Два неотрицательных целых, цена до и после обновления.",
+      "output": "Два целых через пробел.",
+      "constraints": "Текущую цену читайте через общий объект.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n        # TODO: store agreed price.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "shared",
+      "stdin": "7\n9\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "7\n9\n",
+          "output": "7 9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "8\n3\n",
+          "output": "8 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-4",
+      "title": "Общий расходный материал",
+      "task": "Две заявки используют общую позицию. После обновления цены напечатайте обе стоимости по новой цене.",
+      "hint": "Создайте только один Item.",
+      "hints": [
+        "Создайте только один Item.",
+        "Передайте его двум Request.",
+        "Меняйте цену после создания обоих."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Четыре неотрицательных целых по одному: старая цена, количество первой заявки, количество второй, новая цена.",
+      "output": "Две стоимости на отдельных строках.",
+      "constraints": "Общий Item связывает обе заявки с обновлением.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n2\n3\n5\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n2\n3\n5\n",
+          "output": "10\n15\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "4\n2\n3\n0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "4\n0\n3\n2\n",
+          "output": "0\n6\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

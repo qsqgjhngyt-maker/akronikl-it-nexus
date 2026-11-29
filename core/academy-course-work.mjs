@@ -28,6 +28,15 @@ export async function loadAcademyProjects(course, locale) {
   return (await fetchCatalog('academy-work-projects.' + locale + '.json'))[course] ?? [];
 }
 
+export async function saveAcademyWorkProject({courseId,projectId,title,description,languageId,entryFile,files}) {
+  const [{withProjectWriter},{createProject}] = await Promise.all([
+    import('../project-studio/project-writer.js'),import('../project-studio/project-store.js'),
+  ]);
+  return withProjectWriter(()=>createProject({title,description,languageId,entryFile,sourceRoots:['.'],
+    files,origin:{kind:'course-project',courseId,projectId},
+  }));
+}
+
 export function academyCourseRoute({course,locale,tab,path,lesson,section,stage='practice'}) {
   const query = new URLSearchParams({course,locale});
   if (lesson) {
@@ -52,8 +61,13 @@ export function academyAssignmentsMarkup(items,locale,{embedded=false}={}) {
   return `<section class="academy-exercises${embedded?'':' practice-card c-panel'}"${embedded?'':' id="academy-assignments" tabindex="-1"'}>
     ${embedded?'':`<h2>${en(locale)?'Assignments':'Задания'}</h2>`}
     ${items.map(item => `<article><h3>${escape(item.title)}</h3><p>${escape(item.task)}</p>${
+      item.hints?.length?`<details><summary>${en(locale)?'Show a hint':'Открыть подсказку'}</summary>
+        ${item.hints.map((hint,index)=>`<details><summary>${en(locale)?'Step':'Шаг'} ${index+1}</summary>
+          <p>${escape(hint)}</p></details>`).join('')}</details>`:''}${
       item.criteria?.length?`<details><summary>${en(locale)?'How to check':'Как проверить'}</summary>
-        <ul>${item.criteria.map(line=>`<li>${escape(line)}</li>`).join('')}</ul></details>`:''}</article>`).join('')}
+        <ul>${item.criteria.map(line=>`<li>${escape(line)}</li>`).join('')}</ul></details>`:''}${
+      item.answer?`<details><summary>${en(locale)?'Compare after your attempt':'Свериться после попытки'}</summary>
+        <p>${escape(item.answer)}</p></details>`:''}</article>`).join('')}
   </section>`;
 }
 
@@ -83,7 +97,7 @@ export function academyCourseWorkMarkup({course,locale,modules,outline,work,proj
   if (tab==='projects' || tab==='final') {
     const chosen = tab==='final' ? projects.filter(project=>project.final) : projects;
     const entries=chosen.map(project => card({...project,href:lessonHref(project.lesson,project.section,project.stage),
-      steps:project.steps?.map(step=>({...step,href:lessonHref(step.lesson,undefined,step.stage)}))},
+      steps:project.steps?.map(step=>({...step,href:lessonHref(step.lesson,step.section,step.stage)}))},
     locale,t('Открыть проект','Open project'))).join('');
     return `<section class="academy-work" data-academy-work-tab="${tab}">${header}<div class="academy-work-grid">${entries}</div></section>`;
   }
@@ -93,8 +107,8 @@ export function academyCourseWorkMarkup({course,locale,modules,outline,work,proj
       if (!labs.length) return '';
       const topic = labs.at(-1), lab = work[topic.id].lab;
       return card({title:module.title,description:lab.title+'. '+lab.task,criterion:module.criterion,
-        href:lessonHref(topic.id,'academy-lab'),
-        steps:labs.map(item=>({title:work[item.id].lab.title,href:lessonHref(item.id,'academy-lab')}))},
+        href:lessonHref(topic.id,lab.anchor??'academy-lab'),
+        steps:labs.map(item=>({title:work[item.id].lab.title,href:lessonHref(item.id,work[item.id].lab.anchor??'academy-lab')}))},
       locale,t('Открыть итоговую лабораторную модуля','Open the module’s final lab'));
     }).join('')}</div></section>`;
   }
@@ -107,7 +121,7 @@ export function academyCourseWorkMarkup({course,locale,modules,outline,work,proj
       const lab = path==='labs', detail = lab ? item.lab : item.assignments[0];
       if (!detail) return '';
       return card({title:lab ? detail.title : topic.title, description:detail.task,
-        detail:lab ? topic.title : detail.title,href:lessonHref(topic.id,lab?'academy-lab':'academy-assignments')},
+        detail:lab ? topic.title : detail.title,href:lessonHref(topic.id,lab?(detail.anchor??'academy-lab'):'academy-assignments')},
       locale,lab?t('Открыть лабораторную','Open lab'):t('Открыть задания','Open assignments'));
     }).join('');
     return entries?`<section class="academy-work-group" data-academy-work-group><h3>${escape(module.title)}</h3>

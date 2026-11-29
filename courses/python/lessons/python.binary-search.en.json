@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.binary-search",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Algorithms, collections and cost",
+  "locale": "en",
+  "title": "Searching sorted data",
+  "goal": "Shrink a half-open search interval. Return the first possible insertion position and distinguish it from a confirmed hit.",
+  "prerequisites": [
+    {
+      "lessonId": "python.stable-sort",
+      "text": "You know how to reason about ordering and ties."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-binary-search",
+      "term": "Binary search for a boundary",
+      "aliases": [
+        "bisect",
+        "bisect_left",
+        "binary search",
+        "двоичный поиск"
+      ],
+      "definition": "A comparison to the midpoint on nondecreasing data discards part of the range. The left boundary is the first value ≥ target or the end of the list.",
+      "simple": "Start left at 0 and right at len(values). The right boundary is excluded, so middle points to a real item whenever left < right.",
+      "purpose": "Shrink a half-open search interval. Return the first possible insertion position and distinguish it from a confirmed hit.",
+      "conditions": "Discarding a half is unjustified on unordered input. Establish sorted order or use a linear approach.",
+      "form": "left, right = 0, len(values)\nwhile left < right:\n    middle = (left + right) // 2",
+      "example": "def lower_bound(values, target):\n    left, right = 0, len(values)\n    while left < right:\n        middle = (left + right) // 2\n        if values[middle] < target:\n            left = middle + 1\n        else:\n            right = middle\n    return left\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n",
+      "breakdown": [
+        "Start [0,4), mid 2. Equality gives [0,2).",
+        "The next states [0,1) and [1,1) produce position 1."
+      ],
+      "observation": "1\n",
+      "mistake": "Index len(values) is the position after the last item. Check the boundary before reading it.",
+      "lessons": [
+        "python.binary-search"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "bisect_left and bisect_right",
+        "url": "https://docs.python.org/3.12/library/bisect.html#bisect.bisect_left"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "State the interval invariant and shrink it",
+      "paragraphs": [
+        "Start left at 0 and right at len(values). The right boundary is excluded, so middle points to a real item whenever left < right.",
+        "If values[middle] is below the target, a suitable slot lies after middle. Otherwise it is no later than middle. Equality may hide an earlier duplicate.",
+        "When left equals right you have an insertion position. To confirm a hit, check index < len(values) and equality."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "The first of two 3s",
+      "paragraphs": [
+        "Trace boundaries for the sorted row 1 3 3 5."
+      ],
+      "code": {
+        "source": "def lower_bound(values, target):\n    left, right = 0, len(values)\n    while left < right:\n        middle = (left + right) // 2\n        if values[middle] < target:\n            left = middle + 1\n        else:\n            right = middle\n    return left\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n",
+        "stdin": "1 3 3 5\n3\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Start [0,4), mid 2. Equality gives [0,2).",
+        "The next states [0,1) and [1,1) produce position 1."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Left and right boundaries",
+      "paragraphs": [
+        "bisect_left moves toward the left on equality. bisect_right finds a point after equal values. Subtract the boundaries to count repeats.",
+        "If the value is missing, both boundaries give the same insertion position."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "The end can be the answer",
+      "paragraphs": [
+        "Index len(values) is the position after the last item. Check the boundary before reading it.",
+        "Discarding a half is unjustified on unordered input. Establish sorted order or use a linear approach."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "A miss between neighbors",
+      "paragraphs": [
+        "Find left for 4 within 2 6 8 and decide if 4 is present.",
+        "left is 1, the slot between 2 and 6. Index 1 stores 6, so 4 is missing."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What does nondecreasing mean with duplicates?",
+      "feedback": "Every following value is at least its predecessor. Ties are allowed.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does lower_bound return for an empty list?",
+      "options": [
+        "−1",
+        "0",
+        "1"
+      ],
+      "correct": 1,
+      "feedback": [
+        "−1 may mean an unsuccessful hit, but insertion follows a different contract.",
+        "Yes. The only insertion position is 0.",
+        "There is no item to move past the zero position."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Find left for 4 within 2 6 8 and decide if 4 is present.",
+      "feedback": "left is 1, the slot between 2 and 6. Index 1 stores 6, so 4 is missing.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.binary-search-skill",
+    "prerequisites": [
+      "python.stable-sort"
+    ]
+  },
+  "teaching": {
+    "scene": "A catalogue is already sorted. Find the start of an equal-ticket run or the insertion slot for a new value.",
+    "predict": {
+      "prompt": "Why is the answer 1 when the first probe looks at index 2?",
+      "answer": "Equality moved right to 2, then middle 1 also matched. Only 1 lies below it."
+    },
+    "syntax": {
+      "termId": "python-binary-search",
+      "form": "left, right = 0, len(values)\nwhile left < right:\n    middle = (left + right) // 2",
+      "example": "def lower_bound(values, target):\n    left, right = 0, len(values)\n    while left < right:\n        middle = (left + right) // 2\n        if values[middle] < target:\n            left = middle + 1\n        else:\n            right = middle\n    return left\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n",
+      "explanation": "A comparison to the midpoint on nondecreasing data discards part of the range. The left boundary is the first value ≥ target or the end of the list.",
+      "mistake": "Index len(values) is the position after the last item. Check the boundary before reading it."
+    },
+    "practice": {
+      "strategy": "Record left, right and middle at each step and show that the search interval gets shorter.",
+      "diagnosis": "Index len(values) is the position after the last item. Check the boundary before reading it."
+    },
+    "apply": {
+      "prompt": "Find left for 4 within 2 6 8 and decide if 4 is present.",
+      "answer": "left is 1, the slot between 2 and 6. Index 1 stores 6, so 4 is missing."
+    },
+    "application": {
+      "prompt": "Find left for 4 within 2 6 8 and decide if 4 is present.",
+      "answer": "left is 1, the slot between 2 and 6. Index 1 stores 6, so 4 is missing.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.stable-sort",
+      "prompt": "What does nondecreasing mean with duplicates?",
+      "answer": "Every following value is at least its predecessor. Ties are allowed."
+    },
+    "bridge": {
+      "lessonId": "python.queue-and-stack",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.binary-search.task-1",
+    "title": "Find an insertion position",
+    "task": "Implement lower_bound using a half-open interval.",
+    "input": "A nondecreasing list of integers, then a target.",
+    "output": "First index with value >= target or the list length.",
+    "constraints": "At most 30 values. The list may be empty.",
+    "hint": "Start at 0 and len(values).",
+    "hints": [
+      "Start at 0 and len(values).",
+      "For a midpoint below target, set left = middle + 1.",
+      "Move right on equality."
+    ],
+    "criteria": [
+      "Every step shrinks the interval."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def lower_bound(values, target):\n    return 0\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "1 3 3 5\n3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "1 3 3 5\n3\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "First duplicate"
+      },
+      {
+        "input": "1 3 5\n6\n",
+        "output": "3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Past the last"
+      },
+      {
+        "input": "2 8\n0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Before first"
+      },
+      {
+        "input": "\n0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty list"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.binary-search.task-1",
+      "title": "Find an insertion position",
+      "task": "Implement lower_bound using a half-open interval.",
+      "input": "A nondecreasing list of integers, then a target.",
+      "output": "First index with value >= target or the list length.",
+      "constraints": "At most 30 values. The list may be empty.",
+      "hint": "Start at 0 and len(values).",
+      "hints": [
+        "Start at 0 and len(values).",
+        "For a midpoint below target, set left = middle + 1.",
+        "Move right on equality."
+      ],
+      "criteria": [
+        "Every step shrinks the interval."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def lower_bound(values, target):\n    return 0\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 5\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 5\n3\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "First duplicate"
+        },
+        {
+          "input": "1 3 5\n6\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Past the last"
+        },
+        {
+          "input": "2 8\n0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Before first"
+        },
+        {
+          "input": "\n0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty list"
+        }
+      ]
+    },
+    {
+      "id": "python.binary-search.task-2",
+      "title": "Confirm a match",
+      "task": "The starter prints the insertion position even for a miss. Verify the match before reporting it.",
+      "input": "Sorted integers, then the target.",
+      "output": "First equal item index or −1.",
+      "constraints": "At most 20 values, including an empty list.",
+      "hint": "lower_bound locates a position, not a confirmed hit.",
+      "hints": [
+        "lower_bound locates a position, not a confirmed hit.",
+        "Check the index against length first.",
+        "Within bounds, compare value with target."
+      ],
+      "criteria": [
+        "Never read past the end."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def lower_bound(values, target):\n    left, right = 0, len(values)\n    while left < right:\n        middle = (left + right) // 2\n        if values[middle] < target:\n            left = middle + 1\n        else:\n            right = middle\n    return left\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(lower_bound(values, target))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 5\n4\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 5\n4\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "A gap"
+        },
+        {
+          "input": "1 2 8\n8\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Last item"
+        },
+        {
+          "input": "\n1\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty list"
+        }
+      ]
+    },
+    {
+      "id": "python.binary-search.task-3",
+      "title": "Count an equal-value run",
+      "task": "Find both boundaries with bisect and count equal values.",
+      "input": "A sorted integer list and a target.",
+      "output": "left L right R count N.",
+      "constraints": "At most 30 values; use two bisect operations.",
+      "hint": "Import bisect_left and bisect_right.",
+      "hints": [
+        "Import bisect_left and bisect_right.",
+        "The boundaries enclose all equal items.",
+        "N is R−L."
+      ],
+      "criteria": [
+        "The half-open slice length counts the duplicates."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from bisect import bisect_left, bisect_right\nvalues = list(map(int, input().split()))\ntarget = int(input())\n# TODO: find both bounds\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 3 7\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 3 7\n3\n",
+          "output": "left 1 right 4 count 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Three repeats"
+        },
+        {
+          "input": "1 4\n3\n",
+          "output": "left 1 right 1 count 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Miss"
+        },
+        {
+          "input": "1 2\n9\n",
+          "output": "left 2 right 2 count 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "After the end"
+        }
+      ]
+    },
+    {
+      "id": "python.binary-search.task-4",
+      "title": "Verify the precondition",
+      "task": "Check source order before using the supplied binary search.",
+      "input": "Whitespace-separated integers, then a target.",
+      "output": "unsorted, or the first target index or −1.",
+      "constraints": "At most 40 values. Equal neighbors are allowed. Preserve the original input.",
+      "hint": "Use index pairs or zip to scan neighbors.",
+      "hints": [
+        "Use index pairs or zip to scan neighbors.",
+        "An inversion is previous > current.",
+        "Run lower_bound only after validation passes."
+      ],
+      "criteria": [
+        "Return positions in the supplied order."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def lower_bound(values, target):\n    left, right = 0, len(values)\n    while left < right:\n        middle = (left + right) // 2\n        if values[middle] < target:\n            left = middle + 1\n        else:\n            right = middle\n    return left\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\n# TODO: verify order, then identify a confirmed match\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "5 1 7\n1\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "5 1 7\n1\n",
+          "output": "unsorted\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Inversion"
+        },
+        {
+          "input": "1 2 2\n2\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Duplicate values"
+        },
+        {
+          "input": "1 2 9\n3\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing item"
+        }
+      ]
+    }
+  ]
+}

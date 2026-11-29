@@ -92,6 +92,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Locate the earliest disagreement in a trace",
+      "paragraphs": [
+        "At the example boundary 70 the integer parses successfully. The below-20 and above-70 flags both equal 0, so stdout gives accepted. The trace goes to stderr.",
+        "The assignment’s upper limit 90 is inclusive too. Its trace should say value 90 below 0 above 0. The starter says above 1 even though it parsed the input correctly.",
+        "If the trace had a wrong number after value, inspect input parsing. When above is the first mismatch, focus on value >= 90. Repair it and repeat the same input.",
+        "After repairing 90, test neighbors 89 and 91, then malformed 90x. These checks verify adjacent values and separate parse rejection."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Find the earliest changed value",
       "paragraphs": [
@@ -274,6 +284,33 @@
     ],
     "exercises": [
       {
+        "title": "Read two boundary flags",
+        "task": "Predict both flags for 89, 90, and 91 in the repaired version. Locate the first change.",
+        "hints": [
+          "All three exceed the lower limit.",
+          "90 is still included."
+        ],
+        "answer": "below is always 0. above is 0, 0, then 1. It first changes at 91."
+      },
+      {
+        "title": "Repair one comparison",
+        "task": "Capture starter stderr and stdout for 90. Compare to the contract and repair the cause without changing trace fields.",
+        "hints": [
+          "stderr confirms the parser read 90.",
+          "The upper flag means strictly above the limit."
+        ],
+        "answer": "At 90 the starter gives above 1 and invalid. Use value > 90 to get above 0 and accepted."
+      },
+      {
+        "title": "A rejection before range tracing",
+        "task": "Why should 90x produce no range flags in this assignment? Which channel contains invalid?",
+        "hints": [
+          "Range tracing happens only after parsing.",
+          "A numeric prefix with a letter is not a complete integer."
+        ],
+        "answer": "Parsing rejects the line. stdout contains invalid, stderr is empty, and the contract uses exit code 0."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use 40–60 and design a test for a faulty lower boundary.",
         "criteria": [
@@ -307,7 +344,8 @@
       "form": "fprintf(stderr, \"label %d\\n\", expression);",
       "example": "int below = value < 20;\nint above = value > 70;\nfprintf(stderr, \"value %ld below %d above %d\\n\", value, below, above);",
       "explanation": "fprintf sends the trace values to stderr. puts sends the result to stdout. Predict the values, then compare the two streams separately.",
-      "mistake": "Sending the trace to stdout changes the exact contract output. Looking only at invalid hides whether rejection came from parsing or range checking."
+      "mistake": "Sending the trace to stdout changes the exact contract output. Looking only at invalid hides whether rejection came from parsing or range checking.",
+      "application": "Write expected and actual intermediate facts. Repair the first disagreement, then rerun the original and neighboring tests."
     },
     "focus": "    int below = value < 20;\n    int above = value > 70;\n    fprintf(stderr, \"value %ld below %d above %d\\n\", value, below, above);\n    puts(below || above ? \"invalid\" : \"accepted\");\n    return 0;"
   }

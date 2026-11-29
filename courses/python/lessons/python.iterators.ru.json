@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.iterators",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Итераторы, next и конец последовательности",
+  "goal": "Получайте элементы по одному и различайте исчерпанный проход и исходную коллекцию.",
+  "prerequisites": [
+    {
+      "text": "Понимать, когда операция строит отдельный результат.",
+      "lessonId": "python.sorting-keys"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-iterator-next",
+      "term": "Итератор и исчерпание",
+      "aliases": [
+        "iter",
+        "next",
+        "StopIteration",
+        "iterator"
+      ],
+      "definition": "Итератор хранит состояние прохода и выдаёт значения по одному.",
+      "simple": "Итератор хранит состояние прохода и выдаёт значения по одному.",
+      "purpose": "Получайте элементы по одному и различайте исчерпанный проход и исходную коллекцию.",
+      "conditions": "Укажите значение по умолчанию, если конец штатный и его нужно обработать явно.",
+      "form": "stream = iter(source)\nfirst = next(stream, None)",
+      "example": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+      "breakdown": [
+        "Один вызов next получает один элемент и сдвигает позицию.",
+        "Когда элементы закончились, значение по умолчанию заменяет StopIteration."
+      ],
+      "observation": "east\nwest\nend",
+      "mistake": "Если второй цикл ничего не выдаёт, проверьте, используется ли тот же исчерпанный итератор. Создайте новый проход по сохранённому источнику или создайте источник заново.",
+      "lessons": [
+        "python.iterators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Итераторы",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#iterators"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "iter создаёт проход, next забирает следующий элемент",
+      "paragraphs": [
+        "Вызов iter(source) превращает источник в итератор. Итератор помнит, какие элементы уже отдал. next запрашивает следующий, а после исчерпания вызывает StopIteration.",
+        "next(stream, default) возвращает default вместо исключения в конце. for сам получает элементы и останавливается при StopIteration. Список поддерживает много отдельных проходов, а конкретный итератор исчерпывается."
+      ]
+    },
+    {
+      "id": "next",
+      "title": "Положение итератора после next",
+      "paragraphs": [
+        "Запишите, какой элемент остаётся после каждого вызова."
+      ],
+      "code": {
+        "source": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+        "stdin": "",
+        "output": "east\nwest\nend\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Один вызов next получает один элемент и сдвигает позицию.",
+        "Когда элементы закончились, значение по умолчанию заменяет StopIteration."
+      ]
+    },
+    {
+      "id": "fresh",
+      "title": "Новый проход по источнику",
+      "paragraphs": [
+        "Сравните повторный проход по итератору и новый iter исходного списка."
+      ],
+      "code": {
+        "source": "source = [5, 8, 3]\nstream = iter(source)\nprint(next(stream))\nprint(list(stream))\nprint(list(stream))\nprint(list(iter(source)))\n",
+        "stdin": "",
+        "output": "5\n[8, 3]\n[]\n[5, 8, 3]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "list(stream) забирает только остаток и исчерпывает stream.",
+        "Исходный список создаёт новый независимый проход."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если второй цикл ничего не выдаёт, проверьте, используется ли тот же исчерпанный итератор. Создайте новый проход по сохранённому источнику или создайте источник заново.",
+        "Если next вызывает StopIteration на пустом входе, добавьте обработку конца. Значение по умолчанию выбирайте так, чтобы не спутать его с данными."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте остаток после двух шагов",
+      "paragraphs": [
+        "Добавьте второй next перед list(stream) для входа [5, 8, 3]. Как изменится остаток?",
+        "После 5 и 8 остаётся только [3]."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что делает цикл for при StopIteration?",
+      "feedback": "Завершает перебор.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что даёт next(iter([]), 'end')?",
+      "correct": 0,
+      "options": [
+        "'end'",
+        "[]",
+        "StopIteration"
+      ],
+      "feedback": [
+        "Задан результат на случай конца.",
+        "Пустой список здесь источник.",
+        "Значение по умолчанию обрабатывает конец."
+      ],
+      "recall": "next"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему новый iter(source) снова выдаёт 5 в примере?",
+      "feedback": "Список хранит значения и создаёт независимую позицию прохода.",
+      "recall": "fresh"
+    }
+  ],
+  "skill": {
+    "id": "python.iterators-skill",
+    "prerequisites": [
+      "python.sorting-keys"
+    ]
+  },
+  "teaching": {
+    "scene": "Сканер выдаёт этикетки последовательно. Первая проверка забрала одну этикетку. Вторая должна продолжить с текущего положения, а полный повтор запускается от сохранённого списка.",
+    "predict": {
+      "prompt": "Что выдаст третий вызов next(stream, 'end') при двух этикетках?",
+      "answer": "end. Два значения уже потреблены."
+    },
+    "syntax": {
+      "termId": "python-iterator-next",
+      "form": "stream = iter(source)\nfirst = next(stream, None)",
+      "example": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+      "explanation": "Итератор хранит состояние прохода и выдаёт значения по одному.",
+      "mistake": "Если второй цикл ничего не выдаёт, проверьте, используется ли тот же исчерпанный итератор. Создайте новый проход по сохранённому источнику или создайте источник заново."
+    },
+    "practice": {
+      "strategy": "Нарисуйте позицию итератора после каждого запроса.",
+      "diagnosis": "Проверьте пустой источник и исчерпание на ровной границе."
+    },
+    "apply": {
+      "prompt": "Добавьте второй next перед list(stream) для входа [5, 8, 3]. Как изменится остаток?",
+      "answer": "После 5 и 8 остаётся только [3]."
+    },
+    "application": {
+      "prompt": "Добавьте второй next перед list(stream) для входа [5, 8, 3]. Как изменится остаток?",
+      "answer": "После 5 и 8 остаётся только [3].",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.sorting-keys",
+      "prompt": "Для чего бывает нужен исходный порядок измерений?",
+      "answer": "Он позволяет сопоставить записи с моментами измерения или повторить исходный проход."
+    },
+    "bridge": {
+      "lessonId": "python.generators-yield",
+      "prompt": "Создадим свой итератор, запоминающий место остановки.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.iterators.task-1",
+    "title": "Возьмите первую запись",
+    "task": "Выведите первое слово или empty. Используйте next.",
+    "hint": "Получите iter от списка слов.",
+    "hints": [
+      "Получите iter от списка слов.",
+      "Задайте умолчание.",
+      "Два слова всё равно дают один ответ."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Одна строка слов через пробел.",
+    "output": "Первое слово или empty.",
+    "constraints": "Источник может быть пустым.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "words = input().split()\nstream = iter(words)\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "next",
+    "stdin": "east west\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "east west\n",
+        "output": "east\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "a a\n",
+        "output": "a\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.iterators.task-1",
+      "title": "Возьмите первую запись",
+      "task": "Выведите первое слово или empty. Используйте next.",
+      "hint": "Получите iter от списка слов.",
+      "hints": [
+        "Получите iter от списка слов.",
+        "Задайте умолчание.",
+        "Два слова всё равно дают один ответ."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка слов через пробел.",
+      "output": "Первое слово или empty.",
+      "constraints": "Источник может быть пустым.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "words = input().split()\nstream = iter(words)\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "next",
+      "stdin": "east west\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "east west\n",
+          "output": "east\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "a a\n",
+          "output": "a\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-2",
+      "title": "Обработайте исчерпание",
+      "task": "Вычитайте из одного прохода две строки вывода. Если значения кончились, напечатайте end вместо очередного слова.",
+      "hint": "Не создавайте новый проход для второго слова.",
+      "hints": [
+        "Не создавайте новый проход для второго слова.",
+        "Передайте end как умолчание.",
+        "У пустого источника обе строки end."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка слов.",
+      "output": "Две строки слова либо end.",
+      "constraints": "Используйте один итератор и ровно два запроса.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "stream = iter(input().split())\nprint(next(stream))\nprint(next(stream))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "north south east\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "north south east\n",
+          "output": "north\nsouth\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "north\n",
+          "output": "north\nend\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "end\nend\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-3",
+      "title": "Напечатайте хвост прохода",
+      "task": "Пропустите первое слово. Напечатайте оставшиеся через пробел.",
+      "hint": "Один next сдвигает позицию.",
+      "hints": [
+        "Один next сдвигает позицию.",
+        "Переберите тот же итератор.",
+        "Обработайте пустой список."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Строка слов через пробел.",
+      "output": "Строка оставшихся слов.",
+      "constraints": "Пустой хвост печатается как пустая строка.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "stream = iter(input().split())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fresh",
+      "stdin": "a b c\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "a b c\n",
+          "output": "b c\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "a\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-4",
+      "title": "Сравните остаток и полный проход",
+      "task": "Пропустите k элементов. На первой строке напечатайте остаток, на второй — полный исходный список.",
+      "hint": "Сохраните источник отдельно от итератора.",
+      "hints": [
+        "Сохраните источник отдельно от итератора.",
+        "Используйте next(..., None) для больших k.",
+        "Вторая строка всегда показывает исходный порядок."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Неотрицательное k от 0 до 20, затем строка слов.",
+      "output": "Две строки слов через пробел.",
+      "constraints": "k может превосходить длину источника.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "2\na b c d\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "2\na b c d\n",
+          "output": "c d\na b c d\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "4\nx y\n",
+          "output": "\nx y\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "0\na b\n",
+          "output": "a b\na b\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

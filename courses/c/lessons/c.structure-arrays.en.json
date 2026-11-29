@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "The identifier finds a record, the count describes it",
+      "paragraphs": [
+        "Each Tool has an id and a count. Searching for 23 compares IDs 17 and 23. The second comparison matches, so find returns the address of that record in the original array.",
+        "The pointer does not contain a second copy of the record. tool->id and tool->count read its members through the address. Without a match, find returns NULL, and print_tool prints missing before member access.",
+        "In the task, ID 54 has count 0. Zero is a valid quantity and does not mean the record is missing. Separately try search ID 0 to see invalid for the out-of-range key.",
+        "Test a key equal to another record’s quantity but not its ID. Record 77 has quantity 26. Query 26 must not return record 77 because lookup compares IDs."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -261,6 +271,33 @@
     ],
     "exercises": [
       {
+        "title": "One zero and two failures",
+        "task": "Predict output for keys 54, 26, and 0. Which condition is checked first in each case?",
+        "hints": [
+          "54 is a valid existing ID.",
+          "26 exists as a quantity, not an ID."
+        ],
+        "answer": "54 gives 54 0; 26 gives missing; 0 gives invalid before lookup."
+      },
+      {
+        "title": "Repair the compared field",
+        "task": "Run the starter for keys 77 and 26. Replace the comparison of quantity with an ID comparison and rerun.",
+        "hints": [
+          "77 is the ID of the record with quantity 26.",
+          "The starter checks the quantity."
+        ],
+        "answer": "Before fixing: missing and 77 26. After fixing: 77 26 and missing."
+      },
+      {
+        "title": "Why lifetime matters",
+        "task": "A function returns &items[i]. Where must items live for the caller to print the result afterward?",
+        "hints": [
+          "The pointer refers to a particular array element.",
+          "A local array inside lookup expires at return."
+        ],
+        "answer": "Use caller-owned storage that remains live when printed. An array local to the lookup function would no longer be available."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Add delivery {80, 77} to your own list. Predict the results for 77 and 80 with the correct comparison and with the original mistake.",
         "criteria": [
@@ -296,7 +333,8 @@
       "form": "if (records[i].id == wanted_id) {\n    return &records[i];\n}",
       "example": "const struct Tool *tool = find(tools, count, 23);\nif (tool != NULL) {\n    printf(\"%d %d\\n\", tool->id, tool->count);\n}",
       "explanation": "Use a dot to read a member from an array record. Once the result pointer has been checked, tool->count reads through it. The result borrows its address from the live array.",
-      "mistake": "Comparing quantity searches for a matching number of items, even with a different id. Select the member that represents the search key."
+      "mistake": "Comparing quantity searches for a matching number of items, even with a different id. Select the member that represents the search key.",
+      "application": "Use the identifier for lookup. Check absence via the returned pointer rather than by inspecting a payload field."
     },
     "focus": "    for (size_t i = 0; i < count; ++i) {\n        if (tools[i].id == id) {\n            return &tools[i];\n        }\n    }\n    return NULL;"
   }

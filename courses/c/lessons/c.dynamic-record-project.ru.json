@@ -84,6 +84,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Фиксация записи только после увеличения массива",
+      "paragraphs": [
+        "Очередь хранит указатель на записи, занятый префикс и вместимость. Перед добавлением требуется хотя бы одна свободная позиция. Если места нет, reserve пытается увеличить блок, не меняя used и записи до успеха.",
+        "Политика проверяет подряд два увеличения. Сначала вместимость 1 становится 2. Следующее добавление требует 4. Флаг 2 отменяет второе увеличение, поэтому очередь с двумя записями и числом 2 в capacity должна сохраниться.",
+        "Счётчик относится к допустимой попытке роста, а не к каждому вызову append. Для роста после проверки размера увеличьте attempts и сравните его с fail_at. Имитация отказа происходит раньше realloc.",
+        "Проверьте каждый ID и значение, а не только сумму. Разные наборы записей иногда имеют ту же сумму. Отдельный тест с полным контролем состояния помогает подтвердить, что первый отказ останавливает дальнейшую обработку без потери сохранённых записей."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Локализуйте и проверьте ошибку",
       "paragraphs": [
@@ -270,6 +280,33 @@
     ],
     "exercises": [
       {
+        "title": "Отличите две попытки",
+        "task": "Для входа 20 30 2 напишите вместимость до первой записи, после неё и после отказа. Что останется в префиксе?",
+        "hints": [
+          "Стартует 1:10 при вместимости 1.",
+          "Второй рост отказался до новой записи."
+        ],
+        "answer": "Вместимости 1, 2 и 2; остаются 1:10 и 2:20. Сводка allocation-failed 2 2 30."
+      },
+      {
+        "title": "Считайте до сравнения",
+        "task": "В заготовке reserve сравнивает начальный attempts с fail_at, но не увеличивает attempts. Дополните код и сравните 20 30 1 и 20 30 2.",
+        "hints": [
+          "Увеличение нужно после проверки размера.",
+          "Первое сравнение должно увидеть attempts == 1."
+        ],
+        "answer": "После проверки добавьте ++policy->attempts. Флаг 1 оставляет allocation-failed 1 1 10, флаг 2 — allocation-failed 2 2 30."
+      },
+      {
+        "title": "Проверка сильнее суммы",
+        "task": "Результат для входа 20 30 0 содержит три записи со значениями 10, 20 и 30. Придумайте неправильный набор с той же суммой и объясните, чем тест его найдёт.",
+        "hints": [
+          "Сумма 60 может складываться из других чисел.",
+          "Сравните пары ID:значение, не меняя их порядок."
+        ],
+        "answer": "10, 21 и 29 тоже дают 60. Проверка строк 1:10, 2:20, 3:30 выявляет отличия."
+      },
+      {
         "title": "Перенос идеи",
         "task": "В отдельной копии исправленной программы вставьте после итогового printf, перед destroy(&queue), цикл for (size_t i = 0; i < queue.used; ++i) { printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value); } Запустите 20 30 2, затем отдельно 20 30 0. Сравните номера и значения записей.",
         "criteria": [
@@ -277,7 +314,125 @@
           "При 20 30 0 после ok 3 4 60 идут строки 1:10, 2:20 и 3:30. Первые две записи совпадают по обоим полям. Строки 3:30 в запуске с отказом нет."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · журнал с контролем третьего роста",
+      "goal": "Запишите четыре значения в динамический журнал. Различите номер добавления и номер увеличения вместимости, проверьте сохранность записей при отказе.",
+      "steps": [
+        "Откройте лабораторную как отдельную работу Code Studio. Она хранит отдельный черновик и даёт отчёт по всем полям записи.",
+        "Ввод содержит четыре целых значения 0…9999 и номер искусственного отказа 0…3 на одной строке не длиннее 63 байтов. Ноль разрешает все увеличения. Каждый запуск начинает с 1:10 и одной выделенной ячейки.",
+        "Заполните запись в append после проверки вместимости. Используйте следующий ID, номер занятой позиции и действительное входное значение. Только после записи увеличивайте used.",
+        "Для 20 30 40 50 3 выпишите вместимость после каждого из четырёх добавлений: 2, 4, 4, 4. Четвёртое добавление вызывает третье увеличение и отклоняется. Проверьте все прежние записи, их порядок и сводку.",
+        "Повторите с флагом 0. Должны сохраниться пять записей, вместимость вырасти до 8, а число попыток роста остаться 3. Проверьте ноль среди добавленных значений как обычное данное.",
+        "Сверьте строку cleared 1 после уничтожения очереди. Она проверяет очищенные поля владельца. Освобождение самого блока подтверждается просмотром вызова free в destroy."
+      ],
+      "evidence": [
+        "Исходник отдельной лабораторной и таблица из входа, ожидаемого и наблюдаемого отчёта.",
+        "Для отказов 1, 2 и 3 отмечено, какое добавление вызвало соответствующий рост.",
+        "В таблице сверены все записи id:value после отказа и состояние владельца после destroy."
+      ],
+      "check": "Для 20 30 40 50 3 вывод начинается с allocation-failed 4 4 100 3, далее 1:10, 2:20, 3:30, 4:40 и cleared 1. Для флага 0 начало ok 5 8 150 3, добавляется строка 5:50.",
+      "criteria": [
+        "Первая строка состоит из статуса, used, capacity, суммы и attempts через одиночные пробелы. Затем отдельные строки id:value в порядке добавления. Последняя строка cleared 1 означает очищенного владельца.",
+        "При недопустимой первой строке печатается только invalid. При отказе первоначального выделения печатается только allocation-failed.",
+        "При невозможности роста прекращайте добавления. Ни отказ, ни очистка не читают ячейки вне занятой части. Лишние строки ввода игнорируются."
+      ],
+      "hint": "Успешная запись получает id = used + 1. Используйте входное value после подготовки вместимости и увеличьте used ровно один раз.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdint.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum { MAX_CAPACITY = 8 };\n\nstruct Record {\n    size_t id;\n    int value;\n};\n\nstruct Queue {\n    struct Record *items;\n    size_t used;\n    size_t capacity;\n};\n\nstruct GrowthPolicy {\n    unsigned attempts;\n    unsigned fail_at;\n};\n\nstatic int reserve(struct Queue *queue, struct GrowthPolicy *policy)\n{\n    if (queue->capacity == 0 || queue->capacity > MAX_CAPACITY / 2) {\n        return 0;\n    }\n    size_t next_capacity = queue->capacity * 2;\n    if (next_capacity > SIZE_MAX / sizeof *queue->items) {\n        return 0;\n    }\n    ++policy->attempts;\n    if (policy->attempts == policy->fail_at) {\n        return 0;\n    }\n    struct Record *next = realloc(queue->items, next_capacity * sizeof *queue->items);\n    if (next == NULL) {\n        return 0;\n    }\n    queue->items = next;\n    queue->capacity = next_capacity;\n    return 1;\n}\n\nstatic int append(struct Queue *queue, struct GrowthPolicy *policy, int value)\n{\n    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    (void)value; /* TODO: use the validated input when writing the record. */\n    queue->items[queue->used] = (struct Record){.id = 0, .value = 0};\n    ++queue->used;\n    return 1;\n}\n\nstatic long total(const struct Queue *queue)\n{\n    long sum = 0;\n    for (size_t i = 0; i < queue->used; ++i) {\n        sum += queue->items[i].value;\n    }\n    return sum;\n}\n\nstatic void destroy(struct Queue *queue)\n{\n    free(queue->items);\n    *queue = (struct Queue){0};\n}\n\nint main(void)\n{\n    int input[5];\n    const int minimum[] = {0, 0, 0, 0, 0};\n    const int maximum[] = {9999, 9999, 9999, 9999, 3};\n    if (!read_values(input, minimum, maximum, 5)) {\n        puts(\"invalid\");\n        return 0;\n    }\n    struct Queue queue = {malloc(sizeof(struct Record)), 1, 1};\n    if (queue.items == NULL) {\n        puts(\"allocation-failed\");\n        return 0;\n    }\n    queue.items[0] = (struct Record){.id = 1, .value = 10};\n    struct GrowthPolicy policy = {.attempts = 0, .fail_at = (unsigned)input[4]};\n    int ok = 1;\n    for (size_t i = 0; i < 4 && ok; ++i) {\n        ok = append(&queue, &policy, input[i]);\n    }\n    printf(\"%s %zu %zu %ld %u\\n\", ok ? \"ok\" : \"allocation-failed\",\n           queue.used, queue.capacity, total(&queue), policy.attempts);\n    for (size_t i = 0; i < queue.used; ++i) {\n        printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value);\n    }\n    destroy(&queue);\n    printf(\"cleared %d\\n\", queue.items == NULL && queue.used == 0 && queue.capacity == 0);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "20 30 40 50 0\n",
+      "cases": [
+        {
+          "label": "Все четыре добавления",
+          "input": "20 30 40 50 0\n",
+          "output": "ok 5 8 150 3\n1:10\n2:20\n3:30\n4:40\n5:50\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отказ первой попытки роста",
+          "input": "20 30 40 50 1\n",
+          "output": "allocation-failed 1 1 10 1\n1:10\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отказ второй попытки роста",
+          "input": "20 30 40 50 2\n",
+          "output": "allocation-failed 2 2 30 2\n1:10\n2:20\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отказ третьей попытки роста",
+          "input": "20 30 40 50 3\n",
+          "output": "allocation-failed 4 4 100 3\n1:10\n2:20\n3:30\n4:40\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нули и неизменная сумма",
+          "input": "0 0 0 0 0\n",
+          "output": "ok 5 8 10 3\n1:10\n2:0\n3:0\n4:0\n5:0\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Верхние значения",
+          "input": "9999 9999 9999 9999 0\n",
+          "output": "ok 5 8 40006 3\n1:10\n2:9999\n3:9999\n4:9999\n5:9999\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Недопустимый флаг",
+          "input": "20 30 40 50 4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пропущено последнее значение",
+          "input": "20 30 40 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отрицательное значение",
+          "input": "20 -30 40 50 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Лишняя строка",
+          "input": "1 2 3 4 0\nextra\n",
+          "output": "ok 5 8 20 3\n1:10\n2:1\n3:2\n4:3\n5:4\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdint.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum { MAX_CAPACITY = 8 };\n\nstruct Record {\n    size_t id;\n    int value;\n};\n\nstruct Queue {\n    struct Record *items;\n    size_t used;\n    size_t capacity;\n};\n\nstruct GrowthPolicy {\n    unsigned attempts;\n    unsigned fail_at;\n};\n\nstatic int reserve(struct Queue *queue, struct GrowthPolicy *policy)\n{\n    if (queue->capacity == 0 || queue->capacity > MAX_CAPACITY / 2) {\n        return 0;\n    }\n    size_t next_capacity = queue->capacity * 2;\n    if (next_capacity > SIZE_MAX / sizeof *queue->items) {\n        return 0;\n    }\n    ++policy->attempts;\n    if (policy->attempts == policy->fail_at) {\n        return 0;\n    }\n    struct Record *next = realloc(queue->items, next_capacity * sizeof *queue->items);\n    if (next == NULL) {\n        return 0;\n    }\n    queue->items = next;\n    queue->capacity = next_capacity;\n    return 1;\n}\n\nstatic int append(struct Queue *queue, struct GrowthPolicy *policy, int value)\n{\n    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    queue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = value};\n    ++queue->used;\n    return 1;\n}\n\nstatic long total(const struct Queue *queue)\n{\n    long sum = 0;\n    for (size_t i = 0; i < queue->used; ++i) {\n        sum += queue->items[i].value;\n    }\n    return sum;\n}\n\nstatic void destroy(struct Queue *queue)\n{\n    free(queue->items);\n    *queue = (struct Queue){0};\n}\n\nint main(void)\n{\n    int input[5];\n    const int minimum[] = {0, 0, 0, 0, 0};\n    const int maximum[] = {9999, 9999, 9999, 9999, 3};\n    if (!read_values(input, minimum, maximum, 5)) {\n        puts(\"invalid\");\n        return 0;\n    }\n    struct Queue queue = {malloc(sizeof(struct Record)), 1, 1};\n    if (queue.items == NULL) {\n        puts(\"allocation-failed\");\n        return 0;\n    }\n    queue.items[0] = (struct Record){.id = 1, .value = 10};\n    struct GrowthPolicy policy = {.attempts = 0, .fail_at = (unsigned)input[4]};\n    int ok = 1;\n    for (size_t i = 0; i < 4 && ok; ++i) {\n        ok = append(&queue, &policy, input[i]);\n    }\n    printf(\"%s %zu %zu %ld %u\\n\", ok ? \"ok\" : \"allocation-failed\",\n           queue.used, queue.capacity, total(&queue), policy.attempts);\n    for (size_t i = 0; i < queue.used; ++i) {\n        printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value);\n    }\n    destroy(&queue);\n    printf(\"cleared %d\\n\", queue.items == NULL && queue.used == 0 && queue.capacity == 0);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.resizable-record-invariant",
@@ -306,7 +461,8 @@
       "form": "if (queue->used == queue->capacity && !reserve(queue, policy)) {\n    return 0;\n}\nqueue->items[queue->used] = record;\n++queue->used;",
       "example": "if (queue->used == queue->capacity && !reserve(queue, policy)) {\n    return 0;\n}\nqueue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = 8};\n++queue->used;",
       "explanation": "Первые used записей образуют закреплённую часть списка. Добавление меняет её только после проверки места и успешного роста, если он нужен.",
-      "mistake": "Увеличение used до reserve делает незаписанную ячейку видимой. При отказе также нельзя менять указатель владельца или capacity."
+      "mistake": "Увеличение used до reserve делает незаписанную ячейку видимой. При отказе также нельзя менять указатель владельца или capacity.",
+      "application": "Сохраняйте данные только после успешной подготовки вместимости. При ошибке сравните наблюдаемое состояние до и после попытки: used, capacity, идентификаторы и значения."
     },
     "focus": "    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    queue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = value};\n    ++queue->used;"
   }

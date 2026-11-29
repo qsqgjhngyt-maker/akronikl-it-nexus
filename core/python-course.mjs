@@ -36,11 +36,16 @@ export async function mountPythonCourse(host,{
   const selected=curriculum.modules.find(module=>module.id===params.get('module'))?.id;
   const tab=['practicums','projects','final'].includes(params.get('tab'))?params.get('tab'):'overview';
   const path=['tasks','labs'].includes(params.get('path'))?params.get('path'):'topics';
-  const [lesson,work,project]=await Promise.all([
+  const section=params.get('at');
+  const requestedProject=topic&&stage==='practice'&&section?.startsWith('python-project-')?section:null;
+  const browseProjects=!topic&&!selected&&['projects','final'].includes(tab);
+  const [lesson,work,project,courseProjects]=await Promise.all([
     topic?loadData(`lessons/${topic.id}.${locale}.json`):null,
-    !topic&&!selected&&(tab==='practicums'||path!=='topics')?loadData(`work.${locale}.json`):null,
-    !topic&&!selected&&['projects','final'].includes(tab)?loadData(`project.${locale}.json`):null,
+    !topic&&!selected?loadData(`work.${locale}.json`):null,
+    browseProjects?loadData(`project.${locale}.json`):null,
+    browseProjects||requestedProject?loadData(`projects.${locale}.json`):[],
   ]);
+  const selectedProject=courseProjects.find(item=>item.section===requestedProject&&item.lessonId===topic?.id);
   if (!isCurrent()) return null;
   if (lesson && (lesson.id!==topic.id||lesson.locale!==locale||lesson.courseId!=='python')) {
     throw Error('PYTHON_COURSE_DATA_MISMATCH');
@@ -56,9 +61,11 @@ export async function mountPythonCourse(host,{
   try { storage.getItem('last-lesson'); } catch { writable=false; }
   host.innerHTML='<p class="c-route-status" role="status" data-python-route-status></p>' +
     (lesson ? pythonLessonMarkup({lesson,topics,module:curriculum.modules.find(item=>item.id===lesson.moduleId),
-      locale,stage,t,responses,assistantEnabled:Boolean(openAssistant),studied,canSave:writable}) :
+      locale,stage,t,responses,extraProject:selectedProject,
+      assistantEnabled:Boolean(openAssistant),studied,canSave:writable}) :
       (lessonId?`<p>${t('Эта тема недоступна. Откройте программу курса.','This lesson is unavailable. Open the course outline.')}</p>`:'')+
-      pythonOverview({curriculum,manifest,locale,t,selected,tab,path,work,project,studied,
+      pythonOverview({curriculum,manifest,locale,t,selected,tab,path,work,
+        project:[project,...courseProjects].filter(Boolean),studied,
         resume:readPythonState(storage,'last-lesson',null)}));
   host.prepend(style);
   if (!lesson) {
@@ -87,7 +94,7 @@ export async function mountPythonCourse(host,{
       return false;
     }
   }
-  if (writable) store('last-lesson',{lessonId,stage});
+  if (writable) store('last-lesson',{lessonId,stage,...(selectedProject?{section:selectedProject.section}: {})});
   bindAcademyLessonMenu(host,{locale,courseId:'python',topicId:lesson.id,title:lesson.title,
     signal,isCurrent,openAssistant,showError:message=>{routeStatus.textContent=message;}});
 
@@ -151,7 +158,8 @@ export async function mountPythonCourse(host,{
   }
 
   let workspace, workspacePanel;
-  const tasks=new Map([...lesson.practices,lesson.lab,lesson.project].filter(Boolean).map(task=>[task.id,task]));
+  const tasks=new Map([...lesson.practices,lesson.lab,lesson.project,selectedProject]
+    .filter(Boolean).map(task=>[task.id,task]));
   function openWork(panel,{focus=true}={}) {
     if (workspacePanel===panel) {
       if (focus) workspace.focus();

@@ -103,6 +103,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Count the reads and track the sum",
+      "paragraphs": [
+        "A for loop has three parts. It initializes once, checks the condition before every iteration, and changes the counter after the body. For row 1 through 4, the contributions are 3, 6, 9, and 12; the partial totals are 3, 9, 18, and 30. The next check, with row = 5, rejects another iteration.",
+        "In the independent task, i counts the successful records before the next read. With i < boxes the body runs exactly boxes times; a zero size skips to the final output. An early read or print before the condition changes the empty-batch behavior.",
+        "The sum invariant is: before iteration i, total contains exactly the valid weights from the first i records. Add the new weight only after parsing succeeds. On an unreadable record reject the whole summary even if earlier entries produced a nonzero total.",
+        "Compare two inputs with the same declared count. One ends at the last required row; the other has an arbitrary tail. Equal summaries check that the loop stopped at the batch size."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "One iteration too many or too few",
       "paragraphs": [
@@ -224,6 +234,43 @@
     ],
     "exercises": [
       {
+        "title": "Trace two weights",
+        "task": "For input 2, 4, 6 write down i and total before both iterations and after exit.",
+        "criteria": [
+          "The pairs are (0,0), (1,4), and (2,10); output is weight 10."
+        ],
+        "hints": [
+          "The first number only sets the read count.",
+          "Add each weight after its validation."
+        ],
+        "answer": "There is no weight before the first read. After 4 the sum is 4; after 6 it is 10. At i = 2 the condition is false."
+      },
+      {
+        "title": "A zero batch with a tail",
+        "task": "Feed 0 and then a separate line 201. Explain why 201 does not affect the summary.",
+        "criteria": [
+          "Only weight 0 appears because the body never ran."
+        ],
+        "hints": [
+          "The condition is checked before reading a weight.",
+          "0 < 0 is false."
+        ],
+        "answer": "The size is already known. A zero batch requires no weight lines, leaving 201 outside the contract."
+      },
+      {
+        "title": "Reject without a partial total",
+        "task": "Write the output for 2, 7, 201 and for 2, 7, 200. Name the point where behavior diverges.",
+        "criteria": [
+          "With 201 the result is invalid; with 200 it is weight 207.",
+          "There is no partial weight 7."
+        ],
+        "hints": [
+          "The sum is 7 at the start of the second iteration in both cases.",
+          "The second record allows a maximum of 200."
+        ],
+        "answer": "The divergence is in second-record validation. The rejected path returns with invalid; the accepted one produces a complete sum."
+      },
+      {
         "title": "Locate an extra read",
         "task": "Predict the result for size 1, weight 4 and an extra line 999. Explain how to detect an accidental i <= boxes.",
         "criteria": [
@@ -341,7 +388,8 @@
       "form": "int total = 0;\nfor (int i = 0; i < count; ++i) {\n    total += value_for_this_iteration;\n}",
       "example": "int total = 0;\nfor (int row = 1; row <= 3; ++row) {\n    total += 2 * row;\n}",
       "explanation": "The accumulator stores the sum of processed values. Zero describes the state before the first step, and each next item is added once.",
-      "mistake": "Update the shared total inside the loop and initialize it before the loop."
+      "mistake": "Update the shared total inside the loop and initialize it before the loop.",
+      "application": "Choose for when the number of repetitions is known before the first read in the loop body."
     },
     "focus": "int main(void)\n{\n    int total = 0;\n    for (int row = 1; row <= 4; ++row) {\n        total += 3 * row;\n    }\n    printf(\"%d\\n\", total);\n    return 0;\n}"
   }

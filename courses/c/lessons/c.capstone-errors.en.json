@@ -121,6 +121,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Load failures stop execution before commands",
+      "paragraphs": [
+        "The loader validates each row before append. The second row with ID 32 finds an existing identifier. It is rejected before becoming part of the collection.",
+        "After refusal the loader closes its stream and returns duplicate-id. main writes it to stderr and exits with one. report has not yet been read from stdin.",
+        "An unknown ID in valid find or set is an ordinary missing result. An invalid command yields invalid with code two. A report creation failure appears on stderr with code three.",
+        "Test both command orders. If report has already succeeded, a later invalid command does not remove its file. If invalid comes first, the later report never runs."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Where to look for the cause",
       "paragraphs": [
@@ -335,6 +345,33 @@
     "hint": "Find the state where the program can check the new ID before adding its row. What must happen before the first stdin command if the ID is a duplicate?",
     "exercises": [
       {
+        "title": "Describe the first failure",
+        "task": "For file rows 32 TAB 9 LF and 32 TAB 6 LF with report in stdin, give stdout, stderr, exit status, and new files.",
+        "hints": [
+          "Duplicate detection occurs during loading.",
+          "The command reader has not started."
+        ],
+        "answer": "Empty stdout, duplicate-id plus LF on stderr, code one, and no new files."
+      },
+      {
+        "title": "Preserve accepted records when rejecting duplicates",
+        "task": "Add the duplicate check before storing the incoming record. Check a repeated key and a control with distinct IDs.",
+        "hints": [
+          "inventory_find already searches by exact ID.",
+          "Check uniqueness before appending."
+        ],
+        "answer": "inventory_find(stock, record.id) != NULL produces duplicate-id. Distinct keys finish loading and allow the command to run."
+      },
+      {
+        "title": "Compare two command orders",
+        "task": "In fresh separate directories try report then bad, and the reverse. What remains at the end of each run?",
+        "hints": [
+          "Invalid commands stop with status two.",
+          "A report that succeeds first has already been written."
+        ],
+        "answer": "The first prints reported then invalid, leaving its report. The second prints only invalid with code two and makes no new file."
+      },
+      {
         "title": "One more check",
         "task": "In a fresh run invert the order of report and an invalid command. Record when the file exists and identify the failure by exit status.",
         "criteria": [
@@ -394,7 +431,8 @@
       "form": "if (bad_record) {\n    /* record the failure before inserting */\n} else {\n    stock->records[stock->count++] = record;\n}",
       "example": "if (inventory_find(stock, record.id) != NULL) {\n    problem = \"duplicate-id\";\n} else if (stock->count == INVENTORY_CAPACITY) {\n    problem = \"capacity-error\";\n} else {\n    stock->records[stock->count++] = record;\n}",
       "explanation": "Append only after validation. Short-circuiting in the || chain protects later parsing operations. The else if branches distinguish a duplicate from a capacity failure.",
-      "mistake": "Do not check for duplicates after increasing count. The record you just inserted would already be in the search range. Keep the different stages of failure in separate tests."
+      "mistake": "Do not check for duplicates after increasing count. The record you just inserted would already be in the search range. Keep the different stages of failure in separate tests.",
+      "application": "Distinguish load failure, command rejection, and artifact errors using separate outputs. For each case establish which earlier actions could already have happened."
     },
     "focus": "        if (!read_number(&p, 1, &record.id) || *p++ != '\\t' ||\n            !read_number(&p, 0, &record.quantity) || *p != '\\0') {\n            problem = \"invalid-record\";\n        } else if (inventory_find(stock, record.id) != NULL) {\n            problem = \"duplicate-id\";\n        } else if (stock->count == INVENTORY_CAPACITY) {\n            problem = \"capacity-error\";\n        } else {\n            stock->records[stock->count++] = record;\n        }\n        if (problem != NULL) {\n            break;"
   }

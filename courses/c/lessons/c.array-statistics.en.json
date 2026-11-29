@@ -86,6 +86,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Three states in one pass",
+      "paragraphs": [
+        "The log contains 6, −1, 6 and the target is 6. Initialise the minimum from the first element and the count to 0. After index 0 the minimum is 6 and the count 1. At index 1 the minimum becomes −1. At index 2 the count reaches 2.",
+        "The independent task also needs the first matching index. Start with the absent marker −1. A match at index 0 stores 0; a later match updates only the count. Index 0 is valid, so zero cannot signal absence.",
+        "Read the loop invariant from left to right. After processing i, the minimum describes indices 0 through i, the count covers matches in that prefix, and first is its earliest target index or −1. Unvisited elements cannot affect these results yet.",
+        "An empty range has no first value for initialising the minimum. Handle it before reading. When the target is absent, the minimum still exists; -1 0 describes only the search and count."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -333,6 +343,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace four states",
+        "task": "For 4, −2, 4, 1 with target 4, make one row per read. Record index, minimum, first match, and match count.",
+        "hints": [
+          "A match in slot zero is valid.",
+          "The second match changes the count."
+        ],
+        "answer": "The rows are (0,4,0,1), (1,−2,0,1), (2,−2,0,2), and (3,−2,0,2). The final output is -2 0 2."
+      },
+      {
+        "title": "Keep the first match",
+        "task": "A copy assigns first on every match. Predict the defect for 5, 1, 5 and target 5. Repair one condition.",
+        "hints": [
+          "The two matches are at indices 0 and 2.",
+          "The initial marker −1 identifies the first assignment."
+        ],
+        "answer": "The defect gives 1 2 2. Assign only when first == -1 and count every match. The expected output is 1 0 2."
+      },
+      {
+        "title": "Invalid, empty, and absent",
+        "task": "Choose three independent inputs that test empty, absence of the target from a nonempty collection, and rejection of a missing required value.",
+        "hints": [
+          "At length zero, no target is required.",
+          "A nonempty collection requires the target after the readings."
+        ],
+        "answer": "Three examples: 0 gives empty; lines 2, 3, 8, 4 give 3 -1 0; lines 2, 3 alone give invalid."
+      },
+      {
         "title": "Check two repeats with your own trace",
         "task": "Enter the lines 5, 8, 5, 8, 1, 5, 5. Write the matching indices and the expected line before running.",
         "criteria": [
@@ -367,7 +404,8 @@
       "form": "int first = -1;\n/* At each valid index i: */\nif (readings[i] == target && first == -1) {\n    first = i;\n}",
       "example": "int first = -1;\nconst int readings[] = {6, -1, 6};\n/* The first hit for 6 is at index 0. */",
       "explanation": "−1 marks that no match has occurred yet. After storing the first index, continue counting repeats while preserving that index.",
-      "mistake": "Index 0 represents a valid hit. Use a distinct value such as −1 to represent absence."
+      "mistake": "Index 0 represents a valid hit. Use a distinct value such as −1 to represent absence.",
+      "application": "Initialise each state according to its meaning. Zero works for the count, −1 represents an absent index, and the minimum of an empty collection requires separate handling."
     },
     "focus": "    int minimum = readings[0];\n    int count = 0;\n    for (int i = 0; i < length; ++i) {\n        if (readings[i] < minimum) {\n            minimum = readings[i];\n        }\n        if (readings[i] == target) {\n            ++count;\n        }\n    }\n    printf(\"%d %d\\n\", minimum, count);\n    return 0;\n}"
   }

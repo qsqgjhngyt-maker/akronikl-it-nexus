@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Locate the first divergence",
+      "paragraphs": [
+        "The working program has three links: the declaration of cargo with value 7, the exact name cargo in the argument, and the text Cargo: 7. A name change only in the argument breaks the link before execution starts. A value change in the declaration keeps the link and changes the number in stdout.",
+        "Separate the location of the Clang diagnostic from its cause. A line and column indicate where parsing noticed a problem. For an undeclared name, look at exact spelling or scope. For a missing semicolon, the marker may point to the next token; inspect what precedes it.",
+        "In the practice task, changing bas to base removes the first blocking failure. Then Total: 13 is fresh evidence of execution. It is incorrect under the contract because the program subtracts 3 from 16. Observe 13 before changing the expression to addition. This keeps the two defects distinct.",
+        "For each case record the rule you expected, the first observation, the one thing you changed, and the confirming result. A successful build is required to obtain output, but the meaning of that output needs concrete numbers. Use a nonzero extra amount or addition and subtraction will agree."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Two short experiments",
       "paragraphs": [
@@ -229,6 +239,45 @@
     ],
     "exercises": [
       {
+        "title": "Rename in both places",
+        "task": "In the working example rename cargo to parcels. First demonstrate that changing only one occurrence breaks the connection, then fix both.",
+        "criteria": [
+          "After one edit Clang reports an undeclared name.",
+          "After a consistent rename the output is Cargo: 7."
+        ],
+        "hints": [
+          "Edit a local copy.",
+          "The printed text Cargo is not the variable name."
+        ],
+        "answer": "The declaration and argument must both use parcels. The Cargo format text and value 7 stay the same."
+      },
+      {
+        "title": "Choose a test for the formula",
+        "task": "Test both formula hypotheses on base = 4 and extra = 0 and then on base = 4 and extra = 2. Explain why only the second case identifies the error.",
+        "criteria": [
+          "With zero extra both formulas give 4.",
+          "With 2, addition gives 6 and subtraction gives 2."
+        ],
+        "hints": [
+          "Adding and subtracting 0 have the same result.",
+          "Check the expression after a successful build."
+        ],
+        "answer": "Use 4 and 2: 6 confirms that two spaces were added, while 2 exposes the wrong operator."
+      },
+      {
+        "title": "Build a repair log",
+        "task": "Record three observations for the main starter: its initial build, the name-only repair, and the fully corrected expression.",
+        "criteria": [
+          "The log records undeclared bas, Total: 13, and Total: 19 in order.",
+          "Each observation has a distinct cause."
+        ],
+        "hints": [
+          "Predict each run before starting it.",
+          "Do not change the operator in the second run."
+        ],
+        "answer": "bas fails to resolve to a declaration. base − extra builds but evaluates to 13. base + extra satisfies the contract and prints 19."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a copy of the correct version, set extra to 0, predict the output, and test. Why could the wrong operator go unnoticed with zero?",
         "criteria": [
@@ -297,7 +346,8 @@
       "form": "int count = 7;\nprintf(\"%d\\n\", count);",
       "example": "int cargo = 7;\nprintf(\"Cargo: %d\\n\", cargo);",
       "explanation": "A declaration binds an identifier to a variable. In a printf argument, the compiler resolves the name within its scope.",
-      "mistake": "seat and seats are distinct identifiers. Match the exact spelling in the diagnostic and declaration."
+      "mistake": "seat and seats are distinct identifiers. Match the exact spelling in the diagnostic and declaration.",
+      "application": "Start with the first build diagnostic. Once a fresh run is possible, diagnose wrong behavior separately using its value and the contract."
     },
     "focus": "int main(void)\n{\n    int cargo = 7;\n    printf(\"Cargo: %d\\n\", cargo);\n    return 0;\n}"
   }

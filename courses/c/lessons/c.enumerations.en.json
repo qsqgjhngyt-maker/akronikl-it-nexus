@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Map the allowed transitions",
+      "paragraphs": [
+        "The example maps input 10 to LOCKED and 20 to OPEN. Zero has neither named meaning, so default returns unknown. The code interprets external numbers explicitly.",
+        "In practice, the enum defines states while the transition rule defines pairs. The graph has two edges, 1 → 2 and 2 → 3. A known state 3 does not allow a shortcut from 1.",
+        "Validate both external codes before checking the graph. Then ask whether the edge exists. An unknown code and a forbidden transition between valid states have different outcomes.",
+        "Equality of current and next has meaning only with a retry policy. Here a repeated state is outside the admitted edge set. For a strong test cover both valid edges, a skipped stage, a repeat, and an unknown code."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -268,6 +278,33 @@
     ],
     "exercises": [
       {
+        "title": "Separate states from edges",
+        "task": "Classify 1 2, 1 3, 3 3, and 0 1. For which pair does transition logic never run?",
+        "hints": [
+          "Exactly two edges are allowed.",
+          "Code zero names no state."
+        ],
+        "answer": "The responses are ok, denied, denied, and invalid. For 0 1 the unknown state is rejected first."
+      },
+      {
+        "title": "Write the two conditions",
+        "task": "Complete can_move for the two admitted pairs. Run 1 2, 2 3, and 1 3, then compare.",
+        "hints": [
+          "Each edge checks both endpoints.",
+          "Join the two edge checks with ||."
+        ],
+        "answer": "Allow the REQUESTED-to-ISSUED pair or the ISSUED-to-RETURNED pair, using the starter’s parameter names. Results are ok, ok, denied."
+      },
+      {
+        "title": "Check the reverse edge",
+        "task": "Why is testing for two different known states insufficient? Supply a reverse-edge test.",
+        "hints": [
+          "2 → 3 and 3 → 2 use the same vertices.",
+          "The order of the codes matters."
+        ],
+        "answer": "2 3 yields ok, while 3 2 yields denied. Inequality alone would admit both."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Transfer the approach to a turnstile with codes 10 and 20. Specify outcomes for a repeated state and an unknown code before writing the condition.",
         "criteria": [
@@ -301,7 +338,8 @@
       "form": "enum GateState { LOCKED = 10, OPEN = 20 };\nswitch (raw) {\ncase LOCKED: puts(\"locked\"); break;\ndefault: puts(\"unknown\"); break;\n}",
       "example": "enum RequestState { REQUESTED = 1, ISSUED = 2, RETURNED = 3 };\nenum RequestState current = ISSUED;",
       "explanation": "Named enum constants link numbers to states. A switch case matches the numeric value, and default handles other codes.",
-      "mistake": "An enum type alone does not validate a number from input. Recognize the code before applying transition rules."
+      "mistake": "An enum type alone does not validate a number from input. Recognize the code before applying transition rules.",
+      "application": "Use names for allowed states and a separate condition for allowed pairs. Validate input codes before checking a transition."
     },
     "focus": "    switch (raw) {\n    case LOCKED: return \"locked\";\n    case OPEN: return \"open\";\n    default: return \"unknown\";"
   }

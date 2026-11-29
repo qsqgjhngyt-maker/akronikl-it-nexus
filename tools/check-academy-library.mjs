@@ -3,10 +3,12 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
-const courseSizes = {'cpp':67, 'c':59, 'onec':52, '1c-enterprise':32};
+const courseSizes = {'cpp':67, 'c':59, 'onec':52, '1c-enterprise':32, 'python':16};
 const accessKinds = new Set(['free', 'paid', 'subscription']);
 const proficiencyLevels = new Set(['beginner', 'intermediate', 'advanced']);
 const languages = new Set(['ru', 'en']);
+const availability = new Set(['unverified','page-verified','stream-verified','playback-verified','restricted','unavailable']);
+const categories = new Set(['book','video','reference','article','conference','course']);
 const isRecord = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 const isLocalized = value => isRecord(value) && isText(value.ru) && isText(value.en);
@@ -35,7 +37,8 @@ export function validateCatalog(courseId, catalog, expectedIds) {
     if (!condition) issues.push({field:courseId + '.' + field, expectation});
     return condition;
   };
-  const counts = {courseId, topics:0, sources:0, readingRefs:0, videoRefs:0};
+  const counts = {courseId, topics:0, sources:0, readingRefs:0, videoRefs:0, freeRussianReading:0,
+    freeRussianVideo:0, verifiedRussianPlayback:0, unverifiedSources:0};
   const links = [];
   if (!check(isRecord(catalog), 'catalog', 'объект каталога')) return {counts, issues, links};
   check(catalog.schemaVersion === 1, 'schemaVersion', '1');
@@ -57,12 +60,22 @@ export function validateCatalog(courseId, catalog, expectedIds) {
     }
     check(languages.has(source.language), field + '.language', 'ru или en');
     check(accessKinds.has(source.access), field + '.access', 'free, paid или subscription');
-    check(isCalendarDate(source.verifiedOn), field + '.verifiedOn', 'дата проверки ГГГГ-ММ-ДД');
+    if (source.availability==='unverified') counts.unverifiedSources++;
+    else check(isCalendarDate(source.verifiedOn), field + '.verifiedOn', 'дата проверки ГГГГ-ММ-ДД');
+    if (Object.hasOwn(source,'availability')) check(availability.has(source.availability),field+'.availability','статус доступности');
+    if (Object.hasOwn(source,'category')) check(categories.has(source.category), field+'.category','категория материала');
+    if (Object.hasOwn(source,'registration')) check(typeof source.registration==='boolean',field+'.registration','признак регистрации');
+    if (Object.hasOwn(source,'alternativeUrl')) {
+      if (check(Boolean(httpsUrl(source.alternativeUrl)),field+'.alternativeUrl','запасной HTTPS-адрес')) {
+        links.push({courseId,id:id+'/alternative',url:source.alternativeUrl});
+      }
+    }
     if (Object.hasOwn(source, 'note')) check(isLocalized(source.note), field + '.note', 'текст на RU и EN');
     if (source.kind === 'reading') {
-      check(Number.isSafeInteger(source.year) && source.year > 0, field + '.year', 'положительный год издания');
+      check((Number.isSafeInteger(source.year) && source.year > 0) || source.year===null,
+        field + '.year', 'год издания или null для источника без даты');
       check(isText(source.edition), field + '.edition', 'обозначение издания или версии документа');
-      check(!Object.hasOwn(source, 'durationSeconds') && !Object.hasOwn(source, 'level'), field, 'поля отчёта для чтения');
+      check(!Object.hasOwn(source,'durationSeconds') && (!source.level || proficiencyLevels.has(source.level)),field,'поля отчёта для чтения');
     } else if (source.kind === 'video') {
       check(Number.isFinite(source.durationSeconds) && source.durationSeconds > 0,
         field + '.durationSeconds', 'положительная продолжительность в секундах');
@@ -77,6 +90,16 @@ export function validateCatalog(courseId, catalog, expectedIds) {
     const field = 'topics.' + topicId;
     check(expected.has(topicId), field, 'ID из действующей программы курса');
     if (!check(isRecord(topic), field, 'объект материалов темы')) continue;
+    const freeRussian = row => {
+      const source=sources[row?.id];
+      return source?.access==='free'&&source.language==='ru'&&!source.registration&&
+        !['unavailable','restricted'].includes(source.availability);
+    };
+    const reading = Array.isArray(topic.reading) ? topic.reading : [];
+    const videos = Array.isArray(topic.video) ? topic.video : [];
+    counts.freeRussianReading += reading.some(freeRussian);
+    counts.freeRussianVideo += videos.some(freeRussian);
+    counts.verifiedRussianPlayback += videos.some(row=>freeRussian(row)&&sources[row.id].availability==='playback-verified');
     const refs = new Set();
     for (const kind of ['reading', 'video']) {
       const items = topic[kind];
@@ -108,7 +131,8 @@ async function curriculumIds(courseId) {
   const curriculum = await readJson('courses/' + courseId + '/curriculum.json');
   const topics = courseId === 'cpp' ? curriculum.lessons : curriculum.modules.flatMap(module => module.topics);
   const ids = topics.map(topic => topic.topicId ?? topic.id);
-  if (ids.length !== courseSizes[courseId] || new Set(ids).size !== ids.length || !ids.every(isText)) {
+  const sizeValid=['c','python'].includes(courseId)?ids.length>=courseSizes[courseId]:ids.length===courseSizes[courseId];
+  if (!sizeValid || new Set(ids).size !== ids.length || !ids.every(isText)) {
     throw new Error('Неверный набор тем в действующей программе ' + courseId);
   }
   return ids;

@@ -87,6 +87,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Missing data preserves the existing display",
+      "paragraphs": [
+        "The display initially contains 17. The first call with no source returns 0. That status distinguishes missing data from a valid measured zero, which should be copied normally.",
+        "const int *view permits reading via view but not writing through it. The sensor in main is not declared const, so main can change 31 to 49 and the next call observes the new value.",
+        "Check the output pointer display first. NULL means there is no destination. Return −1 before any data access. With a valid destination but missing source, return 0 without changing *display.",
+        "Test the branches separately. Mode 0 checks missing source, mode 2 checks missing destination, and mode 1 checks copying. A numeric value of 0 is valid in mode 1."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Check access and the expected state",
       "paragraphs": [
@@ -295,6 +305,33 @@
     ],
     "exercises": [
       {
+        "title": "Zero as data and as status",
+        "task": "Compare mode 0 with input lines 1 and 0. Give exact output and explain whether the previous 17 changes.",
+        "hints": [
+          "The first case has no source pointer.",
+          "Zero is valid sensor data in mode 1."
+        ],
+        "answer": "Mode 0 gives absent 17. Mode 1 with data 0 gives present 0."
+      },
+      {
+        "title": "Remove the unintended write",
+        "task": "The starter snapshot writes *response = 0 when the source is missing. Run mode 0 and repair that branch without changing its status.",
+        "hints": [
+          "A missing source calls for no destination write.",
+          "Keep return 0."
+        ],
+        "answer": "The starter prints absent 0. Remove the write but retain return 0 to get absent 17."
+      },
+      {
+        "title": "Reason about a read-only route",
+        "task": "Why is sensor = 49 allowed in main while *view = 49 is forbidden for const int *view?",
+        "hints": [
+          "sensor is declared as an ordinary int.",
+          "view prevents a write through *view."
+        ],
+        "answer": "The object permits direct writes. The restriction applies to access through view, which can still read the updated value."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. Change the starting response to -4. Try modes 0 and 2, then 1 and 8 on separate lines. Restore your saved version.",
         "criteria": [
@@ -329,7 +366,8 @@
       "form": "const int *requested = &reading;\nif (requested != NULL) {\n    printf(\"%d\\n\", *requested);\n}",
       "example": "int sensor = 31;\nconst int *view = &sensor;\nsensor = 49;\nprintf(\"%d\\n\", *view);",
       "explanation": "const int * permits reading through that pointer. Another valid path to an ordinary int, such as assigning to sensor by name, can still change it.",
-      "mistake": "A non-null address alone does not prove that its object is alive. A borrowed address is used within the lifetime guaranteed by the caller."
+      "mistake": "A non-null address alone does not prove that its object is alive. A borrowed address is used within the lifetime guaranteed by the caller.",
+      "application": "Keep the status separate from the data when accessing a new value. Update the destination only on success."
     },
     "focus": "    if (display == NULL) {\n        return -1;\n    }\n    if (view == NULL) {\n        return 0;\n    }\n    *display = *view;"
   }

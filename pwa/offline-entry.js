@@ -383,5 +383,6 @@ addEventListener('pagehide',()=>{clarityController?.dispose();clarityController=
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 registerUpdateParticipant({isDirty:()=>saveFailed,isPending:()=>pending>0,flush:async()=>{if(clarityController&&!await clarityController.prepareNavigation())throw Error('R3_SAVE_REQUIRED');await graphics?.flush();await settled()}});
 mountInterfaceUpdate();
+root.innerHTML='<p role="status">'+(prefs.uiLocale==='en'?'Preparing the lesson materials…':'Подготавливаем учебные материалы…')+'</p>';
 try{await ensureVerifiedRuntime();[course,catalog,programming]=await Promise.all([getCppCourse(),getCatalog(),getProgrammingLanguages()]);await render()}
-catch{root.textContent='Подготовленные публичные ресурсы недоступны. Подключитесь к сети для подготовки офлайна. Локальные проекты не удалены.'}
+catch{root.textContent=prefs.uiLocale==='en'?'The lesson files could not be prepared. Check your connection and reload the page.':'Не удалось подготовить учебные материалы. Проверьте подключение и обновите страницу.'}

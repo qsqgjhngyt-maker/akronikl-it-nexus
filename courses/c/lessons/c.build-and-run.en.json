@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Separate the build from behavior",
+      "paragraphs": [
+        "One Run click hides several checks. The compiler reads source text and produces code for the translated file. Linking connects calls to definitions, including the implementation of the library function puts. Only the built program can execute puts. Browser execution differs from a command-line launch in its environment, but these stages still differ.",
+        "Successful compilation shows that expressions and declarations were understood. It does not judge the wording. Status: waiting is a valid puts argument even when the task requires Status: ready. Repair the build and the label in separate edits so you can tell which change restored execution.",
+        "Keep a three-row log: before editing, after the syntax repair, and after changing the argument. For each row record whether execution started and what fresh stdout it produced. Old text still displayed is not evidence of a new run. Check the current action status alongside the diagnostic.",
+        "When Clang points to the end of a line or the next line, check the unfinished construct before that position. Fixing only the missing semicolon must leave waiting unchanged. If the diagnostic disappears but the new output is wrong, you are now checking the program requirement."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Two different failures",
       "paragraphs": [
@@ -226,6 +236,45 @@
     ],
     "exercises": [
       {
+        "title": "Repair only one character",
+        "task": "Leave waiting in a copy of the starter. Fix the first syntax failure and verify one fresh stdout line.",
+        "criteria": [
+          "One edit only terminates the call.",
+          "The result is Status: waiting."
+        ],
+        "hints": [
+          "First record the current diagnostic.",
+          "Check the character after the closing parenthesis of puts."
+        ],
+        "answer": "Add ; after the call. The argument is unchanged, so the run prints Status: waiting."
+      },
+      {
+        "title": "A successful build with a wrong display",
+        "task": "Replace ready with idle in the valid example and state the observable contract that this version violates.",
+        "criteria": [
+          "The program still builds.",
+          "Fresh stdout is Sensor idle, while Sensor ready was required."
+        ],
+        "hints": [
+          "The argument text changed; the call form stayed the same.",
+          "Look at fresh output separately from build status."
+        ],
+        "answer": "The call builds correctly but receives a different message. The text check catches what the compiler does not check."
+      },
+      {
+        "title": "Distinguish two consecutive observations",
+        "task": "Run a local copy of the working example, remove the ; after puts, and run again. Compare the reports even if the interface keeps the previous line.",
+        "criteria": [
+          "The first run produces fresh Sensor ready.",
+          "The second reports a diagnostic and provides no evidence of a new execution."
+        ],
+        "hints": [
+          "Mark the order of the two runs.",
+          "The build diagnostic belongs to the second action."
+        ],
+        "answer": "The first report has fresh stdout. The syntax error stops the second build. The old result does not confirm the second run."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a copy of your finished program, remove the closing quote temporarily. Record the stage where it stops, restore the quote and change the message to Status: offline.",
         "criteria": [
@@ -281,7 +330,8 @@
       "form": "/* Source fragment */\nputs(\"message\");",
       "example": "puts(\"Sensor ready\");\nreturn 0;",
       "explanation": "The compiler must parse the source as a call with an argument followed by `;`. Execution reaches the call after a successful build and run.",
-      "mistake": "A missing `;` after the call stops the build. Inspect the end of the call in the first reported area."
+      "mistake": "A missing `;` after the call stops the build. Inspect the end of the call in the first reported area.",
+      "application": "Separate the syntax check from the output check when a repair is meant to change both the build and the behavior."
     },
     "focus": "int main(void)\n{\n    puts(\"Sensor ready\");\n    return 0;\n}"
   }

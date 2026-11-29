@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.cli-arguments",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Модули и инструменты",
+  "locale": "ru",
+  "title": "Аргументы командной строки и argparse",
+  "goal": "Отделите аргументы запуска от stdin. Описывайте обязательные параметры и опции с понятными значениями по умолчанию.",
+  "prerequisites": [
+    {
+      "text": "Выделять точку входа и расчёт в разные части.",
+      "lessonId": "python.multifile-local"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-command-arguments",
+      "term": "Разбор аргументов",
+      "aliases": [
+        "sys.argv",
+        "argparse",
+        "parse_args",
+        "argv"
+      ],
+      "definition": "argparse сопоставляет аргументы с объявленными параметрами и преобразует значения с заданным типом.",
+      "simple": "argparse сопоставляет аргументы с объявленными параметрами и преобразует значения с заданным типом.",
+      "purpose": "Отделите аргументы запуска от stdin. Описывайте обязательные параметры и опции с понятными значениями по умолчанию.",
+      "conditions": "При явном списке передавайте только аргументы программы.",
+      "form": "parser.parse_args(['pen', '--units', '3'])",
+      "example": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+      "breakdown": [
+        "argv[0] обозначает запускаемый сценарий в этой команде.",
+        "Аргумент 3 остаётся строкой до int."
+      ],
+      "observation": "labels.py\npen 4",
+      "mistake": "Если в parse_args(words) передано имя сценария, оно ошибочно занимает позицию первого аргумента. Выпишите список отдельно и проверьте, что в нём только нужные параметры.",
+      "lessons": [
+        "python.cli-arguments"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Разбор аргументов",
+        "url": "https://docs.python.org/3.12/library/argparse.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Параметры команды приходят до чтения stdin",
+      "paragraphs": [
+        "Интерпретатор получает имя запускаемого сценария и аргументы. Для обычного запуска файла sys.argv[0] содержит имя сценария, sys.argv[1:] — аргументы программы. В строках после имени сохраняются тексты, даже если они выглядят как числа.",
+        "ArgumentParser описывает позиционные аргументы и именованные опции. В локальном запуске parse_args() читает команду. Для браузера и тестов передавайте список аргументов явно, без имени файла."
+      ]
+    },
+    {
+      "id": "argv",
+      "title": "Имя файла и полезные аргументы",
+      "paragraphs": [
+        "Разложите условный запуск python labels.py pen 3 по позициям argv. В браузерном примере задаём этот список явно."
+      ],
+      "code": {
+        "source": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+        "stdin": "",
+        "output": "labels.py\npen 4\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "argv[0] обозначает запускаемый сценарий в этой команде.",
+        "Аргумент 3 остаётся строкой до int."
+      ]
+    },
+    {
+      "id": "option",
+      "title": "Задайте опцию и значение по умолчанию",
+      "paragraphs": [
+        "На одном и том же разборе проверьте отсутствие и наличие --units."
+      ],
+      "code": {
+        "source": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nparser.add_argument('--units', type=int, default=1)\n\nfor words in (['pen'], ['pen', '--units', '3']):\n    options = parser.parse_args(words)\n    print(options.item, options.units)\n",
+        "stdin": "",
+        "output": "pen 1\npen 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Имя item позиционное. Оно определяется местом, а --units — названием.",
+        "Значение по умолчанию 1 подставляется, если опция пропущена."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если в parse_args(words) передано имя сценария, оно ошибочно занимает позицию первого аргумента. Выпишите список отдельно и проверьте, что в нём только нужные параметры.",
+        "input() обращается к stdin, поэтому переданные после имени файла аргументы не появятся в очереди input(). В локальной версии получайте их через sys.argv или parse_args()."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Дайте опции другое значение по умолчанию",
+      "paragraphs": [
+        "Смените default=1 на default=2. Для какой из двух строк примера изменится вывод?",
+        "Только для ['pen'], где --units отсутствует. Переданное явно 3 остаётся."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Какой метод читает строку из stdin?",
+      "feedback": "input().",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какая строка аргументов задаёт units=3?",
+      "correct": 1,
+      "options": [
+        "['labels.py', 3]",
+        "['pen', '--units', '3']",
+        "['pen']"
+      ],
+      "feedback": [
+        "Имя файла лишнее, а элементы должны быть строками.",
+        "Опция получает следующий аргумент и преобразует его.",
+        "Опция отсутствует и будет использовано значение по умолчанию."
+      ],
+      "recall": "option"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Что изменится, если убрать type=int из add_argument('--units', ...), оставив ввод 3?",
+      "feedback": "Явное значение останется строкой '3'. Печатный вид совпадёт, но числовые операции потребуют преобразования.",
+      "recall": "option"
+    }
+  ],
+  "skill": {
+    "id": "python.cli-arguments-skill",
+    "prerequisites": [
+      "python.multifile-local"
+    ]
+  },
+  "teaching": {
+    "scene": "Пользователь запускает отчёт командой python labels.py pen --units 3. Он хочет видеть число копий сразу, а текст входных данных при необходимости передаст отдельно.",
+    "predict": {
+      "prompt": "Какой тип имеет третий элемент argv до int?",
+      "answer": "Тип str. Число появляется только после преобразования."
+    },
+    "syntax": {
+      "termId": "python-command-arguments",
+      "form": "parser.parse_args(['pen', '--units', '3'])",
+      "example": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+      "explanation": "argparse сопоставляет аргументы с объявленными параметрами и преобразует значения с заданным типом.",
+      "mistake": "Если в parse_args(words) передано имя сценария, оно ошибочно занимает позицию первого аргумента. Выпишите список отдельно и проверьте, что в нём только нужные параметры."
+    },
+    "practice": {
+      "strategy": "Составьте список параметров, затем разберите один действительный вызов вручную.",
+      "diagnosis": "Сравните явную опцию и пропуск, чтобы проверить значение по умолчанию."
+    },
+    "apply": {
+      "prompt": "Смените default=1 на default=2. Для какой из двух строк примера изменится вывод?",
+      "answer": "Только для ['pen'], где --units отсутствует. Переданное явно 3 остаётся."
+    },
+    "application": {
+      "prompt": "Смените default=1 на default=2. Для какой из двух строк примера изменится вывод?",
+      "answer": "Только для ['pen'], где --units отсутствует. Переданное явно 3 остаётся.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.multifile-local",
+      "prompt": "Где помещается запуск диалога для импортируемого модуля?",
+      "answer": "В main под условием if __name__ == '__main__'."
+    },
+    "bridge": {
+      "lessonId": "python.virtual-environments",
+      "prompt": "Дальше проверьте, какой интерпретатор выполняет команду.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.cli-arguments.task-1",
+    "title": "Покажите полезные аргументы",
+    "task": "Моделируйте argv: напечатайте число аргументов после имени сценария.",
+    "hint": "Считайте строки в список.",
+    "hints": [
+      "Считайте строки в список.",
+      "Исключите позицию 0.",
+      "Один файл даёт 0."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "В первой строке имя файла, затем от 0 до 10 аргументов по строке.",
+    "output": "Одно целое.",
+    "constraints": "Пустая последняя запись, заданная пустой строкой, считается аргументом.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nargv = sys.stdin.read().splitlines()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "argv",
+    "stdin": "labels.py\npen\n3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "labels.py\npen\n3\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "labels.py\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "labels.py\n\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.cli-arguments.task-1",
+      "title": "Покажите полезные аргументы",
+      "task": "Моделируйте argv: напечатайте число аргументов после имени сценария.",
+      "hint": "Считайте строки в список.",
+      "hints": [
+        "Считайте строки в список.",
+        "Исключите позицию 0.",
+        "Один файл даёт 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "В первой строке имя файла, затем от 0 до 10 аргументов по строке.",
+      "output": "Одно целое.",
+      "constraints": "Пустая последняя запись, заданная пустой строкой, считается аргументом.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nargv = sys.stdin.read().splitlines()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "argv",
+      "stdin": "labels.py\npen\n3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "labels.py\npen\n3\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "labels.py\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "labels.py\n\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-2",
+      "title": "Уберите лишний аргумент",
+      "task": "Исправьте вызов разбора. Напечатайте значение item из условного argv.",
+      "hint": "Проверьте литерал, стоящий в argv[0].",
+      "hints": [
+        "Проверьте литерал, стоящий в argv[0].",
+        "Выберите подсписок, начиная с позиции 1.",
+        "По итоговому item имя файла появляться не должно."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Имя сценария и одно слово item на двух строках.",
+      "output": "Одна строка item.",
+      "constraints": "Передайте явно только параметры программы.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\n\nargv = [input(), input()]\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nprint(parser.parse_args(argv).item)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "labels.py\npen\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "labels.py\npen\n",
+          "output": "pen\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "report.py\ntape\n",
+          "output": "tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "main.py\npaper\n",
+          "output": "paper\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-3",
+      "title": "Печатайте нужное число копий",
+      "task": "Объявите опцию --units с типом int и умолчанием 1. Напечатайте имя, пробел и число копий.",
+      "hint": "Правило item задаёт обязательный параметр.",
+      "hints": [
+        "Правило item задаёт обязательный параметр.",
+        "Опция должна обрабатывать оба сценария — пропуск и явное значение.",
+        "Ноль передаётся явно и должен сохраниться."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка вида item либо item --units n с 0–99 копиями и именем без пробелов.",
+      "output": "item и количество через пробел.",
+      "constraints": "Для браузера разбейте строку на токены.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "option",
+      "stdin": "pen --units 3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "pen --units 3\n",
+          "output": "pen 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "tape\n",
+          "output": "tape 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "paper --units 0\n",
+          "output": "paper 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-4",
+      "title": "Отчёт по заданному режиму",
+      "task": "Поддержите режимы total и count и опцию --start, которая добавляет исходное значение. Обработайте числа из следующей строки.",
+      "hint": "Определите правила отдельно от чтения числа.",
+      "hints": [
+        "Определите правила отдельно от чтения числа.",
+        "После первой строки обработайте вторую из stdin.",
+        "Для пустой строки оба режима дают start."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Первая строка: режим и необязательное --start n. Вторая: от 0 до 10 целых через пробел.",
+      "output": "При total — сумма плюс start. При count — число входных чисел плюс start.",
+      "constraints": "Умолчание start равно 0.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "total\n5 -2 7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "total\n5 -2 7\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "count --start 2\n5 -2 7\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "total --start 4\n\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "count\n\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Локальный запуск реальной команды",
+    "requirements": [
+      "Python 3 и отдельная учебная папка."
+    ],
+    "steps": [
+      "Сохраните пример как label_cli.py.",
+      "Запустите python label_cli.py pen, затем python label_cli.py pen --units 3.",
+      "Запустите python label_cli.py --help и прочитайте описание позиционного аргумента и опции."
+    ],
+    "source": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nparser.add_argument('--units', type=int, default=1)\nargs = parser.parse_args()\nprint(args.item, args.units)",
+    "expected": "Вывод команд: pen 1 и pen 3. --help показывает доступные аргументы."
+  }
+}

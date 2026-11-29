@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m7-union-v1",
+  "id": "c.unions-tagged-values",
+  "locale": "en",
+  "courseId": "c",
+  "moduleId": "c.m7",
+  "course": "C programming",
+  "module": "Structures, enumerations and data models",
+  "title": "Unions and explicit variant tags",
+  "goal": "Connect a data variant to an enum tag and read the corresponding union member in each branch.",
+  "prerequisites": [
+    {
+      "text": "Declare a struct and access its members with the dot operator."
+    },
+    {
+      "text": "Validate an input code and connect it to a named enum value."
+    }
+  ],
+  "terms": [
+    {
+      "id": "union-storage",
+      "term": "Union",
+      "title": "Union",
+      "definition": "A set of members with overlapping storage. The object stores the value of one member at a time."
+    },
+    {
+      "id": "variant-tag",
+      "term": "Variant tag",
+      "title": "Variant tag",
+      "definition": "A separate struct member identifying which union member was written and should be read."
+    },
+    {
+      "id": "variant-invariant",
+      "term": "Variant invariant",
+      "title": "Variant invariant",
+      "definition": "The rule that the recorded tag agrees with the union member the program uses."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Two kinds of observation at one checkpoint",
+      "paragraphs": [
+        "An inspection returns either a count of items or a letter grade. Each record has one meaning. A struct could hold both at once, but this report calls for a single alternative.",
+        "Union members overlap in memory. The kind tag sits outside data and identifies the recorded member. The initialisers .kind = GRADE and .data = {.grade = 'B'} create a consistent pair.",
+        "Do not infer the variant from values. Zero, a letter, and their representations are payloads. Use the tag to choose how to interpret the payload."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Interpret two records",
+      "paragraphs": [
+        "Before running the example, identify the tag, stored member, and exact output for each record."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nenum EventKind { COUNT, GRADE };\n\nstruct Event {\n    enum EventKind kind;\n    union {\n        int units;\n        char grade;\n    } data;\n};\n\nstatic void print_event(struct Event event)\n{\n    switch (event.kind) {\n    case COUNT:\n        printf(\"units %d\\n\", event.data.units);\n        break;\n    case GRADE:\n        printf(\"grade %c\\n\", event.data.grade);\n        break;\n    }\n}\n\nint main(void)\n{\n    struct Event counted = {.kind = COUNT, .data = {.units = 4}};\n    struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};\n    print_event(counted);\n    print_event(graded);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "units 4\ngrade B\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first event has tag COUNT and units 4. switch selects the COUNT branch.",
+        "The second has GRADE and grade B. Its switch branch prints a character.",
+        "The records are separate objects. Constructing the second leaves the first untouched."
+      ],
+      "trace": [
+        [
+          "COUNT",
+          "data.units = 4",
+          "units 4"
+        ],
+        [
+          "GRADE",
+          "data.grade = 'B'",
+          "grade B"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "What the invariant makes safe to read",
+      "paragraphs": [
+        "kind and data belong to the same record but occupy separate storage. Read data.units for COUNT and data.grade for GRADE. The program maintains this rule.",
+        "Changing just the tag does not store a value in another member. Update the tag and the member together. One clear way is to build a fully initialised replacement and assign the whole record.",
+        "Union members overlap. Looking at a different member does not recover its old value or perform an ordinary int-to-char conversion. This lesson reads only the member the program wrote.",
+        "A union’s size accommodates its largest member and may include alignment padding. Its storage size cannot tell you which alternative is active."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Check the tag before accessing the payload",
+      "paragraphs": [
+        "If a number is printed in letter mode, inspect the assignments to kind and data. A member name in the source is not evidence that its value has the intended meaning.",
+        "A count of zero is valid. Do not use it as a missing marker or as evidence for the letter variant.",
+        "When writing records to a file, specify a separate external encoding. Copying raw struct bytes does not define alignment or character encoding."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Add another strongly defined alternative",
+      "paragraphs": [
+        "For a measurement variant, add a tag and a payload member of the chosen type. Update both the construction and switch handling.",
+        "Different modes can admit different input ranges. Try the same input in both: 2 is a valid count but an invalid readiness code.",
+        "Keep the tag with the payload when passing a record between functions so the recipient can select its member."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.5.2.3, §6.7.2.1, §6.7.9",
+      "language": "English",
+      "purpose": "Member access, overlapping union storage, and initialization of a selected member."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which output line corresponds to the stored grade 'B'?",
+      "options": [
+        "grade B",
+        "units 66",
+        "units 4"
+      ],
+      "correct": 0,
+      "feedback": [
+        "GRADE selects data.grade and prints a character.",
+        "This record has the letter variant.",
+        "4 belongs to the separate COUNT record."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nenum EventKind { COUNT, GRADE };\n\nstruct Event {\n    enum EventKind kind;\n    union {\n        int units;\n        char grade;\n    } data;\n};\n\nstatic void print_event(struct Event event)\n{\n    switch (event.kind) {\n    case COUNT:\n        printf(\"units %d\\n\", event.data.units);\n        break;\n    case GRADE:\n        printf(\"grade %c\\n\", event.data.grade);\n        break;\n    }\n}\n\nint main(void)\n{\n    struct Event counted = {.kind = COUNT, .data = {.units = 4}};\n    struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};\n    print_event(counted);\n    print_event(graded);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "invariant",
+      "kind": "choice",
+      "prompt": "What must change when switching COUNT to GRADE?",
+      "options": [
+        "Only enum kind",
+        "Only data.grade",
+        "Write grade and set the corresponding kind"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Changing the tag does not store a payload.",
+        "The old tag still selects the previous member.",
+        "Tag and selected member make up one contract."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "domain",
+      "kind": "choice",
+      "prompt": "Why can input 2 be accepted in one assignment mode and rejected in the other?",
+      "options": [
+        "The modes validate different ranges",
+        "char cannot represent digit 2",
+        "A union cannot store 2"
+      ],
+      "correct": 0,
+      "feedback": [
+        "The count accepts 0–999, while the status code accepts 0 or 1.",
+        "Rejection comes from the exercise contract.",
+        "Validate according to the tag before constructing a record."
+      ],
+      "recall": "transfer"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "An event has COUNT and value 4. Someone changes only kind to GRADE. What grade is known to be stored, and how should you repair the change?",
+      "feedback": "No grade was written. Construct a consistent replacement with GRADE and the intended data.grade, then print it.",
+      "recall": "execution-reasoning"
+    }
+  ],
+  "practice": {
+    "title": "A warehouse report with two alternatives",
+    "task": "On the first line, give mode 1 for inventory count or 2 for condition. For mode 1 the second line gives an integer from 0 to 999. Print count, one space, and the number. For mode 2 the second line is 0 or 1, meaning E or R respectively. Print status, one space, and the letter. Use one struct with an enum and a union. If required input is missing or invalid, print only invalid. Ignore later lines. Repair the mapping from readiness codes to letters in the starter.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum ReportKind { INVENTORY = 1, CONDITION = 2 };\n\nstruct Report {\n    enum ReportKind kind;\n    union {\n        int quantity;\n        char state;\n    } data;\n};\n\nstatic void print_report(struct Report report)\n{\n    switch (report.kind) {\n    case INVENTORY:\n        printf(\"count %d\\n\", report.data.quantity);\n        break;\n    case CONDITION:\n        printf(\"status %c\\n\", report.data.state);\n        break;\n    }\n}\n\nint main(void)\n{\n    int mode, value;\n    if (read_integer(1, 2, &mode) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (mode == INVENTORY && read_integer(0, 999, &value) == READ_OK) {\n        struct Report report = {.kind = INVENTORY, .data = {.quantity = value}};\n        print_report(report);\n    } else if (mode == CONDITION && read_integer(0, 1, &value) == READ_OK) {\n        struct Report report = {.kind = CONDITION, .data = {.state = value == 1 ? 'E' : 'R' /* TODO: make state match the contract. */}};\n        print_report(report);\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "1\n7\n",
+    "returnAnchor": "example",
+    "hint": "Mode one writes quantity and mode two writes state. Check code zero and code one separately in mode two.",
+    "criteria": [
+      "Mode 1 with seven prints count 7 and with zero prints count 0.",
+      "Mode 2 with codes zero and one prints status E and status R.",
+      "Reject status code two and quantity 1000 before printing a valid report."
+    ],
+    "cases": [
+      {
+        "label": "Ordinary inventory count",
+        "input": "1\n7\n",
+        "output": "count 7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero inventory",
+        "input": "1\n0\n",
+        "output": "count 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Highest count",
+        "input": "1\n999\n",
+        "output": "count 999\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Awaiting stock",
+        "input": "2\n0\n",
+        "output": "status E\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ready stock",
+        "input": "2\n1\n",
+        "output": "status R\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Invalid readiness code",
+        "input": "2\n2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Count beyond range",
+        "input": "1\n1000\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Invalid mode",
+        "input": "0\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Missing value",
+        "input": "1\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Malformed value",
+        "input": "2\n0x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Extra line",
+        "input": "2\n1\nignored\n",
+        "output": "status R\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum ReportKind { INVENTORY = 1, CONDITION = 2 };\n\nstruct Report {\n    enum ReportKind kind;\n    union {\n        int quantity;\n        char state;\n    } data;\n};\n\nstatic void print_report(struct Report report)\n{\n    switch (report.kind) {\n    case INVENTORY:\n        printf(\"count %d\\n\", report.data.quantity);\n        break;\n    case CONDITION:\n        printf(\"status %c\\n\", report.data.state);\n        break;\n    }\n}\n\nint main(void)\n{\n    int mode, value;\n    if (read_integer(1, 2, &mode) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (mode == INVENTORY && read_integer(0, 999, &value) == READ_OK) {\n        struct Report report = {.kind = INVENTORY, .data = {.quantity = value}};\n        print_report(report);\n    } else if (mode == CONDITION && read_integer(0, 1, &value) == READ_OK) {\n        struct Report report = {.kind = CONDITION, .data = {.state = value == 1 ? 'R' : 'E'}};\n        print_report(report);\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Draw a tag, member, and value-range diagram.",
+        "why": "Each mode has its own domain.",
+        "expected": "Count zero is valid, while code zero means E."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Run mode 2 with zero and one, then repair the mapping.",
+        "why": "The error is in the value stored in the selected member.",
+        "expected": "After repair the two results are status E and status R."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Retry mode 1 with zero and 999, then mode 2 with two.",
+        "why": "Test that each branch still uses its own limits.",
+        "expected": "Expect count 0, count 999, and invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Separate data and tag",
+        "task": "For counted and graded in the example, name the members used by print_event.",
+        "hints": [
+          "The switch reads event.kind.",
+          "Each branch reads one data member."
+        ],
+        "answer": "COUNT reads data.units with value 4. GRADE reads data.grade with value B."
+      },
+      {
+        "title": "Restore the letter mapping",
+        "task": "Predict the starter output for mode 2 with inputs zero and one, then repair it.",
+        "hints": [
+          "The starter assigns E to code one.",
+          "The contract requires E for code zero."
+        ],
+        "answer": "The starter prints status R and status E. Swap the assigned letters to get status E and status R."
+      },
+      {
+        "title": "A number in two contracts",
+        "task": "Compare the inputs 2 then 2 and 1 then 2. Explain why the second line has a different interpretation.",
+        "hints": [
+          "The first line selects a mode.",
+          "Mode 2 does not admit code two."
+        ],
+        "answer": "2 then 2 is invalid. 1 then 2 gives count 2, because inventory allows that value."
+      },
+      {
+        "title": "Extend the record",
+        "task": "In a separate copy, add mode 3 for a section identifier from one through four. Give it a dedicated tag and union member.",
+        "criteria": [
+          "3 then 4 yields section 4, while 3 then 5 is invalid.",
+          "Existing modes keep their outputs.",
+          "Initialisation and switch agree for all three tags."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.tagged-union-record",
+    "prerequisites": [
+      "c.named-state-transition"
+    ]
+  },
+  "teaching": {
+    "scene": "Each warehouse record carries a count or a letter code. Show which field controls the way a program reads the record.",
+    "focus": "struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};",
+    "predict": {
+      "prompt": "Which branch and member print graded in the worked example?",
+      "answer": "GRADE selects data.grade and yields grade B."
+    },
+    "apply": {
+      "prompt": "Condition mode accepted zero. How do you distinguish it from an inventory count of zero after storage?",
+      "answer": "CONDITION selects data.state holding E. INVENTORY selects data.quantity holding 0."
+    },
+    "practice": {
+      "strategy": "Start with a table of tags, admitted values, and selected members. Build the complete record only after validating the chosen branch.",
+      "diagnosis": "If the right tag prints the wrong letter, check the initializer for its payload member."
+    },
+    "syntax": {
+      "termId": "union-storage",
+      "form": "struct Event {\n    enum EventKind kind;\n    union { int units; char grade; } data;\n};",
+      "example": "struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};",
+      "explanation": "The tag lives alongside the union and identifies the member to read.",
+      "mistake": "Changing the tag independently of the payload breaks the record contract.",
+      "application": "Initialise the tag and payload together, then branch on the tag before reading."
+    }
+  }
+}

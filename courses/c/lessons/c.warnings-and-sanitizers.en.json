@@ -81,6 +81,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Three checks answer different questions",
+      "paragraphs": [
+        "The example prints count 4. This is evidence for one run. A strict build checks compiler-detectable properties before execution without establishing the result for every input.",
+        "The starter declares limit = 8 but compares against 7. The test at 8 exposes the bad boundary, while an unused-limit warning can flag the source inconsistency before running.",
+        "Sanitizers check instrumented operations on paths actually executed. A clean run gives evidence for exercised paths; it tells you nothing about a branch the input never reached.",
+        "In browser Code Studio compare stdout normally. Record a native instrumented run separately if it is actually available. A successful browser example is not sanitizer evidence."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Record each result in the right category",
       "paragraphs": [
@@ -259,6 +269,33 @@
     ],
     "exercises": [
       {
+        "title": "One source of the limit",
+        "task": "Run the starter for 8 and 9. Repair the comparison so declared limit is the only upper bound.",
+        "hints": [
+          "Eight should be accepted.",
+          "Compare with limit instead of 7."
+        ],
+        "answer": "Use count > limit. Expect count 8 and invalid."
+      },
+      {
+        "title": "Which check catches the defect",
+        "task": "A build without strict warnings passed. What test shows the corrected version accepts the exact limit?",
+        "hints": [
+          "Run with limit itself.",
+          "Check both label and number."
+        ],
+        "answer": "At 8 compare stdout with count 8 and its newline. Test 9 → invalid separately."
+      },
+      {
+        "title": "State what a passing check covers",
+        "task": "A native instrumented run with input 0 emitted no sanitizer report. What can you record, and what remains unproved?",
+        "hints": [
+          "One executed path is known.",
+          "Other input values may execute other branches."
+        ],
+        "answer": "Record build, input 0, observed output, and no report on that path. Run 8, 9, and malformed input separately."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, set limit to 12. Choose a boundary value, an outside value and malformed input to distinguish range checking from parsing.",
         "criteria": [
@@ -292,7 +329,8 @@
       "form": "int count = 4;\nprintf(\"%d\\n\", count);",
       "example": "int count = 4;\nprintf(\"count %d\\n\", count);",
       "explanation": "A printf conversion and the actual argument type must agree. The compiler can often check them when the format is a string literal and the function declaration is visible.",
-      "mistake": "Fix a format-type warning before running the modified code. A warning-free build still needs a contract check at the input boundary."
+      "mistake": "Fix a format-type warning before running the modified code. A warning-free build still needs a contract check at the input boundary.",
+      "application": "Record separate outcomes for the strict build, contract tests, and actually executed instrumented checks."
     },
     "focus": "    int count = 4;\n    printf(\"count %d\\n\", count);\n    return 0;"
   }

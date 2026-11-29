@@ -21,11 +21,12 @@ export const code = source => `<pre><code>${escape(source)}</code></pre>`;
 const bullets = entries => entries.length ? `<ul>${entries.map(row=>`<li>${escape(row)}</li>`).join('')}</ul>` : '';
 
 export function pythonOverview({curriculum,manifest,locale,t,selected,tab,path,work,project,resume,studied}) {
+  let topicNumber = 0;
   const modules = curriculum.modules.map((module,index)=>({
     id:module.id,title:localize(module.title,locale),number:index+1,
     description:(module.goals?.[locale]??[]).join(' '),criterion:localize(module.completion,locale),
-    topics:module.topics.map((topic,indexInModule)=>({
-      id:topic.id,title:localize(topic.title,locale),number:index*4+indexInModule+1,
+    topics:module.topics.map(topic=>({
+      id:topic.id,title:localize(topic.title,locale),number:++topicNumber,
       href:pythonHref(locale,{lesson:topic.id}),completed:studied.has(topic.id),
     })),
   }));
@@ -33,20 +34,30 @@ export function pythonOverview({curriculum,manifest,locale,t,selected,tab,path,w
     overviewHref:pythonHref(locale),moduleHref:module=>pythonHref(locale,{module})});
   if (selected) return outline;
   const topics = modules.flatMap(module=>module.topics);
+  const taskCount = topics.reduce((sum,topic)=>sum+(work[topic.id]?.assignments?.length??0),0);
+  const labCount = topics.filter(topic=>work[topic.id]?.lab).length;
   const last = topics.find(topic=>topic.id===resume?.lessonId);
   const start = last ?? topics[0];
-  const projects = project ? [{title:project.title,description:project.task,lesson:topics.at(-1).id,
-    section:'academy-project',stage:'practice',final:true}] : [];
+  const projectRows = Array.isArray(project) ? project : project ? [project] : [];
+  const projects = projectRows.map(item=>({
+    title:item.title,description:item.task,lesson:item.lessonId??'python.decomposition',
+    criterion:item.criterion,section:item.section??'academy-project',stage:'practice',final:item.final??true,
+    steps:item.related?.map(step=>({title:step.title,lesson:step.lesson,section:step.section,stage:'explanation'})),
+  })).filter(item=>topics.some(topic=>topic.id===item.lesson));
   return courseHeroMarkup({id:'python',locale,title:localize(manifest.title,locale),
     description:localize(manifest.description,locale),symbol:'Py',
-    facts:[[topics.length,t('Темы','Lessons')],[modules.length,t('Лабораторные','Labs')],[1,t('Учебный проект','Course project')]],
+    facts:[[topics.length,t('Темы','Lessons')],[labCount,t('Лабораторные','Labs')],
+      [manifest.projectCount??Math.max(1,projects.length),t('Учебные проекты','Course projects')]],
     progress:{done:studied.size,total:topics.length}}) +
     academyCourseSections({course:'python',locale,active:tab}) +
     (tab==='overview' ? courseContinueMarkup({locale,title:start.title,visited:Boolean(last),
-      href:pythonHref(locale,{lesson:start.id,stage:last?resume.stage:'explanation'}),
-      stage:last?stages.find(([id])=>id===resume.stage)?.[locale==='en'?2:1]:''}) : '') +
+      href:pythonHref(locale,{lesson:start.id,stage:last?resume.stage:'explanation',
+        ...(last&&resume.stage==='practice'&&typeof resume.section==='string'&&resume.section.startsWith('python-project-')
+          ? {at:resume.section} : {})}),
+      stage:last&&resume.section?t('Учебный проект','Course project'):
+        last?stages.find(([id])=>id===resume.stage)?.[locale==='en'?2:1]:''}) : '') +
     academyCourseWorkMarkup({course:'python',locale,modules,outline,work,projects,tab,path,
-      counts:{tasks:topics.length*2,labs:modules.length}});
+      counts:{tasks:taskCount,labs:labCount}});
 }
 
 const dataPair = (t, input, output) => `<div class="c-case-pair">
@@ -145,11 +156,23 @@ function workMarkup({task,lesson,locale,t,anchor,project}) {
       ${dataPair(t,row.input,row.output)}
       <button class="btn" type="button" data-python-case="${index}">${t('Подставить этот ввод','Use this input')}</button></details>`).join('')}
     <div data-python-reference></div>
-    ${project?`<p>${t('В проекте задачи хранятся до завершения программы.','Tasks are kept until the program exits.')}</p>`:''}
+    ${project&&task.id==='python.foundation-task-manager'?`<p>${t('В проекте задачи хранятся до завершения программы.','Tasks are kept until the program exits.')}</p>`:''}
   </article>`;
 }
 
-export function pythonLessonMarkup({lesson,topics,module,stage,locale,t,responses,assistantEnabled,studied,canSave}) {
+function localWorkMarkup(work,t) {
+  if(!work)return '';
+  return `<section class="c-panel" data-python-local-work>
+    <h2>${escape(work.title)}</h2>
+    <p>${t('Эту дополнительную работу выполняют в локальном Python.','Complete this optional assignment in a local Python installation.')}</p>
+    ${bullets(work.requirements??[])}
+    <ol>${(work.steps??[]).map(step=>`<li>${escape(step)}</li>`).join('')}</ol>
+    ${work.source?code(work.source):''}
+    <details><summary>${t('Как проверить','How to check')}</summary><p>${escape(work.expected)}</p></details>
+  </section>`;
+}
+
+export function pythonLessonMarkup({lesson,topics,module,stage,locale,t,responses,extraProject,assistantEnabled,studied,canSave}) {
   const index = topics.findIndex(topic=>topic.id===lesson.id);
   const previous = topics[index-1], next = topics[index+1];
   const href = (id,stage,at) => pythonHref(locale,{lesson:id,stage,...(at?{at}:{})});
@@ -157,14 +180,15 @@ export function pythonLessonMarkup({lesson,topics,module,stage,locale,t,response
   const readArgs = {lesson,locale,t,responses};
   const tabs = stages.map(([id,ru,en])=>`<a class="btn" href="${escape(href(lesson.id,id))}"${id===stage?' aria-current="step"':''}>${t(ru,en)}</a>`).join('');
   const contents = stage==='explanation' ? explanation(readArgs) : stage==='selfcheck' ? selfcheck(readArgs) :
-    [...lesson.practices.map((task,i)=>({task,anchor:i===0?'academy-assignments':'python-assignment-2'})),
+    [...(extraProject?[{task:extraProject,anchor:extraProject.section,project:true}]:[]),
+      ...lesson.practices.map((task,i)=>({task,anchor:i===0?'academy-assignments':'python-assignment-'+(i+1)})),
       ...(lesson.lab?[{task:lesson.lab,anchor:'academy-lab'}]:[]),...(lesson.project?[{task:lesson.project,anchor:'academy-project',project:true}]:[])]
-      .map(row=>workMarkup({...readArgs,...row})).join('');
+      .map(row=>workMarkup({...readArgs,...row})).join('')+localWorkMarkup(lesson.localWork,t);
   const action = stage==='explanation' ? link(href(lesson.id,'selfcheck'),t('Дальше: самопроверка →','Next: Self-check →'),true) :
     stage==='selfcheck' ? link(href(lesson.id,'practice'),t('Перейти к практике →','Go to practice →'),true) :
     next ? link(href(next.id,'explanation'),nextLabel,true) :
-    `<p>${t('Вы дошли до конца уроков. Итоговую работу можно закончить здесь или открыть из программы курса.',
-      'You have reached the end of the lessons. Finish the final project here or open it from the course outline.')}</p>
+    `<p>${t('Вы дошли до последней доступной темы. Проекты и итоговые работы можно открыть из программы курса.',
+      'You have reached the last available lesson. You can open projects and final work from the course outline.')}</p>
       ${link(pythonHref(locale),t('Вернуться к программе →','Back to the course outline →'),true)}`;
   return courseBackMarkup(locale,pythonHref(locale)) +
     `<nav class="c-breadcrumbs" aria-label="${t('Место в Академии','Location in the Academy')}"><ol>

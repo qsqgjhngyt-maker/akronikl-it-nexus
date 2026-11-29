@@ -24,6 +24,7 @@ export function courseHeroMarkup({id, locale, title, description, symbol, suffix
         <div class="learning-course-facts">${facts.map(([count, label]) => `<span><b>${escape(count)}</b> ${escape(label)}</span>`).join('')}</div>
         ${progress?.total ? `<div class="progress-row"><span>${progressLabel} <strong data-progress>${progress.done}/${progress.total}</strong></span><span data-progress-percent>${percent}%</span></div>
           <progress class="progress" aria-label="${progressLabel}" max="${progress.total}" value="${progress.done}" aria-valuemax="${progress.total}" aria-valuenow="${progress.done}">${percent}%</progress>` : ''}
+        <button type="button" class="btn academy-course-library" data-academy-course-library aria-haspopup="dialog">${en?'Course library':'Учебная библиотека'}</button>
       </div>
     </header>`;
 }

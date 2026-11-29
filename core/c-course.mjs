@@ -1,5 +1,5 @@
 import {courseBackMarkup, courseHeroMarkup, courseContinueMarkup} from './academy-course-header.mjs';
-import {bindCCourseWorkspace, createCCourseStorage} from './c-course-workspace.mjs';
+import {bindCCourseWorkspace, createCCourseStorage, runCCourseExample} from './c-course-workspace.mjs';
 import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuToggle, academyLessonMenuPanel, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {academyPracticeHelpMarkup, academyRecallMarkup} from './academy-practice-help.mjs';
@@ -110,11 +110,18 @@ function overview({data, locale, t, resume, progress, selectedModule, tab, path,
     facts: [[topics.length,t('Темы','Lessons')],[manifest.availableModuleIds.length,t('Практикумы','Practicums')],
       [projects.length,t('Учебные проекты','Course projects')]],
     progress: {done:progress.size,total:topics.length}});
+  const continuationAnchor = last&&resume.stage==='practice'&&typeof resume.anchor==='string'&&
+    (resume.anchor==='academy-module-lab'||resume.anchor.startsWith('c-project-')) ? resume.anchor : '';
   const continuation = start ? courseContinueMarkup({locale,title:localized(start.title, locale),
-    href:routeLink(locale,start.id,last ? resume.stage : undefined), visited:!!last,
-    stage:last ? stages.find(([id])=>id===resume.stage)?.[locale==='en' ? 2 : 1] : ''}) : '';
+    href:routeLink(locale,start.id,last ? resume.stage : undefined) +
+      (continuationAnchor?'&at='+encodeURIComponent(continuationAnchor):''),
+    visited:!!last,
+    stage:continuationAnchor==='academy-module-lab'?t('Лабораторная','Lab'):
+      continuationAnchor?t('Итоговый проект','Final project'):
+      last ? stages.find(([id])=>id===resume.stage)?.[locale==='en' ? 2 : 1] : ''}) : '';
   const sections = academyCourseSections({course:'c',locale,active:tab});
-  const content = academyCourseWorkMarkup({course:'c',locale,modules,outline:navigation,work,projects,tab,path});
+  const content = academyCourseWorkMarkup({course:'c',locale,modules,outline:navigation,work,projects,tab,path,
+    counts:{labs:manifest.availableModuleIds.length}});
   return '<div class="nexus-learning">' + hero + sections + (tab==='overview'?continuation:'') + content + '</div>';
 }
 
@@ -163,7 +170,7 @@ function reasoning(question, label, t) {
     '</summary><p>' + escape(question.answer) + '</p></details></aside>';
 }
 
-function explanation(lesson, t) {
+function explanation(lesson, t, readonly) {
   const teaching = lesson.teaching;
   const workedExample = lesson.sections.find(section => section.code);
   const contents = '<details class="c-panel c-contents" open><summary>' + t('В этом уроке', 'In this lesson') +
@@ -182,12 +189,15 @@ function explanation(lesson, t) {
     const walkthrough = prediction ? '<details data-c-worked-result><summary>' +
       t('Сверить вывод и ход программы', 'Check the output and program trace') + '</summary>' +
       renderOutput(section.code, t) + renderExecutionDetails(section.code, t) + steps + trace + '</details>' : steps + trace;
+    const runnable = section.code && !readonly ? '<div class="c-example-run"><button type="button" class="btn" data-c-run-example="' + index + '">' +
+      t('Запустить пример', 'Run example') + '</button><p role="status" data-c-example-status></p>' +
+      '<div data-c-example-result hidden></div></div>' : '';
     return '<section class="c-panel" data-c-section="' + escape(section.id) + '" tabindex="-1"><p class="c-step-count">' +
       t('Шаг ', 'Step ') + (index+1) + ' / ' + lesson.sections.length + '</p><h2>' + escape(section.title) + '</h2>' +
       (section.paragraphs ?? []).map(paragraph => '<p>' + escape(paragraph) + '</p>').join('') +
       reasoning(prediction, t('Предскажите результат', 'Predict the result'), t) +
       renderCode(section.code, t, {showResult:!prediction, focus:isWorkedExample ? teaching?.focus : undefined}) +
-      walkthrough + '</section>';
+      runnable + walkthrough + '</section>';
   }).join('');
   const prerequisites = lesson.prerequisites.map(item => item.text ?? item).filter(Boolean);
   const bibliography = (lesson.reading ?? []).map(item => '<li><strong>' + escape(item.title) + '</strong> ' +
@@ -231,10 +241,12 @@ function practiceFile(name, source, t) {
     '<button type="button" class="btn" data-c-copy-source>' + t('Скопировать код', 'Copy code') + '</button></div>';
 }
 
-function practice(lesson, t, readonly) {
+function practice(lesson, t, readonly, extraWork) {
   const locale = lesson.locale;
-  const work = lesson.practice;
-  const steps = (work.steps ?? []).map(step => '<li><strong>' + escape(step.action) + '</strong>' +
+  const lab = lesson.practice.lab;
+  const labRoute = routeLink(locale, lesson.id, 'practice') + '&at=academy-module-lab';
+  const work = extraWork ?? lesson.practice;
+  const steps = (work.steps ?? []).map(step => '<li><strong>' + escape(step.action??step) + '</strong>' +
     (step.where && step.where !== 'Code Studio' ? ' <small>' + escape(step.where) + '</small>' : '') +
     (step.why ? '<p>' + escape(step.why) + '</p>' : '') +
     (step.expected ? '<p>' + escape(step.expected) + '</p>' : '') + '</li>').join('');
@@ -253,17 +265,27 @@ function practice(lesson, t, readonly) {
   const rule = lesson.sections.find(section => section.id === 'idea') ?? lesson.sections[0];
   const help = academyPracticeHelpMarkup({
     locale, title:rule.title, rule:lesson.teaching?.syntax?.explanation ?? rule.paragraphs?.[0] ?? lesson.goal,
-    explanationUrl:routeLink(locale, lesson.id) + '&at=' + encodeURIComponent(work.returnAnchor),
-    start:lesson.teaching?.practice?.strategy, hint:work.hint, diagnosis:lesson.teaching?.practice?.diagnosis,
+    explanationUrl:routeLink(locale, lesson.id) + '&at=' + encodeURIComponent(work.returnAnchor??rule.id),
+    start:extraWork ? undefined : lesson.teaching?.practice?.strategy, hint:work.hint,
+    diagnosis:extraWork ? undefined : lesson.teaching?.practice?.diagnosis,
   });
-  return '<section class="c-panel c-practice-task" id="academy-lab" tabindex="-1" data-c-work-task><h2>' + escape(work.title) + '</h2><p>' +
+  return '<section class="c-panel c-practice-task" id="' + escape(extraWork?.section??'academy-lab') +
+    '" tabindex="-1" data-c-work-task>' +
+    (extraWork?.section==='academy-module-lab'
+      ? button(routeLink(locale, lesson.id, 'practice'),t('К обычной практике урока','Back to lesson practice'))
+      : extraWork?button(routeLink(locale)+'&tab=final',t('К выбору итоговой работы','Back to final projects')):'') +
+    '<h2>' + escape(work.title) + '</h2><p>' +
     escape(work.task) + '</p><h3>' + t('Паспорт задачи', 'Task contract') + '</h3><dl class="c-task-contract">' +
     '<dt>' + t('Среда', 'Environment') + '</dt><dd>' + escape(work.environment) + '</dd><dt>' +
-    t('Точка входа', 'Entry point') + '</dt><dd><code>' + escape(work.metadata.entryFile) + '</code></dd></dl>' + help +
+    t('Точка входа', 'Entry point') + '</dt><dd><code>' + escape(work.metadata.entryFile) + '</code></dd>' +
+    [[t('Ввод','Input'),work.input],[t('Вывод','Output'),work.output],[t('Ограничения','Constraints'),work.constraints]]
+      .filter(([,value])=>value).map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('') +
+    '</dl>' + help +
     '<details class="c-practice-disclosure" data-c-starter-preview><summary>' + t('Посмотреть заготовку', 'View starter') +
     '</summary>' + starter + (work.stdin ? '<h4>' + t('Начальный ввод', 'Starter input') + '</h4>' +
       codeBlock(work.stdin) : '') + '</details>' +
     (steps ? '<h3>' + t('Порядок работы', 'Work steps') + '</h3><ol class="c-practice-steps">' + steps + '</ol>' : '') +
+    (extraWork?.evidence?.length ? '<h3>' + t('Что сохранить','What to save') + '</h3>' + list(extraWork.evidence) : '') +
     '</section>' +
     (readonly
       ? '<section class="c-panel"><h2>Code Studio</h2><p>' + t('Автономная версия урока доступна для чтения. Для запуска и сохранения откройте рабочую страницу Nexus.', 'The offline lesson is available for reading. Open the Nexus workspace to run and save your program.') + '</p></section>'
@@ -274,8 +296,15 @@ function practice(lesson, t, readonly) {
     '<section class="c-panel" data-c-work-cases><h2>' + t('Как проверить свою работу', 'How to check your work') + '</h2>' +
     '<p>' + t('Выберите случай и запишите свой прогноз. После запуска раскройте ожидаемый вывод и сравните его со своим.',
       'Choose a case and write down your prediction. After running, reveal the expected output and compare it with yours.') + '</p>' +
-    cases + list(work.criteria) + '</section>' +
+    cases + list(work.criteria) + (extraWork?.check?'<p>' + escape(extraWork.check) + '</p>':'') + '</section>' +
     academyAssignmentsMarkup(work.exercises, locale) +
+    (!extraWork && lab?.files?.length ? '<section class="c-panel"><h2>' + escape(lab.title) + '</h2><p>' +
+      escape(lab.goal) + '</p>' + button(labRoute,t('Открыть лабораторную модуля','Open module lab')) + '</section>' : '') +
+    (work.lab && !work.lab.files?.length ? '<section class="c-panel" id="academy-module-lab" tabindex="-1" data-c-module-lab><h2>' + escape(work.lab.title) + '</h2><p>' +
+      escape(work.lab.goal) + '</p><h3>' + t('Порядок работы','Work plan') + '</h3><ol>' +
+      work.lab.steps.map(step=>'<li>'+escape(step)+'</li>').join('') + '</ol><h3>' +
+      t('Что сохранить','What to save') + '</h3>' + list(work.lab.evidence) +
+      '<h3>' + t('Как проверить','How to check') + '</h3><p>' + escape(work.lab.check) + '</p></section>' : '') +
     (reference ? '<details class="c-panel c-practice-disclosure" data-c-reference-solution><summary>' +
       t('Посмотреть эталонное решение', 'View reference solution') +
       '</summary><p>' + t('Откройте после своей попытки и сравните с вашим решением.', 'Open after your attempt and compare with your solution.') +
@@ -283,7 +312,7 @@ function practice(lesson, t, readonly) {
       '</details>' : '');
 }
 
-function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave, readonly, assistantEnabled}) {
+function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave, readonly, extraWork, assistantEnabled}) {
   const index = data.topics.findIndex(topic => topic.id === lesson.id);
   const previous = data.topics[index - 1], next = data.topics[index + 1];
   const module = data.curriculum.modules.find(item => item.id === lesson.moduleId);
@@ -292,8 +321,8 @@ function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canS
   const moduleTitle = localized(module?.title, locale);
   const titleOf = topic => localized(topic.title, locale);
   const nextLabel = next ? t('Следующий урок: ', 'Next lesson: ') + titleOf(next) + ' →' : '';
-  const contents = stage === 'explanation' ? explanation(lesson, t) :
-    stage === 'selfcheck' ? selfcheck(lesson, t, responses) : practice(lesson, t, readonly);
+  const contents = stage === 'explanation' ? explanation(lesson, t, readonly) :
+    stage === 'selfcheck' ? selfcheck(lesson, t, responses) : practice(lesson, t, readonly, extraWork);
   const tabs = stages.map(([id, ru, en]) =>
     '<a class="btn" href="' + escape(routeLink(locale, lesson.id, id)) + '"' +
     (id === stage ? ' aria-current="step"' : '') + '>' + t(ru, en) +
@@ -319,7 +348,7 @@ function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canS
     (next ? button(routeLink(locale, next.id), nextLabel) : '') + '</nav>' +
     '<div data-reference-help></div><p data-academy-library-status role="status"></p>' +
     '<div class="c-main">' + contents + '<footer class="c-panel c-actions academy-lesson-continuation">' +
-    (stage === 'practice' && canSave ? '<button class="btn" type="button" data-c-complete aria-pressed="' + progress.has(lesson.id) +
+    (stage === 'practice' && canSave && !extraWork ? '<button class="btn" type="button" data-c-complete aria-pressed="' + progress.has(lesson.id) +
       '">' + (progress.has(lesson.id) ? t('Отмечен изученным', 'Marked as studied') : t('Отметить изученным', 'Mark as studied')) +
     '</button>' : '') + action + '</footer></div>';
 }
@@ -344,10 +373,18 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   const requestedPath = params.get('path');
   const tab = ['practicums','projects','final'].includes(requestedTab) ? requestedTab : 'overview';
   const path = ['tasks','labs'].includes(requestedPath) ? requestedPath : 'topics';
-  const [work,projects] = !lesson&&!selectedModule?await Promise.all([
-    tab==='practicums'||(tab==='overview'&&path!=='topics')?loadAcademyWork('c',locale):null,
-    loadAcademyProjects('c',locale),
-  ]):[null,[]];
+  const anchor=params.get('at');
+  const projectRoute=lesson&&stage==='practice'&&anchor?.startsWith('c-project-');
+  const courseOverview=!lesson&&!selectedModule;
+  const [work,projects,extraProjects] = await Promise.all([
+    courseOverview&&(tab==='practicums'||(tab==='overview'&&path!=='topics'))?loadAcademyWork('c',locale):null,
+    courseOverview?loadAcademyProjects('c',locale):[],
+    projectRoute?loadJson('projects.'+locale+'.json'):[],
+  ]);
+  const lab=lesson?.practice.lab;
+  const extraWork=stage==='practice'&&anchor==='academy-module-lab'&&lab?.files?.length
+    ? {...lab,section:anchor,task:lab.goal,environment:lesson.practice.environment}
+    : extraProjects.find(item=>item.section===anchor&&item.lessonId===lesson?.id);
   if (!isCurrent()) return null;
   const storage = readonly ? null : createCCourseStorage();
   const resume = safeRead(storage, 'last-lesson');
@@ -361,7 +398,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   host.lang = locale;
   host.toggleAttribute('data-c-lesson', Boolean(lesson));
   host.innerHTML = '<p class="c-route-status" role="status" data-c-status></p>' +
-    (lesson ? lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave:Boolean(storage), readonly,
+    (lesson ? lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave:Boolean(storage), readonly,extraWork,
       assistantEnabled:Boolean(openAssistant)}) :
       (lessonId ? '<p role="status">' + t('Эта тема пока недоступна.', 'This lesson is not available yet.') + '</p>' : '') +
       overview({data,locale,t,resume,progress,selectedModule,tab,path,work,projects}));
@@ -413,11 +450,13 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
     }
   }
 
-  if (lesson) store('last-lesson', {lessonId, stage});
+  if (lesson) store('last-lesson', {lessonId,stage,...(extraWork?{anchor}: {})});
   let workspace;
   if (lesson && stage === 'practice' && !readonly) {
-    workspace = bindCCourseWorkspace({host:host.querySelector('[data-c-workspace]'), locale, lesson,
-      onLearningOutcome:outcome => reportLearningActivity('practice-run', outcome)});
+    const workLesson = extraWork ? {...lesson,practice:extraWork} : lesson;
+    workspace = bindCCourseWorkspace({host:host.querySelector('[data-c-workspace]'), locale, lesson:workLesson,
+      storageScope:extraWork?.section==='academy-module-lab'?'module-lab':extraWork?.id??'',
+      onLearningOutcome:extraWork?undefined:outcome => reportLearningActivity('practice-run', outcome)});
   }
   let unsavedResponse = false;
   function saveResponse(question, value) {
@@ -456,6 +495,30 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
     window.addEventListener('scroll', trackReading, {passive:true, ...options});
     trackReading();
   }
+  const exampleButtons = [...host.querySelectorAll('[data-c-run-example]')];
+  for (const runButton of exampleButtons) runButton.addEventListener('click', async () => {
+    const panel = runButton.closest('.c-example-run');
+    const runStatus = panel.querySelector('[data-c-example-status]');
+    const output = panel.querySelector('[data-c-example-result]');
+    const example = lesson.sections[Number(runButton.dataset.cRunExample)].code;
+    const active = () => !events.signal.aborted && isCurrent();
+    exampleButtons.forEach(button=>{button.disabled=true;});
+    output.hidden = true;
+    runStatus.textContent = t('Компилируем и запускаем пример C17…', 'Compiling and running the C17 example…');
+    try {
+      const result = await runCCourseExample(example);
+      if (!active()) return;
+      output.innerHTML = '<h4>' + t('Фактический результат', 'Actual result') + '</h4>' +
+        renderOutput({output:result.stdout??''}, t) + renderExecutionDetails(result, t);
+      output.hidden = false;
+      runStatus.textContent = t('Пример выполнен. Код выхода ', 'Example finished. Exit code ') + result.exitCode;
+    } catch {
+      if (active()) runStatus.textContent = t('Не удалось запустить пример. Можно сверить разбор ниже.',
+        'The example failed to run. You can still open the walkthrough below.');
+    } finally {
+      if (active()) exampleButtons.forEach(button=>{button.disabled=false;});
+    }
+  }, options);
   host.addEventListener('click', async event => {
     const copy = event.target.closest('[data-c-copy-source]');
     if (!copy) return;
@@ -505,10 +568,10 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
 
   const heading = host.querySelector('[data-c-heading], [data-academy-course-navigation="topics"] [data-academy-nav-heading]');
   heading?.focus({preventScroll:true});
-  const anchor = params.get('at');
   const target = stage === 'explanation' && anchor
     ? [...host.querySelectorAll('[data-c-section]')].find(section => section.dataset.cSection === anchor)
-    : stage === 'practice' && ['academy-lab','academy-assignments'].includes(anchor) ? host.querySelector('#'+anchor) : null;
+    : stage === 'practice' && (anchor===extraWork?.section||['academy-lab','academy-module-lab','academy-assignments'].includes(anchor))
+      ? document.getElementById(anchor) : null;
   if (target) {
     requestAnimationFrame(()=>{
       if (events.signal.aborted||!isCurrent()) return;

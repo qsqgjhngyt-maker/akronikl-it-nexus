@@ -30,10 +30,37 @@ def contracts(lesson):
     return lesson["practices"] + [lesson[key] for key in ("lab", "project") if key in lesson]
 
 
+def check_projects(manifest, topics, existing_ids):
+    ru, en = [read(f"projects.{locale}.json") for locale in ("ru", "en")]
+    solutions = read("project-solutions.json")["solutions"]
+    assert len(ru) == len(en) and len([row for row in ru if not row["final"]]) >= 6
+    assert len([row for row in ru if row["final"]]) == 2
+    assert manifest.get("projectCount", len(ru) + 1) == len(ru) + 1
+    assert set(solutions) == {row["id"] for row in ru}
+    checks = 0
+    for left, right in zip(ru, en, strict=True):
+        project_id = left["id"]
+        assert project_id not in existing_ids
+        existing_ids.add(project_id)
+        for key in ("id", "lessonId", "section", "files", "stdin", "final"):
+            assert left[key] == right[key], (project_id, key)
+        for key in ("title", "task", "input", "output", "constraints", "criterion", "steps", "hints"):
+            assert left[key] and right[key] and left[key] != right[key], (project_id, key)
+        assert left["section"] == project_id.replace("python.project-", "python-project-")
+        assert left["lessonId"] in topics and left["lessonId"] == solutions[project_id]["lessonId"]
+        assert len(left["cases"]) >= 4
+        for case, translated in zip(left["cases"], right["cases"], strict=True):
+            assert case["input"] == translated["input"] and expectation(case) == expectation(translated)
+            actual = execution(solutions[project_id]["source"], case["input"])
+            assert actual == expectation(case), (project_id, case, actual)
+            checks += 1
+    return len(ru), checks
+
+
 def main():
     curriculum = read("curriculum.json")
-    assert len(curriculum["modules"]) == 4
-    assert all(len(module["topics"]) == 4 for module in curriculum["modules"])
+    assert len(curriculum["modules"]) >= 4
+    assert all(module["topics"] for module in curriculum["modules"])
     modules = [module["id"] for module in curriculum["modules"]]
     manifest = read("manifest.json")
     assert manifest["availableModuleIds"] == modules
@@ -55,7 +82,7 @@ def main():
         assert (ru["locale"], en["locale"]) == ("ru", "en")
         assert ru["contentRevision"] == en["contentRevision"] == topic["revision"]
         assert ru["skill"] == en["skill"]
-        assert len(ru["practices"]) == len(en["practices"]) == 2
+        assert 2 <= len(ru["practices"]) == len(en["practices"]) <= 5
         assert len(ru["sections"]) == len(en["sections"])
         assert len(ru["selfcheck"]) == len(en["selfcheck"])
         batches = contracts(ru), contracts(en)
@@ -92,7 +119,20 @@ def main():
         stats["labs"] += "lab" in ru
         stats["projects"] += "project" in ru
 
-    assert (stats["topics"],stats["editions"],stats["exercises"],stats["labs"],stats["projects"]) == (16,32,32,4,1)
+    required_topics = {
+        "python.first-program", "python.variables-types", "python.input-conversion",
+        "python.arithmetic", "python.comparisons", "python.conditions", "python.while-loop",
+        "python.for-loop", "python.strings", "python.lists", "python.tuples-sets",
+        "python.dictionaries", "python.functions", "python.scope", "python.exceptions",
+        "python.decomposition",
+    }
+    assert required_topics.issubset(previous)
+    assert {f"{lesson}.task-{number}" for lesson in required_topics for number in (1, 2)}.issubset(seen_exercises)
+    assert stats["editions"] == 2 * len(expected)
+    assert stats["labs"] >= 4 and stats["projects"] >= 1
+    added_projects, added_checks = check_projects(manifest, previous, seen_exercises)
+    stats["projects"] += added_projects
+    stats["checks"] += added_checks
     print(json.dumps(stats, ensure_ascii=False))
 
 

@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.console-commands",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Application data and contracts",
+  "locale": "en",
+  "title": "Console commands and separate layers",
+  "goal": "Separate command parsing, state changes and output.",
+  "prerequisites": [
+    {
+      "lessonId": "python.choose-data-structure",
+      "text": "Choose a collection based on the operations the report requires."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-console-commands",
+      "term": "Console commands and separate layers",
+      "aliases": [
+        "console-commands"
+      ],
+      "definition": "A rejection returns the original state. The next line follows the same rules and depends on no partial update.",
+      "simple": "A rejection returns the original state. The next line follows the same rules and depends on no partial update.",
+      "purpose": "Separate command parsing, state changes and output.",
+      "conditions": "First split a line into a command and its arguments. Give the model validated data and have it return new state and a message. The output layer renders the message.",
+      "form": "updated, message = apply_command(stock, action, quantity)\nprint(message)\n",
+      "example": "def apply_command(stock, command, amount):\n    if command == 'take' and 0 < amount <= stock:\n        return stock - amount, 'ok'\n    if command == 'show':\n        return stock, str(stock)\n    return stock, 'invalid'\n\nstock = 3\nfor command, amount in [('take', 4), ('show', 0)]:\n    stock, message = apply_command(stock, command, amount)\n    print(message)\n",
+      "breakdown": [
+        "First split a line into a command and its arguments. Give the model validated data and have it return new state and a message. The output layer renders the message.",
+        "A rejection, then 3. The negative proposed balance is never committed."
+      ],
+      "observation": "invalid\n3",
+      "mistake": "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state.",
+      "lessons": [
+        "python.console-commands"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Console commands and separate layers",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#defining-functions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "First split a line into a command and its arguments. Give the model validated data and have it return new state and a message. The output layer renders the message.",
+        "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A workshop clerk records glove inventory through a small console. After an invalid quantity the next query should show the previous stock."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def apply_command(stock, command, amount):\n    if command == 'take' and 0 < amount <= stock:\n        return stock - amount, 'ok'\n    if command == 'show':\n        return stock, str(stock)\n    return stock, 'invalid'\n\nstock = 3\nfor command, amount in [('take', 4), ('show', 0)]:\n    stock, message = apply_command(stock, command, amount)\n    print(message)\n",
+        "stdin": "",
+        "output": "invalid\n3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "A rejection, then 3. The negative proposed balance is never committed.",
+        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "With 3 units left, what does the clerk see after take 4 and show?",
+          "invalid\n3",
+          "A rejection, then 3. The negative proposed balance is never committed."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "Design a reserve command. What should stay unchanged when it is repeated with no capacity left?",
+        "Rejection preserves both availability and the log of accepted actions."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "Design a reserve command. What should stay unchanged when it is repeated with no capacity left?",
+      "feedback": "Rejection preserves both availability and the log of accepted actions.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "With 3 units left, what does the clerk see after take 4 and show?",
+      "options": [
+        "The request fails and stock stays 3.",
+        "Failure sets stock to −1."
+      ],
+      "correct": 0,
+      "recall": "worked",
+      "feedback": [
+        "A rejection, then 3. The negative proposed balance is never committed.",
+        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+      ]
+    }
+  ],
+  "skill": {
+    "id": "python.console-commands-skill",
+    "prerequisites": [
+      "python.choose-data-structure"
+    ]
+  },
+  "teaching": {
+    "scene": "A workshop clerk records glove inventory through a small console. After an invalid quantity the next query should show the previous stock.",
+    "predict": {
+      "prompt": "With 3 units left, what does the clerk see after take 4 and show?",
+      "answer": "A rejection, then 3. The negative proposed balance is never committed."
+    },
+    "syntax": {
+      "termId": "python-console-commands",
+      "form": "updated, message = apply_command(stock, action, quantity)\nprint(message)\n",
+      "example": "def apply_command(stock, command, amount):\n    if command == 'take' and 0 < amount <= stock:\n        return stock - amount, 'ok'\n    if command == 'show':\n        return stock, str(stock)\n    return stock, 'invalid'\n\nstock = 3\nfor command, amount in [('take', 4), ('show', 0)]:\n    stock, message = apply_command(stock, command, amount)\n    print(message)\n",
+      "explanation": "A rejection returns the original state. The next line follows the same rules and depends on no partial update.",
+      "mistake": "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+    },
+    "practice": {
+      "strategy": "First split a line into a command and its arguments. Give the model validated data and have it return new state and a message. The output layer renders the message.",
+      "diagnosis": "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+    },
+    "apply": {
+      "prompt": "Design a reserve command. What should stay unchanged when it is repeated with no capacity left?",
+      "answer": "Rejection preserves both availability and the log of accepted actions."
+    }
+  },
+  "practice": {
+    "id": "python.console-commands.task-1",
+    "title": "Refill a batch",
+    "task": "Read two space-separated integers: current stock and refill quantity. Both range from 0 to 10 and their sum cannot exceed 10. Print the new stock, or invalid.",
+    "hints": [
+      "Add both values to obtain a proposed balance. The sum has its own boundary.",
+      "Validate each amount before checking the sum limit.",
+      "Compare 8 2 and 8 3. The first reaches the limit and the second crosses it."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Add both values to obtain a proposed balance. The sum has its own boundary.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# Parse two fields, then check the proposed balance before printing.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "8 2\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "8 2\n",
+        "output": "10\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "8 3\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "2 -1\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "0 0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.console-commands.task-1",
+      "title": "Refill a batch",
+      "task": "Read two space-separated integers: current stock and refill quantity. Both range from 0 to 10 and their sum cannot exceed 10. Print the new stock, or invalid.",
+      "hints": [
+        "Add both values to obtain a proposed balance. The sum has its own boundary.",
+        "Validate each amount before checking the sum limit.",
+        "Compare 8 2 and 8 3. The first reaches the limit and the second crosses it."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Add both values to obtain a proposed balance. The sum has its own boundary.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# Parse two fields, then check the proposed balance before printing.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "8 2\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "8 2\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "8 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "2 -1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "0 0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.console-commands.task-2",
+      "title": "Two checkout attempts",
+      "task": "Read three space-separated integers: starting stock and two checkout requests. Initial stock is 0 to 10. Process requests in order. A quantity from 1 to current stock decreases it; skip other quantities. Print the balance after each request. Invalid token count or initial balance yields invalid.",
+      "hints": [
+        "Pass the first call's returned balance to the second call.",
+        "Keep the intermediate stock value even after a rejected checkout.",
+        "For 6 4 3, inspect the second request separately. The first leaves fewer than three."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Pass the first call's returned balance to the second call.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def take(stock, amount):\n    # TODO: return stock after this attempt.\n    return stock\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "6 4 3\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "6 4 3\n",
+          "output": "2\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "3 4 2\n",
+          "output": "3\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "1 1 0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "11 1 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.console-commands.task-3",
+      "title": "Parse a command without side effects",
+      "task": "Read one line. Accept show with no arguments or take with one integer from 1 to 10. Print query for show or operation N for take. Otherwise print invalid. This exercise covers parsing only.",
+      "hints": [
+        "Check for exactly two fields before accessing fields[1].",
+        "show takes no argument. For take, check field count and numerical validity.",
+        "Try show 3 and take 0. Each violates a different rule."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Check for exactly two fields before accessing fields[1].",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "fields = input().split()\n# TODO: classify the command before accessing any arguments.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "show\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "show\n",
+          "output": "query\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": " take 10\n",
+          "output": "operation 10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "take 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "show 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

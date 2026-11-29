@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.json-response-schema",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Прикладные сценарии и контракты",
+  "locale": "ru",
+  "title": "Формат JSON-ответа и проверка схемы",
+  "goal": "Отличите разбор JSON от проверки нужных ключей и типов.",
+  "prerequisites": [
+    {
+      "lessonId": "python.console-commands",
+      "text": "Разделите разбор команды, изменение остатка и печать результата."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-json-response-schema",
+      "term": "Формат JSON-ответа и проверка схемы",
+      "aliases": [
+        "json-response-schema"
+      ],
+      "definition": "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int.",
+      "simple": "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int.",
+      "purpose": "Отличите разбор JSON от проверки нужных ключей и типов.",
+      "conditions": "json.loads превращает синтаксически правильный текст в объект Python. Полученный тип может быть списком, словарём, числом или логическим значением. Сначала проверьте внешний тип, потом нужное поле и его границы.",
+      "form": "value = json.loads(text)\nif type(value) is int:\n    print(value)\n",
+      "example": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+      "breakdown": [
+        "json.loads превращает синтаксически правильный текст в объект Python. Полученный тип может быть списком, словарём, числом или логическим значением. Сначала проверьте внешний тип, потом нужное поле и его границы.",
+        "Только 8. Второе — строка, третье — bool, хотя все три являются допустимым JSON."
+      ],
+      "observation": "int True\nstr False\nbool False",
+      "mistake": "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта.",
+      "lessons": [
+        "python.json-response-schema"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Формат JSON-ответа и проверка схемы",
+        "url": "https://docs.python.org/3.12/library/json.html#json.loads"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Как устроено правило",
+      "paragraphs": [
+        "json.loads превращает синтаксически правильный текст в объект Python. Полученный тип может быть списком, словарём, числом или логическим значением. Сначала проверьте внешний тип, потом нужное поле и его границы.",
+        "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Предскажите и запустите",
+      "paragraphs": [
+        "Станция возвращает значение количества мест. По дороге число 8 стало строкой «8», а иногда вместо количества приходит true. Отчёту нужны только настоящие целые числа."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+        "stdin": "",
+        "output": "int True\nstr False\nbool False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Только 8. Второе — строка, третье — bool, хотя все три являются допустимым JSON.",
+        "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта."
+      ],
+      "trace": [
+        [
+          "1. Приготовьте исходное состояние",
+          "Какие из трёх значений допустимы для количества: 8, \"8\", true?",
+          "int True\nstr False\nbool False",
+          "Только 8. Второе — строка, третье — bool, хотя все три являются допустимым JSON."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Где возникает ошибка",
+      "paragraphs": [
+        "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Примените правило к новой ситуации",
+      "paragraphs": [
+        "В новом ответе есть status и count. Какая проверка относится к JSON, а какая к вашей схеме?",
+        "JSON отвечает за кавычки и скобки. Условие «status входит в набор, count — целое» задаёт приложение."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "В новом ответе есть status и count. Какая проверка относится к JSON, а какая к вашей схеме?",
+      "feedback": "JSON отвечает за кавычки и скобки. Условие «status входит в набор, count — целое» задаёт приложение.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какие из трёх значений допустимы для количества: 8, \"8\", true?",
+      "options": [
+        "Проходят 8 и true.",
+        "Проходит только обычное число 8."
+      ],
+      "correct": 1,
+      "recall": "worked",
+      "feedback": [
+        "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта.",
+        "Только 8. Второе — строка, третье — bool, хотя все три являются допустимым JSON."
+      ]
+    }
+  ],
+  "skill": {
+    "id": "python.json-response-schema-skill",
+    "prerequisites": [
+      "python.console-commands"
+    ]
+  },
+  "teaching": {
+    "scene": "Станция возвращает значение количества мест. По дороге число 8 стало строкой «8», а иногда вместо количества приходит true. Отчёту нужны только настоящие целые числа.",
+    "predict": {
+      "prompt": "Какие из трёх значений допустимы для количества: 8, \"8\", true?",
+      "answer": "Только 8. Второе — строка, третье — bool, хотя все три являются допустимым JSON."
+    },
+    "syntax": {
+      "termId": "python-json-response-schema",
+      "form": "value = json.loads(text)\nif type(value) is int:\n    print(value)\n",
+      "example": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+      "explanation": "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int.",
+      "mistake": "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта."
+    },
+    "practice": {
+      "strategy": "json.loads превращает синтаксически правильный текст в объект Python. Полученный тип может быть списком, словарём, числом или логическим значением. Сначала проверьте внешний тип, потом нужное поле и его границы.",
+      "diagnosis": "Чтение payload['count'] до проверки словаря приводит к ошибке для списка или отсутствующего поля. Сначала установите форму объекта."
+    },
+    "apply": {
+      "prompt": "В новом ответе есть status и count. Какая проверка относится к JSON, а какая к вашей схеме?",
+      "answer": "JSON отвечает за кавычки и скобки. Условие «status входит в набор, count — целое» задаёт приложение."
+    }
+  },
+  "practice": {
+    "id": "python.json-response-schema.task-1",
+    "title": "Вместимость станции",
+    "task": "Прочитайте одну строку JSON. Нужен словарь с полем free, целым строго от 0 до 50 включительно, дополнительные ключи допустимы. Выведите free N или invalid.",
+    "hints": [
+      "Вначале примените json.loads и дождитесь словаря. Для free сравните точный тип.",
+      "Условие диапазона проверяйте только после точного сравнения типа.",
+      "Прогоните 0, true и \"0\" отдельно в одном поле. Ноль разрешён, остальные значения принадлежат другим типам."
+    ],
+    "criteria": [
+      "Обычный и граничный ввод дают точный результат из контрольной таблицы.",
+      "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int."
+    ],
+    "steps": [
+      "Запишите прогноз как минимум для двух случаев из таблицы.",
+      "Вначале примените json.loads и дождитесь словаря. Для free сравните точный тип.",
+      "Запустите решение. Добавьте свой короткий случай и объясните результат."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\n# TODO: decode first, then validate the shape and the exact type.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "{\"free\":0}\n",
+    "cases": [
+      {
+        "label": "Сценарий 1",
+        "input": "{\"free\":0}\n",
+        "output": "free 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Сценарий 2",
+        "input": "{\"free\":true}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Сценарий 3",
+        "input": "{\"free\":50,\"note\":\"ok\"}\n",
+        "output": "free 50\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Сценарий 4",
+        "input": "{\"free\":\"8\"}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Сценарий 5",
+        "input": "[\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.json-response-schema.task-1",
+      "title": "Вместимость станции",
+      "task": "Прочитайте одну строку JSON. Нужен словарь с полем free, целым строго от 0 до 50 включительно, дополнительные ключи допустимы. Выведите free N или invalid.",
+      "hints": [
+        "Вначале примените json.loads и дождитесь словаря. Для free сравните точный тип.",
+        "Условие диапазона проверяйте только после точного сравнения типа.",
+        "Прогоните 0, true и \"0\" отдельно в одном поле. Ноль разрешён, остальные значения принадлежат другим типам."
+      ],
+      "criteria": [
+        "Обычный и граничный ввод дают точный результат из контрольной таблицы.",
+        "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int."
+      ],
+      "steps": [
+        "Запишите прогноз как минимум для двух случаев из таблицы.",
+        "Вначале примените json.loads и дождитесь словаря. Для free сравните точный тип.",
+        "Запустите решение. Добавьте свой короткий случай и объясните результат."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: decode first, then validate the shape and the exact type.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "{\"free\":0}\n",
+      "cases": [
+        {
+          "label": "Сценарий 1",
+          "input": "{\"free\":0}\n",
+          "output": "free 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 2",
+          "input": "{\"free\":true}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 3",
+          "input": "{\"free\":50,\"note\":\"ok\"}\n",
+          "output": "free 50\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 4",
+          "input": "{\"free\":\"8\"}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 5",
+          "input": "[\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-response-schema.task-2",
+      "title": "Отказ API и пустой список",
+      "task": "Прочитайте одну строку JSON. Для объекта со status равным \"ok\" и полем rows типа list напечатайте rows N. Для объекта со status равным \"unavailable\" печатайте retry независимо от rows. Иначе invalid.",
+      "hints": [
+        "После проверки словаря сначала обработайте известный отказ, потом список.",
+        "Пустой список после успешного статуса — тоже результат. Не заменяйте его повтором запроса.",
+        "Сравните ok с пустым rows и unavailable без rows. Строки ответа должны различаться."
+      ],
+      "criteria": [
+        "Обычный и граничный ввод дают точный результат из контрольной таблицы.",
+        "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int."
+      ],
+      "steps": [
+        "Запишите прогноз как минимум для двух случаев из таблицы.",
+        "После проверки словаря сначала обработайте известный отказ, потом список.",
+        "Запустите решение. Добавьте свой короткий случай и объясните результат."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: separate an unavailable response from a successful empty result.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "{\"status\":\"ok\",\"rows\":[]}\n",
+      "cases": [
+        {
+          "label": "Сценарий 1",
+          "input": "{\"status\":\"ok\",\"rows\":[]}\n",
+          "output": "rows 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 2",
+          "input": "{\"status\":\"ok\",\"rows\":[1,2]}\n",
+          "output": "rows 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 3",
+          "input": "{\"status\":\"unavailable\"}\n",
+          "output": "retry\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 4",
+          "input": "{\"status\":\"ok\",\"rows\":{}}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-response-schema.task-3",
+      "title": "Число, логическое значение и текст",
+      "task": "Прочитайте одну строку с массивом JSON. Подсчитайте элементы точного типа int, включая нули и отрицательные числа. Выведите только количество. Для ошибочного JSON или другого внешнего типа напечатайте invalid.",
+      "hints": [
+        "Проверьте тип каждого элемента массива независимо.",
+        "Подсчитайте одно прибавление за элемент, чей точный тип — int.",
+        "Массив [false, 2.0] проверяет два значения, похожих на числа другого типа."
+      ],
+      "criteria": [
+        "Обычный и граничный ввод дают точный результат из контрольной таблицы.",
+        "В Python isinstance(True, int) возвращает True. Если договор требует целое число без true и false, используйте точное сравнение type(value) is int."
+      ],
+      "steps": [
+        "Запишите прогноз как минимум для двух случаев из таблицы.",
+        "Проверьте тип каждого элемента массива независимо.",
+        "Запустите решение. Добавьте свой короткий случай и объясните результат."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: distinguish integers from booleans and strings.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "[1,true,-2,\"2\",0]\n",
+      "cases": [
+        {
+          "label": "Сценарий 1",
+          "input": "[1,true,-2,\"2\",0]\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 2",
+          "input": "[]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 3",
+          "input": "[false,2.0]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Сценарий 4",
+          "input": "{\"v\":1}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

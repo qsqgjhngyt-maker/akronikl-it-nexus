@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Who releases the block and when",
+      "paragraphs": [
+        "owner holds the block containing 4 and 5. view_total borrows its address for the duration of the call and reads the sum 9. It does not take ownership.",
+        "release_values receives the address of the owner variable. For a live block it frees *owner, sets the caller’s variable to NULL, and increments the release count once.",
+        "A repeated call sees the empty owner and skips the branch. NULL indicates that no block is owned. Copies of the previous pointer are not automatically set to NULL and must not be used after the release.",
+        "In practice rejected still comes after allocation and initialization. A successful sum and a skipped calculation therefore both need to reach the common release path."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -265,6 +275,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace two cleanup calls",
+        "task": "For [4, 5], track owner and released after each release_values call.",
+        "hints": [
+          "The first call releases a live block.",
+          "The second sees NULL."
+        ],
+        "answer": "After the first, owner is NULL and released equals 1. Both remain so after the second."
+      },
+      {
+        "title": "Repair the starter count",
+        "task": "For 4 1 the starter prints a sum but the released line is wrong. Repair only the counter and check both 4 1 and 4 0.",
+        "hints": [
+          "The live-owner branch performs one free.",
+          "Add one inside that branch only."
+        ],
+        "answer": "Replace *released += 0 with ++*released. 4 1 yields sum 10 and released 1; 4 0 yields rejected and released 1."
+      },
+      {
+        "title": "Distinguish invalid input from a refused calculation",
+        "task": "Compare inputs 0 1 and 3 0. Why are the release totals different even though neither prints a sum?",
+        "hints": [
+          "The valid count starts at one.",
+          "Flag zero controls the post-allocation action."
+        ],
+        "answer": "0 1 yields invalid and released 0 before allocating. 3 0 allocates and then skips calculation, so rejected is followed by released 1."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate copy, also reject the calculation when count is even. Keep the shared release path.",
         "criteria": [
@@ -298,7 +335,8 @@
       "form": "if (*owner != NULL) {\n    free(*owner);\n    *owner = NULL;\n    ++*releases;\n}",
       "example": "unsigned releases = 0;\nrelease_values(&owner, &releases);\nrelease_values(&owner, &releases);",
       "explanation": "Pass &owner and the address of the counter as valid parameters. Resetting through int ** updates the caller's variable, so the next cleanup sees NULL.",
-      "mistake": "Resetting the owner does not update other pointers to the same block. Borrowed pointers must no longer be used after free."
+      "mistake": "Resetting the owner does not update other pointers to the same block. Borrowed pointers must no longer be used after free.",
+      "application": "Assign one owner that releases the object and clears its reference. Finish any borrowed use before release."
     },
     "focus": "    if (*owner != NULL) {\n        free(*owner);\n        *owner = NULL;\n        ++*releases;"
   }

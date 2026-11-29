@@ -94,6 +94,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "A zero byte separates content from storage",
+      "paragraphs": [
+        "The slots O, K, '\\0', X, Y store five values. Both %s and strlen see only the first two characters because they find a zero at index 2. X and Y still exist in the array beyond the first string.",
+        "The character constant '\\0' has numeric value zero. '0' represents the visible digit. Store T, '0', '9', '\\0' for T09. Then strlen returns 3 even though sizeof label gives 4.",
+        "For a label, separate the required length from the number of slots. A prefix S and three digits take four visible slots plus a fifth for '\\0'. The digits use indices 1, 2, and 3.",
+        "Passing an unterminated array to %s is unsafe: the scan can run beyond its bounds. Verify the terminator’s position on paper and test with a valid representation. For arbitrary binary data, keep an explicit length."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Who establishes the boundary",
       "paragraphs": [
@@ -287,6 +297,33 @@
     ],
     "exercises": [
       {
+        "title": "Array and string in one table",
+        "task": "For {'A', '0', '\\0', 'B'}, give the number of slots, the string length, and visible text.",
+        "hints": [
+          "Digit '0' is printable.",
+          "The first zero byte separates the string from remaining slots."
+        ],
+        "answer": "Four slots, length 2, and visible text A0."
+      },
+      {
+        "title": "Check digit order",
+        "task": "Supply 0 and 9 on separate lines in the assignment. The starter swaps the tens and ones. What order does label need?",
+        "hints": [
+          "Slot zero contains T.",
+          "The tens digit precedes the ones digit."
+        ],
+        "answer": "Put '0' + tens in label[1], '0' + ones in label[2], and '\\0' in label[3]. Expected output is T09 3."
+      },
+      {
+        "title": "Capacity for a new label",
+        "task": "A label X42 gains a separate check digit 7 and becomes X427. What is the minimum capacity and where does '\\0' go?",
+        "hints": [
+          "Count visible characters first.",
+          "Indices start at zero."
+        ],
+        "answer": "Length 4, minimum capacity 5, with the terminator at index 4."
+      },
+      {
         "title": "Try it on your own",
         "task": "In the lesson editor, after saving a copy of main.c in a separate text file, build label S007 from S and three digits. Write down the capacity before running.",
         "criteria": [
@@ -324,7 +361,8 @@
       "form": "char cells[] = {'O', 'K', '\\0'};\nsize_t count = strlen(cells);",
       "example": "char tag[] = \"T09\";\nprintf(\"%s %zu\\n\", tag, strlen(tag));",
       "explanation": "strlen from <string.h> returns the number of bytes before the first '\\0'. A string literal supplies that terminator automatically.",
-      "mistake": "An array with three visible bytes and no terminator is unsafe to pass to strlen or %s. Reserve a separate cell for the terminator when building the string by hand."
+      "mistake": "An array with three visible bytes and no terminator is unsafe to pass to strlen or %s. Reserve a separate cell for the terminator when building the string by hand.",
+      "application": "When constructing a short label, calculate capacity, fill the characters by index, and add '\\0' before using strlen or %s."
     },
     "focus": "    const char cells[] = {'O', 'K', '\\0', 'X', 'Y'};\n    printf(\"%s %zu\\n\", cells, strlen(cells));"
   }

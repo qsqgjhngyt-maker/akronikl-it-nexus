@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.cli-arguments",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "Command-line arguments and argparse",
+  "goal": "Separate launch arguments from stdin. Declare required arguments and options with understandable defaults.",
+  "prerequisites": [
+    {
+      "text": "Separate entry-point behavior from computation.",
+      "lessonId": "python.multifile-local"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-command-arguments",
+      "term": "Parsing arguments",
+      "aliases": [
+        "sys.argv",
+        "argparse",
+        "parse_args",
+        "argv"
+      ],
+      "definition": "argparse maps arguments to declared fields and converts values according to their specified types.",
+      "simple": "argparse maps arguments to declared fields and converts values according to their specified types.",
+      "purpose": "Separate launch arguments from stdin. Declare required arguments and options with understandable defaults.",
+      "conditions": "With an explicit list, pass only the program arguments.",
+      "form": "parser.parse_args(['pen', '--units', '3'])",
+      "example": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+      "breakdown": [
+        "argv[0] identifies the script in this command.",
+        "The argument 3 remains a string until int converts it."
+      ],
+      "observation": "labels.py\npen 4",
+      "mistake": "Passing the script name to parse_args(words) fills the first positional slot incorrectly. Write out the argument list and verify it contains only the parameters.",
+      "lessons": [
+        "python.cli-arguments"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Argument parsing",
+        "url": "https://docs.python.org/3.12/library/argparse.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Arguments arrive before stdin is read",
+      "paragraphs": [
+        "The interpreter receives the script name and its arguments. For a normal script run, sys.argv[0] names the script and sys.argv[1:] is its argument list. These values are strings even when they look numeric.",
+        "ArgumentParser declares positional arguments and named options. Locally parse_args() reads the command line. In browser examples and tests pass a list explicitly, omitting the script name."
+      ]
+    },
+    {
+      "id": "argv",
+      "title": "The file name and usable arguments",
+      "paragraphs": [
+        "Map the command python labels.py pen 3 into argv positions. The browser example supplies that list explicitly."
+      ],
+      "code": {
+        "source": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+        "stdin": "",
+        "output": "labels.py\npen 4\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "argv[0] identifies the script in this command.",
+        "The argument 3 remains a string until int converts it."
+      ]
+    },
+    {
+      "id": "option",
+      "title": "Declare an option and its default",
+      "paragraphs": [
+        "Use one parser to check omission and presence of --units."
+      ],
+      "code": {
+        "source": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nparser.add_argument('--units', type=int, default=1)\n\nfor words in (['pen'], ['pen', '--units', '3']):\n    options = parser.parse_args(words)\n    print(options.item, options.units)\n",
+        "stdin": "",
+        "output": "pen 1\npen 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "item is positional. Its position identifies it; --units uses its option name.",
+        "The default of 1 is used when the option is omitted."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "Passing the script name to parse_args(words) fills the first positional slot incorrectly. Write out the argument list and verify it contains only the parameters.",
+        "input() reads stdin, so arguments after the file name do not appear in its input. In a local script use sys.argv or parse_args()."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Give an option a different default",
+      "paragraphs": [
+        "Change default=1 to default=2. Which output line changes?",
+        "Only ['pen'] changes because it omits --units. The explicit 3 remains."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Which operation reads one line from stdin?",
+      "feedback": "input().",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which explicit argument list sets units=3?",
+      "correct": 1,
+      "options": [
+        "['labels.py', 3]",
+        "['pen', '--units', '3']",
+        "['pen']"
+      ],
+      "feedback": [
+        "The file name is extra, and list items should be strings.",
+        "The option consumes the next token and converts it.",
+        "The option is absent so its default applies."
+      ],
+      "recall": "option"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "What changes for input 3 if type=int is removed from add_argument('--units', ...)?",
+      "feedback": "The explicit value stays the string '3'. It prints the same but needs conversion for arithmetic.",
+      "recall": "option"
+    }
+  ],
+  "skill": {
+    "id": "python.cli-arguments-skill",
+    "prerequisites": [
+      "python.multifile-local"
+    ]
+  },
+  "teaching": {
+    "scene": "A user runs a report with python labels.py pen --units 3. They want to set the copy count at launch while passing input data separately when needed.",
+    "predict": {
+      "prompt": "What is the third argv item's type before int?",
+      "answer": "It is str. It becomes an integer after conversion."
+    },
+    "syntax": {
+      "termId": "python-command-arguments",
+      "form": "parser.parse_args(['pen', '--units', '3'])",
+      "example": "argv = ['labels.py', 'pen', '3']\nscript = argv[0]\nname, count = argv[1:]\nprint(script)\nprint(name, int(count) + 1)\n",
+      "explanation": "argparse maps arguments to declared fields and converts values according to their specified types.",
+      "mistake": "Passing the script name to parse_args(words) fills the first positional slot incorrectly. Write out the argument list and verify it contains only the parameters."
+    },
+    "practice": {
+      "strategy": "List the parameters, then trace one valid call by hand.",
+      "diagnosis": "Compare an explicit option with omission to test the default."
+    },
+    "apply": {
+      "prompt": "Change default=1 to default=2. Which output line changes?",
+      "answer": "Only ['pen'] changes because it omits --units. The explicit 3 remains."
+    },
+    "application": {
+      "prompt": "Change default=1 to default=2. Which output line changes?",
+      "answer": "Only ['pen'] changes because it omits --units. The explicit 3 remains.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.multifile-local",
+      "prompt": "Where should a reusable module start its interaction?",
+      "answer": "In main under if __name__ == '__main__'."
+    },
+    "bridge": {
+      "lessonId": "python.virtual-environments",
+      "prompt": "Next check which interpreter executes the command.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.cli-arguments.task-1",
+    "title": "Show the program arguments",
+    "task": "Model argv by printing the number of arguments after the script name.",
+    "hint": "Read the lines into a list.",
+    "hints": [
+      "Read the lines into a list.",
+      "Exclude index 0.",
+      "A filename alone gives 0."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "The first line is the script name, followed by 0–10 arguments, one per line.",
+    "output": "One integer.",
+    "constraints": "A final empty record supplied by a blank line is an argument.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nargv = sys.stdin.read().splitlines()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "argv",
+    "stdin": "labels.py\npen\n3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "labels.py\npen\n3\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "labels.py\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "labels.py\n\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.cli-arguments.task-1",
+      "title": "Show the program arguments",
+      "task": "Model argv by printing the number of arguments after the script name.",
+      "hint": "Read the lines into a list.",
+      "hints": [
+        "Read the lines into a list.",
+        "Exclude index 0.",
+        "A filename alone gives 0."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "The first line is the script name, followed by 0–10 arguments, one per line.",
+      "output": "One integer.",
+      "constraints": "A final empty record supplied by a blank line is an argument.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nargv = sys.stdin.read().splitlines()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "argv",
+      "stdin": "labels.py\npen\n3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "labels.py\npen\n3\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "labels.py\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "labels.py\n\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-2",
+      "title": "Remove the extra argument",
+      "task": "Correct the parse call. Print the item value from a simulated argv.",
+      "hint": "Check the value at argv[0].",
+      "hints": [
+        "Check the value at argv[0].",
+        "Slice starting at index 1.",
+        "The item output must never show the file name."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "A script name and a one-word item on two lines.",
+      "output": "One item line.",
+      "constraints": "Pass only the program arguments explicitly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\n\nargv = [input(), input()]\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nprint(parser.parse_args(argv).item)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "labels.py\npen\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "labels.py\npen\n",
+          "output": "pen\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "report.py\ntape\n",
+          "output": "tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "main.py\npaper\n",
+          "output": "paper\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-3",
+      "title": "Print the selected count",
+      "task": "Declare --units of type int with default 1. Print the name, a space and the number of copies.",
+      "hint": "item is a required positional argument.",
+      "hints": [
+        "item is a required positional argument.",
+        "Handle both omission and an explicit option.",
+        "Explicit zero must remain zero."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One line of the form item or item --units n with 0–99 copies and a one-word item.",
+      "output": "item and the count separated by a space.",
+      "constraints": "Split the line into tokens for the browser exercise.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "option",
+      "stdin": "pen --units 3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "pen --units 3\n",
+          "output": "pen 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "tape\n",
+          "output": "tape 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "paper --units 0\n",
+          "output": "paper 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.cli-arguments.task-4",
+      "title": "Report in the requested mode",
+      "task": "Support modes total and count and a --start option that adds an initial value. Process numbers from the following line.",
+      "hint": "Define the modes before reading the numeric data.",
+      "hints": [
+        "Define the modes before reading the numeric data.",
+        "Read the following data line from stdin.",
+        "An empty data line gives start for either mode."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "First line: a mode and optional --start n. Second: 0–10 space-separated integers.",
+      "output": "In total mode, sum plus start. In count mode, number of inputs plus start.",
+      "constraints": "Default start is zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import argparse\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "total\n5 -2 7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "total\n5 -2 7\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "count --start 2\n5 -2 7\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "total --start 4\n\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "count\n\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Run a real command locally",
+    "requirements": [
+      "Python 3 and a separate exercise directory."
+    ],
+    "steps": [
+      "Save the example as label_cli.py.",
+      "Run python label_cli.py pen, then python label_cli.py pen --units 3.",
+      "Run python label_cli.py --help and read the descriptions of the positional argument and option."
+    ],
+    "source": "import argparse\n\nparser = argparse.ArgumentParser()\nparser.add_argument('item')\nparser.add_argument('--units', type=int, default=1)\nargs = parser.parse_args()\nprint(args.item, args.units)",
+    "expected": "The two outputs are pen 1 and pen 3. --help lists accepted arguments."
+  }
+}

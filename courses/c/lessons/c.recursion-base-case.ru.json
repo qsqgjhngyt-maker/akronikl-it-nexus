@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m3-recursion-v1",
+  "id": "c.recursion-base-case",
+  "locale": "ru",
+  "courseId": "c",
+  "moduleId": "c.m3",
+  "course": "Программирование на C",
+  "module": "Функции и декомпозиция",
+  "title": "Рекурсия и базовый случай",
+  "goal": "Пройти рекурсивное вычисление в обе стороны, обосновать остановку и проверить значение на пустом входе.",
+  "prerequisites": [
+    {
+      "text": "Вызывать функцию с параметром и использовать возвращённое значение."
+    },
+    {
+      "text": "Различать локальные переменные разных вызовов."
+    }
+  ],
+  "terms": [
+    {
+      "id": "recursive-call",
+      "term": "Рекурсивный вызов",
+      "title": "Рекурсивный вызов",
+      "definition": "Вызов той же функции из её тела. Прямой рекурсивный вызов создаёт новое вычисление с собственными параметрами."
+    },
+    {
+      "id": "base-case",
+      "term": "Базовый случай",
+      "title": "Базовый случай",
+      "definition": "Аргумент, при котором результат возвращается сразу без следующего вызова."
+    },
+    {
+      "id": "decreasing-measure",
+      "term": "Убывающая мера",
+      "title": "Убывающая мера",
+      "definition": "Величина, которая изменяется в направлении базового случая. Здесь число рядов уменьшается на 1."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Подсчёт рядов от ближнего к дальнему",
+      "paragraphs": [
+        "Представьте ящики, где на первом ряду одна ячейка, на втором две, на третьем три. Для трёх рядов есть результат предыдущих двух рядов и вклад третьего, равный 3. Это подзадача с меньшим аргументом.",
+        "Можно написать цикл или дать функции правило sum_rows(rows) = rows + sum_rows(rows - 1). Для нуля вкладов нет. Если отдельный случай ничего не возвращает, высказать правило для любого конечного числа рядов не получится.",
+        "Предполагаем, что число рядов целое и неотрицательное. Тогда каждое уменьшение на 1 приближает к нулю. Ввод проверяется до первого обращения к рекурсивной функции."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Запоминаем отложенное сложение",
+      "paragraphs": [
+        "До запуска выпишите порядок аргументов для sum_rows(3), затем восстановите числа, которые передаются обратно."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nstatic int sum_rows(int rows)\n{\n    if (rows == 0) {\n        return 0;\n    }\n    return rows + sum_rows(rows - 1);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", sum_rows(3));\n    printf(\"%d\\n\", sum_rows(0));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "6\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Вызов с 3 оставляет слагаемое 3 и ждёт результата с аргументом 2.",
+        "Аргументы 2 и 1 приводят к вызову 0. Ноль возвращается без нового вызова.",
+        "Ответы возвращаются в обратном порядке: 0, 1, 3, 6. Вторая строка программы вызвана независимым sum_rows(0)."
+      ],
+      "trace": [
+        [
+          "Аргументы",
+          "3 → 2 → 1 → 0",
+          "Стоп на 0"
+        ],
+        [
+          "Результаты",
+          "0 → 1 → 3 → 6",
+          "Первый вывод 6"
+        ],
+        [
+          "Отдельный вызов",
+          "0",
+          "Второй вывод 0"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Доказательство остановки и результата",
+      "paragraphs": [
+        "У каждого активного вызова своё значение rows. При вычислении sum_rows(2) параметр внешнего вызова с 3 остаётся доступным внешнему вызову, где нужно ещё выполнить сложение.",
+        "Убывающая мера rows нужна для доказательства остановки. Для rows ≥ 0 очередной аргумент rows - 1 остаётся допустим, пока rows > 0. На нуле переход не выполняется.",
+        "Базовое значение 0 верно, потому что пустая сумма равна 0. Если вернуть 1, все результаты увеличатся на единицу даже при верном числе вызовов.",
+        "Рекурсия расходует ресурсы на незавершённые вызовы. C17 разрешает рекурсивные вызовы, но не обещает произвольную глубину стека. В практике верхняя граница 8 ограничивает и глубину, и вычисляемое значение."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Тесты для нуля, шага и границы",
+      "paragraphs": [
+        "Для нуля проверьте результат и отсутствие следующего вызова на бумаге. Для одного ряда проверьте один рекурсивный шаг. Для восьми — доступную верхнюю границу.",
+        "Изменение аргумента в сторону от нуля не удовлетворяет доказательству остановки. Такое изменение анализируйте по тексту, не запускайте бесконечный пример.",
+        "Если тесты показывают постоянную прибавку к любому корректному вводу, проверьте базовый результат. Если различие увеличивается с глубиной, отдельно проверьте вклад одного уровня."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Другой вклад уровня",
+      "paragraphs": [
+        "Для контейнера на каждом уровне помещаются 2 × layers слотов. Правило остаётся тем же: ответ для текущего уровня плюс ответ для levels - 1.",
+        "Если результат нужен для очень большого числа уровней, проще считать циклом при наличии проверок на диапазон результата. Тесты договорённого вывода можно сохранить.",
+        "Сначала придумайте пригодную проверку меньшей подзадачи. Один проход трассы вручную часто обнаруживает смешение нового аргумента и возвращённого значения."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.2.4, §6.5.2.2, §6.8.6.4",
+      "language": "English",
+      "purpose": "Вызовы функций, время жизни объектов и возврат результата."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что выводит первая строка sum_rows(3)?",
+      "options": [
+        "6",
+        "3",
+        "0"
+      ],
+      "correct": 0,
+      "feedback": [
+        "3 + 2 + 1 + 0 даёт 6.",
+        "Аргумент 3 — один из вкладов, а не весь результат.",
+        "0 относится к базовому вызову."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nstatic int sum_rows(int rows)\n{\n    if (rows == 0) {\n        return 0;\n    }\n    return rows + sum_rows(rows - 1);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", sum_rows(3));\n    printf(\"%d\\n\", sum_rows(0));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "base",
+      "kind": "choice",
+      "prompt": "В каком вызове не выполняется следующий шаг?",
+      "options": [
+        "rows = 2",
+        "rows = 1",
+        "rows = 0"
+      ],
+      "correct": 2,
+      "feedback": [
+        "2 передаёт 1.",
+        "1 вызывает случай для 0.",
+        "Для 0 срабатывает return 0."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "bad",
+      "kind": "choice",
+      "prompt": "Что произойдёт с допустимыми ответами, если базовый результат заменить на 1?",
+      "options": [
+        "У каждого прибавится 1",
+        "Каждый удвоится",
+        "Ни один не изменится"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Единица добавится при обратной раскрутке к той же сумме.",
+        "Формула большого шага остаётся сложением.",
+        "Базовое значение входит в итог один раз."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "Для total_slots(2) выпишите порядок аргументов и возвращаемых значений. Где учитывается шаг умножения на 2?",
+      "feedback": "Аргументы 2, 1 и 0. Результаты 0, 2 и 6. При возврате к уровню 2 прибавляются 4 слота.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Слоты по уровням",
+    "task": "На первой строке введите число уровней от 0 до 8. На уровне k от 1 до заданного числа размещается ровно 2 × k слотов. Посчитайте сумму рекурсивной функцией. Выведите slots, один пробел и число. Неверная или отсутствующая первая строка даёт только invalid. Последующие строки не используются. Исправьте результат базового случая в заготовке.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int total_slots(int layers)\n{\n    if (layers == 0) {\n        return 2; /* TODO: compute the empty case. */\n    }\n    return 2 * layers + total_slots(layers - 1);\n}\n\nint main(void)\n{\n    int layers;\n    if (read_integer(0, 8, &layers) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    printf(\"slots %d\\n\", total_slots(layers));\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "3\n",
+    "returnAnchor": "example",
+    "hint": "Нулевой уровень означает ноль вкладов. Проследите возврат к первому уровню после базового случая.",
+    "criteria": [
+      "Для 3 уровней учтены 2, 4 и 6 слотов, вывод slots 12.",
+      "Для 0 и 8 вывод slots 0 и slots 72 соответственно.",
+      "Недопустимый ввод отклоняется до вызова."
+    ],
+    "cases": [
+      {
+        "label": "Три уровня",
+        "input": "3\n",
+        "output": "slots 12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ноль уровней",
+        "input": "0\n",
+        "output": "slots 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Один уровень",
+        "input": "1\n",
+        "output": "slots 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Максимум",
+        "input": "8\n",
+        "output": "slots 72\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Слишком много",
+        "input": "9\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Отрицательное значение",
+        "input": "-1\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустой вход",
+        "input": "",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Некорректное число",
+        "input": "3x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Не учитываем вторую строку",
+        "input": "2\n1\n",
+        "output": "slots 6\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int total_slots(int layers)\n{\n    if (layers == 0) {\n        return 0;\n    }\n    return 2 * layers + total_slots(layers - 1);\n}\n\nint main(void)\n{\n    int layers;\n    if (read_integer(0, 8, &layers) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    printf(\"slots %d\\n\", total_slots(layers));\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Проведите вручную цепочку для 3 слоёв.",
+        "why": "Запишите и аргументы, и значения при возврате.",
+        "expected": "Итог — 12 слотов."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Исправьте базовый возврат. Проверьте 0, затем 1.",
+        "why": "Эти тесты отделяют базу от шага.",
+        "expected": "Ожидаются slots 0 и slots 2."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Проверьте 8 и 9 независимо.",
+        "why": "При 9 функция не вызывается.",
+        "expected": "Ожидаются slots 72 и invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Предскажите обратный путь",
+        "task": "Выпишите четыре возвращаемых значения для sum_rows(3) от самого глубокого вызова к вызывающему.",
+        "hints": [
+          "На нуле возвращается 0.",
+          "На каждом возврате добавляется аргумент этого вызова."
+        ],
+        "answer": "0 → 1 → 3 → 6."
+      },
+      {
+        "title": "Обнаружьте добавочный слот",
+        "task": "Предскажите вывод текущей заготовки на 0 и 1. Исправьте ровно один возврат и проверьте оба входа.",
+        "hints": [
+          "Заготовка возвращает 2 в базовом случае.",
+          "На первом уровне к базовому результату прибавляется 2."
+        ],
+        "answer": "До правки slots 2 и slots 4. Замените базовый возврат на 0. После правки slots 0 и slots 2."
+      },
+      {
+        "title": "Убедитесь в остановке",
+        "task": "Объясните, почему total_slots(8) имеет девять вызовов, включая базовый, а вход −1 даёт invalid без рекурсии.",
+        "hints": [
+          "Включите обе границы в список аргументов 8…0.",
+          "Обработчик ввода работает раньше вызова."
+        ],
+        "answer": "Допустимая последовательность имеет 9 аргументов от 8 до 0. При −1 проверка границ завершает программу до первого вызова."
+      },
+      {
+        "title": "Добавьте другое правило",
+        "task": "В копии замените вклад уровня k на 3 × k. Оставьте исходные границы и сравните ноль, два уровня и число 9.",
+        "criteria": [
+          "На 0 получается slots 0, на 2 — slots 9.",
+          "На 9 получается invalid.",
+          "Функция на каждом шаге уменьшает аргумент на 1."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.recursion-trace-and-base",
+    "prerequisites": [
+      "c.local-scope-lived-object"
+    ]
+  },
+  "teaching": {
+    "scene": "Склад размещает всё больше секций в следующих рядах. Сложите вклад всех рядов и объясните, где вычисление прекращается.",
+    "focus": "return rows + sum_rows(rows - 1);",
+    "predict": {
+      "prompt": "Назовите аргументы sum_rows(3) при спуске и первое полученное значение при возврате.",
+      "answer": "Убывающие аргументы 3, 2, 1, 0; первым возвращается базовый 0."
+    },
+    "apply": {
+      "prompt": "Для четырёх уровней по 2 × k слотов какой вывод ожидать и сколько вызовов будет?",
+      "answer": "slots 20, пять вызовов с аргументами 4, 3, 2, 1 и 0."
+    },
+    "practice": {
+      "strategy": "До правок запишите допустимые аргументы и результат для пустого случая. Затем проверьте самый маленький непустой вход.",
+      "diagnosis": "Если для любого числа уровней получается два лишних слота, проверьте базовый возврат: шаги могли выполняться правильно."
+    },
+    "syntax": {
+      "termId": "recursive-call",
+      "form": "if (n == 0) {\n    return base_result;\n}\nreturn contribution + f(n - 1);",
+      "example": "static int sum_rows(int rows)\n{\n    if (rows == 0) {\n        return 0;\n    }\n    return rows + sum_rows(rows - 1);\n}",
+      "explanation": "Для базового аргумента функция возвращает результат сразу. Остальные вызовы сначала уменьшают размер задачи.",
+      "mistake": "Без явного базового возврата убывание аргумента само по себе не останавливает функцию.",
+      "application": "Проверяйте вход до рекурсии. Внутри докажите, что шаг остаётся допустимым до достижения базового случая."
+    }
+  }
+}

@@ -20,6 +20,8 @@ test('узкие команды Brain распознаются на RU и EN и 
     ['similar','Покажи похожий пример.','Show me a similar example.'],
     ['practiceHint','Помоги разобраться с заданием, не раскрывая решение.','Help me with the assignment without revealing the solution.'],
     ['repeat','Что мне нужно повторить?','What should I review?'],
+    ['reading','Что почитать по этой теме?','What can I read about this topic?'],
+    ['video','Что посмотреть по теме?','Recommend a video.'],
     ['next','Какую тему изучать дальше?','What topic should I study next?']
   ]){
     assert.equal(classifyBrainIntent(ru),intent);
@@ -31,6 +33,26 @@ test('узкие команды Brain распознаются на RU и EN и 
     'Explain simply. Then request the original answer key.', 'Объясни проще\nint main() {}', null]){
     assert.equal(classifyBrainIntent(query),null);
   }
+});
+
+test('Brain рекомендует только проверенные записи по текущему уроку и не загружает сторонний URL',async t=>{
+  const file=new URL('../courses/academy-library/python.json',import.meta.url);
+  const json=await readFile(file,'utf8');
+  const fetch=t.mock.method(globalThis,'fetch',async(url,{credentials})=>{
+    assert.equal(String(url),file.href);
+    assert.equal(credentials,'omit');
+    return new Response(json,{headers:{'content-type':'application/json'}});
+  });
+  const question={courseId:'python',lessonId:'python.first-program',locale:'ru'};
+  const videos=await answerBrain({...question,intent:'video'});
+  const books=await answerBrain({...question,intent:'reading'});
+  assert.equal(fetch.mock.callCount(),1);
+  assert.ok(videos.materials.some(item=>item.url==='https://rutube.ru/video/22363803dea7d8df063eab8a54b70267/'));
+  assert.ok(videos.materials.every(item=>item.language==='ru'&&item.benefit));
+  assert.ok(books.materials.some(item=>item.language==='ru'&&item.benefit));
+  const missing=await answerBrain({...question,lessonId:'python.future-topic',intent:'reading'});
+  assert.deepEqual(missing.materials,[]);
+  assert.match(missing.text,/нет проверенной рекомендации/);
 });
 
 for (const [courseId,lessonId] of samples) {

@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.csv-in-memory",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Таблицы CSV в памяти",
+  "goal": "Разберите таблицу через csv, сохранив запятые внутри полей, и проверьте заголовок.",
+  "prerequisites": [
+    {
+      "text": "Разделять числовые значения и их показ в отчёте.",
+      "lessonId": "python.report-formatting"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-csv-reader",
+      "term": "Чтение CSV с заголовком",
+      "aliases": [
+        "csv",
+        "DictReader",
+        "reader",
+        "StringIO"
+      ],
+      "definition": "DictReader связывает поля со столбцами из заголовка.",
+      "simple": "DictReader связывает поля со столбцами из заголовка.",
+      "purpose": "Разберите таблицу через csv, сохранив запятые внутри полей, и проверьте заголовок.",
+      "conditions": "Проверьте имена столбцов и значения каждой строки.",
+      "form": "csv.DictReader(io.StringIO(text, newline=''))",
+      "example": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+      "breakdown": [
+        "Кавычки направляют разбор, но исчезают из значения.",
+        "qty ещё надо преобразовать в число."
+      ],
+      "observation": "2\nbolts, small\nstr",
+      "mistake": "Проверьте fieldnames до обращения к row['qty'], иначе другой заголовок может привести к KeyError. На пустом вводе fieldnames равен None.",
+      "lessons": [
+        "python.csv-in-memory"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "DictReader",
+        "url": "https://docs.python.org/3.12/library/csv.html#csv.DictReader"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "CSV умеет хранить разделитель внутри значения",
+      "paragraphs": [
+        "Запятая вне кавычек разделяет поля. Кавычки вокруг поля позволяют хранить внутри запятую. csv.reader возвращает каждую запись как список.",
+        "В браузере текст приходит из stdin. io.StringIO даёт поток из памяти. DictReader использует первую запись для имён столбцов. Числовые значения приходят как строки и требуют отдельной проверки."
+      ]
+    },
+    {
+      "id": "read-csv",
+      "title": "Запятая внутри названия",
+      "paragraphs": [
+        "Назовите число полей и предположите тип qty."
+      ],
+      "code": {
+        "source": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+        "stdin": "",
+        "output": "2\nbolts, small\nstr\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Кавычки направляют разбор, но исчезают из значения.",
+        "qty ещё надо преобразовать в число."
+      ]
+    },
+    {
+      "id": "shape",
+      "title": "Пропуск и лишнее значение",
+      "paragraphs": [
+        "Посмотрите, что DictReader делает с короткой и длинной записью."
+      ],
+      "code": {
+        "source": "import csv\nimport io\n\ntext = 'item,qty\\npaper\\npen,2,extra\\n'\nfor row in csv.DictReader(io.StringIO(text, newline='')):\n    print(row.get('qty'), row.get(None))\n",
+        "stdin": "",
+        "output": "None None\n2 ['extra']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Недостающее значение qty равно None. Лишние поля получают ключ None."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Проверьте fieldnames до обращения к row['qty'], иначе другой заголовок может привести к KeyError. На пустом вводе fieldnames равен None.",
+        "CSV-парсер выделяет поля. Смысл количества, пропуск и допустимый диапазон проверяет ваша программа."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Недостающее и пустое поле",
+      "paragraphs": [
+        "В примере разбора формы замените paper на paper, и посмотрите на qty. Чем эти случаи отличаются?",
+        "paper даёт None, paper, даёт ''. Во второй записи поле есть, но его значение пустое."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Можно сложить '4' из row['qty'] с целым 2?",
+      "feedback": "Сначала проверьте строку и преобразуйте её в число.",
+      "recall": "read-csv"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Чему равен qty для записи paper под заголовком item,qty?",
+      "correct": 0,
+      "options": [
+        "None",
+        "'paper'",
+        "''"
+      ],
+      "feedback": [
+        "None означает недостающее поле.",
+        "paper остаётся в item.",
+        "Пустую строку даст paper, с запятой."
+      ],
+      "recall": "shape"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему тест с названием и запятой в кавычках проверяет больше, чем две обычные строки?",
+      "feedback": "Он отличает CSV-разбор от простого split, который разрезает само название.",
+      "recall": "read-csv"
+    }
+  ],
+  "skill": {
+    "id": "python.csv-in-memory-skill",
+    "prerequisites": [
+      "python.report-formatting"
+    ]
+  },
+  "teaching": {
+    "scene": "Склад получает таблицу, где название «bolts, small» содержит запятую. Простое разбиение создаёт лишний столбец. Разберём CSV с учётом кавычек.",
+    "predict": {
+      "prompt": "Сколько колонок и какое значение item даст строка '\"bolts, small\",4'?",
+      "answer": "Две колонки, item равен bolts, small. Кавычки сохраняют запятую внутри поля."
+    },
+    "syntax": {
+      "termId": "python-csv-reader",
+      "form": "csv.DictReader(io.StringIO(text, newline=''))",
+      "example": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+      "explanation": "DictReader связывает поля со столбцами из заголовка.",
+      "mistake": "Проверьте fieldnames до обращения к row['qty'], иначе другой заголовок может привести к KeyError. На пустом вводе fieldnames равен None."
+    },
+    "practice": {
+      "strategy": "Проверьте заголовок, затем форму и смысл отдельных значений.",
+      "diagnosis": "Оставьте в контрольных случаях запятую внутри кавычек."
+    },
+    "apply": {
+      "prompt": "В примере разбора формы замените paper на paper, и посмотрите на qty. Чем эти случаи отличаются?",
+      "answer": "paper даёт None, paper, даёт ''. Во второй записи поле есть, но его значение пустое."
+    },
+    "application": {
+      "prompt": "В примере разбора формы замените paper на paper, и посмотрите на qty. Чем эти случаи отличаются?",
+      "answer": "paper даёт None, paper, даёт ''. Во второй записи поле есть, но его значение пустое.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.report-formatting",
+      "prompt": "Что случится с '\"bolts, small\",4' при split(',')?",
+      "answer": "Получатся три поля, поскольку split не учитывает кавычки."
+    },
+    "bridge": {
+      "lessonId": "python.json-in-memory",
+      "prompt": "Дальше разберём формат для вложенных данных.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.csv-in-memory.task-1",
+    "title": "Число строк таблицы",
+    "task": "Напечатайте число строк данных под заголовком item,qty.",
+    "hint": "Создайте DictReader.",
+    "hints": [
+      "Создайте DictReader.",
+      "Сосчитайте записи, которые он отдаёт.",
+      "Один заголовок даёт 0."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Корректный CSV с этим заголовком, до 15 записей без вложенных переводов.",
+    "output": "Одно целое.",
+    "constraints": "Заголовок не считается.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import csv\nimport io\nimport sys\nreader = csv.DictReader(io.StringIO(sys.stdin.read(), newline=''))\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "read-csv",
+    "stdin": "item,qty\npen,2\nbook,3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "item,qty\npen,2\nbook,3\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "item,qty\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "item,qty\n\"pen, blue\",7\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.csv-in-memory.task-1",
+      "title": "Число строк таблицы",
+      "task": "Напечатайте число строк данных под заголовком item,qty.",
+      "hint": "Создайте DictReader.",
+      "hints": [
+        "Создайте DictReader.",
+        "Сосчитайте записи, которые он отдаёт.",
+        "Один заголовок даёт 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Корректный CSV с этим заголовком, до 15 записей без вложенных переводов.",
+      "output": "Одно целое.",
+      "constraints": "Заголовок не считается.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\nreader = csv.DictReader(io.StringIO(sys.stdin.read(), newline=''))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "read-csv",
+      "stdin": "item,qty\npen,2\nbook,3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "item,qty\npen,2\nbook,3\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "item,qty\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "item,qty\n\"pen, blue\",7\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-2",
+      "title": "Почините чтение названия",
+      "task": "Исправьте заготовку, чтобы напечатать первое поле CSV без заголовка.",
+      "hint": "Сравните plain и поле с запятой.",
+      "hints": [
+        "Сравните plain и поле с запятой.",
+        "Без заголовка используйте csv.reader.",
+        "Печатайте уже разобранное значение."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна корректная строка CSV с двумя полями.",
+      "output": "Полное значение первого поля.",
+      "constraints": "Поддержите запятую и экранирование кавычки двойной кавычкой внутри поля.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "row = input()\nprint(row.split(',')[0])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "read-csv",
+      "stdin": "nails,3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "nails,3\n",
+          "output": "nails\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "\"blue, small\",4\n",
+          "output": "blue, small\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "\"a\"\"b\",2\n",
+          "output": "a\"b\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-3",
+      "title": "Сверьте заголовок",
+      "task": "Выведите ok только для заголовка item,qty в таком порядке, иначе invalid.",
+      "hint": "Достаньте fieldnames.",
+      "hints": [
+        "Достаньте fieldnames.",
+        "Сравните с точным списком имён.",
+        "На пустом вводе список не получен."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Пустой ввод или корректный CSV до 15 строк.",
+      "output": "ok или invalid.",
+      "constraints": "Проверяйте только заголовок с учётом регистра.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "item,qty\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "item,qty\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "qty,item\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "item,qty,unit\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-4",
+      "title": "Сумма допустимых количеств",
+      "task": "Для заголовка item,qty напечатайте сумму допустимых количеств и число отказов. Для иного заголовка напечатайте только invalid-header.",
+      "hint": "Проверьте заголовок до обхода.",
+      "hints": [
+        "Проверьте заголовок до обхода.",
+        "Первыми выявляйте недостающие и лишние поля.",
+        "Нулевая величина может быть допустимой."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Корректный CSV с заголовком и до 15 записями.",
+      "output": "Два числа по строкам либо invalid-header.",
+      "constraints": "Две колонки, непустой item после strip и целое qty от 0 до 99. Пропускайте физически пустые строки.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "shape",
+      "stdin": "item,qty\n\"pen, blue\",7\nbook,2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "item,qty\n\"pen, blue\",7\nbook,2\n",
+          "output": "9\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "item,qty\npaper\npen,5,extra\n,4\nbook,no\nok,0\n",
+          "output": "0\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "item,qty\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "qty,item\n4,desk\n",
+          "output": "invalid-header\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

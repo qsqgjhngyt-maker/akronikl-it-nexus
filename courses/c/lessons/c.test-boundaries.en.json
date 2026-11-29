@@ -134,6 +134,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Separate syntax and range tests",
+      "paragraphs": [
+        "The example parses the whole line 24 and accepts it. 25 parses successfully but fails the range test. 12x should never reach the range check at all.",
+        "The assignment includes both 10 and 18. Cover 9/10 and 18/19. These pairs verify that each boundary is distinguished from its adjacent rejected value.",
+        "The two defects need different inputs. A clean 18 exposes an exclusive upper bound. 12x exposes a missing suffix check. Rerun both after each change.",
+        "Add blank and overlong inputs, plus an allowed integer surrounded by spaces. These cases cover distinct input rules rather than repeating one test."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Identify the fault by its input",
       "paragraphs": [
@@ -343,6 +353,33 @@
     ],
     "exercises": [
       {
+        "title": "Find the boundary neighbors",
+        "task": "Write the expected results for 9, 10, 18, and 19.",
+        "hints": [
+          "Both 10 and 18 are admitted.",
+          "Their outside neighbors are rejected."
+        ],
+        "answer": "The results are invalid, valid, valid, and invalid respectively."
+      },
+      {
+        "title": "Isolate two defects",
+        "task": "Repair >= 18 and the empty suffix branch. What does 18 test separately from 12x?",
+        "hints": [
+          "18 parses cleanly as a number.",
+          "12x fails full parsing even though 12 is in range."
+        ],
+        "answer": "18 tests an inclusive upper bound, so use > 18. 12x tests *end, requiring return 0 when it is nonzero."
+      },
+      {
+        "title": "Choose a missing input test",
+        "task": "Given 9, 10, 18 and 19, add a valid line with spaces, a suffix case, and a line with no digits. State the results.",
+        "hints": [
+          "Choose a number inside the range.",
+          "Whitespace without digits is not a number."
+        ],
+        "answer": "For example, ' 12 ' gives valid, '12x' invalid, and a whitespace-only line invalid."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use 5–9 and choose six inputs before running: two boundaries, their two outer neighbours, one ordinary value and one with a suffix.",
         "criteria": [
@@ -376,7 +413,8 @@
       "form": "if (value < minimum || value > maximum) {\n    /* value is outside the inclusive range */\n}",
       "example": "if (!read_value(&value) || value < 1 || value > 24) {\n    puts(\"invalid\");\n    return 0;\n}",
       "explanation": "The tests < minimum and > maximum identify values outside an inclusive interval. When read_value fails, || short-circuits before the program evaluates value.",
-      "mistake": "A middle value alone cannot distinguish > maximum from >= maximum. Neighbours on the accepted and rejected sides make the difference observable."
+      "mistake": "A middle value alone cannot distinguish > maximum from >= maximum. Neighbours on the accepted and rejected sides make the difference observable.",
+      "application": "Select cases from distinct input classes and both sides of the range. State which failure each scenario can expose."
     },
     "focus": "int main(void)\n{\n    long value;\n    if (!read_value(&value) || value < 1 || value > 24) {\n        puts(\"invalid\");\n        return 0;\n    }\n    puts(\"valid\");\n    return 0;\n}"
   }

@@ -25,8 +25,12 @@ const cases = [
   ['c','c.first-program'],
   ['onec','onec.p2.topic-1'],
   ['1c-enterprise','1c-enterprise.a2.topic-1'],
+  ['python','python.first-program'],
 ].flatMap(([course,lesson]) => ['ru','en'].flatMap(locale =>
   [1440,390,320].map(width => [course,lesson,locale,width])));
+const routeRoot = (page,course,lesson) => course==='c' ? page.locator('[data-c-course][data-c-lesson]') :
+  course==='python' ? page.locator('[data-python-course][data-python-lesson]') :
+    page.locator('[data-r3-topic="'+lesson+'"][data-r3-ready="true"]');
 await mkdir(out,{recursive:true});
 const checks = [];
 const browser = await chromium.launch({executablePath:process.env.NEXUS_CHROME_PATH,headless:true});
@@ -65,7 +69,7 @@ try {
       page.setDefaultTimeout(15000);
       page.on('pageerror',error => errors.push(error.message));
       await page.goto(origin+'/#'+new URLSearchParams({course,lesson,locale,stage:'explanation'}));
-      const root = course === 'c' ? page.locator('[data-c-course]') : page.locator('[data-r3-topic="'+lesson+'"][data-r3-ready="true"]');
+      const root = routeRoot(page,course,lesson);
       const menu = root.locator('[data-academy-menu-toggle]');
       await menu.waitFor();
       const geometry = await root.locator('.academy-lesson-stages a').evaluateAll(nodes =>
@@ -158,6 +162,26 @@ try {
       const hero = page.locator('[data-academy-course-hero]');
       assert.equal(await hero.getAttribute('data-course-id'),course);
       await hero.locator('progress').waitFor();
+      const courseLibrary=hero.locator('[data-academy-course-library]');
+      const currentRoute=new URL(page.url()).hash;
+      await courseLibrary.click();
+      const resources=hero.locator('dialog.academy-library-dialog[open]');
+      await resources.locator('[data-library-results]:not([aria-busy])').waitFor();
+      assert.ok(await resources.locator('.academy-library-source').count(),course+' course library');
+      assert.equal(await resources.locator('select[name="course"]').inputValue(),course);
+      assert.ok(await resources.locator('select[name="topic"] option').count()>1);
+      await resources.locator('input[type="search"]').fill('synthetic-no-library-match');
+      assert.equal(await resources.locator('.academy-library-source').count(),0);
+      await resources.locator('input[type="search"]').fill('');
+      await resources.locator('.academy-library-source').first().waitFor();
+      assert.equal(await resources.locator('iframe,video,audio').count(),0);
+      assert.equal(await resources.evaluate(node=>node.getBoundingClientRect().right<=innerWidth+1),true);
+      assert.equal(new URL(page.url()).hash,currentRoute);
+      if(width===390)await page.screenshot({path:path.join(out,course+'-'+locale+'-course-library.png')});
+      await page.keyboard.press('Escape');
+      await resources.waitFor({state:'detached'});
+      assert.equal(await courseLibrary.evaluate(node=>node.getRootNode().activeElement===node),true);
+      assert.equal(externalRequests,initialExternalRequests);
       await page.locator('.academy-course-tabs [aria-current="page"]').waitFor();
       const tiles = page.locator('[data-academy-course-navigation="modules"] .academy-nav-grid');
       assert.equal(await tiles.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length),width>760?2:1);
@@ -176,8 +200,7 @@ try {
       await tiles.waitFor();
       const directId = new URLSearchParams((await direct.getAttribute('href')).slice(1)).get('lesson');
       await direct.click();
-      const lessonRoot = course==='c'?page.locator('[data-c-course][data-c-lesson]'):
-        page.locator('[data-r3-topic="'+directId+'"][data-r3-ready="true"]');
+      const lessonRoot = routeRoot(page,course,directId);
       await lessonRoot.locator('[data-academy-back="course"]').click();
       await hero.waitFor();
       if (course==='cpp'&&locale==='ru'&&width===1440) {

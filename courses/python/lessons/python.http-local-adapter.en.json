@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.http-local-adapter",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Application data and contracts",
+  "locale": "en",
+  "title": "HTTP response from a local source",
+  "goal": "Distinguish the HTTP status from the response body. Make a request in the local exercise.",
+  "prerequisites": [
+    {
+      "lessonId": "python.synthetic-fixtures",
+      "text": "Create a fixed fixture and exercise the normal and error paths through the same interface."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-http-local-adapter",
+      "term": "HTTP response from a local source",
+      "aliases": [
+        "http-local-adapter"
+      ],
+      "definition": "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test.",
+      "simple": "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test.",
+      "purpose": "Distinguish the HTTP status from the response body. Make a request in the local exercise.",
+      "conditions": "Status 200 means the request succeeded. Your application still checks the returned JSON for the required field. Use 127.0.0.1 and a finite timeout in the local exercise.",
+      "form": "if status == 200:\n    payload = json.loads(body)\n",
+      "example": "import json\n\nfor status, body in [(404, '{}'), (200, '{\"count\": 2}'), (200, '{\"count\": true}')]:\n    if status != 200:\n        print('unavailable')\n        continue\n    count = json.loads(body).get('count')\n    print(count if type(count) is int else 'invalid')\n",
+      "breakdown": [
+        "Status 200 means the request succeeded. Your application still checks the returned JSON for the required field. Use 127.0.0.1 and a finite timeout in the local exercise.",
+        "Reject the data. Transport succeeded, but true is invalid for the integer field."
+      ],
+      "observation": "unavailable\n2\ninvalid",
+      "mistake": "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body.",
+      "lessons": [
+        "python.http-local-adapter"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "HTTP response from a local source",
+        "url": "https://docs.python.org/3.12/library/urllib.request.html#urllib.request.urlopen"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "Status 200 means the request succeeded. Your application still checks the returned JSON for the required field. Use 127.0.0.1 and a finite timeout in the local exercise.",
+        "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A training service responds to a read request with stock data. It may report that data is missing, or return a success status with a malformed record. Handle those outcomes separately."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\nfor status, body in [(404, '{}'), (200, '{\"count\": 2}'), (200, '{\"count\": true}')]:\n    if status != 200:\n        print('unavailable')\n        continue\n    count = json.loads(body).get('count')\n    print(count if type(count) is int else 'invalid')\n",
+        "stdin": "",
+        "output": "unavailable\n2\ninvalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Reject the data. Transport succeeded, but true is invalid for the integer field.",
+        "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "Should status 200 with JSON {\"count\": true} display a number or reject the response?",
+          "unavailable\n2\ninvalid",
+          "Reject the data. Transport succeeded, but true is invalid for the integer field."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "What changes if the source uses different field names?",
+        "The adapter validates the new schema and still gives the model the same data type."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "What changes if the source uses different field names?",
+      "feedback": "The adapter validates the new schema and still gives the model the same data type.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Should status 200 with JSON {\"count\": true} display a number or reject the response?",
+      "options": [
+        "Print invalid after field validation.",
+        "Print 1 because the HTTP status is 200."
+      ],
+      "correct": 0,
+      "recall": "worked",
+      "feedback": [
+        "Reject the data. Transport succeeded, but true is invalid for the integer field.",
+        "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
+      ]
+    }
+  ],
+  "skill": {
+    "id": "python.http-local-adapter-skill",
+    "prerequisites": [
+      "python.synthetic-fixtures"
+    ]
+  },
+  "teaching": {
+    "scene": "A training service responds to a read request with stock data. It may report that data is missing, or return a success status with a malformed record. Handle those outcomes separately.",
+    "predict": {
+      "prompt": "Should status 200 with JSON {\"count\": true} display a number or reject the response?",
+      "answer": "Reject the data. Transport succeeded, but true is invalid for the integer field."
+    },
+    "syntax": {
+      "termId": "python-http-local-adapter",
+      "form": "if status == 200:\n    payload = json.loads(body)\n",
+      "example": "import json\n\nfor status, body in [(404, '{}'), (200, '{\"count\": 2}'), (200, '{\"count\": true}')]:\n    if status != 200:\n        print('unavailable')\n        continue\n    count = json.loads(body).get('count')\n    print(count if type(count) is int else 'invalid')\n",
+      "explanation": "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test.",
+      "mistake": "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
+    },
+    "practice": {
+      "strategy": "Status 200 means the request succeeded. Your application still checks the returned JSON for the required field. Use 127.0.0.1 and a finite timeout in the local exercise.",
+      "diagnosis": "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
+    },
+    "apply": {
+      "prompt": "What changes if the source uses different field names?",
+      "answer": "The adapter validates the new schema and still gives the model the same data type."
+    }
+  },
+  "practice": {
+    "id": "python.http-local-adapter.task-1",
+    "title": "Transport and content",
+    "task": "Read a status integer in 100–599. For 200 read an object on the next line with count as an exact integer from 0 to 50. Print count N or invalid. Other valid statuses produce unavailable. An invalid status yields invalid.",
+    "hints": [
+      "Do not read line two before confirming status 200.",
+      "For a 200 response, require a JSON object before validating count's exact type.",
+      "Test 404 without a second row and 200 with true. The first skips the body; the second rejects its contents."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Do not read line two before confirming status 200.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\n# TODO: handle the status before asking for the body.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "200\n{\"count\": 50}\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "200\n{\"count\": 50}\n",
+        "output": "count 50\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "404\n",
+        "output": "unavailable\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "200\n{\"count\": true}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "600\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 5",
+        "input": "200\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.http-local-adapter.task-1",
+      "title": "Transport and content",
+      "task": "Read a status integer in 100–599. For 200 read an object on the next line with count as an exact integer from 0 to 50. Print count N or invalid. Other valid statuses produce unavailable. An invalid status yields invalid.",
+      "hints": [
+        "Do not read line two before confirming status 200.",
+        "For a 200 response, require a JSON object before validating count's exact type.",
+        "Test 404 without a second row and 200 with true. The first skips the body; the second rejects its contents."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Do not read line two before confirming status 200.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: handle the status before asking for the body.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "200\n{\"count\": 50}\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "200\n{\"count\": 50}\n",
+          "output": "count 50\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "404\n",
+          "output": "unavailable\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "200\n{\"count\": true}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "600\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 5",
+          "input": "200\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.http-local-adapter.task-2",
+      "title": "Classify a request outcome",
+      "task": "Read one code from 100 to 599. Print success for 200–299, request for 400–499, source for 500–599, and other for other valid codes. Invalid input gives invalid.",
+      "hints": [
+        "Integer division by 100 gives the status family.",
+        "After checking 100–599, one digit identifies the family. Use other for the remaining families.",
+        "Codes 399, 400 and 500 mark three different categories. Predict them before running."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Integer division by 100 gives the status family.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(status):\n    # TODO: classify the status family.\n    return 'other'\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "204\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "204\n",
+          "output": "success\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "404\n",
+          "output": "request\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "503\n",
+          "output": "source\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "304\n",
+          "output": "other\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 5",
+          "input": "99\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.http-local-adapter.task-3",
+      "title": "Check a body size limit",
+      "task": "Read a byte limit in 0–12 and the next line as the body. Count UTF-8 bytes without the trailing line break. Print fits N at or below the limit, otherwise too-large N. Missing fields or invalid limit produce invalid.",
+      "hints": [
+        "Compare len(text) and len(text.encode('utf-8')) for Я.",
+        "Encode the body as UTF-8 before measuring it. A size equal to the limit still fits.",
+        "Я needs two UTF-8 bytes. Compare what happens at limits 1 and 2."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Use prerecorded status/body pairs in the browser exercise. The real HTTP adapter is a separate layer with a separate test."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Compare len(text) and len(text.encode('utf-8')) for Я.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: encode the text before counting the bytes.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "2\nЯ\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "2\nЯ\n",
+          "output": "fits 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "1\nЯ\n",
+          "output": "too-large 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "0\n\n",
+          "output": "fits 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Request your local training server",
+    "requirements": [
+      "Local Python 3.12 and a new directory for synthetic files. No internet needed."
+    ],
+    "steps": [
+      "In an empty directory create fixtures and put {\"count\": 4} in fixtures/stock.json.",
+      "In the first terminal from that directory run python -m http.server 8765 --bind 127.0.0.1 --directory fixtures. On Windows py -3.12 is another option.",
+      "Save the client below as client.py and run python client.py in a second terminal from the same directory. Stop your server with Ctrl+C when finished."
+    ],
+    "source": "import json\nfrom urllib.request import urlopen\n\nwith urlopen('http://127.0.0.1:8765/stock.json', timeout=2) as reply:\n    payload = json.load(reply)\nprint(payload['count'])\n",
+    "expected": "The client prints 4. A different filename receives 404 and Python reports HTTPError."
+  }
+}

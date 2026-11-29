@@ -105,6 +105,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Cleanup follows what was actually acquired",
+      "paragraphs": [
+        "Mode 1 simulates failure to open the destination. The source is already open. input refers to that acquired stream while output remains NULL, so cleanup closes only the source.",
+        "Each stream has its own cleanup condition. input != NULL && output != NULL skips the acquired source after a destination failure. Use a guard based on input alone.",
+        "The program retains the first reported failure. If input opened, destination open failed, and cleanup then failed for the input, the main status remains open-output-error.",
+        "closed-input and closed-output count fclose calls. They distinguish correct cleanup from a skipped release even with the same status. A normal success requires both closes and an exact copy."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Use the counters to diagnose the cleanup condition",
       "paragraphs": [
@@ -300,6 +310,33 @@
     "hint": "After running mode 1, record which stream is already open. Check that the input cleanup decision uses that fact. The counter records calls, so the final status alone is insufficient.",
     "exercises": [
       {
+        "title": "Make a resource table",
+        "task": "For normal mode and mode 1, mark which streams were obtained and how many times each should close.",
+        "hints": [
+          "Both streams open in the normal case.",
+          "Mode 1 never acquires output."
+        ],
+        "answer": "Normal with the fixture closes input once and output once. Mode 1 has one input close and zero output closes."
+      },
+      {
+        "title": "Make cleanup independent",
+        "task": "Run the starter in mode 1. Preserve the first error and change only the input cleanup condition. Compare counters again.",
+        "hints": [
+          "The current condition uses both pointers.",
+          "For this cleanup, check input alone."
+        ],
+        "answer": "Use input != NULL. open-output-error stays the same, closed-input changes from 0 to 1, and closed-output remains 0."
+      },
+      {
+        "title": "Explain the first failure",
+        "task": "Mode 2 refuses the first write with a nonempty fixture. Why are both close counts 1 even though exit code is 1?",
+        "hints": [
+          "Both open operations precede the write.",
+          "A failed write does not end ownership of either stream."
+        ],
+        "answer": "Both streams were acquired and must close. The write failure remains the main result."
+      },
+      {
         "title": "The source never opens",
         "task": "In a separate copy change only the input path to input/missing-labels.txt. Keep mode 0. Predict both counter lines and check whether a result file appears.",
         "criteria": [
@@ -344,7 +381,8 @@
       "form": "FILE *stream = NULL;\n/* Acquire the stream before using it. */\nif (stream != NULL) { /* close the acquired stream */ }",
       "example": "if (input != NULL) {\n    ++closed_input;\n    if (fclose(input) == EOF && problem == NULL) {\n        problem = \"close-input-error\";\n    }\n}",
       "explanation": "The pointer check protects each stream independently. Incrementing the counter records a call to fclose. The problem == NULL condition preserves the primary error.",
-      "mistake": "Do not use the output stream state to guard closing the input. Once a close has been attempted, do not reuse the old pointer."
+      "mistake": "Do not use the output stream state to guard closing the input. Once a close has been attempted, do not reuse the old pointer.",
+      "application": "Track each acquisition and release separately. Preserve the first failure while closing every stream that was actually opened."
     },
     "focus": "    int closed_input = 0;\n    int closed_output = 0;\n    if (input != NULL) {\n        ++closed_input;\n        if (fclose(input) == EOF && problem == NULL) {\n            problem = \"close-input-error\";\n        }\n    }\n    if (output != NULL) {\n        ++closed_output;\n        if (fclose(output) == EOF && problem == NULL) {\n            problem = \"close-output-error\";\n        }\n    }"
   }

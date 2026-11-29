@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m2-v1",
   "id": "python.comparisons",
   "courseId": "python",
   "moduleId": "python.m2",
@@ -32,6 +32,40 @@
         "python.comparisons"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-logical-checks",
+      "term": "Comparisons and Boolean checks",
+      "aliases": [
+        "<",
+        "<=",
+        "==",
+        "and",
+        "or",
+        "not"
+      ],
+      "definition": "A comparison gives True or False. With Boolean checks, and requires both, and or requires at least one.",
+      "simple": "A comparison gives True or False. With Boolean checks, and requires both, and or requires at least one.",
+      "purpose": "Describe an allowed interval or several alternatives.",
+      "conditions": "Decide whether boundaries are inclusive, and group different rules with parentheses.",
+      "form": "low <= value and value <= high",
+      "example": "age = 15\nprint(age >= 10 and age <= 15)\n",
+      "breakdown": [
+        "Decide whether boundaries are inclusive, and group different rules with parentheses.",
+        "True: the upper boundary is inclusive."
+      ],
+      "observation": "True: the upper boundary is inclusive.",
+      "mistake": "The test age < 15 rejects exactly 15.",
+      "lessons": [
+        "python.comparisons",
+        "python.conditions",
+        "python.while-loop"
+      ],
+      "source": {
+        "section": "Comparisons",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#comparisons"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -39,7 +73,9 @@
       "id": "idea",
       "title": "Boolean expression",
       "paragraphs": [
-        "A comparison produces True or False. and yields True when both tests hold; or needs at least one. not flips a boolean value."
+        "A comparison produces True or False. and yields True when both tests hold; or needs at least one. not flips a boolean value.",
+        "Check each boundary on its own. The range from 1 to 12 requires weight >= 1 and weight <= 12. The <= operator includes 12, while < excludes it.",
+        "Combining the results of two comparisons with either operator gives a Boolean result here."
       ]
     },
     {
@@ -57,7 +93,45 @@
         "exitCode": 0
       },
       "steps": [
-        "At 12 both sides are true. At 13 the first stays true, but 13 <= 12 is false, so the result is False."
+        "At 12 both sides are true. At 13 the first stays true, but 13 <= 12 is false, so the result is False.",
+        "Try 0, 1, 12, 13. For each run, record which of the lower and upper boundaries it meets."
+      ]
+    },
+    {
+      "id": "either-window",
+      "title": "Two separate collection windows",
+      "paragraphs": [
+        "Hours below 7 or at least 22 are allowed. Predict the result for 22, then try 7, 21, and 0."
+      ],
+      "code": {
+        "source": "hour = int(input())\nearly = hour < 7\nlate = hour >= 22\nprint(early or late)\n",
+        "stdin": "22\n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "At 22 the first check is false but the second is true. At 7 both are false."
+      ]
+    },
+    {
+      "id": "evaluate-in-order",
+      "title": "The order of a short-circuit check",
+      "paragraphs": [
+        "The program checks whether one hundred is divisible by a positive number. What happens with zero? Predict before running."
+      ],
+      "code": {
+        "source": "n = int(input())\nprint(n > 0 and 100 % n == 0)\n",
+        "stdin": "0\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The left side is False, so Python skips the right side of and. It never takes a remainder with a zero divisor.",
+        "Try 4, then 3. A positive n requires checking the right side. The result is True at 4 and False at 3."
       ]
     },
     {
@@ -71,8 +145,15 @@
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
-        "Add a width limit with one more comparison. Try a case where only the width is out of bounds.",
-        "When all checks use and, one false test makes the result False."
+        "In the first example, keep the valid weight 12. Add a width limit of 40 and try a width of 41. Compare what happens if you join the checks with or instead of and.",
+        "Both weight comparisons are true. The width check is false for 41. Combining the two rules with and gives False; joining the grouped weight rule and the width rule with or lets weight alone suffice."
+      ]
+    },
+    {
+      "id": "logic-cases",
+      "title": "Choose inputs that distinguish rules",
+      "paragraphs": [
+        "For and choose inputs where both pass, the first fails, and the second fails. For or include a case where exactly one part is true."
       ]
     }
   ],
@@ -106,6 +187,20 @@
       "prompt": "A box passes if its weight is 1–12 kg inclusive and its width is at most 40 cm. Which tests pass at weight 12 and width 41? What does the full expression return?",
       "feedback": "Both weight checks pass. The width check is false, so the chain of and operations returns False.",
       "recall": "example"
+    },
+    {
+      "id": "guard-zero",
+      "kind": "explain",
+      "prompt": "Why does n > 0 and 100 % n == 0 produce False at zero without an error?",
+      "feedback": "The first operand is False; and skips its second operand, so it never divides by zero.",
+      "recall": "evaluate-in-order"
+    },
+    {
+      "id": "inclusive-edge",
+      "kind": "explain",
+      "prompt": "Which two adjacent values check that the upper limit includes 12?",
+      "feedback": "12 should pass and 13 should fail. This pair distinguishes <= 12 from nearby incorrect boundaries.",
+      "recall": "logic-cases"
     }
   ],
   "skill": {
@@ -115,7 +210,7 @@
     ]
   },
   "teaching": {
-    "scene": "A pickup point accepts a box if its weight is above zero and no more than 12.",
+    "scene": "At a shipping desk, a box must meet two weight boundaries. Weight 12 passes and 13 fails. Write a rule that does not depend on the person carrying out the check.",
     "predict": {
       "prompt": "Does weight exactly 12 pass? What changes at 13?",
       "answer": "At 12 both sides are true. At 13 the first stays true, but 13 <= 12 is false, so the result is False."
@@ -124,16 +219,30 @@
       "termId": "comparisons",
       "form": "weight = int(input())\nprint(weight > 0 and weight <= 12)\n",
       "example": "weight = int(input())\nprint(weight > 0 and weight <= 12)\n",
-      "explanation": "A comparison produces True or False. and yields True when both tests hold; or needs at least one. not flips a boolean value.",
+      "explanation": "A comparison produces a Boolean value. Join two checks with and when both are needed, or with or when either will do.",
       "mistake": "One = binds a name to a value. Two == signs compare values. If 12 is rejected, check whether you included the boundary with <=."
     },
     "practice": {
-      "strategy": "Consider the lower and upper limits separately.",
-      "diagnosis": "One = binds a name to a value. Two == signs compare values. If 12 is rejected, check whether you included the boundary with <=."
+      "strategy": "Separate the description into checks. Identify which need to be true and pick an input exactly at a boundary.",
+      "diagnosis": "If the rule admits too much, check and versus or. If only the threshold fails, check whether the comparison includes equality."
     },
     "apply": {
-      "prompt": "Add a width limit with one more comparison. Try a case where only the width is out of bounds.",
-      "answer": "When all checks use and, one false test makes the result False."
+      "prompt": "In the first example, keep the valid weight 12. Add a width limit of 40 and try a width of 41. Compare what happens if you join the checks with or instead of and.",
+      "answer": "Both weight comparisons are true. The width check is false for 41. Combining the two rules with and gives False; joining the grouped weight rule and the width rule with or lets weight alone suffice."
+    },
+    "application": {
+      "prompt": "In the first example, keep the valid weight 12. Add a width limit of 40 and try a width of 41. Compare what happens if you join the checks with or instead of and.",
+      "answer": "Both weight comparisons are true. The width check is false for 41. Combining the two rules with and gives False; joining the grouped weight rule and the width rule with or lets weight alone suffice.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.arithmetic",
+      "prompt": "How do you tell whether items fill boxes with no leftovers?",
+      "answer": "The remainder n % d must be zero for positive d."
+    },
+    "bridge": {
+      "lessonId": "python.conditions",
+      "prompt": "You can now calculate True or False; next, let that value select an action."
     }
   },
   "practice": {
@@ -143,10 +252,11 @@
     "hint": "Consider the lower and upper limits separately.",
     "hints": [
       "Consider the lower and upper limits separately.",
-      "Check exactly 30 and 31."
+      "Check exactly 30 and 31.",
+      "Check that 1 passes the inclusive lower limit."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "The boundary values 1 and 30 pass; 0 and 31 fail."
     ],
     "steps": [],
     "input": "One line containing an integer.",
@@ -204,10 +314,11 @@
       "hint": "Consider the lower and upper limits separately.",
       "hints": [
         "Consider the lower and upper limits separately.",
-        "Check exactly 30 and 31."
+        "Check exactly 30 and 31.",
+        "Check that 1 passes the inclusive lower limit."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "The boundary values 1 and 30 pass; 0 and 31 fail."
       ],
       "steps": [],
       "input": "One line containing an integer.",
@@ -264,10 +375,11 @@
       "hint": "The two accepted ranges have no elements in common.",
       "hints": [
         "The two accepted ranges have no elements in common.",
-        "Use or so that either range is enough."
+        "Use or so that either range is enough.",
+        "If both 6 and 22 fail, check whether you required the two intervals at the same time."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Either of the two hour ranges is enough."
       ],
       "steps": [],
       "input": "One line with an integer hour from 0 to 23.",
@@ -311,6 +423,142 @@
         {
           "label": "Typical case",
           "input": "21\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.comparisons.task-3",
+      "title": "Shipping desk size limits",
+      "task": "Print True only for a weight of 1–12 and a width of 1–40 inclusive. Otherwise print False.",
+      "hint": "Check one field first.",
+      "hints": [
+        "Check one field first.",
+        "Write the width check separately. Both completed rules must pass.",
+        "Inputs at both upper boundaries must pass."
+      ],
+      "criteria": [
+        "An invalid value in either field gives False."
+      ],
+      "steps": [],
+      "input": "Two integer lines from 0 to 100: weight and width.",
+      "output": "One line: True or False.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "weight = int(input())\nwidth = int(input())\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "logic-cases",
+      "stdin": "8\n30\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "8\n30\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "12\n40\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "13\n40\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "8\n0\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "12\n41\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.comparisons.task-4",
+      "title": "Workshop access windows",
+      "task": "Print True if the hour is in 8–11 or 14–17 inclusive and the site is open. Otherwise print False.",
+      "hint": "Write the two windows as separate rules.",
+      "hints": [
+        "Write the two windows as separate rules.",
+        "Combine the two windows first, then check the closure flag.",
+        "If a closed site admits morning access, check how or and and are grouped."
+      ],
+      "criteria": [
+        "A closure blocks both windows. Access between windows is denied."
+      ],
+      "steps": [],
+      "input": "Two lines: hour 0–23 and a closure flag 0 or 1. Zero means the site is open.",
+      "output": "One line: True or False.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "either-window",
+      "stdin": "9\n0\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "9\n0\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "14\n0\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "12\n0\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "8\n1\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "17\n1\n",
           "output": "False\n",
           "stderr": "",
           "exitCode": 0

@@ -89,6 +89,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Why a swap saves the old value",
+      "paragraphs": [
+        "Before swap, the object at &low contains 9 and the object at &high contains 4. The function receives copies of the addresses and accesses the same objects through *a and *b.",
+        "Store 9 in a separate int saved. After *a = *b both original objects contain 4. The final write uses the saved 9 and produces 4 9.",
+        "Saving the first address leaves you reading 4 after the first write. The pointer still refers to the same object, whose content has changed.",
+        "The task reports 1, 0, or −1 as well as maintaining the order. Cover equal values, reverse order, and NULL. If both pointers refer to the same valid int, it is already ordered and returns 0."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Save the integer before overwriting",
       "paragraphs": [
@@ -290,6 +300,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace the swap step by step",
+        "task": "With 9 and 4, record the saved value and each object’s value after each write in swap.",
+        "hints": [
+          "The two original objects belong to the caller.",
+          "saved retains the old number 9."
+        ],
+        "answer": "saved = 9. After the first write: 4 and 4. After the second: 4 and 9."
+      },
+      {
+        "title": "Preserve the value before overwrite",
+        "task": "The starter uses int *saved = low. Check inputs 8 and 2. Save the value instead and adjust the final write.",
+        "hints": [
+          "Read through low before overwriting its target.",
+          "Use the saved integer itself for the final write."
+        ],
+        "answer": "The starter gives 2 2 1. With int saved = *low and *high = saved, it prints 2 8 1."
+      },
+      {
+        "title": "Flags for three paths",
+        "task": "Design tests for 3 and 3, 5 and 1, and a separate call to normalize(NULL, &limit).",
+        "hints": [
+          "Equal numbers are already ordered.",
+          "Check NULL before accessing objects."
+        ],
+        "answer": "The outputs are 3 3 0 and 1 5 1. The separate call returns −1 and preserves limit."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. In the editor, replace the second argument of normalize with &low for one run. With input 8 and 2, explain both numbers and the returned indicator. Restore your saved code.",
         "criteria": [
@@ -325,7 +362,8 @@
       "form": "int saved = *first;\n*first = *second;\n*second = saved;",
       "example": "int low = 9;\nint high = 4;\nswap(&low, &high);",
       "explanation": "A separate int preserves the earlier value. A pointer parameter receives a copy of the address, so access through it reaches the caller's object.",
-      "mistake": "int *saved = first creates another path to the same object. After a write through first, a read through saved sees the updated value."
+      "mistake": "int *saved = first creates another path to the same object. After a write through first, a read through saved sees the updated value.",
+      "application": "For a function changing caller-owned objects, specify how it handles NULL and matching addresses, the write sequence, and the meaning of the returned value."
     },
     "focus": "    if (a == NULL || b == NULL) {\n        return;\n    }\n    int saved = *a;\n    *a = *b;\n    *b = saved;"
   }

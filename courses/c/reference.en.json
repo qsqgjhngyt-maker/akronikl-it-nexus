@@ -157,6 +157,34 @@
     "mistake": "A local int boxes; without initialization has no established value. Assign it before reading. The width of int depends on the implementation."
   },
   {
+    "id": "integer-limits-and-widths",
+    "term": "Size units and integer limits",
+    "aliases": [
+      "integer range",
+      "CHAR_BIT",
+      "INT_MIN",
+      "INT_MAX",
+      "uint_least32_t",
+      "limits.h",
+      "stdint.h"
+    ],
+    "lessons": [
+      "c.integer-limits-and-widths"
+    ],
+    "simple": "sizeof gives an object size in bytes. CHAR_BIT tells you how many bits one byte contains. Use the limit macros for the value range.",
+    "definition": "A byte has at least eight bits in C17. limits.h declares limits for the basic integer types; stdint.h declares limits for minimum-width types.",
+    "purpose": "Choose a type from the required range. State the range explicitly when it comes from a file format or a protocol.",
+    "form": "sizeof value * CHAR_BIT\nINT_MIN\nINT_MAX\nUINT_LEAST32_MAX",
+    "example": "#include <inttypes.h>\n#include <limits.h>\n#include <stdio.h>\n\nint main(void) {\n    _Static_assert(CHAR_BIT >= 8, \"byte width\");\n    uint_least32_t sample = 70000;\n    printf(\"%\" PRIuLEAST32 \"\\n\", sample);\n    return 0;\n}",
+    "breakdown": [
+      "CHAR_BIT and INT_MAX describe the C implementation that built the program.",
+      "uint_least32_t represents at least the range from 0 to 4294967295.",
+      "uint32_t is present only if the implementation provides an exactly 32-bit type without padding bits."
+    ],
+    "observation": "The program prints 70000. This value is guaranteed to fit in uint_least32_t.",
+    "mistake": "Do not add 1 to INT_MAX to test the limit: a signed result outside its type range has undefined behavior."
+  },
+  {
     "id": "division-conversions",
     "term": "Quotient, remainder, and conversion",
     "aliases": [
@@ -372,6 +400,31 @@
     "mistake": "step(previous); discards the returned value. To change previous, assign the result or define a separate pointer contract."
   },
   {
+    "id": "recursion-base-case",
+    "term": "Recursion with a base case",
+    "aliases": [
+      "recursion",
+      "base case",
+      "recursive call",
+      "termination"
+    ],
+    "simple": "A function solves a problem using a call with a smaller argument. For the smallest case it returns the answer directly.",
+    "definition": "A direct recursive call invokes the same function. Each invocation has its own instances of automatic parameters and local objects.",
+    "purpose": "Express repeated subproblems with a clear stopping rule.",
+    "breakdown": [
+      "Check the base condition before making another call.",
+      "A recursive step decreases the argument towards the base.",
+      "During returns each previously deferred contribution is added."
+    ],
+    "observation": "sum_rows(3) gives 6; sum_rows(0) gives 0.",
+    "mistake": "Decreasing the argument does not replace a base-case return. Check that every accepted input can reach that base.",
+    "lessons": [
+      "c.recursion-base-case"
+    ],
+    "form": "if (n == 0) {\n    return base_result;\n}\nreturn contribution + f(n - 1);",
+    "example": "static int sum_rows(int rows)\n{\n    if (rows == 0) {\n        return 0;\n    }\n    return rows + sum_rows(rows - 1);\n}"
+  },
+  {
     "id": "scope-and-lifetime",
     "term": "Scope and lifetime",
     "aliases": [
@@ -431,6 +484,31 @@
     "mistake": "Do not put operations required by the program inside assert. With NDEBUG the expression is not evaluated."
   },
   {
+    "id": "function-pointer-callback",
+    "term": "Function pointer",
+    "aliases": [
+      "callback",
+      "typedef",
+      "dispatch",
+      "operation selection"
+    ],
+    "simple": "A value that lets a caller choose and run a function with an agreed signature.",
+    "definition": "A function pointer’s type describes parameters and the return type. A function name in a suitable expression converts to such a pointer.",
+    "purpose": "Change one calculation rule without changing the common wrapper.",
+    "breakdown": [
+      "Declare one type for compatible functions.",
+      "Validate the request and save a pointer to its function.",
+      "Invoke it with a value in the accepted range."
+    ],
+    "observation": "With rule = add_two, rule(4) returns 6.",
+    "mistake": "add_two selects a function. add_two(4) is an int result. They cannot be used as the same kind of value.",
+    "lessons": [
+      "c.function-pointers"
+    ],
+    "form": "typedef int (*Adjustment)(int);\nAdjustment rule = add_two;\nint result = rule(4);",
+    "example": "typedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}"
+  },
+  {
     "id": "array-elements",
     "term": "Array elements and length",
     "aliases": [
@@ -487,6 +565,32 @@
     ],
     "observation": "For {2, 4, 8}, count 2 gives 6 and count 3 gives 14.",
     "mistake": "Do not compute sizeof values / sizeof values[0] inside sum. sizeof values gives the pointer size."
+  },
+  {
+    "id": "two-dimensional-array",
+    "term": "Two-dimensional array",
+    "aliases": [
+      "matrix",
+      "row",
+      "column",
+      "two indices",
+      "table"
+    ],
+    "simple": "A rectangular table in which the first index selects a row and the second a column.",
+    "definition": "The type int[2][3] is an array of two elements, each of type int[3]. The data is stored in row order.",
+    "purpose": "Store readings by row, calculate separate row and column totals, and check both bounds.",
+    "breakdown": [
+      "The valid row indices are 0 and 1.",
+      "Every row has column indices 0, 1, and 2.",
+      "Start the accumulator at zero for each new row."
+    ],
+    "observation": "The card assigns 6 to value. The full example computes separate row totals of 9 and 12.",
+    "mistake": "Do not pass a two-dimensional array to an int ** parameter. A pointer to the first row must have a type that records the row width.",
+    "lessons": [
+      "c.matrix-traversal"
+    ],
+    "form": "int table[ROWS][COLS];\nint value = table[row][col];",
+    "example": "int table[2][3] = {{3, 1, 5}, {2, 4, 6}};\nint value = table[1][2];"
   },
   {
     "id": "array-summary",
@@ -572,6 +676,31 @@
     ],
     "observation": "The output is 2 / 3. The empty string has length zero and its literal still takes one byte.",
     "mistake": "{'G', 'o'} without a zero is not a string for strlen. Add a terminator or use an explicit length for byte operations."
+  },
+  {
+    "id": "snprintf-capacity",
+    "term": "Checking the result of snprintf",
+    "aliases": [
+      "snprintf",
+      "truncation",
+      "format limit",
+      "capacity"
+    ],
+    "simple": "Format with a write limit. The returned length tells you whether the whole string fitted.",
+    "definition": "snprintf limits writes to its given capacity. On success it returns the usable length that would be written with sufficient space.",
+    "purpose": "Combine a label from its parts and reject any truncation.",
+    "breakdown": [
+      "The second argument includes a slot for '\\0'.",
+      "Check the negative status before comparing length with capacity.",
+      "Equality between return length and capacity indicates truncation."
+    ],
+    "observation": "BOX-07 needs six visible bytes and one slot for its terminator.",
+    "mistake": "A truncated prefix can still have a valid terminator. Its strlen cannot prove that all text fitted.",
+    "lessons": [
+      "c.bounded-text-append"
+    ],
+    "form": "int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);",
+    "example": "char label[8];\nint needed = snprintf(label, sizeof label, \"%s-%s\", \"BOX\", \"07\");"
   },
   {
     "id": "bounded-line",
@@ -806,6 +935,31 @@
     ],
     "observation": "The example prints missing. With STATUS_OK it skips that branch.",
     "mistake": "Do not assume an arbitrary number is valid just because you assigned it to an enum. Validate input and confirm it maps to an allowed state."
+  },
+  {
+    "id": "tagged-union",
+    "term": "Tagged union",
+    "aliases": [
+      "union",
+      "variant",
+      "tag",
+      "overlap"
+    ],
+    "simple": "A struct with a tag and shared payload storage for one alternative.",
+    "definition": "Union members overlap in storage. A separate tag tells the program which member it writes and reads.",
+    "purpose": "Represent different admitted kinds of data while preserving how to interpret each record.",
+    "breakdown": [
+      "kind belongs to the struct, next to data.",
+      "The initializer writes one union member.",
+      "The branch for the tag reads the corresponding member."
+    ],
+    "observation": "An event tagged GRADE with .grade = 'B' prints grade B.",
+    "mistake": "Changing just the tag does not initialise the new member. Construct both parts together.",
+    "lessons": [
+      "c.unions-tagged-values"
+    ],
+    "form": "struct Event {\n    enum EventKind kind;\n    union { int units; char grade; } data;\n};",
+    "example": "struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};"
   },
   {
     "id": "size-checked-allocation",

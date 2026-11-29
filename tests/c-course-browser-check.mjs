@@ -21,7 +21,11 @@ const manifest = await json('courses/c/manifest.json');
 const curriculum = await json('courses/c/curriculum.json');
 const topicIds = manifest.availableTopicIds;
 const lessonCount = topicIds.length;
-assert.equal(lessonCount, 59);
+assert.equal(lessonCount, curriculum.availableTopicCount);
+assert.deepEqual(topicIds, curriculum.modules.flatMap(module => module.topics
+  .filter(topic => topic.status === 'implemented').map(topic => topic.id)));
+assert.ok(lessonCount >= 59);
+assert.equal(topicIds.at(-1), 'c.capstone-delivery');
 const lessons = {};
 for (const locale of ['ru', 'en']) {
   lessons[locale] = await Promise.all(manifest.availableTopicIds.map(id => json('courses/c/lessons/' + id + '.' + locale + '.json')));

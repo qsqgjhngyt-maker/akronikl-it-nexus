@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m7-union-v1",
+  "id": "c.unions-tagged-values",
+  "locale": "ru",
+  "courseId": "c",
+  "moduleId": "c.m7",
+  "course": "Программирование на C",
+  "module": "Структуры, перечисления и модели данных",
+  "title": "Объединения и метки вариантов",
+  "goal": "Связать выбранный тип данных с меткой enum и использовать в каждой ветке только соответствующее поле union.",
+  "prerequisites": [
+    {
+      "text": "Объявлять структуру и читать её поля через точку."
+    },
+    {
+      "text": "Разбирать входной код и сопоставлять его с именованным состоянием enum."
+    }
+  ],
+  "terms": [
+    {
+      "id": "union-storage",
+      "term": "Объединение union",
+      "title": "Объединение union",
+      "definition": "Группа членов, которые используют перекрывающуюся память. Одновременно в объекте хранится значение одного члена."
+    },
+    {
+      "id": "variant-tag",
+      "term": "Метка варианта",
+      "title": "Метка варианта",
+      "definition": "Отдельное поле структуры, которое указывает, какой член объединения записан и должен читаться."
+    },
+    {
+      "id": "variant-invariant",
+      "term": "Согласованность варианта",
+      "title": "Согласованность варианта",
+      "definition": "Правило структуры: значение метки и выбранный член union должны соответствовать друг другу."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Два формата наблюдений на одном входе",
+      "paragraphs": [
+        "Проверка партии возвращает либо число изделий, либо оценку качества в виде буквы. Каждой записи нужен один смысл. Структура с отдельными полями для обоих могла бы хранить оба значения, но у нашего журнала такая запись не предусмотрена.",
+        "Объединение даёт общую память членам. Поле kind хранится отдельно от data и подсказывает, какой член записан. Инициализаторы .kind = GRADE и .data = {.grade = 'B'} задают согласованную пару.",
+        "Составная структура не должна определять вариант по самим данным. Число 0, буква и их байтовое представление — значения, а выбор способа чтения делает метка."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Расшифруйте две записи журнала",
+      "paragraphs": [
+        "Перед запуском укажите метку, записанный член и точную выходную строку для каждой записи."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nenum EventKind { COUNT, GRADE };\n\nstruct Event {\n    enum EventKind kind;\n    union {\n        int units;\n        char grade;\n    } data;\n};\n\nstatic void print_event(struct Event event)\n{\n    switch (event.kind) {\n    case COUNT:\n        printf(\"units %d\\n\", event.data.units);\n        break;\n    case GRADE:\n        printf(\"grade %c\\n\", event.data.grade);\n        break;\n    }\n}\n\nint main(void)\n{\n    struct Event counted = {.kind = COUNT, .data = {.units = 4}};\n    struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};\n    print_event(counted);\n    print_event(graded);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "units 4\ngrade B\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Первая запись имеет метку COUNT и член units равен 4. switch выбирает ветку COUNT.",
+        "Вторая имеет метку GRADE и записанный член grade равен B. Ветка GRADE использует %c.",
+        "Эти записи — два отдельных объекта. Член первой не меняется при создании второй."
+      ],
+      "trace": [
+        [
+          "COUNT",
+          "data.units = 4",
+          "units 4"
+        ],
+        [
+          "GRADE",
+          "data.grade = 'B'",
+          "grade B"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Что инвариант позволяет прочитать",
+      "paragraphs": [
+        "Метка kind и буфер data относятся к одной записи, но хранятся отдельно. Для COUNT обращайтесь к data.units, для GRADE — к data.grade. Это правило задаёт программа.",
+        "Если менять только метку, новое значение другого члена от этого не записывается. При изменении варианта согласованно запишите метку и выбранный член. Удобно создать полностью инициализированную запись и присвоить её целиком.",
+        "У членов union перекрываются байты. Чтение другого члена не восстанавливает прежнее значение и не выполняет обычное преобразование int в char. В этом уроке всегда читайте тот член, который записали.",
+        "Размер объединения позволяет разместить его наибольший член и может включать выравнивание. Не определяйте по размеру, какой вариант сейчас находится внутри."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Проверяйте метку до выбора поля",
+      "paragraphs": [
+        "Если число ошибочно напечаталось в режиме буквы, проверьте присваивания kind и data. Само наличие поля в исходнике не подтверждает, что его значение соответствует смыслу записи.",
+        "Нулевое значение количества 0 допустимо. Не используйте его как признак отсутствия или как признак буквенного варианта.",
+        "Для сортировки или записи в файл определите внешний формат явно. Перенос байтов структуры не фиксирует её выравнивание и кодировку."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Добавьте новый вариант без смешения данных",
+      "paragraphs": [
+        "Если появляется запись об измерениях, добавьте метку и поле для целого числа или другого выбранного типа. Согласуйте создание записи и обработку в switch.",
+        "Два режима могут разрешать разные интервалы входа. Тестируйте один и тот же ввод в обоих режимах: 2 допустим как количество, но не код готовности.",
+        "При передаче записи между функциями сохраняйте метку рядом с данными, чтобы получатель мог обоснованно выбрать член."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.5.2.3, §6.7.2.1, §6.7.9",
+      "language": "English",
+      "purpose": "Доступ к членам, общий буфер объединения и инициализация выбранного члена."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какая строка соответствует записанному grade = 'B'?",
+      "options": [
+        "grade B",
+        "units 66",
+        "units 4"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Метка GRADE выбирает data.grade и печать символа.",
+        "У этой записи буквенный вариант.",
+        "4 относится к отдельной записи COUNT."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nenum EventKind { COUNT, GRADE };\n\nstruct Event {\n    enum EventKind kind;\n    union {\n        int units;\n        char grade;\n    } data;\n};\n\nstatic void print_event(struct Event event)\n{\n    switch (event.kind) {\n    case COUNT:\n        printf(\"units %d\\n\", event.data.units);\n        break;\n    case GRADE:\n        printf(\"grade %c\\n\", event.data.grade);\n        break;\n    }\n}\n\nint main(void)\n{\n    struct Event counted = {.kind = COUNT, .data = {.units = 4}};\n    struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};\n    print_event(counted);\n    print_event(graded);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "invariant",
+      "kind": "choice",
+      "prompt": "Что нужно изменить при переходе от COUNT к GRADE?",
+      "options": [
+        "Только enum kind",
+        "Только поле data.grade",
+        "Записать grade и согласованно установить kind"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Новая метка не записывает букву в union.",
+        "Старая метка выберет прежнего члена.",
+        "Метка и записанный член образуют один договор."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "domain",
+      "kind": "choice",
+      "prompt": "Почему вход 2 допустим в одном режиме практики и отклоняется в другом?",
+      "options": [
+        "Режимы проверяют разные диапазоны",
+        "char не представляет цифру 2",
+        "При числе 2 union не работает"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Количество принимает 0–999; код состояния — только 0 или 1.",
+        "Отклонение определяется договором, а не диапазоном char.",
+        "Метка определяет проверку до записи."
+      ],
+      "recall": "transfer"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "У записи COUNT со значением 4 заменить только kind на GRADE. Можно ли понять, какая буква корректно записана в data.grade? Обоснуйте исправление.",
+      "feedback": "Нет записанной оценки. Создайте согласованную запись с kind = GRADE и data.grade = выбранная буква, затем передайте её на вывод.",
+      "recall": "execution-reasoning"
+    }
+  ],
+  "practice": {
+    "title": "Два варианта складского отчёта",
+    "task": "Первая строка — режим 1 для количества или 2 для состояния. В режиме 1 вторая строка содержит целое от 0 до 999; выведите count, один пробел и число. В режиме 2 разрешены только 0 и 1, которым соответствуют буквы E и R; выведите status, один пробел и букву. Используйте одну структуру с enum и union. Если нужный ввод отсутствует или неверен, выведите только invalid. Последующие строки игнорируются. В заготовке исправьте соответствие кодов и букв.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum ReportKind { INVENTORY = 1, CONDITION = 2 };\n\nstruct Report {\n    enum ReportKind kind;\n    union {\n        int quantity;\n        char state;\n    } data;\n};\n\nstatic void print_report(struct Report report)\n{\n    switch (report.kind) {\n    case INVENTORY:\n        printf(\"count %d\\n\", report.data.quantity);\n        break;\n    case CONDITION:\n        printf(\"status %c\\n\", report.data.state);\n        break;\n    }\n}\n\nint main(void)\n{\n    int mode, value;\n    if (read_integer(1, 2, &mode) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (mode == INVENTORY && read_integer(0, 999, &value) == READ_OK) {\n        struct Report report = {.kind = INVENTORY, .data = {.quantity = value}};\n        print_report(report);\n    } else if (mode == CONDITION && read_integer(0, 1, &value) == READ_OK) {\n        struct Report report = {.kind = CONDITION, .data = {.state = value == 1 ? 'E' : 'R' /* TODO: make state match the contract. */}};\n        print_report(report);\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "1\n7\n",
+    "returnAnchor": "example",
+    "hint": "Первый режим выбирает член quantity, второй член state. Проверьте в режиме 2 отдельно код 0 и код 1.",
+    "criteria": [
+      "Режим 1 с 7 даёт count 7, на нуле count 0.",
+      "Режим 2 с кодами 0 и 1 даёт status E и status R.",
+      "Код 2 для второго режима и количество 1000 отклоняются до записи результата."
+    ],
+    "cases": [
+      {
+        "label": "Обычное количество",
+        "input": "1\n7\n",
+        "output": "count 7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустой остаток",
+        "input": "1\n0\n",
+        "output": "count 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Верхняя граница количества",
+        "input": "1\n999\n",
+        "output": "count 999\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ожидание",
+        "input": "2\n0\n",
+        "output": "status E\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Готовность",
+        "input": "2\n1\n",
+        "output": "status R\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Неверный статус",
+        "input": "2\n2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Количество выше предела",
+        "input": "1\n1000\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Неверный режим",
+        "input": "0\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Отсутствует значение",
+        "input": "1\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Некорректная запись",
+        "input": "2\n0x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Лишняя строка",
+        "input": "2\n1\nignored\n",
+        "output": "status R\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum ReportKind { INVENTORY = 1, CONDITION = 2 };\n\nstruct Report {\n    enum ReportKind kind;\n    union {\n        int quantity;\n        char state;\n    } data;\n};\n\nstatic void print_report(struct Report report)\n{\n    switch (report.kind) {\n    case INVENTORY:\n        printf(\"count %d\\n\", report.data.quantity);\n        break;\n    case CONDITION:\n        printf(\"status %c\\n\", report.data.state);\n        break;\n    }\n}\n\nint main(void)\n{\n    int mode, value;\n    if (read_integer(1, 2, &mode) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (mode == INVENTORY && read_integer(0, 999, &value) == READ_OK) {\n        struct Report report = {.kind = INVENTORY, .data = {.quantity = value}};\n        print_report(report);\n    } else if (mode == CONDITION && read_integer(0, 1, &value) == READ_OK) {\n        struct Report report = {.kind = CONDITION, .data = {.state = value == 1 ? 'R' : 'E'}};\n        print_report(report);\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Нарисуйте схему «метка / член / допустимые значения».",
+        "why": "Для двух режимов диапазоны различаются.",
+        "expected": "Количество 0 законно, состояние 0 означает E."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Запустите режим 2 с 0 и 1, исправьте связь с буквой.",
+        "why": "Ошибка затрагивает содержимое выбранного члена.",
+        "expected": "После правки status E и status R."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Повторите режим 1 с 0 и 999, затем режим 2 с 2.",
+        "why": "Проверьте независимость веток и отказ.",
+        "expected": "count 0, count 999, invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Разметьте данные и метку",
+        "task": "Для записей counted и graded из примера выпишите видимые поля, которые использует print_event.",
+        "hints": [
+          "switch читает event.kind.",
+          "В каждой ветке читается один член data."
+        ],
+        "answer": "COUNT использует data.units со значением 4, GRADE использует data.grade с буквой B."
+      },
+      {
+        "title": "Исправьте значения статуса",
+        "task": "Для режима 2 с входами 0 и 1 предскажите текущий вывод заготовки, потом восстановите договор.",
+        "hints": [
+          "В заготовке коду 1 соответствует E.",
+          "Для кода 0 договор требует E."
+        ],
+        "answer": "Заготовка печатает status R, затем status E. Поменяйте буквы местами. Ожидаются status E и status R."
+      },
+      {
+        "title": "Один символ в двух контрактах",
+        "task": "Объясните разницу в случаях, где обе строки содержат 2, и где первая строка 1, вторая 2.",
+        "hints": [
+          "Первая строка выбирает режим.",
+          "Во втором режиме 2 не разрешено."
+        ],
+        "answer": "2 и 2 дают invalid. 1 и 2 дают count 2, так как диапазон количества иной."
+      },
+      {
+        "title": "Расширьте запись",
+        "task": "В отдельной копии добавьте режим 3 для целого кода секции 1–4. Дайте ему собственную метку и член объединения.",
+        "criteria": [
+          "Строки 3 и 4 дают section 4; строки 3 и 5 дают invalid.",
+          "Старые режимы сохраняют свои результаты.",
+          "Создание записи и switch согласованы для всех трёх меток."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.tagged-union-record",
+    "prerequisites": [
+      "c.named-state-transition"
+    ]
+  },
+  "teaching": {
+    "scene": "В каждой строке склада хранится количество или буквенный статус. Подтвердите, по какому полю программа отличает эти случаи.",
+    "focus": "struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};",
+    "predict": {
+      "prompt": "Какую ветку и какое поле выбирает печать для graded из примера?",
+      "answer": "Метка GRADE ведёт к члену data.grade. Печатается grade B."
+    },
+    "apply": {
+      "prompt": "Режим состояния принял 0. Как отличить его от нулевого количества после записи?",
+      "answer": "Метка CONDITION указывает на data.state со значением E. Метка INVENTORY означает data.quantity со значением 0."
+    },
+    "practice": {
+      "strategy": "Начните с таблицы меток, разрешённых значений и полей. Создавайте запись целиком только после проверки выбранной ветки.",
+      "diagnosis": "Если правильная метка всё равно печатает неправильную букву, проверьте инициализатор соответствующего члена."
+    },
+    "syntax": {
+      "termId": "union-storage",
+      "form": "struct Event {\n    enum EventKind kind;\n    union { int units; char grade; } data;\n};",
+      "example": "struct Event graded = {.kind = GRADE, .data = {.grade = 'B'}};",
+      "explanation": "Метка хранится рядом с объединением и выбирает один из членов для чтения.",
+      "mistake": "Изменение метки отдельно от данных нарушает договор записи.",
+      "application": "Согласованно инициализируйте метку и поле, а при выводе сначала разберите метку."
+    }
+  }
+}

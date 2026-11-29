@@ -83,6 +83,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Different outcomes preserve the store’s ordering",
+      "paragraphs": [
+        "An update looks up the ID first and then checks the permitted edge. In the example, request 41 cannot skip directly from RECEIVED to STORED. The denied status leaves 41:1.",
+        "For the next admitted command, move_tray changes state once. Its ok and the line 41:2 show both the command status and the updated object.",
+        "The assignment checks identifier uniqueness and capacity on insertion. Their priority is observable: in a full store an existing ID gives duplicate, while a new ID gives full.",
+        "A malformed line rejects both commands before any mutation. When the line parses, commands run in order, and a rejected command does not undo a previous success. Trace the store after each command."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -272,13 +282,158 @@
     ],
     "exercises": [
       {
+        "title": "Insert, then detect an existing ID",
+        "task": "For 1 304 1 1 101 1, give both statuses and record ordering. What changes if the second command uses new ID 512 instead of 101?",
+        "hints": [
+          "The first command fills the third slot.",
+          "Duplicate detection has priority over capacity."
+        ],
+        "answer": "An existing key yields ok, duplicate, and 101:1 203:2 304:1. A new key yields ok and full with the same record row."
+      },
+      {
+        "title": "Set rejection precedence",
+        "task": "Add the needed check before *count == capacity in apply. Test duplicate insertion with spare capacity and with the store full.",
+        "hints": [
+          "lookup already runs before the insert branch.",
+          "An existing identifier produces a non-NULL request."
+        ],
+        "answer": "After checking for NEW and before capacity, return duplicate if request != NULL. An existing ID now yields the same status at either capacity."
+      },
+      {
+        "title": "Trace command order",
+        "task": "Compare 2 203 3 2 203 2 with 2 203 2 2 203 3. Does a later rejection undo an earlier update?",
+        "hints": [
+          "203 starts in state 2.",
+          "A successful 2 → 3 persists in the array."
+        ],
+        "answer": "The first gives ok, denied; the second gives denied, ok. Both finish with 101:1 203:3. A rejection does not undo another accepted command."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Write two commands that move the same record from 1 to 3 through allowed intermediate steps. Reverse the commands and predict where the contract rejects a move.",
         "criteria": [
           "2 101 2 2 101 3 yields ok, ok and 101:3 203:2. Reversing order yields denied, ok and 101:2 203:2."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · request log with status queries",
+      "goal": "Add a read-only status query to a request log. Check that queries preserve state and that insertions and transitions still follow their contracts.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. The three-slot log initially contains 101:1 and 203:2. Enter three commands on one input line.",
+        "Supply one triple of operation, ID, and state per command. Operation 1 inserts a new ID in state 1 only. Operation 2 advances a known request along 1 → 2 or 2 → 3. Operation 3 queries a record without changing it and requires state field 0. IDs range from 1 to 9999.",
+        "In query, validate that the third field is zero, then check whether the ID exists. For an existing record return state 1, state 2, or state 3 based on its stored state. Return missing for an absent ID and invalid for a wrong third field.",
+        "Test ID 101 before and after an update with 3 101 0 2 101 2 3 101 0. Record each result and compare the final store. Separately test missing and an invalid query field.",
+        "Fill the third slot. Test insertion of a duplicate and insertion of a new ID while full. After a refusal, query a record to verify that its state did not change."
+      ],
+      "evidence": [
+        "Save the separate lab source and a trace of the store after all three commands.",
+        "Cover queries before and after an update, duplicate ID when full, missing ID, and invalid syntax for the entire line.",
+        "Explain why query uses a pointer to const and cannot change the record through that parameter."
+      ],
+      "check": "3 101 0 2 101 2 3 101 0 prints state 1, ok, state 2, then 101:2 203:2. 1 304 1 1 101 1 3 304 0 prints ok, duplicate, state 1, then 101:1 203:2 304:1.",
+      "hint": "Check that the third field is zero before checking for a record. For a known ID, return the response for its current state without assigning to that object.",
+      "criteria": [
+        "Use one line of at most 63 bytes with exactly three triples. An operation outside 1–3, ID outside 1–9999, missing value, or extra token rejects the whole line with a single invalid. Parse states 0–9, then validate each command’s domain.",
+        "Insertion requires state 1. Check duplicate before full. An update needs a known state 1–3, then an existing ID and an admitted edge. A valid but forbidden edge yields denied.",
+        "Print the three command results on separate lines, then one id:state row joined by single spaces in insertion order. A mode 3 query reads only the stored state and preserves that order.",
+        "Ignore later lines. Query neither adds nor replaces a record."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum State { NEW = 1, ACTIVE = 2, DONE = 3 };\n\nstruct Request {\n    int id;\n    enum State state;\n};\n\nstatic struct Request *lookup(struct Request requests[], size_t count, int id)\n{\n    for (size_t i = 0; i < count; ++i) {\n        if (requests[i].id == id) {\n            return &requests[i];\n        }\n    }\n    return NULL;\n}\n\nstatic const char *apply(struct Request requests[], size_t *count, size_t capacity,\n                         int operation, int id, int state)\n{\n    if (state != NEW && state != ACTIVE && state != DONE) {\n        return \"invalid\";\n    }\n    struct Request *request = lookup(requests, *count, id);\n    if (operation == 1) {\n        if (state != NEW) {\n            return \"invalid\";\n        }\n        if (request != NULL) {\n            return \"duplicate\";\n        }\n        if (*count == capacity) {\n            return \"full\";\n        }\n        requests[*count] = (struct Request){ .id = id, .state = NEW };\n        ++*count;\n        return \"ok\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    if ((request->state == NEW && state == ACTIVE) ||\n        (request->state == ACTIVE && state == DONE)) {\n        request->state = (enum State)state;\n        return \"ok\";\n    }\n    return \"denied\";\n}\n\nstatic const char *query(const struct Request *request, int state)\n{\n    if (state != 0) {\n        return \"invalid\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    return \"invalid\"; /* TODO: report the stored state without modifying it. */\n}\n\nint main(void)\n{\n    int values[9];\n    const int minimum[] = {1, 1, 0, 1, 1, 0, 1, 1, 0};\n    const int maximum[] = {3, 9999, 9, 3, 9999, 9, 3, 9999, 9};\n    if (!read_values(values, minimum, maximum, 9)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    struct Request requests[3] = {{101, NEW}, {203, ACTIVE}};\n    size_t count = 2;\n    const size_t capacity = sizeof requests / sizeof requests[0];\n    for (size_t i = 0; i < 9; i += 3) {\n        int operation = values[i];\n        int id = values[i + 1];\n        int state = values[i + 2];\n        if (operation == 3) {\n            puts(query(lookup(requests, count, id), state));\n        } else {\n            puts(apply(requests, &count, capacity, operation, id, state));\n        }\n    }\n    for (size_t i = 0; i < count; ++i) {\n        printf(\"%s%d:%d\", i == 0 ? \"\" : \" \", requests[i].id, (int)requests[i].state);\n    }\n    putchar('\\n');\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "3 101 0 2 101 2 3 101 0\n",
+      "cases": [
+        {
+          "label": "Query before and after change",
+          "input": "3 101 0 2 101 2 3 101 0\n",
+          "output": "state 1\nok\nstate 2\n101:2 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing ID and a transition",
+          "input": "3 203 0 3 999 0 2 203 3\n",
+          "output": "state 2\nmissing\nok\n101:1 203:3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Duplicate in a full log",
+          "input": "1 304 1 1 101 1 3 304 0\n",
+          "output": "ok\nduplicate\nstate 1\n101:1 203:2 304:1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "New ID in a full log",
+          "input": "1 304 1 1 305 1 3 305 0\n",
+          "output": "ok\nfull\nmissing\n101:1 203:2 304:1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Two invalid state fields",
+          "input": "3 101 1 2 203 0 3 203 0\n",
+          "output": "invalid\ninvalid\nstate 2\n101:1 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Unknown operation rejects the full line",
+          "input": "3 101 0 4 203 2 3 101 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejected transition and allowed next step",
+          "input": "2 101 3 2 101 2 3 101 0\n",
+          "output": "denied\nok\nstate 2\n101:2 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Insert, update and query",
+          "input": "1 304 1 2 304 2 3 304 0\n",
+          "output": "ok\nok\nstate 2\n101:1 203:2 304:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "All stored-state results",
+          "input": "2 203 3 3 203 0 3 101 0\n",
+          "output": "ok\nstate 3\nstate 1\n101:1 203:3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing the third command",
+          "input": "3 203 0 3 101 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum State { NEW = 1, ACTIVE = 2, DONE = 3 };\n\nstruct Request {\n    int id;\n    enum State state;\n};\n\nstatic struct Request *lookup(struct Request requests[], size_t count, int id)\n{\n    for (size_t i = 0; i < count; ++i) {\n        if (requests[i].id == id) {\n            return &requests[i];\n        }\n    }\n    return NULL;\n}\n\nstatic const char *apply(struct Request requests[], size_t *count, size_t capacity,\n                         int operation, int id, int state)\n{\n    if (state != NEW && state != ACTIVE && state != DONE) {\n        return \"invalid\";\n    }\n    struct Request *request = lookup(requests, *count, id);\n    if (operation == 1) {\n        if (state != NEW) {\n            return \"invalid\";\n        }\n        if (request != NULL) {\n            return \"duplicate\";\n        }\n        if (*count == capacity) {\n            return \"full\";\n        }\n        requests[*count] = (struct Request){ .id = id, .state = NEW };\n        ++*count;\n        return \"ok\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    if ((request->state == NEW && state == ACTIVE) ||\n        (request->state == ACTIVE && state == DONE)) {\n        request->state = (enum State)state;\n        return \"ok\";\n    }\n    return \"denied\";\n}\n\nstatic const char *query(const struct Request *request, int state)\n{\n    if (state != 0) {\n        return \"invalid\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    switch (request->state) {\n    case NEW: return \"state 1\";\n    case ACTIVE: return \"state 2\";\n    case DONE: return \"state 3\";\n    }\n    return \"invalid\";\n}\n\nint main(void)\n{\n    int values[9];\n    const int minimum[] = {1, 1, 0, 1, 1, 0, 1, 1, 0};\n    const int maximum[] = {3, 9999, 9, 3, 9999, 9, 3, 9999, 9};\n    if (!read_values(values, minimum, maximum, 9)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    struct Request requests[3] = {{101, NEW}, {203, ACTIVE}};\n    size_t count = 2;\n    const size_t capacity = sizeof requests / sizeof requests[0];\n    for (size_t i = 0; i < 9; i += 3) {\n        int operation = values[i];\n        int id = values[i + 1];\n        int state = values[i + 2];\n        if (operation == 3) {\n            puts(query(lookup(requests, count, id), state));\n        } else {\n            puts(apply(requests, &count, capacity, operation, id, state));\n        }\n    }\n    for (size_t i = 0; i < count; ++i) {\n        printf(\"%s%d:%d\", i == 0 ? \"\" : \" \", requests[i].id, (int)requests[i].state);\n    }\n    putchar('\\n');\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.record-operation-invariants",
@@ -306,7 +461,8 @@
       "form": "if (!allowed) {\n    return 0;\n}\nrecord->state = next;",
       "example": "struct Tray tray = {41, RECEIVED};\nint accepted = move_tray(&tray, CHECKED);",
       "explanation": "An invariant must hold after each operation. Checks before the write preserve the earlier state on a rejection path.",
-      "mistake": "A write before checking can leave a partly changed store. Validate the transition and insert preconditions before committing."
+      "mistake": "A write before checking can leave a partly changed store. Validate the transition and insert preconditions before committing.",
+      "application": "State the precedence of failures and test inputs that trigger more than one condition. Check command statuses and the final record row separately."
     },
     "focus": "    if (!((tray->state == RECEIVED && next == CHECKED) ||\n          (tray->state == CHECKED && next == STORED))) {\n        return 0;\n    }\n    tray->state = next;"
   }

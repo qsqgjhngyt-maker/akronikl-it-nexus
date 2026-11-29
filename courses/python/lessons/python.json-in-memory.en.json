@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.json-in-memory",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "JSON objects and arrays",
+  "goal": "Read JSON and validate its shape and field types separately.",
+  "prerequisites": [
+    {
+      "text": "Separate parsing a format from checking its values.",
+      "lessonId": "python.csv-in-memory"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-json-loads",
+      "term": "JSON parsing",
+      "aliases": [
+        "json",
+        "loads",
+        "JSONDecodeError",
+        "object"
+      ],
+      "definition": "json.loads decodes JSON text to Python data.",
+      "simple": "json.loads decodes JSON text to Python data.",
+      "purpose": "Read JSON and validate its shape and field types separately.",
+      "conditions": "Check shape after decoding.",
+      "form": "value = json.loads(text)",
+      "example": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+      "breakdown": [
+        "Quotes around 4 denote a string.",
+        "JSON true becomes Python True of type bool."
+      ],
+      "observation": "int True\nstr False\nbool False",
+      "mistake": "JSONDecodeError indicates invalid syntax. Check quotes, commas and brackets first.",
+      "lessons": [
+        "python.json-in-memory"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "json.loads",
+        "url": "https://docs.python.org/3.12/library/json.html#json.loads"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Format and data have different rules",
+      "paragraphs": [
+        "json.loads decodes text to a Python value. Objects give dict, arrays list, true True and null None. Malformed syntax raises JSONDecodeError.",
+        "After decoding, check document type, required keys and field types. Use type(value) is int for an exact integer quantity, since isinstance(value, int) also accepts bool."
+      ]
+    },
+    {
+      "id": "decode",
+      "title": "Number, string and Boolean",
+      "paragraphs": [
+        "Predict the exact type of qty."
+      ],
+      "code": {
+        "source": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+        "stdin": "",
+        "output": "int True\nstr False\nbool False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Quotes around 4 denote a string.",
+        "JSON true becomes Python True of type bool."
+      ]
+    },
+    {
+      "id": "validate",
+      "title": "Syntax and shape",
+      "paragraphs": [
+        "Compare malformed text and a valid array. The log expects an object."
+      ],
+      "code": {
+        "source": "import json\n\nfor text in ('{\"qty\": 4,}', '[]', '{\"qty\": 4}'):\n    try:\n        value = json.loads(text)\n    except json.JSONDecodeError:\n        print('syntax')\n    else:\n        print('object' if isinstance(value, dict) else 'shape')\n",
+        "stdin": "",
+        "output": "syntax\nshape\nobject\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A trailing comma before } breaks syntax.",
+        "[] gives a valid list, which fails the shape check."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "JSONDecodeError indicates invalid syntax. Check quotes, commas and brackets first.",
+        "A KeyError or TypeError after successful decoding can indicate an unexpected shape. Check the top-level type before looking up fields."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Distinguish false from 0",
+      "paragraphs": [
+        "Try {\"qty\": 0} and {\"qty\": false}. Identify which order passes a nonnegative integer rule.",
+        "Only 0 is an int in range. false becomes bool."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What type does null give?",
+      "feedback": "NoneType. Use is None to check the value.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which record is valid JSON but does not become a dictionary?",
+      "correct": 1,
+      "options": [
+        "{'qty': 4}",
+        "[]",
+        "{\"qty\": 4}"
+      ],
+      "feedback": [
+        "The key needs double quotes.",
+        "This is an array, giving a list.",
+        "This is an object, giving a dictionary."
+      ],
+      "recall": "validate"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does isinstance(True, int) fail to exclude Booleans?",
+      "feedback": "bool subclasses int. An exact type check distinguishes them.",
+      "recall": "decode"
+    }
+  ],
+  "skill": {
+    "id": "python.json-in-memory-skill",
+    "prerequisites": [
+      "python.csv-in-memory"
+    ]
+  },
+  "teaching": {
+    "scene": "A club receives applications in JSON. One has the quantity \"4\" and another true. Both parse but neither is a valid magnitude.",
+    "predict": {
+      "prompt": "What passes type(value) is int: 4, \"4\" or true?",
+      "answer": "Only 4. The others give str and bool."
+    },
+    "syntax": {
+      "termId": "python-json-loads",
+      "form": "value = json.loads(text)",
+      "example": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+      "explanation": "json.loads decodes JSON text to Python data.",
+      "mistake": "JSONDecodeError indicates invalid syntax. Check quotes, commas and brackets first."
+    },
+    "practice": {
+      "strategy": "Decode first, then validate shape and fields.",
+      "diagnosis": "Test zero, true and a missing key separately."
+    },
+    "apply": {
+      "prompt": "Try {\"qty\": 0} and {\"qty\": false}. Identify which order passes a nonnegative integer rule.",
+      "answer": "Only 0 is an int in range. false becomes bool."
+    },
+    "application": {
+      "prompt": "Try {\"qty\": 0} and {\"qty\": false}. Identify which order passes a nonnegative integer rule.",
+      "answer": "Only 0 is an int in range. false becomes bool.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.csv-in-memory",
+      "prompt": "Why does '4' from CSV need conversion?",
+      "answer": "CSV gives a string field. JSON syntax distinguishes 4 and \"4\"."
+    },
+    "bridge": {
+      "lessonId": "python.text-files-local",
+      "prompt": "Apply the same parsing approach to a text file.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.json-in-memory.task-1",
+    "title": "Count object fields",
+    "task": "Print the number of keys in the input JSON object.",
+    "hint": "Decode with loads.",
+    "hints": [
+      "Decode with loads.",
+      "Apply len to the dictionary.",
+      "An empty dictionary gives 0."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "One valid object with unique keys.",
+    "output": "Number of top-level keys.",
+    "constraints": "Do not count nested keys.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\nrecord = json.loads(input())\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "decode",
+    "stdin": "{\"tool\":\"awl\",\"qty\":2}\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "{\"tool\":\"awl\",\"qty\":2}\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "{}\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "{\"stock\":{\"a\":1,\"b\":2}}\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.json-in-memory.task-1",
+      "title": "Count object fields",
+      "task": "Print the number of keys in the input JSON object.",
+      "hint": "Decode with loads.",
+      "hints": [
+        "Decode with loads.",
+        "Apply len to the dictionary.",
+        "An empty dictionary gives 0."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One valid object with unique keys.",
+      "output": "Number of top-level keys.",
+      "constraints": "Do not count nested keys.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\nrecord = json.loads(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decode",
+      "stdin": "{\"tool\":\"awl\",\"qty\":2}\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "{\"tool\":\"awl\",\"qty\":2}\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "{}\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "{\"stock\":{\"a\":1,\"b\":2}}\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-2",
+      "title": "Repair the acceptance rule",
+      "task": "Print accepted only for an object with an exact int qty in 0–99. Otherwise print invalid.",
+      "hint": "Check the document type first.",
+      "hints": [
+        "Check the document type first.",
+        "An empty object lacks qty. Use get after confirming the type.",
+        "Use an exact type check."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One valid JSON line.",
+      "output": "accepted or invalid.",
+      "constraints": "Reject Booleans. Extra keys are allowed.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\nrow = json.loads(input())\nqty = row.get('qty')\nprint('accepted' if isinstance(qty, int) and 0 <= qty <= 99 else 'invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decode",
+      "stdin": "{\"qty\":4}\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "{\"qty\":4}\n",
+          "output": "accepted\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "{\"qty\":0}\n",
+          "output": "accepted\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "{\"qty\":true}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "[4]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "{\"qty\":\"4\"}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-3",
+      "title": "Name the kind of failure",
+      "task": "Print syntax for malformed JSON, shape for valid JSON with a non-array top level, or the array length.",
+      "hint": "Catch JSONDecodeError in the decode step.",
+      "hints": [
+        "Catch JSONDecodeError in the decode step.",
+        "Check for list after decoding.",
+        "A valid object gives shape."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One possibly malformed JSON line.",
+      "output": "One label or count.",
+      "constraints": "Do not validate member types.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "validate",
+      "stdin": "[1,2]\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "[1,2]\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "[1,]\n",
+          "output": "syntax\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "{\"qty\":1}\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "[]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-4",
+      "title": "Sum integer values",
+      "task": "For an array, print the sum of its integers and number of skipped members. For any other valid value, print shape.",
+      "hint": "Check the shape before looping.",
+      "hints": [
+        "Check the shape before looping.",
+        "Count exact int values only.",
+        "A nested array counts as one skipped value."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "A valid JSON line at most 500 characters long.",
+      "output": "Two integers on separate lines, or shape.",
+      "constraints": "Inspect only the top-level array. Skip bool and numbers such as 4.0.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "[1,\"2\",-3,true]\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "[1,\"2\",-3,true]\n",
+          "output": "-2\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "[]\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "[4.0,[2],0,null]\n",
+          "output": "0\n3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "{}\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

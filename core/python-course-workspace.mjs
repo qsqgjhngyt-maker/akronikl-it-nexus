@@ -1,6 +1,7 @@
 import {accountStoragePrefix, verifiedAccount} from './account-storage.js';
 import {bindCodeStudio, codeStudioMarkup} from '../sandbox/code-studio.js';
 import {code} from './python-course-view.mjs';
+import {saveAcademyWorkProject} from './academy-course-work.mjs';
 
 const prefix = 'akronikl:it-nexus:python-course:v1:';
 const entryFile = 'main.py';
@@ -22,17 +23,6 @@ export function pythonCourseStorage() {
 export function readPythonState(storage,key,fallback) {
   try { return JSON.parse(storage.getItem(key)) ?? fallback; }
   catch { return fallback; }
-}
-
-async function saveProjectCopy(task, source) {
-  const [{withProjectWriter}, {createProject}] = await Promise.all([
-    import('../project-studio/project-writer.js'),import('../project-studio/project-store.js'),
-  ]);
-  return withProjectWriter(()=>createProject({
-    title:task.title,description:task.task,languageId:'python',entryFile,sourceRoots:['.'],
-    files:[{path:entryFile,content:source,languageId:'python'}],
-    origin:{kind:'course-project',courseId:'python',projectId:task.id},
-  }));
 }
 
 export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signal,execute,reportRun}) {
@@ -132,13 +122,17 @@ export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signa
       loading=true;
       body.textContent=t('Открываем эталон…','Opening the reference…');
       try {
-        const url=new URL('../courses/python/solutions/'+lessonId+'.json',import.meta.url);
+        const path=task.section?.startsWith('python-project-')?'project-solutions.json':'solutions/'+lessonId+'.json';
+        const url=new URL('../courses/python/'+path,import.meta.url);
         const response=await fetch(url,{credentials:'omit',redirect:'error',signal});
         if (!response.ok) throw Error('PYTHON_REFERENCE_UNAVAILABLE');
         const data=await response.json();
-        if (data.lessonId!==lessonId||!Object.hasOwn(data.solutions,task.id)) throw Error('PYTHON_REFERENCE_UNAVAILABLE');
+        const reference=Object.hasOwn(data.solutions,task.id) ? data.solutions[task.id] : null;
+        const source=path==='project-solutions.json' ? reference?.lessonId===lessonId&&reference.source :
+          data.lessonId===lessonId&&reference;
+        if (typeof source!=='string') throw Error('PYTHON_REFERENCE_UNAVAILABLE');
         if (signal.aborted||!details.isConnected) return;
-        body.innerHTML=code(data.solutions[task.id]);
+        body.innerHTML=code(source);
         loaded=true;
       } catch {
         if (!signal.aborted) body.textContent=t('Эталон недоступен. Сверните и откройте его снова.',
@@ -208,7 +202,9 @@ export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signa
     const button=event.currentTarget, message=host.querySelector('[data-python-project-message]');
     button.disabled=true;
     try {
-      const project=await saveProjectCopy(task,editor.value);
+      const project=await saveAcademyWorkProject({courseId:'python',projectId:task.id,title:task.title,
+        description:task.task,languageId:'python',entryFile,
+        files:[{path:entryFile,content:editor.value,languageId:'python'}]});
       if (!signal.aborted) {
         const link=document.createElement('a');
         link.href='#view=project-studio&project='+encodeURIComponent(project.id);

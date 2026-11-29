@@ -90,6 +90,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "The order of checks gives results their meaning",
+      "paragraphs": [
+        "For interval = 0 the left side interval > 0 is false. C17 guarantees that the right side of && is then skipped. The remainder is not evaluated and the program reaches inspect. This is an operator guarantee rather than a coincidence of the runtime. Treat each side as a separate step.",
+        "The independent task outcomes become exclusive after their precedence is specified. First report invalid input and zero capacity; only then report valid empty stock. The pair 0 and 0 gives invalid. For 0 and 7 the input is valid, so the result is empty. Changing the order changes what users observe.",
+        "With nonzero stock and positive packaging capacity, compute the remainder. Zero gives ready, otherwise partial. Make a table with the columns “input valid?”, “capacity positive?”, “stock present?”, and “remainder present?”. For each case mark only the checks actually evaluated.",
+        "Capacity 1 makes a useful boundary case: every nonzero valid stock divides evenly by 1. Capacity greater than the positive stock gives partial. Use adjacent inputs through the same checks to reveal a mistake in comparing the remainder."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "The guard comes before calculation",
       "paragraphs": [
@@ -209,6 +219,44 @@
     ],
     "exercises": [
       {
+        "title": "Match four outcomes",
+        "task": "Run stock/capacity pairs 0/0, 0/5, 5/1, and 5/6 on separate input lines. Mark which condition determines each result.",
+        "criteria": [
+          "Outputs in order are invalid, empty, ready, and partial."
+        ],
+        "hints": [
+          "Zero capacity determines the result before empty stock.",
+          "Compute the remainder for positive stock only after checking capacity."
+        ],
+        "answer": "0/0 stops at invalid capacity; 0/5 is valid empty stock; 5 % 1 gives 0; 5 % 6 gives 5."
+      },
+      {
+        "title": "What was not evaluated",
+        "task": "Do not run a zero-divisor expression. On paper explain why swapping the operands of && in the example removes the safety guarantee.",
+        "criteria": [
+          "Identifies the first evaluation in each order.",
+          "The proposed repair checks the divisor first."
+        ],
+        "hints": [
+          "&& starts with its left operand.",
+          "The % operator requires a nonzero second operand."
+        ],
+        "answer": "In the original order a false interval check stops evaluation. Swapping would require a remainder with a zero divisor first."
+      },
+      {
+        "title": "A line beyond the contract",
+        "task": "Check three lines 6, 3, and x. Explain why x has a different effect here than in one of the first two lines.",
+        "criteria": [
+          "Only ready is printed.",
+          "The x after the first two lines is not read."
+        ],
+        "hints": [
+          "Recheck the extent of the input contract.",
+          "6 divides evenly by 3."
+        ],
+        "answer": "The program classifies exactly two records. Both are valid and the remainder is zero. The third record is outside the task input."
+      },
+      {
         "title": "Choose a neighbouring boundary case",
         "task": "With a pack size of 100, find two adjacent valid stock counts for which the answer changes.",
         "criteria": [
@@ -326,7 +374,8 @@
       "form": "if (divisor > 0 && total % divisor == 0) {\n    /* exact grouping */\n}",
       "example": "int total = 20, group = 5;\nif (group > 0 && total % group == 0) {\n    puts(\"aligned\");\n}",
       "explanation": "&& evaluates its left operand first. The right side runs only when the left side is true.",
-      "mistake": "Operand order matters. Guard divisor before using it with `%`."
+      "mistake": "Operand order matters. Guard divisor before using it with `%`.",
+      "application": "Put validity checks before computation and use && when the second condition is safe only after the first succeeds."
     },
     "focus": "int main(void)\n{\n    int distance = 12;\n    int interval = 0;\n\n    if (interval > 0 && distance % interval == 0) {\n        puts(\"aligned\");\n    } else {\n        puts(\"inspect\");\n    }\n    return 0;\n}"
   }

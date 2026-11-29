@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.data-errors-vs-bugs",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Ошибка данных и дефект программы",
+  "goal": "Разведите отказ при неверной записи и сбой уже после проверки. Найдите первый шаг, где нарушен контракт.",
+  "prerequisites": [
+    {
+      "lessonId": "python.list-or-stream",
+      "text": "Умеете пройти поток записей и объяснить состояние после текущей строки."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-data-errors-vs-bugs",
+      "term": "Граница проверки данных",
+      "aliases": [
+        "ValueError",
+        "KeyError",
+        "validation",
+        "ошибка данных"
+      ],
+      "definition": "Граница проверки переводит известный отказ парсера в оговорённый результат. Сбой работающего с проверенными данными кода разбирается отдельно.",
+      "simple": "Если вход обещает число и в нём «four», преобразование не может дать целое. Такой отказ предусмотрен: можно указать номер строки и продолжить.",
+      "purpose": "Разведите отказ при неверной записи и сбой уже после проверки. Найдите первый шаг, где нарушен контракт.",
+      "conditions": "Определите, какие коды и диапазоны относятся к входному контракту. Отсутствие обязательной конфигурации проверяйте отдельно.",
+      "form": "try:\n    value = int(raw)\nexcept ValueError:\n    ...",
+      "example": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+      "breakdown": [
+        "int(\"four\") завершает только read_amount с отказом. Цикл переходит к следующей строке.",
+        "int(\"5\") даёт целое. Интерпретатор проходит точку passed-input.",
+        "Внешний демонстрационный обработчик подписывает KeyError. Это отдельное знание о программе, которое должен заметить разработчик."
+      ],
+      "observation": "bad-data\npassed-input 5\nmissing-setting\n",
+      "mistake": "Если accepted уже выведено, не расширяйте обработчик ValueError на оставшийся код. Проверьте обязательные внутренние настройки и состояние расчёта.",
+      "lessons": [
+        "python.data-errors-vs-bugs"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Обработка исключений",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#handling-exceptions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Найдите этап, на котором сломалось обещание",
+      "paragraphs": [
+        "Если вход обещает число и в нём «four», преобразование не может дать целое. Такой отказ предусмотрен: можно указать номер строки и продолжить.",
+        "Если парсер вернул число, а при запросе обязательной внутренней настройки произошёл KeyError, заменять его сообщением о неверном вводе опасно. Проверка ввода прошла. Дефект зависит от состояния программы.",
+        "Разделите движение данных на чтение, проверку, вычисление и вывод. На границе проверки выделите операции, которые имеют право отклонить пользовательскую запись."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Два разных сбоя на одной схеме",
+      "paragraphs": [
+        "Перед запуском отдельно пометьте точку, где кончается проверка количества. В контрольном запуске после числа проверяется внутренняя настройка."
+      ],
+      "code": {
+        "source": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+        "stdin": "four\n5\n",
+        "output": "bad-data\npassed-input 5\nmissing-setting\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "int(\"four\") завершает только read_amount с отказом. Цикл переходит к следующей строке.",
+        "int(\"5\") даёт целое. Интерпретатор проходит точку passed-input.",
+        "Внешний демонстрационный обработчик подписывает KeyError. Это отдельное знание о программе, которое должен заметить разработчик."
+      ],
+      "trace": [
+        [
+          "Строка 1",
+          "four",
+          "bad-data",
+          "Нет целого"
+        ],
+        [
+          "Строка 2",
+          "5",
+          "missing-setting",
+          "Дефект после принятия"
+        ]
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Неизвестный пользователю код и забытая настройка",
+      "paragraphs": [
+        "Предположим, инструкция разрешила стойки A и B. Код C поступает от пользователя и считается неверным. Для B отсутствие тарифа при известном коде означает внутренний сбой.",
+        "Обе ситуации могли бы закончиться KeyError при одной попытке индексации. Предварительная проверка допустимых кодов позволяет дать точный результат."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "В каком месте смотреть",
+      "paragraphs": [
+        "Если accepted уже выведено, не расширяйте обработчик ValueError на оставшийся код. Проверьте обязательные внутренние настройки и состояние расчёта.",
+        "Определите, какие коды и диапазоны относятся к входному контракту. Отсутствие обязательной конфигурации проверяйте отдельно."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на тарифы",
+      "paragraphs": [
+        "Инструкция разрешает LIGHT и HEAVY, настройки содержат только LIGHT. Что сообщить при вводе HEAVY и DARK?",
+        "HEAVY приводит к ошибке конфигурации после принятия кода. DARK отклоняется на входе как неизвестный код."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Если обработчик получает значения по одному, что нужно сохранить для указания строки с ошибкой?",
+      "feedback": "Номер строки или другой устойчивый идентификатор записи.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Конвертация ввода закончилась, затем в функции расчёта возник TypeError из-за строки внутри подготовленного списка ставок. Где проверять?",
+      "options": [
+        "В данных пользователя",
+        "В подготовке ставок и вычислении",
+        "В способе печати результата"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Ввод уже принят. Найдите место создания списка ставок.",
+        "Верно. Пустой общесистемный обработчик мог бы выдать ложный отказ.",
+        "До печати выполнение не доходит."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Инструкция разрешает LIGHT и HEAVY, настройки содержат только LIGHT. Что сообщить при вводе HEAVY и DARK?",
+      "feedback": "HEAVY приводит к ошибке конфигурации после принятия кода. DARK отклоняется на входе как неизвестный код.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.data-errors-vs-bugs-skill",
+    "prerequisites": [
+      "python.list-or-stream"
+    ]
+  },
+  "teaching": {
+    "scene": "В таблице учёта одно количество может оказаться словом. Есть и другой сбой: прошивка приняла запись, а разработчик забыл коэффициент для одной стойки. Пользователю полезно знать, что ему действительно можно исправить.",
+    "predict": {
+      "prompt": "В stdin переданы four и 5. Какая запись не дойдёт до расчёта, а при какой проявится дефект?",
+      "answer": "four не проходит int. 5 успешно преобразуется, но обязательной настройки rate в словаре нет."
+    },
+    "syntax": {
+      "termId": "python-data-errors-vs-bugs",
+      "form": "try:\n    value = int(raw)\nexcept ValueError:\n    ...",
+      "example": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+      "explanation": "Граница проверки переводит известный отказ парсера в оговорённый результат. Сбой работающего с проверенными данными кода разбирается отдельно.",
+      "mistake": "Если accepted уже выведено, не расширяйте обработчик ValueError на оставшийся код. Проверьте обязательные внутренние настройки и состояние расчёта."
+    },
+    "practice": {
+      "strategy": "Назовите границы преобразования, проверки диапазона и расчёта. Сведите вывод к результату одного этапа.",
+      "diagnosis": "Если accepted уже выведено, не расширяйте обработчик ValueError на оставшийся код. Проверьте обязательные внутренние настройки и состояние расчёта."
+    },
+    "apply": {
+      "prompt": "Инструкция разрешает LIGHT и HEAVY, настройки содержат только LIGHT. Что сообщить при вводе HEAVY и DARK?",
+      "answer": "HEAVY приводит к ошибке конфигурации после принятия кода. DARK отклоняется на входе как неизвестный код."
+    },
+    "application": {
+      "prompt": "Инструкция разрешает LIGHT и HEAVY, настройки содержат только LIGHT. Что сообщить при вводе HEAVY и DARK?",
+      "answer": "HEAVY приводит к ошибке конфигурации после принятия кода. DARK отклоняется на входе как неизвестный код.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.list-or-stream",
+      "prompt": "Если обработчик получает значения по одному, что нужно сохранить для указания строки с ошибкой?",
+      "answer": "Номер строки или другой устойчивый идентификатор записи."
+    },
+    "bridge": {
+      "lessonId": "python.narrow-exceptions",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.data-errors-vs-bugs.task-1",
+    "title": "Отфильтруйте длительность",
+    "task": "Превратите запись длительности в целое. Отдельно отклоните число вне рабочего окна, прежде чем его печатать.",
+    "input": "Одна строка stdin.",
+    "output": "valid N для допустимого числа, иначе bad-data.",
+    "constraints": "От 0 до 60 включительно. Пробелы по краям допустимы.",
+    "hint": "Преобразуйте строку через int.",
+    "hints": [
+      "Преобразуйте строку через int.",
+      "ValueError относится к самой конвертации.",
+      "Проверяйте диапазон в else."
+    ],
+    "criteria": [
+      "Форма отказа для нечислового и вышедшего за границы значения едина."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "raw = input()\n# TODO: parse and validate\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "0\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "0\n",
+        "output": "valid 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Начало окна"
+      },
+      {
+        "input": " 60 \n",
+        "output": "valid 60\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Конец окна"
+      },
+      {
+        "input": "four\n",
+        "output": "bad-data\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Слово"
+      },
+      {
+        "input": "61\n",
+        "output": "bad-data\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "За окном"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.data-errors-vs-bugs.task-1",
+      "title": "Отфильтруйте длительность",
+      "task": "Превратите запись длительности в целое. Отдельно отклоните число вне рабочего окна, прежде чем его печатать.",
+      "input": "Одна строка stdin.",
+      "output": "valid N для допустимого числа, иначе bad-data.",
+      "constraints": "От 0 до 60 включительно. Пробелы по краям допустимы.",
+      "hint": "Преобразуйте строку через int.",
+      "hints": [
+        "Преобразуйте строку через int.",
+        "ValueError относится к самой конвертации.",
+        "Проверяйте диапазон в else."
+      ],
+      "criteria": [
+        "Форма отказа для нечислового и вышедшего за границы значения едина."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "raw = input()\n# TODO: parse and validate\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "0\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "0\n",
+          "output": "valid 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Начало окна"
+        },
+        {
+          "input": " 60 \n",
+          "output": "valid 60\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Конец окна"
+        },
+        {
+          "input": "four\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Слово"
+        },
+        {
+          "input": "61\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "За окном"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-2",
+      "title": "Проверьте поля до словаря",
+      "task": "В заявке две части: код склада и целое количество. Проверьте их до обращения к таблице ставок.",
+      "input": "Одна строка: код и количество через пробел.",
+      "output": "total N для принятой заявки, bad-data для отказа.",
+      "constraints": "Коды A и B. Ставки 3 и 5. Количество 0–50. Если полей больше или меньше двух, отклоните строку.",
+      "hint": "Сначала выполните split.",
+      "hints": [
+        "Сначала выполните split.",
+        "Проверьте число полей и допустимость кода.",
+        "Обращайтесь к rates после проверки количества."
+      ],
+      "criteria": [
+        "Неизвестный код не вызывает поиск в таблице."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rates = {\"A\": 3, \"B\": 5}\nfields = input().split()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B 2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B 2\n",
+          "output": "total 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Склад B"
+        },
+        {
+          "input": "C 2\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Код вне списка"
+        },
+        {
+          "input": "A\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет количества"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-3",
+      "title": "Разведите данные и настройки",
+      "task": "Пометьте отдельно неизвестный код и разрешённый код с отсутствующей ставкой. Порядок проверок задан контрактом.",
+      "input": "Один код стойки, без пробелов по краям.",
+      "output": "rate N, bad-data или missing-setting.",
+      "constraints": "Разрешены A, B и C. Внутренняя таблица содержит A: 2 и C: 0, запись B отсутствует. C с нулём допустима.",
+      "hint": "Сравните код с публичным списком.",
+      "hints": [
+        "Сравните код с публичным списком.",
+        "Затем проверьте наличие ключа в словаре.",
+        "Не проверяйте значение через if rates.get(code): ноль допустим."
+      ],
+      "criteria": [
+        "Отказ данных и дефект настроек дают разные результаты."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rates = {\"A\": 2, \"C\": 0}\nallowed = (\"A\", \"B\", \"C\")\ncode = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B\n",
+          "output": "missing-setting\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет настройки"
+        },
+        {
+          "input": "D\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Неизвестный код"
+        },
+        {
+          "input": "C\n",
+          "output": "rate 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ставка нулевая"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-4",
+      "title": "Учёт принятой партии",
+      "task": "Для мини-журнала считайте только проверенные показания. Не добавляйте отвергнутые значения и не прерывайте чтение после плохой строки.",
+      "input": "Первая строка N (0–20), затем N строк.",
+      "output": "Три строки: accepted N, sum S, rejected K.",
+      "constraints": "Каждая запись должна преобразоваться через int и попадать в −10…10. Число строк всегда задано правильно.",
+      "hint": "Следите отдельно за count и total.",
+      "hints": [
+        "Следите отдельно за count и total.",
+        "Отказ конвертации не должен захватить обновление суммы.",
+        "Проверьте принятие нижней границы и следующий ввод после отказа."
+      ],
+      "criteria": [
+        "Учитывается каждая строка. Принятые и отвергнутые вместе дают N."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse(raw):\n    # TODO: return a valid int, or None\n    return None\n\n# TODO: read the batch and report\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nbad\n-10\n11\n4\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nbad\n-10\n11\n4\n",
+          "output": "accepted 2\nsum -6\nrejected 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Приём после отказа"
+        },
+        {
+          "input": "0\n",
+          "output": "accepted 0\nsum 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой журнал"
+        },
+        {
+          "input": "2\n0\n-11\n",
+          "output": "accepted 1\nsum 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ноль считается записью"
+        }
+      ]
+    }
+  ]
+}

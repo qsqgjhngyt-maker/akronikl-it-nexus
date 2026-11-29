@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.dictionary-index",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Algorithms, collections and cost",
+  "locale": "en",
+  "title": "Dictionary indexes",
+  "goal": "Build an index for repeated lookups. Choose a duplicate policy and distinguish a missing key from a stored zero.",
+  "prerequisites": [
+    {
+      "lessonId": "python.linear-search",
+      "text": "You can find the first occurrence with a scan."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-dictionary-index",
+      "term": "Dictionary index",
+      "aliases": [
+        "dict",
+        "get",
+        "setdefault",
+        "ключ"
+      ],
+      "definition": "An index maps a key to an answer computed from original records. When the underlying records change, update the index.",
+      "simple": "Scan records once. For first-occurrence semantics assign only for an absent key. An unconditional assignment would retain the last occurrence.",
+      "purpose": "Build an index for repeated lookups. Choose a duplicate policy and distinguish a missing key from a stored zero.",
+      "conditions": "Document duplicate and missing-key behavior. Rebuild positional indexes after reordering the data.",
+      "form": "index = {}\nindex.setdefault(code, position)\nanswer = index.get(key, -1)",
+      "example": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+      "breakdown": [
+        "The second B is already in positions, so no assignment happens.",
+        "Only two keys are stored."
+      ],
+      "observation": "B 0\nA 1\nX -1\n",
+      "mistake": "If index.get(key, 0) returns 0 both for the first item and a miss, use a distinct sentinel or key in index.",
+      "lessons": [
+        "python.dictionary-index"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Mapping type dict",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#mapping-types-dict"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Agree on key semantics before choosing the structure",
+      "paragraphs": [
+        "Scan records once. For first-occurrence semantics assign only for an absent key. An unconditional assignment would retain the last occurrence.",
+        "get can substitute −1 for an absent key. A stored 0 is a valid index, so if answer cannot distinguish the first item from a miss.",
+        "Many repeated queries can repay setup cost, but the index uses extra memory. A one-off request or frequently changing data can favor a scan."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two keys, four positions",
+      "paragraphs": [
+        "First record when each code was inserted."
+      ],
+      "code": {
+        "source": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+        "stdin": "B A B A\n",
+        "output": "B 0\nA 1\nX -1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The second B is already in positions, so no assignment happens.",
+        "Only two keys are stored."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Store more than one fact per key",
+      "paragraphs": [
+        "To retain all matches, store a list of positions. setdefault(code, []).append(index) appends to that code’s list.",
+        "A first-match index and an all-matches index answer distinct queries. Decide the requested answer first."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Make the missing policy visible",
+      "paragraphs": [
+        "If index.get(key, 0) returns 0 both for the first item and a miss, use a distinct sentinel or key in index.",
+        "Document duplicate and missing-key behavior. Rebuild positional indexes after reordering the data."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to a price index",
+      "paragraphs": [
+        "Product prices change over time and lookups need the newest price. How should a repeated key be handled?",
+        "If records go oldest to newest, assign each value. The last entry becomes the current price."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "If 7 occurs twice, which index should first-occurrence search return?",
+      "feedback": "The smaller original index. An index for the same contract stores that one.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What happens for B A B when the loop always assigns positions[code] = index?",
+      "options": [
+        "B stores 2",
+        "B stores 0",
+        "Two B keys are created"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Correct. The last assignment overwrites the previous value.",
+        "Preserving the first index requires a check.",
+        "A dictionary has only one entry per key."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Product prices change over time and lookups need the newest price. How should a repeated key be handled?",
+      "feedback": "If records go oldest to newest, assign each value. The last entry becomes the current price.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.dictionary-index-skill",
+    "prerequisites": [
+      "python.linear-search"
+    ]
+  },
+  "teaching": {
+    "scene": "A shift looks up the first entry for a code dozens of times. A linear scan starts over for every request. An index stores first positions once.",
+    "predict": {
+      "prompt": "What gets stored for B in B A B A? What is returned for X?",
+      "answer": "B receives 0 on its first occurrence. A duplicate leaves it alone. X is absent and returns −1."
+    },
+    "syntax": {
+      "termId": "python-dictionary-index",
+      "form": "index = {}\nindex.setdefault(code, position)\nanswer = index.get(key, -1)",
+      "example": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+      "explanation": "An index maps a key to an answer computed from original records. When the underlying records change, update the index.",
+      "mistake": "If index.get(key, 0) returns 0 both for the first item and a miss, use a distinct sentinel or key in index."
+    },
+    "practice": {
+      "strategy": "Test two occurrences of a code, a stored zero and a missing key.",
+      "diagnosis": "If index.get(key, 0) returns 0 both for the first item and a miss, use a distinct sentinel or key in index."
+    },
+    "apply": {
+      "prompt": "Product prices change over time and lookups need the newest price. How should a repeated key be handled?",
+      "answer": "If records go oldest to newest, assign each value. The last entry becomes the current price."
+    },
+    "application": {
+      "prompt": "Product prices change over time and lookups need the newest price. How should a repeated key be handled?",
+      "answer": "If records go oldest to newest, assign each value. The last entry becomes the current price.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.linear-search",
+      "prompt": "If 7 occurs twice, which index should first-occurrence search return?",
+      "answer": "The smaller original index. An index for the same contract stores that one."
+    },
+    "bridge": {
+      "lessonId": "python.stable-sort",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.dictionary-index.task-1",
+    "title": "Keep the first position",
+    "task": "Build a first-position dictionary and answer one query.",
+    "input": "Whitespace-separated codes, then the query.",
+    "output": "Index or −1.",
+    "constraints": "At most 20 codes in their original order.",
+    "hint": "Use enumerate.",
+    "hints": [
+      "Use enumerate.",
+      "Assign only on a new key.",
+      "Use get with −1 for missing."
+    ],
+    "criteria": [
+      "A repeated key does not overwrite the first match."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def build_index(codes):\n    return {}\ncodes = input().split()\nquery = input()\nindex = build_index(codes)\nprint(index.get(query, -1))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "B A B\nB\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "B A B\nB\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "First position is zero"
+      },
+      {
+        "input": "A X\nZ\n",
+        "output": "-1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Missing code"
+      },
+      {
+        "input": "A B C\nC\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Later item"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.dictionary-index.task-1",
+      "title": "Keep the first position",
+      "task": "Build a first-position dictionary and answer one query.",
+      "input": "Whitespace-separated codes, then the query.",
+      "output": "Index or −1.",
+      "constraints": "At most 20 codes in their original order.",
+      "hint": "Use enumerate.",
+      "hints": [
+        "Use enumerate.",
+        "Assign only on a new key.",
+        "Use get with −1 for missing."
+      ],
+      "criteria": [
+        "A repeated key does not overwrite the first match."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build_index(codes):\n    return {}\ncodes = input().split()\nquery = input()\nindex = build_index(codes)\nprint(index.get(query, -1))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B\nB\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B\nB\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "First position is zero"
+        },
+        {
+          "input": "A X\nZ\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing code"
+        },
+        {
+          "input": "A B C\nC\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Later item"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-2",
+      "title": "Repair a tariff catalogue",
+      "task": "The newest price arrives last. Fix the starter so each repeat updates its price.",
+      "input": "N, then N code price pairs, then a query.",
+      "output": "price N or missing.",
+      "constraints": "N is 0–15 and prices are 0–100.",
+      "hint": "Keep the latest observation.",
+      "hints": [
+        "Keep the latest observation.",
+        "setdefault keeps the first.",
+        "Check membership because zero is a valid price."
+      ],
+      "criteria": [
+        "A zero price is not a miss."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "prices = {}\nfor _ in range(int(input())):\n    code, raw = input().split()\n    prices.setdefault(code, int(raw))\ncode = input()\nprint(\"price\", prices[code]) if code in prices else print(\"missing\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "2\nA 7\nA 0\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "2\nA 7\nA 0\nA\n",
+          "output": "price 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Price changed"
+        },
+        {
+          "input": "2\nA 7\nB 4\nB\n",
+          "output": "price 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Two items"
+        },
+        {
+          "input": "0\nA\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty catalogue"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-3",
+      "title": "Index every match",
+      "task": "Build an index of all positions for each code.",
+      "input": "One line of codes, then a query.",
+      "output": "positions followed by the matches. A miss prints positions alone.",
+      "constraints": "Up to 30 codes, with positions in arrival order.",
+      "hint": "Use a list as the value.",
+      "hints": [
+        "Use a list as the value.",
+        "Append the position to that code’s list.",
+        "Default to an empty list on a miss."
+      ],
+      "criteria": [
+        "Keep separate position lists for distinct keys."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "codes = input().split()\nquery = input()\n# TODO: build an index mapping each key to a list\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B A A\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B A A\nA\n",
+          "output": "positions 0 2 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Multiple hits"
+        },
+        {
+          "input": "B B\nA\n",
+          "output": "positions\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing"
+        },
+        {
+          "input": "X W X W\nW\n",
+          "output": "positions 1 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Independent groups"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-4",
+      "title": "Answer a batch of queries",
+      "task": "Build first positions once and reuse the index for all queries.",
+      "input": "One line of codes, an N, then N query lines.",
+      "output": "CODE I for every query. I = −1 on a miss.",
+      "constraints": "At most 20 codes; N is 0–10. Duplicate requests repeat the answer.",
+      "hint": "Build the index outside the request loop.",
+      "hints": [
+        "Build the index outside the request loop.",
+        "Do not mutate the index on a miss.",
+        "Keep query order in the output."
+      ],
+      "criteria": [
+        "Index construction and querying occur separately."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\n# TODO: construct once and answer all requests\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B\n4\nA\nB\nX\nB\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B\n4\nA\nB\nX\nB\n",
+          "output": "A 1\nB 0\nX -1\nB 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeated query"
+        },
+        {
+          "input": "\n1\nA\n",
+          "output": "A -1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty index"
+        },
+        {
+          "input": "A B\n0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No queries"
+        }
+      ]
+    }
+  ]
+}

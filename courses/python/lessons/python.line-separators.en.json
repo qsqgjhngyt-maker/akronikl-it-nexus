@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.line-separators",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "Line boundaries and empty records",
+  "goal": "Split text into records while preserving meaningful blank lines and spaces.",
+  "prerequisites": [
+    {
+      "text": "Tell text content from its representation.",
+      "lessonId": "python.unicode-codepoints"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-splitlines",
+      "term": "Splitting at line boundaries",
+      "aliases": [
+        "splitlines",
+        "LF",
+        "CRLF"
+      ],
+      "definition": "splitlines separates lines at LF and CRLF, preserving interior blanks.",
+      "simple": "splitlines separates lines at LF and CRLF, preserving interior blanks.",
+      "purpose": "Split text into records while preserving meaningful blank lines and spaces.",
+      "conditions": "Use splitlines() without keepends under this contract.",
+      "form": "records = text.splitlines()",
+      "example": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+      "breakdown": [
+        "The second line ending follows an empty record.",
+        "split('\\n') only matches LF, leaves \\r and adds an empty field after the final LF."
+      ],
+      "observation": "['north', '', 'south']\n['north', '', 'south']\n['north\\r', '\\r', 'south\\r', '']",
+      "mistake": "strip() before splitting removes outside spaces and blank lines. Inspect first and last records with repr.",
+      "lessons": [
+        "python.line-separators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "str.splitlines",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#str.splitlines"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A record and its delimiter",
+      "paragraphs": [
+        "A \\n marks a line ending. In CRLF it is preceded by \\r. splitlines() recognizes both and returns a list without the line endings.",
+        "An interior blank line remains. A single final newline after a record does not add an empty record. Count characters if the delimiter itself matters and use the line list to count records."
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "Trace line splitting manually",
+      "paragraphs": [
+        "Mark the end of each record and write its content in quotes."
+      ],
+      "code": {
+        "source": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+        "stdin": "",
+        "output": "['north', '', 'south']\n['north', '', 'south']\n['north\\r', '\\r', 'south\\r', '']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The second line ending follows an empty record.",
+        "split('\\n') only matches LF, leaves \\r and adds an empty field after the final LF."
+      ],
+      "trace": [
+        [
+          "1",
+          "north\\r\\n",
+          "north",
+          "Two characters form one ending."
+        ],
+        [
+          "2",
+          "\\r\\n",
+          "''",
+          "An empty record sits between two nonempty ones."
+        ]
+      ]
+    },
+    {
+      "id": "boundaries",
+      "title": "No record or one empty record",
+      "paragraphs": [
+        "Compare empty text, one empty line and a line with a space."
+      ],
+      "code": {
+        "source": "for entry in ('', '\\n', ' \\n', 'x\\n\\n'):\n    print(len(entry.splitlines()), entry.splitlines())\n",
+        "stdin": "",
+        "output": "0 []\n1 ['']\n1 [' ']\n2 ['x', '']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A blank record exists when the input includes its ending. A space stays as content."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "strip() before splitting removes outside spaces and blank lines. Inspect first and last records with repr.",
+        "split('\\n') differs at a final LF even without CRLF. Take one terminated record and count both results."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to sensor output",
+      "paragraphs": [
+        "Explain why '7\\n\\n' contains two records while '7\\n' contains one. Confirm in code.",
+        "The first LF terminates 7 and the second terminates a blank record. The short version terminates only 7."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How does '' differ from ' '?",
+      "feedback": "The second string has one position containing a space.",
+      "recall": "boundaries"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How many records does 'a\\n\\n' contain?",
+      "correct": 1,
+      "options": [
+        "1",
+        "2",
+        "3"
+      ],
+      "feedback": [
+        "The second LF terminates a blank record.",
+        "The records are a and an empty line.",
+        "The final LF does not add an extra field."
+      ],
+      "recall": "lines"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does strip distort a log if a space in a measurement line matters?",
+      "feedback": "It removes whitespace at the ends of the full input, which can include meaningful content.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.line-separators-skill",
+    "prerequisites": [
+      "python.unicode-codepoints"
+    ]
+  },
+  "teaching": {
+    "scene": "Two colleagues export the same log from different systems. One file uses LF and the other CRLF. A blank line marks a missed measurement. The wrong split changes the reading count.",
+    "predict": {
+      "prompt": "How many records do 'north\\n\\nsouth\\n' and 'north\\r\\n\\r\\nsouth\\r\\n' yield?",
+      "answer": "Both yield three records with an empty second record."
+    },
+    "syntax": {
+      "termId": "python-splitlines",
+      "form": "records = text.splitlines()",
+      "example": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+      "explanation": "splitlines separates lines at LF and CRLF, preserving interior blanks.",
+      "mistake": "strip() before splitting removes outside spaces and blank lines. Inspect first and last records with repr."
+    },
+    "practice": {
+      "strategy": "First define what counts as a missing record.",
+      "diagnosis": "Inspect exact line values with repr before counting."
+    },
+    "apply": {
+      "prompt": "Explain why '7\\n\\n' contains two records while '7\\n' contains one. Confirm in code.",
+      "answer": "The first LF terminates 7 and the second terminates a blank record. The short version terminates only 7."
+    },
+    "application": {
+      "prompt": "Explain why '7\\n\\n' contains two records while '7\\n' contains one. Confirm in code.",
+      "answer": "The first LF terminates 7 and the second terminates a blank record. The short version terminates only 7.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.unicode-codepoints",
+      "prompt": "What does len return for a one-space string?",
+      "answer": "One. An empty string and a single-space string differ."
+    },
+    "bridge": {
+      "lessonId": "python.record-fields",
+      "prompt": "The next lesson splits a single record into fields.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.line-separators.task-1",
+    "title": "Count records",
+    "task": "Print the number of records in all of stdin.",
+    "hint": "Read the full stream.",
+    "hints": [
+      "Read the full stream.",
+      "The splitlines list already contains the records.",
+      "Compare an empty stream with '\\n'."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "At most 20 lines. The last may be unterminated.",
+    "output": "One integer.",
+    "constraints": "Count interior blanks.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "lines",
+    "stdin": "a\n\nb\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "a\n\nb\n",
+        "output": "3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "tail",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.line-separators.task-1",
+      "title": "Count records",
+      "task": "Print the number of records in all of stdin.",
+      "hint": "Read the full stream.",
+      "hints": [
+        "Read the full stream.",
+        "The splitlines list already contains the records.",
+        "Compare an empty stream with '\\n'."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "At most 20 lines. The last may be unterminated.",
+      "output": "One integer.",
+      "constraints": "Count interior blanks.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "lines",
+      "stdin": "a\n\nb\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "a\n\nb\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "tail",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-2",
+      "title": "Repair the false missing record",
+      "task": "Repair the starter to print the number of blank records.",
+      "hint": "The input 'a\\n' has no blank records.",
+      "hints": [
+        "The input 'a\\n' has no blank records.",
+        "Use splitlines to identify records.",
+        "Compare each line exactly with ''."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Text, at most 20 lines.",
+      "output": "The count of zero-length records.",
+      "constraints": "A space is not a blank record.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nprint(sys.stdin.read().split('\\n').count(''))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "x\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "x\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "x\n\n \n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-3",
+      "title": "Number record lengths",
+      "task": "For each record print its number starting at 1, a space and its code point length. Print empty when the stream has no records.",
+      "hint": "Start the number at 1.",
+      "hints": [
+        "Start the number at 1.",
+        "Separate line boundaries first.",
+        "A blank record has length zero and still has a number."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "The full text, at most 20 lines.",
+      "output": "Lines of number length, or empty.",
+      "constraints": "Preserve spaces in records.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nrecords = sys.stdin.read().splitlines()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": "дом\n\nx",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "дом\n\nx",
+          "output": "1 3\n2 0\n3 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "   \n",
+          "output": "1 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-4",
+      "title": "Find the first missed reading",
+      "task": "Print the number of the first blank record, or complete if there are none.",
+      "hint": "Visit records in the original order.",
+      "hints": [
+        "Visit records in the original order.",
+        "Stop at the first exact match with ''.",
+        "A record containing ' ' must keep its space and let the search continue."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "The full text, at most 20 lines.",
+      "output": "A 1-based number or complete.",
+      "constraints": "Print one number even when multiple records are blank.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "5\n\n\n9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n\n\n9\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "complete\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "\n \n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": " \n2\n",
+          "output": "complete\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

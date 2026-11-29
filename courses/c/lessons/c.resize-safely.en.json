@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Change capacity without losing previous data",
+      "paragraphs": [
+        "The list separates used from capacity. The example has used = 2 and requests four slots, retaining both occupied elements. Increasing capacity does not create two additional readings.",
+        "Before resizing, check positive capacity, coverage of used, and the byte product. An unchanged capacity can return success immediately without calling realloc or consulting the refusal flag.",
+        "Keep the result of a positive-size realloc in temporary next. On failure the original block remains available through its existing owner. Direct assignment to items could lose that address.",
+        "On success, update both items and capacity while leaving used intact. Any borrowed interior pointers must not be relied on after a successful realloc."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -278,6 +288,33 @@
     ],
     "exercises": [
       {
+        "title": "Classify three resize requests",
+        "task": "Starting capacity is two and the total is eleven. Predict 1 1, 2 0, and 4 0.",
+        "hints": [
+          "A capacity below used is invalid.",
+          "An unchanged size needs no realloc call."
+        ],
+        "answer": "Outputs are invalid 2 11, ok 2 11, and allocation-failed 2 11."
+      },
+      {
+        "title": "Restore capacity bookkeeping",
+        "task": "Run 4 1 in the starter and compare the reported capacity with the successful resize. Fill in the missing assignment.",
+        "hints": [
+          "The success path already adopts next.",
+          "The new capacity is requested."
+        ],
+        "answer": "Add list->capacity = requested after assigning items. Successful allocation then changes ok 2 11 to ok 4 11."
+      },
+      {
+        "title": "Trace a failed resize without losing the pointer",
+        "task": "A version directly assigns items = realloc(items, ...). The request fails. Why does this lose access to retained data, and how can it be avoided?",
+        "hints": [
+          "The positive-size request returned NULL.",
+          "The original pointer is still needed for use or release."
+        ],
+        "answer": "Store the result in a separate next. On NULL do not assign items; its old pointer and data remain available."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate copy, after resize add 3 only if the result is 1 and list.used < list.capacity. Increment used after storing the value at list.items[list.used]. Before free, print status, used, capacity, and the sum across all occupied slots.",
         "criteria": [
@@ -311,7 +348,8 @@
       "form": "int *next = realloc(list->items, bytes);\nif (next == NULL) {\n    return 0;\n}\nlist->items = next;",
       "example": "int *next = realloc(list->items, requested * sizeof *list->items);\nif (next != NULL) {\n    list->items = next;\n    list->capacity = requested;\n}",
       "explanation": "Keep the realloc result in a temporary pointer. On success it replaces the owner address and allows a capacity update. Failure for a positive size leaves the original block valid.",
-      "mistake": "Directly assigning list->items = realloc(...) can overwrite the only address on failure. Update the fields after checking the temporary result."
+      "mistake": "Directly assigning list->items = realloc(...) can overwrite the only address on failure. Update the fields after checking the temporary result.",
+      "application": "Commit address and capacity together on success. On refusal retain the original length, capacity, and data."
     },
     "focus": "    int *next = realloc(list->items, requested * sizeof *list->items);\n    if (next == NULL) {\n        return 0;\n    }\n    list->items = next;\n    list->capacity = requested;"
   }

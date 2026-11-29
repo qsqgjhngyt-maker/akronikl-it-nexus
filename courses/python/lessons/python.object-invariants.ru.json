@@ -1,0 +1,551 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-invariants",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Инварианты и проверка изменений",
+  "goal": "Запишите правило допустимого состояния и проверяйте новое значение до изменения объекта.",
+  "prerequisites": [
+    {
+      "text": "Представлять связанные данные полями объекта.",
+      "lessonId": "python.dataclass"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-object-invariant",
+      "term": "Инвариант объекта",
+      "aliases": [
+        "invariant",
+        "validation",
+        "state",
+        "инвариант"
+      ],
+      "definition": "Инвариант задаёт границы допустимого состояния после создания и операций.",
+      "simple": "Инвариант задаёт границы допустимого состояния после создания и операций.",
+      "purpose": "Запишите правило допустимого состояния и проверяйте новое значение до изменения объекта.",
+      "conditions": "Сначала вычислите кандидата. Записывайте его только после проверки.",
+      "form": "candidate = self.used + amount\nif 0 < amount and candidate <= self.capacity:\n    self.used = candidate",
+      "example": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+      "breakdown": [
+        "Кандидат 3 входит в диапазон и становится новым used.",
+        "Следующий кандидат 7 отклонён до присваивания. used остаётся 3."
+      ],
+      "observation": "True 3\nFalse 3",
+      "mistake": "Если метод сначала присваивает новое значение, а потом возвращает False, поле могло уже выйти за пределы. Проверяйте временное число до присваивания.",
+      "lessons": [
+        "python.object-invariants"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Классы и состояние",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#class-and-instance-variables"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Что должно оставаться истинным",
+      "paragraphs": [
+        "Инвариант — условие, которое выполняется для состояния после создания и после публичных действий. Для расписания число занятых мест всегда между 0 и вместимостью включительно.",
+        "Метод получает запрос, вычисляет кандидата и сравнивает его с правилом. Только допустимый кандидат становится новым состоянием. На отказе полезно вернуть False, чтобы вызывающий код объяснил результат."
+      ]
+    },
+    {
+      "id": "candidate",
+      "title": "Проверьте новое состояние до записи",
+      "paragraphs": [
+        "Сравните успешную заявку на три места и отказ для следующей заявки."
+      ],
+      "code": {
+        "source": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+        "stdin": "",
+        "output": "True 3\nFalse 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Кандидат 3 входит в диапазон и становится новым used.",
+        "Следующий кандидат 7 отклонён до присваивания. used остаётся 3."
+      ],
+      "trace": [
+        [
+          "1",
+          "used=0, capacity=5",
+          "reserve(3) → used=3",
+          "3 входит в допустимый диапазон."
+        ],
+        [
+          "2",
+          "used=3, capacity=5",
+          "reserve(4) → used=3",
+          "Кандидат 7 отклонён, старое значение сохранено."
+        ]
+      ]
+    },
+    {
+      "id": "release",
+      "title": "Освобождение тоже проверяется",
+      "paragraphs": [
+        "Попробуйте сначала освободить больше, чем занято, а затем ровно занятое."
+      ],
+      "code": {
+        "source": "class Schedule:\n    def __init__(self, used):\n        self.used = used\n\n    def release(self, amount):\n        if not 0 < amount <= self.used:\n            return False\n        self.used -= amount\n        return True\n\ndesk = Schedule(3)\nprint(desk.release(4), desk.used)\nprint(desk.release(3), desk.used)\n",
+        "stdin": "",
+        "output": "False 3\nTrue 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Недопустимое количество распознаётся перед изменением.",
+        "Точная граница 3 освобождает всё и даёт 0."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если метод сначала присваивает новое значение, а потом возвращает False, поле могло уже выйти за пределы. Проверяйте временное число до присваивания.",
+        "Проверка только доступного места может пропустить отрицательную заявку. Проверьте положительность объёма операции отдельно."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Подберите разные проверки отказа",
+      "paragraphs": [
+        "Для вместимости 5 и занятых 3 проверьте reserve(0), reserve(2), reserve(3) как независимые случаи.",
+        "0 даёт отказ, 2 даёт ровно 5 занятых, 3 даёт отказ. После обоих отказов used=3."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что проверяют сначала: запись в self.used или кандидат?",
+      "feedback": "Сначала кандидат, чтобы отказ сохранил прежнее состояние.",
+      "recall": "candidate"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "При used=3 и capacity=5 какой новый запрос проходит?",
+      "correct": 1,
+      "options": [
+        "reserve(0)",
+        "reserve(2)",
+        "reserve(3)"
+      ],
+      "feedback": [
+        "Размер операции должен быть положительным.",
+        "Результат 5 на границе.",
+        "Результат 6 превышает вместимость."
+      ],
+      "recall": "transfer"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему одного False недостаточно, чтобы доказать корректный отказ?",
+      "feedback": "Нужно проверить, что сохранённые поля после отказа совпали с прежними.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.object-invariants-skill",
+    "prerequisites": [
+      "python.dataclass"
+    ]
+  },
+  "teaching": {
+    "scene": "Мастерская принимает бронирования до вместимости. Ошибочная команда не должна занять лишние места или освободить больше, чем занято. После отказа следующий клиент пользуется тем же объектом.",
+    "predict": {
+      "prompt": "Какой used в первом примере после отказа для reserve(4)?",
+      "answer": "3. Изменение на 7 проверено и не записано."
+    },
+    "syntax": {
+      "termId": "python-object-invariant",
+      "form": "candidate = self.used + amount\nif 0 < amount and candidate <= self.capacity:\n    self.used = candidate",
+      "example": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+      "explanation": "Инвариант задаёт границы допустимого состояния после создания и операций.",
+      "mistake": "Если метод сначала присваивает новое значение, а потом возвращает False, поле могло уже выйти за пределы. Проверяйте временное число до присваивания."
+    },
+    "practice": {
+      "strategy": "Сначала укажите 0 <= used <= capacity.",
+      "diagnosis": "Сверьте статус и значение после отказа, затем выполните допустимое изменение."
+    },
+    "apply": {
+      "prompt": "Для вместимости 5 и занятых 3 проверьте reserve(0), reserve(2), reserve(3) как независимые случаи.",
+      "answer": "0 даёт отказ, 2 даёт ровно 5 занятых, 3 даёт отказ. После обоих отказов used=3."
+    },
+    "application": {
+      "prompt": "Для вместимости 5 и занятых 3 проверьте reserve(0), reserve(2), reserve(3) как независимые случаи.",
+      "answer": "0 даёт отказ, 2 даёт ровно 5 занятых, 3 даёт отказ. После обоих отказов used=3.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dataclass",
+      "prompt": "Зачем классу хранить used и capacity в отдельных полях?",
+      "answer": "Вместимость задаёт границу, а used — текущее изменяемое состояние."
+    },
+    "bridge": {
+      "lessonId": "python.iteration-value-position",
+      "prompt": "Дальше проверим последовательности заявок по значениям и по позициям.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-invariants.task-1",
+    "title": "Спросите, достаточно ли мест",
+    "task": "Напечатайте, может ли объект принять запрос по свободным местам.",
+    "hint": "Сначала сравните запрос с нулём.",
+    "hints": [
+      "Сначала сравните запрос с нулём.",
+      "Рассчитайте свободные места.",
+      "Точное совпадение со свободными местами допустимо."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Вместимость, занятые места и запрос — целые на отдельных строках.",
+    "output": "True или False.",
+    "constraints": "0 <= занято <= вместимость. Запрос должен быть положительным и помещаться целиком.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "capacity = int(input())\nused = int(input())\nrequest = int(input())\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "candidate",
+    "stdin": "6\n4\n2\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "6\n4\n2\n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "6\n4\n3\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "6\n4\n0\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-invariants.task-1",
+      "title": "Спросите, достаточно ли мест",
+      "task": "Напечатайте, может ли объект принять запрос по свободным местам.",
+      "hint": "Сначала сравните запрос с нулём.",
+      "hints": [
+        "Сначала сравните запрос с нулём.",
+        "Рассчитайте свободные места.",
+        "Точное совпадение со свободными местами допустимо."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Вместимость, занятые места и запрос — целые на отдельных строках.",
+      "output": "True или False.",
+      "constraints": "0 <= занято <= вместимость. Запрос должен быть положительным и помещаться целиком.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "capacity = int(input())\nused = int(input())\nrequest = int(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "candidate",
+      "stdin": "6\n4\n2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "6\n4\n2\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "6\n4\n3\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "6\n4\n0\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-2",
+      "title": "Устраните побочный эффект отказа",
+      "task": "Сохраните used при отказе. Выведите статус и занятое количество.",
+      "hint": "Поищите раннее присваивание.",
+      "hints": [
+        "Поищите раннее присваивание.",
+        "Вычислите временного кандидата.",
+        "При переполнении прежнее used должно сохраниться."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Вместимость, занятое количество и новый запрос на отдельных строках.",
+      "output": "True или False и число занятых через пробел.",
+      "constraints": "Начальная запись корректна. Запрос допускается, если он положительный и входит в остаток.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Schedule:\n    def __init__(self, capacity, used):\n        self.capacity = capacity\n        self.used = used\n\n    def reserve(self, amount):\n        self.used += amount\n        return amount > 0 and self.used <= self.capacity\n\ndesk = Schedule(int(input()), int(input()))\nprint(desk.reserve(int(input())), desk.used)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "5\n2\n3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n2\n3\n",
+          "output": "True 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "5\n2\n4\n",
+          "output": "False 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "5\n2\n-1\n",
+          "output": "False 2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-3",
+      "title": "Напишите безопасное освобождение",
+      "task": "Выполните два запроса на освобождение мест и напечатайте статус и остаток занятых после каждого.",
+      "hint": "Не отклоняйте освобождение ровно всех мест.",
+      "hints": [
+        "Не отклоняйте освобождение ровно всех мест.",
+        "При отказе оставьте состояние для второго вызова.",
+        "Проверьте отказ, затем успешное освобождение."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Начальное занятое число и два целых запроса, по строке.",
+      "output": "Две строки: True/False и занятое число.",
+      "constraints": "Допускается только положительное освобождение в пределах занятых.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Schedule:\n    def __init__(self, used):\n        self.used = used\n\n    def release(self, amount):\n        pass\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "release",
+      "stdin": "5\n3\n2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n3\n2\n",
+          "output": "True 2\nTrue 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "3\n4\n2\n",
+          "output": "False 3\nTrue 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n0\n1\n",
+          "output": "False 0\nFalse 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-4",
+      "title": "Остаток материала после операций",
+      "task": "В классе Stock храните остаток. Для каждого изменения проверьте диапазон от 0 до 99. Напечатайте итоговый остаток и число отказов.",
+      "hint": "Представьте добавки и вычитания одним кандидатным числом.",
+      "hints": [
+        "Представьте добавки и вычитания одним кандидатным числом.",
+        "Допустимый диапазон закрытый с обеих сторон.",
+        "Проверьте несколько операций после отказа."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Начальный остаток 0–99, число операций 0–20 и сами целые изменения, по строке.",
+      "output": "Остаток и число отказов, по строке.",
+      "constraints": "Нулевое изменение допустимо. После отказа остаток сохраняется.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n4\n3\n-8\n-7\n1\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n4\n3\n-8\n-7\n1\n",
+          "output": "1\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "98\n2\n2\n1\n",
+          "output": "99\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m7.lab",
+    "title": "Лабораторная. Журнал бронирований мастерской",
+    "task": "Реализуйте Desk с вместимостью и текущим числом занятых мест. Для каждой команды напечатайте статус и остаток свободных мест, в том числе после отказа.",
+    "hint": "Нарисуйте таблицу переходов для book и free.",
+    "hints": [
+      "Нарисуйте таблицу переходов для book и free.",
+      "У обеих команд сначала проверьте, что k положительное и новое число входит в диапазон.",
+      "Проверьте цепочку: успешное заполнение, отказ, запрос остатков через следующую команду."
+    ],
+    "criteria": [
+      "После каждой команды число свободных мест находится в допустимом диапазоне.",
+      "Отказ оставляет объект доступным для следующего допустимого изменения.",
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [
+      "Сначала проверьте book на границе вместимости.",
+      "Проверьте освобождение всех мест и отказ при нехватке.",
+      "Добавьте собственную последовательность с отказом между двумя разрешёнными действиями."
+    ],
+    "input": "Вместимость от 0 до 100, затем n от 0 до 20. Далее n строк: book k или free k, где k — целое от -100 до 100.",
+    "output": "Одна строка на команду: ok ОСТАТОК или invalid ОСТАТОК. Если команд нет, напечатайте empty.",
+    "constraints": "Начальное число занятых мест равно 0. При изменении k должно быть положительным. Итоговое занято должно лежать от 0 до вместимости включительно. При отказе сохраняйте старое значение.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Desk:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def book(self, amount):\n        # TODO\n        pass\n\n    def free(self, amount):\n        # TODO\n        pass\n\n# TODO: read the command sequence and report status plus available seats.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "candidate",
+    "stdin": "5\n4\nbook 3\nbook 2\nbook 1\nfree 3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "5\n4\nbook 3\nbook 2\nbook 1\nfree 3\n",
+        "output": "ok 2\nok 0\ninvalid 0\nok 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "2\n4\nfree 1\nbook 2\nfree 3\nfree 2\n",
+        "output": "invalid 2\nok 0\ninvalid 0\nok 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "9\n0\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "0\n3\nbook 1\nfree 0\nbook -1\n",
+        "output": "invalid 0\ninvalid 0\ninvalid 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Дополнительная проверка",
+        "input": "100\n3\nbook 100\nfree 1\nbook 1\n",
+        "output": "ok 0\nok 1\nok 0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  }
+}

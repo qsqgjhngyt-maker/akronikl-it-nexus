@@ -86,6 +86,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Following a call from arguments to result",
+      "paragraphs": [
+        "The rect_area contract takes two ints and returns an int. At rect_area(3, 4), width receives 3 and height receives 4. Follow the call first: the definition does not run on its own.",
+        "The body computes 3 * 4 and return supplies 12 at the call site. main stores it in floor and handles output. A separate calculation function lets you test its own contract.",
+        "Each stage gives different evidence. A one-argument call violates the prototype and fails compilation. Matching declarations without a definition fail at link time.",
+        "A successful build does not verify the area formula. Addition is valid for these ints yet yields 7. Test one pair where addition differs from multiplication and one zero boundary."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -266,6 +276,33 @@
     ],
     "exercises": [
       {
+        "title": "Two distinct checks",
+        "hints": [
+          "The first case means four equal rows.",
+          "One parameter may be zero."
+        ],
+        "answer": "4 and 5 give 20. For 0 and 5, multiplication gives 0 and addition would give 5.",
+        "task": "Predict slot_count for 4 and 5. Choose another input that reveals erroneous addition with very little arithmetic."
+      },
+      {
+        "title": "A source map",
+        "hints": [
+          "The compiler needs the signature before the call.",
+          "The definition contains that signature."
+        ],
+        "answer": "The earlier definition already declares the return type and both parameter types. The call can see that declaration.",
+        "task": "Mark the prototype, call and body. Picture moving the complete definition above main in a copy; explain why the separate prototype is now optional."
+      },
+      {
+        "title": "Locate the failing stage",
+        "hints": [
+          "Separate producing an object file from building an executable.",
+          "Output 9 requires a running program."
+        ],
+        "answer": "Prototype mismatch: compile. Missing definition: link. Output 9 instead of 20: a run-time calculation defect.",
+        "task": "Classify these observations: a one-argument call, a missing body after a matching declaration, and output 9 for 4 rows of 5."
+      },
+      {
         "title": "Independent transfer",
         "task": "Move the definition above main in a copy and remove the separate prototype. Explain why the test still prints 12.",
         "criteria": [
@@ -300,7 +337,8 @@
       "form": "static int area(int width, int height);\n\nstatic int area(int width, int height)\n{\n    return width * height;\n}",
       "example": "static int area(int width, int height);\n/* After the declaration, inside main: */\nint result = area(2, 5);",
       "explanation": "The prototype gives the result and parameter types before the call. The definition has the corresponding signature, a body and return.",
-      "mistake": "The types and number of parameters must agree in the prototype and definition. Check the signatures first when they differ."
+      "mistake": "The types and number of parameters must agree in the prototype and definition. Check the signatures first when they differ.",
+      "application": "Extract a function when a calculation has clear inputs, a result, and tests of its own."
     },
     "focus": "static int rect_area(int width, int height);\n\nint main(void)\n{\n    int floor = rect_area(3, 4);\n    printf(\"%d\\n\", floor);\n    return 0;\n}\n\nstatic int rect_area(int width, int height)\n{\n    return width * height;\n}"
   }

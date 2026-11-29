@@ -338,6 +338,15 @@ export function openExperience(options) {
       if(!current(ticket))return;
       if(!answer){appendBrainTurn('assistant',t('noStudy'));return;}
       const item=appendBrainTurn('assistant',answer.text);item.dataset.akBrainAnswer=intent;
+      for(const material of answer.materials??[]){
+        const url=new URL(material.url);
+        if(url.protocol!=='https:'||url.username||url.password)continue;
+        const card=el('section',item,'ak-source');
+        const label=material.language==='ru'?chatText('русский','Russian'):chatText('английский','English');
+        const link=el('a',card,'',material.title+' · '+label);
+        link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+        if(material.benefit)el('p',card,'',material.benefit);
+      }
       if(answer.goal)el('p',item,'ak-muted',chatText('Ваша учебная цель · ','Your study goal · ')+answer.goal);
       if(answer.next)addBrainNavigation(item,answer.next.label,answer.next.target);
       if(answer.sources.length){

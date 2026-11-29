@@ -71,6 +71,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Одно вычисление и один маршрут данных",
+      "paragraphs": [
+        "В проекте вход 1 и 2 означает две минуты, затем функция вычисляет 120 секунд. Вход 2 и 3 означает три километра и даёт 3000 метров. Запишите три отдельные проверки: выбор функции, её число, подпись рядом с ним.",
+        "До внедрения подумайте о прямых вызовах функций в отдельном драйвере. Результаты вроде 2 * 60 и 3 * 1000 можно просчитать без парсера. После этого проверьте такой же ввод через main и сравните точный stdout.",
+        "При максимальном километраже 30 результат 30000 укладывается даже в минимально гарантированный диапазон int. Значение 31 отклоняется по договору ещё до вызова, хотя 31000 тоже могло бы поместиться.",
+        "Успех одной ветви не покрывает вторую, а ошибка выбора 3 не проверяет множитель. Для отчёта укажите, какой сбой выявляет конкретный вход: множитель, выбор ветки, подпись или проверка входа."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Диагностика",
       "paragraphs": [
@@ -272,6 +282,33 @@
     ],
     "exercises": [
       {
+        "title": "Что проверяет число",
+        "hints": [
+          "Код 2 обозначает километры.",
+          "Правильное число с неправильной единицей указывает на слой интерфейса."
+        ],
+        "answer": "Прямой вызов перевода 4 км возвращает 4000. Сквозной вывод meters 4000; числовой результат верен, подпись ошибочна.",
+        "task": "На вводе 2 и 4 программа печатает seconds 4000. Приведите один прямой вызов и один сквозной ожидаемый вывод, чтобы отделить вычисление от печати."
+      },
+      {
+        "title": "Граница договора",
+        "hints": [
+          "Контракт разрешает 0…30.",
+          "Защитная проверка выполняется раньше умножения."
+        ],
+        "answer": "Для 30 вывод meters 30000; для 31 только invalid. Отказ проверяет диапазон входа, а не переполнение.",
+        "task": "Сравните режим 2 для 30 и 31. Что именно доказывает отказ второго случая?"
+      },
+      {
+        "title": "Два верных нуля",
+        "hints": [
+          "Законен ноль только при известных кодах.",
+          "Результаты должны отличаться текстом единицы."
+        ],
+        "answer": "Случаи дают seconds 0, meters 0 и invalid. Одинаковые числа позволяют проверить подписи и отказ без влияния множителя.",
+        "task": "Проверьте ноль в обоих режимах, затем код 3 с нулём. Что выявляет пара одинаковых чисел и разных подписей?"
+      },
+      {
         "title": "Самостоятельный перенос",
         "task": "Организуйте два прямых вызова для функций до интеграции и проверьте неизвестный код через основной интерфейс. Подпишите, что измеряет каждый тест.",
         "criteria": [
@@ -279,7 +316,123 @@
           "Неверный выбор отвергается до расчёта."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · три независимых преобразования",
+      "goal": "Добавьте третью функцию преобразования. Проверьте вычисления прямыми вызовами, а выбор режима и подписей — сквозными тестами.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. Первая строка — режим 1, 2 или 3, вторая — целое 0…30. Режим 1 переводит минуты в секунды, 2 километры в метры, 3 метры в сантиметры.",
+        "Реализуйте meters_to_centimeters отдельно от main. Возвращайте только число, не печатайте его внутри функции.",
+        "В отдельной копии main сделайте три прямых вызова для величины 2 без чтения stdin. Проверьте 120, 2000 и 200. Верните обычный main после опыта.",
+        "Запустите 1 и 4, 2 и 4, 3 и 4 с числами на отдельных строках. Затем проверьте границы 3 и 30, 3 и 31 и неизвестный режим 4.",
+        "В временной копии измените только метку centimeters. Сравните, какой слой проверок найдёт ошибку. Восстановите правильную подпись и повторите рабочий запуск."
+      ],
+      "evidence": [
+        "Сохранённый исходник лабораторной и ожидания для трёх прямых вызовов.",
+        "Сквозная таблица с тремя режимами, верхним пределом и отказом.",
+        "Записано отличие вычислительной ошибки от неверной подписи."
+      ],
+      "check": "Режимы 1, 2 и 3 с величиной 4 дают seconds 240, meters 4000, centimeters 400. Режим 3 с 30 даёт centimeters 3000. 31 и режим 4 отклоняются.",
+      "hint": "В одном метре сто сантиметров. Значение 30 × 100 входит в гарантированный диапазон int.",
+      "criteria": [
+        "Для корректного ввода одна строка с нужной единицей и числом, разделёнными одним пробелом. Не печатайте из функций расчёта.",
+        "Если режим или величина отсутствуют, неверны или выходят за пределы, вывод только invalid. Поздние строки игнорируются."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int minutes_to_seconds(int minutes)\n{\n    return minutes * 60;\n}\n\nstatic int kilometers_to_meters(int kilometers)\n{\n    return kilometers * 1000;\n}\n\nstatic int meters_to_centimeters(int meters)\n{\n    return meters; /* TODO: convert the unit. */\n}\n\nint main(void)\n{\n    int unit;\n    int magnitude;\n    if (read_integer(1, 3, &unit) != READ_OK ||\n        read_integer(0, 30, &magnitude) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (unit == 1) {\n        printf(\"seconds %d\\n\", minutes_to_seconds(magnitude));\n    } else if (unit == 2) {\n        printf(\"meters %d\\n\", kilometers_to_meters(magnitude));\n    } else {\n        printf(\"centimeters %d\\n\", meters_to_centimeters(magnitude));\n    }\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "1\n4\n",
+      "cases": [
+        {
+          "label": "Минуты",
+          "input": "1\n4\n",
+          "output": "seconds 240\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Километры",
+          "input": "2\n4\n",
+          "output": "meters 4000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Метры",
+          "input": "3\n4\n",
+          "output": "centimeters 400\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ноль сантиметров",
+          "input": "3\n0\n",
+          "output": "centimeters 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Предел числа метров",
+          "input": "3\n30\n",
+          "output": "centimeters 3000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Число выше предела",
+          "input": "3\n31\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Режим не существует",
+          "input": "4\n4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пропущено число",
+          "input": "3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Мусор после числа",
+          "input": "3\n7x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Игнорируется третья строка",
+          "input": "3\n2\n1\n",
+          "output": "centimeters 200\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int minutes_to_seconds(int minutes)\n{\n    return minutes * 60;\n}\n\nstatic int kilometers_to_meters(int kilometers)\n{\n    return kilometers * 1000;\n}\n\nstatic int meters_to_centimeters(int meters)\n{\n    return meters * 100;\n}\n\nint main(void)\n{\n    int unit;\n    int magnitude;\n    if (read_integer(1, 3, &unit) != READ_OK ||\n        read_integer(0, 30, &magnitude) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (unit == 1) {\n        printf(\"seconds %d\\n\", minutes_to_seconds(magnitude));\n    } else if (unit == 2) {\n        printf(\"meters %d\\n\", kilometers_to_meters(magnitude));\n    } else {\n        printf(\"centimeters %d\\n\", meters_to_centimeters(magnitude));\n    }\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.function-decomposition-project",
@@ -306,7 +459,8 @@
       "form": "static int convert(int value)\n{\n    return value * factor;\n}\n\n/* In the caller: choose the unit and print the result. */",
       "example": "static int hours_to_minutes(int hours)\n{\n    return hours * 60;\n}",
       "explanation": "Функция преобразования получает число и возвращает значение другой единицы. Выбор функции и подпись остаются в вызывающем коде.",
-      "mistake": "Если преобразователь печатает подпись сам, становится труднее проверить один числовой результат. Ожидаемый результат функции должен сравниваться отдельно."
+      "mistake": "Если преобразователь печатает подпись сам, становится труднее проверить один числовой результат. Ожидаемый результат функции должен сравниваться отдельно.",
+      "application": "Разделяйте чистое вычисление, выбор режима и печать, чтобы проверить формулу прямыми вызовами, а строку результата — через программу целиком."
     },
     "focus": "static int hours_to_minutes(int hours)\n{\n    return hours * 60;\n}\n\nstatic int kilograms_to_grams(int kilograms)\n{\n    return kilograms * 1000;\n}\n\nint main(void)\n{\n    printf(\"minutes %d\\n\", hours_to_minutes(3));\n    printf(\"grams %d\\n\", kilograms_to_grams(2));\n    return 0;\n}"
   }

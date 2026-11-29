@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.enumerate-zip",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Номера и пары: enumerate и zip",
+  "goal": "Нумеруйте элементы и соединяйте данные из двух источников с явной проверкой длины.",
+  "prerequisites": [
+    {
+      "text": "Различать значение и позицию элемента.",
+      "lessonId": "python.iteration-value-position"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-enumerate-zip",
+      "term": "Нумерация и попарное соединение",
+      "aliases": [
+        "enumerate",
+        "zip",
+        "strict",
+        "start"
+      ],
+      "definition": "enumerate добавляет номер, zip читает последовательности параллельно.",
+      "simple": "enumerate добавляет номер, zip читает последовательности параллельно.",
+      "purpose": "Нумеруйте элементы и соединяйте данные из двух источников с явной проверкой длины.",
+      "conditions": "Строгая проверка zip срабатывает при переборе.",
+      "form": "for number, (name, value) in enumerate(zip(names, values, strict=True), 1):\n    print(number, name, value)",
+      "example": "items = ['nut', 'tape', 'nut']\nfor number, item in enumerate(items, start=1):\n    print(number, item)\n",
+      "breakdown": [
+        "enumerate создаёт пару номер и элемент на каждом шаге.",
+        "Повтор получает собственный номер."
+      ],
+      "observation": "1 nut\n2 tape\n3 nut",
+      "mistake": "Если вывод содержит меньше строк, чем вход, проверьте обе длины. Обычный zip не сообщает о хвосте.",
+      "lessons": [
+        "python.enumerate-zip"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Встроенные функции enumerate и zip",
+        "url": "https://docs.python.org/3.12/library/functions.html#zip"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "enumerate нумерует, zip соединяет",
+      "paragraphs": [
+        "enumerate(data, start=1) даёт пары из номера и значения. Начало по умолчанию — 0. Номера следуют порядку входа, даже если значения совпадают.",
+        "zip(left, right) даёт пары по соответствующим позициям. Обычный режим заканчивается на коротком входе. Для равных по контракту последовательностей возьмите strict=True и закончите проверку до печати."
+      ]
+    },
+    {
+      "id": "number",
+      "title": "Номер рядом с записью",
+      "paragraphs": [
+        "Проверьте первый номер и порядок."
+      ],
+      "code": {
+        "source": "items = ['nut', 'tape', 'nut']\nfor number, item in enumerate(items, start=1):\n    print(number, item)\n",
+        "stdin": "",
+        "output": "1 nut\n2 tape\n3 nut\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "enumerate создаёт пару номер и элемент на каждом шаге.",
+        "Повтор получает собственный номер."
+      ]
+    },
+    {
+      "id": "pair",
+      "title": "Две длины при соединении",
+      "paragraphs": [
+        "У двух зон есть только одно измерение. Сравните обычный и строгий режимы."
+      ],
+      "code": {
+        "source": "zones = ['north', 'south']\ntemps = [5]\nprint(list(zip(zones, temps)))\n\ntry:\n    pairs = list(zip(zones, temps, strict=True))\nexcept ValueError:\n    print('mismatch')\n",
+        "stdin": "",
+        "output": "[('north', 5)]\nmismatch\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Обычный zip заканчивается на короткой последовательности.",
+        "Проверка длины в строгом режиме происходит во время потребления. list заставляет пройти весь набор."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если вывод содержит меньше строк, чем вход, проверьте обе длины. Обычный zip не сообщает о хвосте.",
+        "Если сперва печатать пары из строгого zip, отказ может появиться после нескольких строк. Для короткой ведомости сначала соберите пары с list или проверьте длины."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Объедините нумерацию и соединение",
+      "paragraphs": [
+        "Объедините ['A', 'B'] и [7, 2], затем пронумеруйте пары с 1. Запишите строки до запуска.",
+        "Пары дают строки 1 A 7 и 2 B 2."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что выдаёт enumerate при старте 1 для первого элемента 'north'?",
+      "feedback": "Пару (1, 'north').",
+      "recall": "number"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что случится в list(zip([1, 2], [9], strict=True))?",
+      "correct": 2,
+      "options": [
+        "Получится две пары.",
+        "Пропустится лишний элемент.",
+        "Возникнет ValueError."
+      ],
+      "feedback": [
+        "У второго значения нет пары.",
+        "Так работает обычный zip.",
+        "Разные длины нарушают строгий режим."
+      ],
+      "recall": "pair"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Как предупредить частичный отчёт при строгом zip?",
+      "feedback": "Полностью проверьте пары до печати либо проверьте длины доступных списков.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.enumerate-zip-skill",
+    "prerequisites": [
+      "python.iteration-value-position"
+    ]
+  },
+  "teaching": {
+    "scene": "В ведомости один столбец содержит зоны, другой показания. Номер помогает указать повреждённую строку. Потерянное показание лучше обнаружить до вывода таблицы.",
+    "predict": {
+      "prompt": "Сколько пар получится при zip двух зон и одного показания без strict?",
+      "answer": "Одну. Второе название не получает пары."
+    },
+    "syntax": {
+      "termId": "python-enumerate-zip",
+      "form": "for number, (name, value) in enumerate(zip(names, values, strict=True), 1):\n    print(number, name, value)",
+      "example": "items = ['nut', 'tape', 'nut']\nfor number, item in enumerate(items, start=1):\n    print(number, item)\n",
+      "explanation": "enumerate добавляет номер, zip читает последовательности параллельно.",
+      "mistake": "Если вывод содержит меньше строк, чем вход, проверьте обе длины. Обычный zip не сообщает о хвосте."
+    },
+    "practice": {
+      "strategy": "Решите, допустимы ли несимметричные длины.",
+      "diagnosis": "Проверьте повтор, пустые входы и разные длины."
+    },
+    "apply": {
+      "prompt": "Объедините ['A', 'B'] и [7, 2], затем пронумеруйте пары с 1. Запишите строки до запуска.",
+      "answer": "Пары дают строки 1 A 7 и 2 B 2."
+    },
+    "application": {
+      "prompt": "Объедините ['A', 'B'] и [7, 2], затем пронумеруйте пары с 1. Запишите строки до запуска.",
+      "answer": "Пары дают строки 1 A 7 и 2 B 2.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.iteration-value-position",
+      "prompt": "Где индекс полезнее значения?",
+      "answer": "Когда нужно менять или указывать конкретную запись среди одинаковых."
+    },
+    "bridge": {
+      "lessonId": "python.list-comprehensions",
+      "prompt": "Дальше попробуем составить новый список из отобранных значений.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.enumerate-zip.task-1",
+    "title": "Выведите порядковые номера",
+    "task": "Выведите слова с номерами от 1. Для пустого набора выведите empty.",
+    "hint": "Вызовите enumerate со start=1.",
+    "hints": [
+      "Вызовите enumerate со start=1.",
+      "Распакуйте номер и слово.",
+      "Отдельно обработайте отсутствие слов."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Одна строка слов через пробел.",
+    "output": "Строки номер слово или empty.",
+    "constraints": "Порядок и повторы сохраняются.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "words = input().split()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "number",
+    "stdin": "north south\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "north south\n",
+        "output": "1 north\n2 south\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "a a a\n",
+        "output": "1 a\n2 a\n3 a\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.enumerate-zip.task-1",
+      "title": "Выведите порядковые номера",
+      "task": "Выведите слова с номерами от 1. Для пустого набора выведите empty.",
+      "hint": "Вызовите enumerate со start=1.",
+      "hints": [
+        "Вызовите enumerate со start=1.",
+        "Распакуйте номер и слово.",
+        "Отдельно обработайте отсутствие слов."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка слов через пробел.",
+      "output": "Строки номер слово или empty.",
+      "constraints": "Порядок и повторы сохраняются.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "words = input().split()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "number",
+      "stdin": "north south\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "north south\n",
+          "output": "1 north\n2 south\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "a a a\n",
+          "output": "1 a\n2 a\n3 a\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.enumerate-zip.task-2",
+      "title": "Почините пропуск лишней строки",
+      "task": "Если длины различаются, напечатайте mismatch. Иначе напечатайте пары в порядке входа.",
+      "hint": "Обычный zip укоротит вывод.",
+      "hints": [
+        "Обычный zip укоротит вывод.",
+        "Сравните длины или полностью соберите строгие пары.",
+        "Случай с пустой первой строкой может иметь ответ mismatch."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "На каждой из двух строк слова через пробел.",
+      "output": "Одна строка на пару или mismatch. Для двух пустых наборов empty.",
+      "constraints": "Сначала должна быть проверка целого набора.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "left = input().split()\nright = input().split()\nfor a, b in zip(left, right):\n    print(a, b)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "pair",
+      "stdin": "a b\nx y\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "a b\nx y\n",
+          "output": "a x\nb y\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "a b\nx\n",
+          "output": "mismatch\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "\nx\n",
+          "output": "mismatch\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.enumerate-zip.task-3",
+      "title": "Присвойте номера событиям",
+      "task": "Пронумеруйте пары метка и измерение с 1. Напечатайте номер, метку и значение.",
+      "hint": "Соедините списки через zip.",
+      "hints": [
+        "Соедините списки через zip.",
+        "Нумеруйте итоговые пары.",
+        "Проверьте две одинаковые метки."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Две строки слов одинаковой длины, по меньшей мере по одному.",
+      "output": "Строки номер метка значение.",
+      "constraints": "Значения остаются строками.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "names = input().split()\nvalues = input().split()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "north south\n5 8\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "north south\n5 8\n",
+          "output": "1 north 5\n2 south 8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "a a\n1 2\n",
+          "output": "1 a 1\n2 a 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "east\n007\n",
+          "output": "1 east 007\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.enumerate-zip.task-4",
+      "title": "Найдите первую расходящуюся пару",
+      "task": "Сравните план и факт по позициям. Напечатайте первый номер различия или same. При разной длине напечатайте mismatch.",
+      "hint": "Проверьте форму до сравнения слов.",
+      "hints": [
+        "Проверьте форму до сравнения слов.",
+        "Остановитесь на первом различии.",
+        "Две пустые строки совпадают."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Две строки слов через пробел.",
+      "output": "Номер с 1, same или mismatch.",
+      "constraints": "При разных длинах статус mismatch имеет приоритет.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "a b c\na x y\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "a b c\na x y\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "a b\nz b\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "a b\nz\n",
+          "output": "mismatch\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

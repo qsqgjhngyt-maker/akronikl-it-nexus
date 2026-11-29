@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.text-files-local",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Текстовые файлы, кодировка и with",
+  "goal": "Отделите получение текста от обработки и выполните один анализ в браузере и на локальном учебном файле.",
+  "prerequisites": [
+    {
+      "text": "Превращать текст в Python-данные и проверять его форму.",
+      "lessonId": "python.json-in-memory"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-with-open-text",
+      "term": "Контекст чтения UTF-8",
+      "aliases": [
+        "open",
+        "with",
+        "read",
+        "encoding"
+      ],
+      "definition": "with закрывает поток после блока. encoding задаёт способ получения текста из байтов.",
+      "simple": "with закрывает поток после блока. encoding задаёт способ получения текста из байтов.",
+      "purpose": "Отделите получение текста от обработки и выполните один анализ в браузере и на локальном учебном файле.",
+      "conditions": "Путь должен указывать на локальный учебный файл. Для браузера подайте текст через stdin.",
+      "form": "with open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()",
+      "example": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+      "breakdown": [
+        "Первый read перемещает позицию в конец. Второй получает пустую строку.",
+        "После выхода из блока with поток закрыт."
+      ],
+      "observation": "['tape', 'bolt']\n''\nTrue",
+      "mistake": "FileNotFoundError указывает, что файл по выбранному пути не найден. Проверьте рабочую папку, имя файла и расширение.",
+      "lessons": [
+        "python.text-files-local"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Чтение и запись файлов",
+        "url": "https://docs.python.org/3.12/tutorial/inputoutput.html#reading-and-writing-files"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Откуда пришёл текст, важно для ввода",
+      "paragraphs": [
+        "Разделите чтение источника и вычисление. Функция отчёта должна принимать уже прочитанный str. В браузере его подаёт stdin, в локальном Python можно прочитать учебный файл.",
+        "with open('supplies.txt', encoding='utf-8') as handle открывает локальный файл для чтения и закроет его при выходе из блока, в том числе при исключении. Путь ищется относительно текущей рабочей папки."
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Прочитайте до конца, затем прочитайте снова",
+      "paragraphs": [
+        "StringIO имеет позицию чтения, как открытый текстовый файл. До запуска запишите результат обоих read."
+      ],
+      "code": {
+        "source": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+        "stdin": "",
+        "output": "['tape', 'bolt']\n''\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первый read перемещает позицию в конец. Второй получает пустую строку.",
+        "После выхода из блока with поток закрыт."
+      ]
+    },
+    {
+      "id": "decoding",
+      "title": "Декодируйте байты по объявленной кодировке",
+      "paragraphs": [
+        "В примере передаём объект из памяти. Для локального файла open с encoding='utf-8' выполняет такой перевод сам."
+      ],
+      "code": {
+        "source": "for data in (bytes([208, 175]), bytes([255])):\n    try:\n        print(data.decode('utf-8'))\n    except UnicodeDecodeError:\n        print('invalid-utf8')\n",
+        "stdin": "",
+        "output": "Я\ninvalid-utf8\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Байты D0 AF кодируют Я. Одиночный FF не может быть байтом действительной последовательности UTF-8."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "FileNotFoundError указывает, что файл по выбранному пути не найден. Проверьте рабочую папку, имя файла и расширение.",
+        "UnicodeDecodeError возникает, если байты не соответствуют выбранной кодировке. Узнайте, в каком формате сохранён файл. Не удаляйте нераспознанные байты, если потеря данных недопустима."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Один алгоритм для двух источников",
+      "paragraphs": [
+        "Выделите функцию record_count(text). Замерьте её результат на 'tape\\nbolt\\n' из StringIO и на той же строке без потока.",
+        "При обоих способах в функцию попадает одна и та же строка, значит результат 2. Нужна отдельная проверка шага чтения."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Какое исключение говорит о неверном пути?",
+      "feedback": "FileNotFoundError. Сначала проверьте рабочую папку и имя.",
+      "recall": "diagnostics"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что показывает handle.closed после выхода из with?",
+      "correct": 0,
+      "options": [
+        "True",
+        "False",
+        "None"
+      ],
+      "feedback": [
+        "Контекст уже закрыл поток.",
+        "False было бы внутри блока до закрытия.",
+        "closed — логическое свойство."
+      ],
+      "recall": "stream"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Чем отличается пустой файл от отсутствующего?",
+      "feedback": "Из пустого файла read вернёт ''. Для отсутствующего open вызовет FileNotFoundError.",
+      "recall": "idea"
+    }
+  ],
+  "skill": {
+    "id": "python.text-files-local-skill",
+    "prerequisites": [
+      "python.json-in-memory"
+    ]
+  },
+  "teaching": {
+    "scene": "Сводку сначала проверяют на вставленном в Code Studio тексте. Потом тот же алгоритм читает реальный файл. У него может отличаться путь, кодировка или окончания строк.",
+    "predict": {
+      "prompt": "Первый read дошёл до конца. Что вернёт второй вызов у того же потока?",
+      "answer": "Пустую строку. Позиция находится в конце, хотя исходный текст был непустым."
+    },
+    "syntax": {
+      "termId": "python-with-open-text",
+      "form": "with open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()",
+      "example": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+      "explanation": "with закрывает поток после блока. encoding задаёт способ получения текста из байтов.",
+      "mistake": "FileNotFoundError указывает, что файл по выбранному пути не найден. Проверьте рабочую папку, имя файла и расширение."
+    },
+    "practice": {
+      "strategy": "Напишите и проверьте правило на str, затем подключите источник.",
+      "diagnosis": "Проверьте пустой ввод, отсутствующий файл и неверную кодировку отдельно."
+    },
+    "apply": {
+      "prompt": "Выделите функцию record_count(text). Замерьте её результат на 'tape\\nbolt\\n' из StringIO и на той же строке без потока.",
+      "answer": "При обоих способах в функцию попадает одна и та же строка, значит результат 2. Нужна отдельная проверка шага чтения."
+    },
+    "application": {
+      "prompt": "Выделите функцию record_count(text). Замерьте её результат на 'tape\\nbolt\\n' из StringIO и на той же строке без потока.",
+      "answer": "При обоих способах в функцию попадает одна и та же строка, значит результат 2. Нужна отдельная проверка шага чтения.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.json-in-memory",
+      "prompt": "Что нужно делать после чтения текста JSON из файла?",
+      "answer": "Разобрать его через json.loads, затем проверить форму и значения."
+    }
+  },
+  "practice": {
+    "id": "python.text-files-local.task-1",
+    "title": "Первая запись в тексте",
+    "task": "Напечатайте первую запись или no-record, если записей нет.",
+    "hint": "Прочитайте весь текст.",
+    "hints": [
+      "Прочитайте весь текст.",
+      "splitlines вернёт список записей.",
+      "Различайте [] и ['']."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Текст из stdin, до 20 строк.",
+    "output": "Первая строка с сохранением пробелов либо no-record.",
+    "constraints": "Одна пустая запись печатается пустой строкой.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "stream",
+    "stdin": "tape\nbolt\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "tape\nbolt\n",
+        "output": "tape\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "",
+        "output": "no-record\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "\nsecond\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.text-files-local.task-1",
+      "title": "Первая запись в тексте",
+      "task": "Напечатайте первую запись или no-record, если записей нет.",
+      "hint": "Прочитайте весь текст.",
+      "hints": [
+        "Прочитайте весь текст.",
+        "splitlines вернёт список записей.",
+        "Различайте [] и ['']."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Текст из stdin, до 20 строк.",
+      "output": "Первая строка с сохранением пробелов либо no-record.",
+      "constraints": "Одна пустая запись печатается пустой строкой.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stream",
+      "stdin": "tape\nbolt\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "tape\nbolt\n",
+          "output": "tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "no-record\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "\nsecond\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-2",
+      "title": "Почините двойное чтение",
+      "task": "Исправьте заготовку. По одному входу напечатайте число записей и число непустых записей.",
+      "hint": "Определите, где позиция потока после первого read.",
+      "hints": [
+        "Определите, где позиция потока после первого read.",
+        "Сохраните текст или список перед первым вычислением.",
+        "Не удаляйте пробельные символы."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Текст до 20 строк.",
+      "output": "Два числа на разных строках.",
+      "constraints": "Запись из пробелов считается непустой.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nprint(len(sys.stdin.read().splitlines()))\nprint(len([row for row in sys.stdin.read().splitlines() if row]))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stream",
+      "stdin": "tape\n\nbolt\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "tape\n\nbolt\n",
+          "output": "3\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": " \n",
+          "output": "1\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-3",
+      "title": "Проверьте байтовое сообщение",
+      "task": "Прочитайте шестнадцатеричные байты и декодируйте UTF-8. Если декодирование невозможно, напечатайте invalid-utf8.",
+      "hint": "bytes.fromhex получает байты из пар.",
+      "hints": [
+        "bytes.fromhex получает байты из пар.",
+        "Оставьте в try только операцию decode.",
+        "FF или одиночный D0 вызовут отказ."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка из пар шестнадцатеричных цифр, разделённых пробелами, или пустая строка.",
+      "output": "Декодированная строка либо invalid-utf8.",
+      "constraints": "Во входе не задаются действительные UTF-8 строки с переводами строки.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "data = bytes.fromhex(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decoding",
+      "stdin": "D0 AF\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "D0 AF\n",
+          "output": "Я\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "FF\n",
+          "output": "invalid-utf8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "D0\n",
+          "output": "invalid-utf8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-4",
+      "title": "Один расчёт для двух источников",
+      "task": "Напишите summarize(text), которая подсчитывает записи и байты UTF-8 после объединения записей одним |. Примените функцию к stdin и напечатайте обе величины.",
+      "hint": "Не читайте ввод внутри summarize.",
+      "hints": [
+        "Не читайте ввод внутри summarize.",
+        "Примените splitlines внутри функции.",
+        "Две записи из одной буквы каждая дают разделитель одного байта."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Текст до 20 строк.",
+      "output": "Число записей и байтовый размер на двух строках.",
+      "constraints": "В пустом потоке оба значения 0. Пустые записи между строками учитывайте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n# TODO: write summarize(text) separately from reading.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "tape\nbolt\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "tape\nbolt\n",
+          "output": "2\n9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "Я\n\nA\n",
+          "output": "3\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "\n",
+          "output": "1\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m5.lab",
+    "title": "Лабораторная. Отчёт о партии",
+    "task": "Проверьте заголовок item,unit. Сверьте каждую позицию и напечатайте первый номер строки с ошибкой. Если все позиции подходят, сформируйте короткий отчёт о количестве записей и сумме.",
+    "hint": "Запишите отдельно проверку заголовка и форму одной строки.",
+    "hints": [
+      "Запишите отдельно проверку заголовка и форму одной строки.",
+      "csv.reader([line], strict=True) допускает запятую внутри кавычек. Храните физический номер рядом с каждой строкой.",
+      "Проверьте, что отказ на более поздней записи не печатает частичный итог."
+    ],
+    "criteria": [
+      "Сообщается физическая строка первого отказа.",
+      "Случай с запятой в кавычках сохраняет название и правильное количество.",
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [
+      "Запишите ожидаемый номер первой ошибки на двух строках брака.",
+      "Отдельно проверьте кавычки, количество и номер строки.",
+      "Соберите сводку лишь после успешной проверки всех строк.",
+      "Добавьте собственную пару входов: с нулевым количеством и с пустым именем. Сравните по точному выводу."
+    ],
+    "input": "CSV из stdin: заголовок, затем до 20 одно­строчных записей. У каждой записи две колонки: имя и количество. Номер заголовка 1.",
+    "output": "Если найден отказ, единственная строка invalid НОМЕР. Иначе строка вида accepted=02 total=12. Для числа записей используйте две цифры.",
+    "constraints": "Требуйте точный заголовок. Разберите кавычки CSV. После strip у имени должен остаться хотя бы один символ. Количество, преобразуемое int, допустимо от 0 до 99. Строка без полей является недопустимой. При пустом вводе заголовок считается неверным. Внутри поля нет перевода строки.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import csv\nimport sys\n\ndef summarize(text):\n    # TODO: validate header, parse individual records, then format the report.\n    pass\n\nprint(summarize(sys.stdin.read()))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "item,unit\n\"bolt, small\",7\nwasher,5\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "item,unit\n\"bolt, small\",7\nwasher,5\n",
+        "output": "accepted=02 total=12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "item,unit\n",
+        "output": "accepted=00 total=0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "item,unit\nzero,0\nlimit,99\n",
+        "output": "accepted=02 total=99\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "item,unit\nfirst,3\nsecond,100\nthird,no\n",
+        "output": "invalid 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "item,unit\n\nok,2\n",
+        "output": "invalid 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "unit,item\n1,drill\n",
+        "output": "invalid 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "",
+        "output": "invalid 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "item,unit\n\"unclosed,3\n",
+        "output": "invalid 2\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "localWork": {
+    "title": "Локальная работа. Откройте собственный учебный файл",
+    "requirements": [
+      "Локальный Python 3 и текстовый редактор.",
+      "Отдельная пустая учебная папка. Брать рабочие файлы не нужно."
+    ],
+    "steps": [
+      "Сохраните supplies.txt в UTF-8. Впишите «лента» в первую строку и «винт» во вторую, без кавычек.",
+      "Сохраните пример в count.py в той же папке. Сделайте эту папку текущей и запустите python count.py.",
+      "Добавьте пустую строку между записями. Повторите запуск и объясните результат.",
+      "В примере временно измените имя файла на missing.txt. Прочитайте ошибку и верните имя."
+    ],
+    "source": "def record_count(text):\n    return len(text.splitlines())\n\nwith open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()\n\nprint(record_count(text))",
+    "expected": "Начальный вывод 2. С пустой строкой внутри вывод 3. Для отсутствующего файла получается FileNotFoundError."
+  }
+}

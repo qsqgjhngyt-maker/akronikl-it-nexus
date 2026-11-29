@@ -95,6 +95,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Two include paths to one declaration",
+      "paragraphs": [
+        "main.c includes gauge.h directly and reaches it again through gauge_scale.h. Sketch both paths to Gauge. Without a guard, preprocessing can pass its definition twice into one translation unit.",
+        "On the first pass #ifndef GAUGE_H is true. #define GAUGE_H sets the marker and the body is included. On the second pass the condition is false and the body is skipped.",
+        "In practice guard the complete struct Kit definition, including its closing part. KIT_H must be unique to that header. Both include paths can remain after the repair.",
+        "The guard acts within one source file’s preprocessing. Another .c file can still include that header. A guard does not remove duplicate external function definitions in different object files."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Identify the failed build stage",
       "paragraphs": [
@@ -282,6 +292,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace both inclusions",
+        "task": "Draw main.c → kit.h and the path through kit_label.h. How often should Kit appear after fixing the header?",
+        "hints": [
+          "Both paths end at the same file.",
+          "The second pass sees an existing marker."
+        ],
+        "answer": "Exactly once: the first pass sets KIT_H and the second skips the guarded body."
+      },
+      {
+        "title": "Check the guarded region",
+        "task": "Add a direct kit.h include, guard the whole definition, and correct the output label for two kits.",
+        "hints": [
+          "Keep the complete struct inside the guard.",
+          "One kit contains four parts."
+        ],
+        "answer": "Both include paths now compile. Input 2 produces parts=8."
+      },
+      {
+        "title": "Two headers share a marker",
+        "task": "Why can using KIT_H in two unrelated headers hide one declaration?",
+        "hints": [
+          "Both headers are processed for the same translation unit.",
+          "The second #ifndef can see the first marker."
+        ],
+        "answer": "The first header defines the marker and the second skips its own body. Give each independent header a distinct guard name."
+      },
+      {
         "title": "Reverse the include order",
         "task": "In a copy of your solution put kit_label.h before kit.h in main.c and run with 2 again. Point out where KIT_H is first defined now.",
         "criteria": [
@@ -315,7 +352,8 @@
       "form": "#ifndef UNIQUE_HEADER_H\n#define UNIQUE_HEADER_H\n/* header declarations */\n#endif",
       "example": "#ifndef GAUGE_H\n#define GAUGE_H\nstruct Gauge {\n    int millimetres;\n};\n#endif",
       "explanation": "The guard macro starts out undefined, so the first inclusion processes the body. A repeat inclusion in the same translation unit finds that the macro is defined.",
-      "mistake": "Sharing one guard name between two different headers can suppress declarations you need. Give each header a unique guard."
+      "mistake": "Sharing one guard name between two different headers can suppress declarations you need. Give each header a unique guard.",
+      "application": "Use a matching #ifndef and #define at the top and close with #endif after all content that must appear once per translation unit."
     },
     "focus": "#include \"gauge.h\"\n#include \"gauge_scale.h\"\n\nint main(void)\n{\n    struct Gauge sample = {DEFAULT_GAUGE_MM};\n    printf(\"gauge=%d mm\\n\", sample.millimetres);\n    return 0;"
   }

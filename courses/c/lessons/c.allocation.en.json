@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Size first, then storage and values",
+      "paragraphs": [
+        "Three ints need 3 × sizeof(int) bytes. Calculate from the type, so the program makes no assumption that an int uses four bytes.",
+        "If input denies allocation, the function returns NULL immediately. This is a controlled branch and does not depend on actually exhausting memory.",
+        "On the admitted path, use a division guard to establish that the product fits in size_t. After malloc, check the resulting pointer before writing. The block does not already contain the numbers 1, 2, 3.",
+        "The program writes count integers and sums only those initialized values. free ends the block’s lifetime. Three items yield sum 6, and that block is no longer available for access after release."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -272,6 +282,33 @@
     ],
     "exercises": [
       {
+        "title": "Connect elements and bytes",
+        "task": "If sizeof(int) is 4 in this build, how many bytes do three ints need? How do you write that request without hard-coding 4?",
+        "hints": [
+          "Multiply the element count by one element’s size.",
+          "malloc takes bytes."
+        ],
+        "answer": "Twelve bytes. Call malloc(count * sizeof(int)) only after validating the product."
+      },
+      {
+        "title": "Separate admission and allocation",
+        "task": "Predict 3 0 and 3 1 in the starter and after the repair. Locate the controlled rejection.",
+        "hints": [
+          "Flag zero returns NULL before malloc.",
+          "The starter returns NULL even in the admitted branch."
+        ],
+        "answer": "Before editing, both yield allocation-failed. After fixing, 3 0 remains a controlled failure; successful allocation for 3 1 yields sum 6."
+      },
+      {
+        "title": "Check which slots can be read",
+        "task": "Allocation succeeded for three ints. Only the first two slots have been assigned 1 and 2. What is needed before summing all three?",
+        "hints": [
+          "malloc does not initialise each int to zero.",
+          "Read a slot only after writing its value."
+        ],
+        "answer": "Write 3 into the third slot first. The sum of all three then becomes 6."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Use the positive even numbers 2..2×count and preserve the allocation guard.",
         "criteria": [
@@ -305,7 +342,8 @@
       "form": "int *values = malloc(count * sizeof *values);\nif (values == NULL) {\n    return 1;\n}",
       "example": "const size_t count = 3;\nint *values = malloc(count * sizeof *values);\nif (values != NULL) {\n    values[0] = 1;\n    free(values);\n}",
       "explanation": "malloc from <stdlib.h> requests bytes. sizeof *values gives the size of one int. Check the returned pointer for NULL before writing.",
-      "mistake": "malloc leaves the element values uninitialized. Store every value you intend to read or sum."
+      "mistake": "malloc leaves the element values uninitialized. Store every value you intend to read or sum.",
+      "application": "Allocate for the actual element count after checking size and pointer. Initialise only existing slots and release the block after use."
     },
     "focus": "    int *values = malloc(count * sizeof *values);\n    if (values == NULL) {\n        puts(\"allocation-failed\");\n        return 0;\n    }\n    values[0] = 1;\n    values[1] = 2;\n    values[2] = 3;"
   }

@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "An operation’s type is decided before its result is stored",
+      "paragraphs": [
+        "Reason about the reserve independently of the average. In (17 − 5) × 2 the parentheses first yield 12 free pieces and then double them to 24. Without parentheses, 17 − 5 × 2 subtracts the already doubled 10 and yields 7. Both expressions are valid syntax, so check the calculation.",
+        "Division has two operands. In pieces / stations both are int, so the result is the integer 4. Assignment into double converts that 4 to 4.0. To compute 4.25, convert one operand to double before /. Then the other operand participates in floating-point division too. Parentheses after a cast determine which value is converted.",
+        "The number 4.25 becomes the text 4.25 when printed with %.2f. This format controls representation rather than how division is performed. If you see 4.00, do not add digits to the format: inspect the expression before printf and pick a test that distinguishes integer and fractional results.",
+        "A useful diagnostic run changes one parameter. The error shows for 19 / 4, while for 20 / 4 both expressions yield five and the experiment cannot distinguish early from late conversion. Predict the reserve separately because it uses subtraction whereas the average depends on the original quantity."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Where the value changes",
       "paragraphs": [
@@ -230,6 +240,45 @@
     ],
     "exercises": [
       {
+        "title": "A divisible input hides the error",
+        "task": "Check the average in two copies with 20 cans and 4 days. Convert the operand in one and the integer quotient in the other, then repeat with 21 cans.",
+        "criteria": [
+          "For 20 both averages are 5.00.",
+          "For 21 they are 5.25 and 5.00 respectively."
+        ],
+        "hints": [
+          "Choose a second value with a nonzero remainder.",
+          "Keep the output format identical."
+        ],
+        "answer": "For 21 the early conversion preserves one quarter. The late conversion receives an already truncated 5."
+      },
+      {
+        "title": "Group the reserve calculation",
+        "task": "For 15 cans, 3 used in setup, and multiplier 2, compare versions with and without parentheses around subtraction. Predict both integer results.",
+        "criteria": [
+          "The parentheses give 24.",
+          "Without parentheses the result is 9."
+        ],
+        "hints": [
+          "Write out the subexpression first.",
+          "Without parentheses, multiplication takes precedence over subtraction."
+        ],
+        "answer": "The grouped expression is (15 − 3) × 2 = 24. Ungrouped, 3 × 2 = 6 is computed first and then 15 − 6 = 9."
+      },
+      {
+        "title": "Two fields, two hypotheses",
+        "task": "Keep 19 cans, setup 6, and 4 days in the starter. Repair the reserve separately from the average and record the expected value of each field after the relevant edit.",
+        "criteria": [
+          "The separate formulas yield 26 and 4.75.",
+          "Confirms the average uses the original 19."
+        ],
+        "hints": [
+          "Compute the reserve after setup.",
+          "Use the original total for the average and cast before /."
+        ],
+        "answer": "The reserve is (19 − 6) × 2 = 26. The average is 19.0 / 4 = 4.75. Dividing the remaining amount would answer a different question."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Restore cans = 19. Predict the result, then try (double)(cans / days) in a copy and compare the output.",
         "criteria": [
@@ -266,7 +315,8 @@
       "form": "int reserve = (count - setup) * factor;\ndouble average = (double)count / groups;",
       "example": "int count = 14, groups = 4;\ndouble average = (double)count / groups;",
       "explanation": "Casting before `/` makes one operand floating-point. The other is converted to the compatible type, so division retains its fractional part.",
-      "mistake": "In `(double)(count / groups)`, the cast receives an already integral result. Apply the conversion to a division operand."
+      "mistake": "In `(double)(count / groups)`, the cast receives an already integral result. Apply the conversion to a division operand.",
+      "application": "Convert an operand to double before division when the fractional part matters, and use parentheses when the grouping differs from operator precedence."
     },
     "focus": "int main(void)\n{\n    int pieces = 17;\n    int stations = 4;\n    int reserve = (pieces - 5) * 2;\n    double average = (double)pieces / stations;\n    printf(\"%d %.2f\\n\", reserve, average);\n    return 0;\n}"
   }

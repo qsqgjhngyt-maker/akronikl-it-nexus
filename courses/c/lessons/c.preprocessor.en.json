@@ -95,6 +95,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Which substitutions happen before compilation",
+      "paragraphs": [
+        "The example includes delivery_policy.h first. The preprocessor sees the profile setting and keeps the branch with CAPACITY equal to eight. Tokens from the inactive branch do not reach the compiler.",
+        "TOTAL receives 1 + 2 and its parentheses retain it as one quantity. The resulting computation is (1 + 2) × 8, giving 24 rather than 17.",
+        "Select profile one in packing_config.h before building. boxes is read only at run time, so the same build accepts different box counts without changing its profile.",
+        "A macro substitutes tokens. When another macro repeats a parameter, a side effect such as ++boxes may run more than once. Pass a simple value or use a function for the calculation."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Identify the failed build stage",
       "paragraphs": [
@@ -275,6 +285,33 @@
     ],
     "exercises": [
       {
+        "title": "Expand one expression",
+        "task": "With CAPACITY equal to eight, expand the parenthesized TOTAL(1 + 2) expression and evaluate it.",
+        "hints": [
+          "The argument contains an addition.",
+          "The parentheses keep it as a single factor."
+        ],
+        "answer": "The expansion preserves (1 + 2) * 8, giving 24."
+      },
+      {
+        "title": "Repair two selection points",
+        "task": "Select profile one in the header. In main.c print BOX_AMOUNT(boxes) instead of boxes. Try 0 and 3.",
+        "hints": [
+          "Profile one holds six per box.",
+          "Pass the number of boxes rather than the item count."
+        ],
+        "answer": "Expect items=0 and items=18. Keep the original syntax checks."
+      },
+      {
+        "title": "Explain when the choice is made",
+        "task": "A student enters 2 expecting another profile. Which values depend on stdin, and how is the profile changed?",
+        "hints": [
+          "stdin is read at run time.",
+          "The header is processed before compilation."
+        ],
+        "answer": "Input changes boxes. The profile comes from the header and requires editing the configuration and rebuilding."
+      },
+      {
         "title": "Check the earlier profile",
         "task": "In a copy of your solution set PACK_KIND to 0 and run with 3 again. Restore profile 1 afterward.",
         "criteria": [
@@ -308,7 +345,8 @@
       "form": "#define NAME value\n#define FORMULA(argument) ((argument) * (value))",
       "example": "#define CAPACITY 8\n#define TOTAL(count) ((count) * CAPACITY)",
       "explanation": "The preprocessor replaces sequences of tokens before compilation. Parentheses preserve the intended grouping when an argument is an expression.",
-      "mistake": "If TOTAL(count) expands to count * CAPACITY, the input 1 + 2 gives 1 + 2 * 8, or 17. Keep parentheses around both the argument and the replacement."
+      "mistake": "If TOTAL(count) expands to count * CAPACITY, the input 1 + 2 gives 1 + 2 * 8, or 17. Keep parentheses around both the argument and the replacement.",
+      "application": "Verify the selected configuration branch, then trace the parenthesized replacement. Distinguish build-time values from input supplied after launch."
     },
     "focus": "int main(void)\n{\n    printf(\"capacity=%d total=%d\\n\", CAPACITY, TOTAL(1 + 2));\n    return 0;\n}"
   }

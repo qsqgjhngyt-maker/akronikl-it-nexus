@@ -1,0 +1,551 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-invariants",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Invariants and validated updates",
+  "goal": "State the invariant for valid state and validate candidates before updating the object.",
+  "prerequisites": [
+    {
+      "text": "Represent related data as fields of an object.",
+      "lessonId": "python.dataclass"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-object-invariant",
+      "term": "Object invariant",
+      "aliases": [
+        "invariant",
+        "validation",
+        "state",
+        "инвариант"
+      ],
+      "definition": "An invariant bounds valid state after construction and after operations.",
+      "simple": "An invariant bounds valid state after construction and after operations.",
+      "purpose": "State the invariant for valid state and validate candidates before updating the object.",
+      "conditions": "Compute a candidate, then validate before writing it.",
+      "form": "candidate = self.used + amount\nif 0 < amount and candidate <= self.capacity:\n    self.used = candidate",
+      "example": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+      "breakdown": [
+        "Candidate 3 is valid and becomes the new used value.",
+        "Candidate 7 fails before assignment, leaving used at 3."
+      ],
+      "observation": "True 3\nFalse 3",
+      "mistake": "A method that writes first and then returns False can leave an invalid field. Validate a temporary value before assigning it.",
+      "lessons": [
+        "python.object-invariants"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Classes and state",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#class-and-instance-variables"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A rule that must remain true",
+      "paragraphs": [
+        "An invariant is a condition that holds after construction and after public operations. A schedule's booked count is between zero and capacity inclusive.",
+        "A method checks the request, computes a candidate and compares it with the rule. Only a valid candidate becomes the new state. Returning False on failure lets the caller report the result."
+      ]
+    },
+    {
+      "id": "candidate",
+      "title": "Validate the candidate state before writing",
+      "paragraphs": [
+        "Compare a successful booking for three seats and the subsequent rejection."
+      ],
+      "code": {
+        "source": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+        "stdin": "",
+        "output": "True 3\nFalse 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Candidate 3 is valid and becomes the new used value.",
+        "Candidate 7 fails before assignment, leaving used at 3."
+      ],
+      "trace": [
+        [
+          "1",
+          "used=0, capacity=5",
+          "reserve(3) → used=3",
+          "3 falls within range."
+        ],
+        [
+          "2",
+          "used=3, capacity=5",
+          "reserve(4) → used=3",
+          "Candidate 7 is rejected and the old value remains."
+        ]
+      ]
+    },
+    {
+      "id": "release",
+      "title": "Validate release as well",
+      "paragraphs": [
+        "Try releasing more than the booked count, then exactly the booked count."
+      ],
+      "code": {
+        "source": "class Schedule:\n    def __init__(self, used):\n        self.used = used\n\n    def release(self, amount):\n        if not 0 < amount <= self.used:\n            return False\n        self.used -= amount\n        return True\n\ndesk = Schedule(3)\nprint(desk.release(4), desk.used)\nprint(desk.release(3), desk.used)\n",
+        "stdin": "",
+        "output": "False 3\nTrue 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "An invalid amount is detected before any update.",
+        "The exact boundary of three frees all seats and leaves zero."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "A method that writes first and then returns False can leave an invalid field. Validate a temporary value before assigning it.",
+        "A capacity-only test can miss a negative booking. Validate the requested amount independently."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Choose distinct rejection cases",
+      "paragraphs": [
+        "At capacity five with three booked, test reserve(0), reserve(2) and reserve(3) independently.",
+        "0 is rejected, 2 reaches exact capacity, and 3 is rejected. Both rejections preserve used=3."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Which happens first: writing self.used or validating the candidate?",
+      "feedback": "Validate first so rejection preserves the previous state.",
+      "recall": "candidate"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "With used=3 and capacity=5, which new request passes?",
+      "correct": 1,
+      "options": [
+        "reserve(0)",
+        "reserve(2)",
+        "reserve(3)"
+      ],
+      "feedback": [
+        "The request size must be positive.",
+        "The result reaches exactly five.",
+        "The result of six exceeds capacity."
+      ],
+      "recall": "transfer"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does False alone fail to prove a proper rejection?",
+      "feedback": "Confirm that the stored fields remain unchanged after rejection.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.object-invariants-skill",
+    "prerequisites": [
+      "python.dataclass"
+    ]
+  },
+  "teaching": {
+    "scene": "The workshop accepts bookings up to capacity. Invalid commands must not overbook or free more than is reserved. After rejection, the next customer uses the same object.",
+    "predict": {
+      "prompt": "What is used after reserve(4) is rejected in the first example?",
+      "answer": "3. Candidate seven was checked and never written."
+    },
+    "syntax": {
+      "termId": "python-object-invariant",
+      "form": "candidate = self.used + amount\nif 0 < amount and candidate <= self.capacity:\n    self.used = candidate",
+      "example": "class Schedule:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def reserve(self, amount):\n        candidate = self.used + amount\n        if amount <= 0 or candidate > self.capacity:\n            return False\n        self.used = candidate\n        return True\n\ndesk = Schedule(5)\nprint(desk.reserve(3), desk.used)\nprint(desk.reserve(4), desk.used)\n",
+      "explanation": "An invariant bounds valid state after construction and after operations.",
+      "mistake": "A method that writes first and then returns False can leave an invalid field. Validate a temporary value before assigning it."
+    },
+    "practice": {
+      "strategy": "Write 0 <= used <= capacity first.",
+      "diagnosis": "Verify both status and state after a failure, then perform a valid update."
+    },
+    "apply": {
+      "prompt": "At capacity five with three booked, test reserve(0), reserve(2) and reserve(3) independently.",
+      "answer": "0 is rejected, 2 reaches exact capacity, and 3 is rejected. Both rejections preserve used=3."
+    },
+    "application": {
+      "prompt": "At capacity five with three booked, test reserve(0), reserve(2) and reserve(3) independently.",
+      "answer": "0 is rejected, 2 reaches exact capacity, and 3 is rejected. Both rejections preserve used=3.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dataclass",
+      "prompt": "Why store used and capacity separately?",
+      "answer": "Capacity sets the bound; used is the changing state."
+    },
+    "bridge": {
+      "lessonId": "python.iteration-value-position",
+      "prompt": "Next process sequences of requests by value and position.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-invariants.task-1",
+    "title": "Check whether seats fit",
+    "task": "Print whether the object can accept a booking based on available seats.",
+    "hint": "Check positivity first.",
+    "hints": [
+      "Check positivity first.",
+      "Compute available seats.",
+      "Exact remaining capacity is enough."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "Capacity, booked seats and request are integers on separate lines.",
+    "output": "True or False.",
+    "constraints": "0 <= booked <= capacity. A request must be positive and fit completely.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "capacity = int(input())\nused = int(input())\nrequest = int(input())\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "candidate",
+    "stdin": "6\n4\n2\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "6\n4\n2\n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "6\n4\n3\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "6\n4\n0\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-invariants.task-1",
+      "title": "Check whether seats fit",
+      "task": "Print whether the object can accept a booking based on available seats.",
+      "hint": "Check positivity first.",
+      "hints": [
+        "Check positivity first.",
+        "Compute available seats.",
+        "Exact remaining capacity is enough."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Capacity, booked seats and request are integers on separate lines.",
+      "output": "True or False.",
+      "constraints": "0 <= booked <= capacity. A request must be positive and fit completely.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "capacity = int(input())\nused = int(input())\nrequest = int(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "candidate",
+      "stdin": "6\n4\n2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "6\n4\n2\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "6\n4\n3\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "6\n4\n0\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-2",
+      "title": "Fix rejection side effects",
+      "task": "Preserve used on rejection, then print status and booked count.",
+      "hint": "Locate the premature assignment.",
+      "hints": [
+        "Locate the premature assignment.",
+        "Compute a temporary candidate.",
+        "Preserve the previous used value when over capacity."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Capacity, booked count and new request on separate lines.",
+      "output": "True or False and the booked count separated by a space.",
+      "constraints": "Initial state is valid. A positive request is accepted if it fits.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Schedule:\n    def __init__(self, capacity, used):\n        self.capacity = capacity\n        self.used = used\n\n    def reserve(self, amount):\n        self.used += amount\n        return amount > 0 and self.used <= self.capacity\n\ndesk = Schedule(int(input()), int(input()))\nprint(desk.reserve(int(input())), desk.used)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "5\n2\n3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n2\n3\n",
+          "output": "True 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "5\n2\n4\n",
+          "output": "False 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "5\n2\n-1\n",
+          "output": "False 2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-3",
+      "title": "Implement validated release",
+      "task": "Release seats twice and output the status and booked count after each.",
+      "hint": "Allow freeing exactly the booked seats.",
+      "hints": [
+        "Allow freeing exactly the booked seats.",
+        "Preserve state for the next call after failure.",
+        "Test a rejection followed by success."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Initial booked count and two integer releases, one per line.",
+      "output": "Two lines: True/False and the booked count.",
+      "constraints": "Allow only positive release amounts up to the booked count.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Schedule:\n    def __init__(self, used):\n        self.used = used\n\n    def release(self, amount):\n        pass\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "release",
+      "stdin": "5\n3\n2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n3\n2\n",
+          "output": "True 2\nTrue 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "3\n4\n2\n",
+          "output": "False 3\nTrue 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n0\n1\n",
+          "output": "False 0\nFalse 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-invariants.task-4",
+      "title": "Track stock through signed adjustments",
+      "task": "Store quantity in Stock. For each update check that the result is within 0–99. Print final quantity and rejection count.",
+      "hint": "Represent additions and subtractions as one candidate.",
+      "hints": [
+        "Represent additions and subtractions as one candidate.",
+        "Include both ends of the valid range.",
+        "Check later operations after a rejection."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Initial quantity 0–99, operation count 0–20 and one integer change per line.",
+      "output": "Quantity and rejection count on two lines.",
+      "constraints": "A zero change is valid. Rejection preserves the quantity.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n4\n3\n-8\n-7\n1\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n4\n3\n-8\n-7\n1\n",
+          "output": "1\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "98\n2\n2\n1\n",
+          "output": "99\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m7.lab",
+    "title": "Lab. A workshop booking log",
+    "task": "Implement Desk with capacity and booked count. For every command print its status and available seats, including after rejection.",
+    "hint": "Draw a state transition table for book and free.",
+    "hints": [
+      "Draw a state transition table for book and free.",
+      "For both commands, check that k is positive and the new count is within range before writing it.",
+      "Test filling the room, rejection, then the next operation's reported availability."
+    ],
+    "criteria": [
+      "Availability stays in range after every command.",
+      "Rejection leaves the object ready for the next valid change.",
+      "Results match all control cases."
+    ],
+    "steps": [
+      "Test book at exact capacity first.",
+      "Test releasing all seats and rejecting an excessive release.",
+      "Add a sequence with one rejection between two valid actions."
+    ],
+    "input": "Capacity in 0–100, then n in 0–20. Follow with n lines book k or free k, where k is an integer in -100–100.",
+    "output": "One line per command: ok AVAILABLE or invalid AVAILABLE. With no commands print empty.",
+    "constraints": "Initially no seats are booked. The adjustment k must be positive. The resulting booked count must stay between zero and capacity inclusive. Rejection preserves the previous value.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Desk:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.used = 0\n\n    def book(self, amount):\n        # TODO\n        pass\n\n    def free(self, amount):\n        # TODO\n        pass\n\n# TODO: read the command sequence and report status plus available seats.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "candidate",
+    "stdin": "5\n4\nbook 3\nbook 2\nbook 1\nfree 3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "5\n4\nbook 3\nbook 2\nbook 1\nfree 3\n",
+        "output": "ok 2\nok 0\ninvalid 0\nok 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "2\n4\nfree 1\nbook 2\nfree 3\nfree 2\n",
+        "output": "invalid 2\nok 0\ninvalid 0\nok 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "9\n0\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "0\n3\nbook 1\nfree 0\nbook -1\n",
+        "output": "invalid 0\ninvalid 0\ninvalid 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "100\n3\nbook 100\nfree 1\nbook 1\n",
+        "output": "ok 0\nok 1\nok 0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  }
+}

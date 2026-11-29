@@ -83,6 +83,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Разные исходы должны оставлять одинаковый порядок записей",
+      "paragraphs": [
+        "Операция обновления сначала ищет ID. Если запись найдена, проверяется разрешённая стрелка. В примере запрос 41 из RECEIVED не может сразу стать STORED: статус denied оставляет строку 41:1.",
+        "Когда следующий ввод разрешён, move_tray один раз меняет state. Новый статус ok и строка 41:2 доказывают вместе и результат операции, и изменение объекта.",
+        "В задаче вставка сравнивает идентификатор и проверяет вместимость. Порядок проверок наблюдаем: при полном складе запрос с существующим ID должен дать duplicate, а новый ID должен дать full.",
+        "При malformed строке оба запроса отклоняются вместе до действий. Для верной строки команды выполняются по порядку, а отказ отдельной команды не отменяет успех предыдущей. Запишите состояние после каждой команды, чтобы объяснить итог."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Локализуйте и проверьте ошибку",
       "paragraphs": [
@@ -272,13 +282,158 @@
     ],
     "exercises": [
       {
+        "title": "Вставка и поиск существующего ID",
+        "task": "Для 1 304 1 1 101 1 запишите два статуса и порядок записей. Что изменится, если вместо 101 вторая команда получит новый ID 512?",
+        "hints": [
+          "Первая команда заполняет третью позицию.",
+          "Повторный ID проверяется до вместимости."
+        ],
+        "answer": "Старый ключ даёт ok, duplicate и 101:1 203:2 304:1. Новый ключ даёт ok и full при том же итоговом списке."
+      },
+      {
+        "title": "Установите порядок проверок",
+        "task": "Добавьте в apply проверку, которая нужна перед сравнением *count == capacity. Проверьте два состояния: место ещё есть и место уже заполнено.",
+        "hints": [
+          "lookup уже вызывается до ветки вставки.",
+          "При существующем идентификаторе request не равен NULL."
+        ],
+        "answer": "После проверки состояния NEW и до capacity верните duplicate, если request != NULL. Существующий ID получает одинаковый статус при обеих вместимостях."
+      },
+      {
+        "title": "Порядок команд меняет исход",
+        "task": "Сравните вход 2 203 3 2 203 2 со входом 2 203 2 2 203 3. Всегда ли поздний отказ возвращает запись в прежнее состояние?",
+        "hints": [
+          "203 сначала в состоянии 2.",
+          "Совершившийся переход 2 → 3 остаётся в массиве."
+        ],
+        "answer": "Первый вход даёт ok, denied; второй — denied, ok. Оба заканчиваются 101:1 203:3. Отказ не отменяет другой выполненный запрос."
+      },
+      {
         "title": "Перенос идеи",
         "task": "Сформируйте две команды, которые переводят одну запись из 1 сразу в 3 через допустимые шаги. Затем переставьте команды и предскажите, где нарушится контракт.",
         "criteria": [
           "Для 2 101 2 2 101 3 получаются ok, ok и 101:3 203:2. Для обратного порядка — denied, ok и 101:2 203:2."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · журнал заявок с запросом состояния",
+      "goal": "Добавьте безопасное чтение состояния к журналу заявок. Проверьте, что запрос ничего не меняет, а вставка и переход соблюдают договор.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. В журнале с вместимостью 3 сначала есть 101:1 и 203:2. Запустите ввод из трёх команд на одной строке.",
+        "Для каждой команды заполните тройку «операция ID состояние». 1 вставляет новый ID только в состояние 1; 2 переводит знакомый ID из 1 в 2 или из 2 в 3; 3 с полем состояния 0 запрашивает состояние без записи. Допустимый ID 1…9999.",
+        "В отдельной функции query сначала проверьте, что третье поле равно 0, затем наличие записи. Для существующего ID выдайте state 1, state 2 или state 3 по сохранённому состоянию. Отсутствующая запись даёт missing. Для неверного третьего поля выдайте invalid.",
+        "Проверьте запрос 101 до и после перехода: введите 3 101 0 2 101 2 3 101 0. Запишите результат каждой команды и сравните сохранённые записи. Сделайте отдельные тесты с missing и неверным третьим полем.",
+        "Заполните третью позицию. Отдельно проверьте вставку дубликата и нового ID в полный журнал. После каждого отказа сделайте запрос к записи, чтобы убедиться, что она не изменилась."
+      ],
+      "evidence": [
+        "Сохранённый исходник отдельной лабораторной и таблица состояний после всех трёх команд.",
+        "В проверках есть два запроса до и после изменения, повторный ID в полном журнале, неизвестный ID и недопустимый синтаксис всей строки.",
+        "Кратко объяснено, почему query использует указатель на const и не меняет запись."
+      ],
+      "check": "Вход 3 101 0 2 101 2 3 101 0 даёт строки state 1, ok, state 2 и 101:2 203:2. Вход 1 304 1 1 101 1 3 304 0 даёт ok, duplicate, state 1 и 101:1 203:2 304:1.",
+      "hint": "Проверяйте требование третьего поля 0 раньше наличия записи. Для существующей записи выбирайте отдельный ответ по фактическому состоянию, не обращаясь к присваиванию.",
+      "criteria": [
+        "На одной строке не больше 63 байтов, ровно три тройки. Операция вне 1…3, ID вне 1…9999, отсутствие числа или посторонняя запись отклоняют весь вход одной строкой invalid. Поля состояния формально читаются от 0 до 9; ограничения команды проверяются после разбора.",
+        "Вставка требует состояние 1. Проверяйте duplicate до full. Для перехода — known state 1…3, затем missing либо разрешённый переход; остальные допустимые по виду, но запрещённые переходы дают denied.",
+        "Печатайте три результата операций на отдельных строках, затем одну строку id:state через одиночные пробелы в исходном порядке вставки. Запрос с режимом 3 должен читать только существующее состояние и сохранять этот порядок.",
+        "Строки после трёх команд игнорируются. Запрос не добавляет запись и не заменяет существующую."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum State { NEW = 1, ACTIVE = 2, DONE = 3 };\n\nstruct Request {\n    int id;\n    enum State state;\n};\n\nstatic struct Request *lookup(struct Request requests[], size_t count, int id)\n{\n    for (size_t i = 0; i < count; ++i) {\n        if (requests[i].id == id) {\n            return &requests[i];\n        }\n    }\n    return NULL;\n}\n\nstatic const char *apply(struct Request requests[], size_t *count, size_t capacity,\n                         int operation, int id, int state)\n{\n    if (state != NEW && state != ACTIVE && state != DONE) {\n        return \"invalid\";\n    }\n    struct Request *request = lookup(requests, *count, id);\n    if (operation == 1) {\n        if (state != NEW) {\n            return \"invalid\";\n        }\n        if (request != NULL) {\n            return \"duplicate\";\n        }\n        if (*count == capacity) {\n            return \"full\";\n        }\n        requests[*count] = (struct Request){ .id = id, .state = NEW };\n        ++*count;\n        return \"ok\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    if ((request->state == NEW && state == ACTIVE) ||\n        (request->state == ACTIVE && state == DONE)) {\n        request->state = (enum State)state;\n        return \"ok\";\n    }\n    return \"denied\";\n}\n\nstatic const char *query(const struct Request *request, int state)\n{\n    if (state != 0) {\n        return \"invalid\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    return \"invalid\"; /* TODO: report the stored state without modifying it. */\n}\n\nint main(void)\n{\n    int values[9];\n    const int minimum[] = {1, 1, 0, 1, 1, 0, 1, 1, 0};\n    const int maximum[] = {3, 9999, 9, 3, 9999, 9, 3, 9999, 9};\n    if (!read_values(values, minimum, maximum, 9)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    struct Request requests[3] = {{101, NEW}, {203, ACTIVE}};\n    size_t count = 2;\n    const size_t capacity = sizeof requests / sizeof requests[0];\n    for (size_t i = 0; i < 9; i += 3) {\n        int operation = values[i];\n        int id = values[i + 1];\n        int state = values[i + 2];\n        if (operation == 3) {\n            puts(query(lookup(requests, count, id), state));\n        } else {\n            puts(apply(requests, &count, capacity, operation, id, state));\n        }\n    }\n    for (size_t i = 0; i < count; ++i) {\n        printf(\"%s%d:%d\", i == 0 ? \"\" : \" \", requests[i].id, (int)requests[i].state);\n    }\n    putchar('\\n');\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "3 101 0 2 101 2 3 101 0\n",
+      "cases": [
+        {
+          "label": "Запрос до и после изменения",
+          "input": "3 101 0 2 101 2 3 101 0\n",
+          "output": "state 1\nok\nstate 2\n101:2 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отсутствующий ID и переход",
+          "input": "3 203 0 3 999 0 2 203 3\n",
+          "output": "state 2\nmissing\nok\n101:1 203:3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дубликат в полном журнале",
+          "input": "1 304 1 1 101 1 3 304 0\n",
+          "output": "ok\nduplicate\nstate 1\n101:1 203:2 304:1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Новый ID в полном журнале",
+          "input": "1 304 1 1 305 1 3 305 0\n",
+          "output": "ok\nfull\nmissing\n101:1 203:2 304:1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Два некорректных поля состояния",
+          "input": "3 101 1 2 203 0 3 203 0\n",
+          "output": "invalid\ninvalid\nstate 2\n101:1 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Неизвестная операция отклоняет весь ввод",
+          "input": "3 101 0 4 203 2 3 101 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Запрещённый переход и разрешённый шаг",
+          "input": "2 101 3 2 101 2 3 101 0\n",
+          "output": "denied\nok\nstate 2\n101:2 203:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Вставка, обновление и запрос",
+          "input": "1 304 1 2 304 2 3 304 0\n",
+          "output": "ok\nok\nstate 2\n101:1 203:2 304:2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Все сохранённые варианты ответа",
+          "input": "2 203 3 3 203 0 3 101 0\n",
+          "output": "ok\nstate 3\nstate 1\n101:1 203:3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пропущена третья команда",
+          "input": "3 203 0 3 101 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum State { NEW = 1, ACTIVE = 2, DONE = 3 };\n\nstruct Request {\n    int id;\n    enum State state;\n};\n\nstatic struct Request *lookup(struct Request requests[], size_t count, int id)\n{\n    for (size_t i = 0; i < count; ++i) {\n        if (requests[i].id == id) {\n            return &requests[i];\n        }\n    }\n    return NULL;\n}\n\nstatic const char *apply(struct Request requests[], size_t *count, size_t capacity,\n                         int operation, int id, int state)\n{\n    if (state != NEW && state != ACTIVE && state != DONE) {\n        return \"invalid\";\n    }\n    struct Request *request = lookup(requests, *count, id);\n    if (operation == 1) {\n        if (state != NEW) {\n            return \"invalid\";\n        }\n        if (request != NULL) {\n            return \"duplicate\";\n        }\n        if (*count == capacity) {\n            return \"full\";\n        }\n        requests[*count] = (struct Request){ .id = id, .state = NEW };\n        ++*count;\n        return \"ok\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    if ((request->state == NEW && state == ACTIVE) ||\n        (request->state == ACTIVE && state == DONE)) {\n        request->state = (enum State)state;\n        return \"ok\";\n    }\n    return \"denied\";\n}\n\nstatic const char *query(const struct Request *request, int state)\n{\n    if (state != 0) {\n        return \"invalid\";\n    }\n    if (request == NULL) {\n        return \"missing\";\n    }\n    switch (request->state) {\n    case NEW: return \"state 1\";\n    case ACTIVE: return \"state 2\";\n    case DONE: return \"state 3\";\n    }\n    return \"invalid\";\n}\n\nint main(void)\n{\n    int values[9];\n    const int minimum[] = {1, 1, 0, 1, 1, 0, 1, 1, 0};\n    const int maximum[] = {3, 9999, 9, 3, 9999, 9, 3, 9999, 9};\n    if (!read_values(values, minimum, maximum, 9)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    struct Request requests[3] = {{101, NEW}, {203, ACTIVE}};\n    size_t count = 2;\n    const size_t capacity = sizeof requests / sizeof requests[0];\n    for (size_t i = 0; i < 9; i += 3) {\n        int operation = values[i];\n        int id = values[i + 1];\n        int state = values[i + 2];\n        if (operation == 3) {\n            puts(query(lookup(requests, count, id), state));\n        } else {\n            puts(apply(requests, &count, capacity, operation, id, state));\n        }\n    }\n    for (size_t i = 0; i < count; ++i) {\n        printf(\"%s%d:%d\", i == 0 ? \"\" : \" \", requests[i].id, (int)requests[i].state);\n    }\n    putchar('\\n');\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.record-operation-invariants",
@@ -306,7 +461,8 @@
       "form": "if (!allowed) {\n    return 0;\n}\nrecord->state = next;",
       "example": "struct Tray tray = {41, RECEIVED};\nint accepted = move_tray(&tray, CHECKED);",
       "explanation": "Инвариант должен выполняться после каждой операции. Проверки перед записью сохраняют прежнее состояние на ветке отказа.",
-      "mistake": "Запись до проверки оставляет частично изменённое состояние. Сначала проверьте переход и условия вставки, затем фиксируйте результат."
+      "mistake": "Запись до проверки оставляет частично изменённое состояние. Сначала проверьте переход и условия вставки, затем фиксируйте результат.",
+      "application": "Сформулируйте приоритет отказов и тестируйте его там, где применяются два условия. Сверяйте и ответ каждой команды, и итоговый список."
     },
     "focus": "    if (!((tray->state == RECEIVED && next == CHECKED) ||\n          (tray->state == CHECKED && next == STORED))) {\n        return 0;\n    }\n    tray->state = next;"
   }

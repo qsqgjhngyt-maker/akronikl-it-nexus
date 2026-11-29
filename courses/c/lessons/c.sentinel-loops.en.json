@@ -97,6 +97,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "A stop signal is not another measurement",
+      "paragraphs": [
+        "Trace reads 5, 7, -1, and 9. After 5 the counter is 1 and after 7 it is 2. The helper accepts the special -1, but break happens before the increment. The line 9 is never read. The stop signal adds no value to the summary.",
+        "In the independent task 999 is a command and end-of-stream can also finish the sequence. A blank line between numbers is not EOF: a line exists but fails parsing. Treating this case as end-of-input would hide an invalid measurement.",
+        "Keep count and sum for measurements only. At STOP or EOF the accumulated state is final. After eight valid temperatures, a subsequent 999 may end the sequence but a ninth measurement exceeds the contract. Apply the limit based on the kind of record.",
+        "A boundary check should distinguish both output and the reason for stopping. Compare the same valid records ending with EOF and with 999, then substitute a blank line for 999. The first two agree, while the third reveals invalid input."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "A stop signal does not count as data",
       "paragraphs": [
@@ -216,6 +226,43 @@
     ],
     "exercises": [
       {
+        "title": "One temperature, two endings",
+        "task": "Compare 7 followed by EOF with 7, 999, 61. Explain why the same summary survives.",
+        "criteria": [
+          "Both runs output 1 7.",
+          "The value 61 after 999 is not read."
+        ],
+        "hints": [
+          "After the first valid read, count = 1 and sum = 7.",
+          "Both branches leave the loop without another measurement."
+        ],
+        "answer": "EOF and the 999 sentinel end accumulation. State remains 1 and 7, and no tail is processed."
+      },
+      {
+        "title": "Missing measurement or blank record",
+        "task": "Compare an empty stream with a single empty line ending in a newline. Explain the outcomes.",
+        "criteria": [
+          "An empty stream gives empty; a blank line gives invalid."
+        ],
+        "hints": [
+          "Having no records is allowed.",
+          "A line that was read must contain a value or command."
+        ],
+        "answer": "EOF before the first line is normal termination with no measurements. A blank line violates the format of an existing record."
+      },
+      {
+        "title": "Stop just after the eighth",
+        "task": "Run eight lines containing temperature 2 followed by 999. In a separate input replace 999 with a ninth 2.",
+        "criteria": [
+          "The first run gives 8 16; the second gives only invalid."
+        ],
+        "hints": [
+          "The limit applies to measurements rather than commands.",
+          "Compare the branches before updating sum."
+        ],
+        "answer": "999 ends the summary after eight records. The ninth measurement violates the contract, so no partial summary is printed."
+      },
+      {
         "title": "Explain the last repetition",
         "task": "Put 999 on the first line and a valid temperature on the second. Trace why processing ends and which value reaches the sum.",
         "criteria": [
@@ -333,7 +380,8 @@
       "form": "if (value == sentinel) {\n    break;\n}\n++count;",
       "example": "for (int i = 0; i < length; ++i) {\n    if (events[i] == -1) { break; }\n    ++count;\n}",
       "explanation": "A sentinel commands termination. The break check comes before the counter update, so the marker itself contributes no event.",
-      "mistake": "Checking the ordinary range first can reject a valid stop command. Classify the marker separately."
+      "mistake": "Checking the ordinary range first can reject a valid stop command. Classify the marker separately.",
+      "application": "Use a loop with explicit exit reasons when the number of records is unknown and a stop command is distinct from data."
     },
     "focus": "int main(void)\n{\n    int count = 0;\n    while (1) {\n        int event;\n        int state = read_integer(-1, 20, &event);\n        if (state == READ_END) {\n            break;\n        }\n        if (state != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (event == -1) {\n            break;\n        }\n        if (count == 5) {\n            puts(\"invalid\");\n            return 0;\n        }\n        ++count;\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}"
   }

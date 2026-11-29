@@ -126,6 +126,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "End of stream is distinct from a line ending",
+      "paragraphs": [
+        "fgetc returns an int that distinguishes a byte from EOF. '\\n' is an ordinary byte read from the stream. A copy must preserve it just as it preserves digits.",
+        "The fixture 18 LF 21 LF contains six bytes. If the loop stops at its first LF, it stores only the two bytes 18. The report must not treat that as a complete copy.",
+        "Store at most 64 bytes but check whether a 65th exists. Resolve that before opening copy.txt. After EOF, test ferror: an error can also end a read.",
+        "Write to a separate destination only after reading and closing the source successfully. Check the number of bytes written and fclose. Verify exact bytes in copy.txt even when stdout is short."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Distinguish EOF, an error, and a partial copy",
       "paragraphs": [
@@ -342,6 +352,33 @@
     ],
     "exercises": [
       {
+        "title": "Count every byte",
+        "task": "The file contains 18, LF, 21, LF. Give the correct byte count and the observable difference in the starter.",
+        "hints": [
+          "Each digit occupies one byte here.",
+          "Both LF bytes belong in the result."
+        ],
+        "answer": "The correct report is written 6 with all six bytes in copy.txt. The starter stops before the first LF and reports written 2."
+      },
+      {
+        "title": "Remove the premature stop",
+        "task": "Repair the fgetc loop. Test a two-line file and another fixture containing only one LF.",
+        "hints": [
+          "A newline does not end the loop.",
+          "EOF remains the distinct stop signal."
+        ],
+        "answer": "Keep only (byte = fgetc(input)) != EOF. A single-LF file yields written 1 and copies that byte."
+      },
+      {
+        "title": "Differentiate empty input from missing input",
+        "task": "Compare a present zero-byte fixture with a missing input/route.txt. List status, exit code, and output artifact.",
+        "hints": [
+          "An empty file can still open successfully.",
+          "Missing input is detected before output creation."
+        ],
+        "answer": "An empty fixture produces written 0, code 0, and an empty copy.txt. Missing input gives open-input-error and code 1 without an output file."
+      },
+      {
         "title": "Empty input and input without a trailing LF",
         "task": "In a separate copy, clear input/route.txt without removing it. Run and download copy.txt. Then write 18 and 21 on two lines in that copy, without an LF after 21. Run and download again. Wait until the comparison is complete before saving output files to the project.",
         "criteria": [
@@ -376,7 +413,8 @@
       "form": "int byte;\nwhile ((byte = fgetc(stream)) != EOF) {\n    /* byte contains a value read from the stream */\n}",
       "example": "int byte;\nwhile ((byte = fgetc(input)) != EOF) {\n    bytes[length++] = (unsigned char)byte;\n}",
       "explanation": "fgetc returns int so it can represent unsigned char values and the separate EOF sentinel. After EOF, use ferror to distinguish end-of-file from a read error.",
-      "mistake": "Keep the result from fgetc in int until you compare it with EOF. Convert to unsigned char after a successful read and a capacity check."
+      "mistake": "Keep the result from fgetc in int until you compare it with EOF. Convert to unsigned char after a successful read and a capacity check.",
+      "application": "Use int for fgetc and compare with EOF before handling the byte. Check size, read errors, writes, and closing separately."
     },
     "focus": "    int byte;\n    while ((byte = fgetc(input)) != EOF) {\n        if (length == sizeof bytes) {\n            problem = \"input-too-long\";\n            break;\n        }\n        bytes[length++] = (unsigned char)byte;\n    }\n    if (problem == NULL && ferror(input)) {\n        problem = \"read-error\";\n    }\n    if (fclose(input) == EOF && problem == NULL) {"
   }

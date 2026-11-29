@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.main-guard",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "Entry points and the __name__ test",
+  "goal": "Build a module that exposes calculations for import and runs console input only at its own entry point.",
+  "prerequisites": [
+    {
+      "text": "Understand what names an import binds.",
+      "lessonId": "python.stdlib-imports"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-main-guard",
+      "term": "Entry-point guard",
+      "aliases": [
+        "__name__",
+        "__main__",
+        "main",
+        "import"
+      ],
+      "definition": "Checking __name__ starts the console function for a direct module run.",
+      "simple": "Checking __name__ starts the console function for a direct module run.",
+      "purpose": "Build a module that exposes calculations for import and runs console input only at its own entry point.",
+      "conditions": "Top-level statements must be suitable for import.",
+      "form": "if __name__ == '__main__':\n    main()",
+      "example": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+      "breakdown": [
+        "Defining main binds a name and prepares a function.",
+        "print(__name__) is a top-level statement. The condition below is true and calls main."
+      ],
+      "observation": "__main__\nreport started",
+      "mistake": "If import waits on stdin, locate input statements outside functions and unguarded calls. Put interactive code inside a function.",
+      "lessons": [
+        "python.main-guard"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Executing modules as scripts",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#executing-modules-as-scripts"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Top-level statements run when imported",
+      "paragraphs": [
+        "On a first ordinary import Python executes the module body to bind its definitions and initialize its data. A top-level input or print runs too.",
+        "For a direct run __name__ equals '__main__'. An imported module gets its own name, such as stock_report. Guard the call to main() and leave definitions available."
+      ]
+    },
+    {
+      "id": "entry",
+      "title": "Inspect the real entry point",
+      "paragraphs": [
+        "When main.py runs directly, __name__ is '__main__'. Predict the order of the two output lines."
+      ],
+      "code": {
+        "source": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+        "stdin": "",
+        "output": "__main__\nreport started\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Defining main binds a name and prepares a function.",
+        "print(__name__) is a top-level statement. The condition below is true and calls main."
+      ]
+    },
+    {
+      "id": "compare-name",
+      "title": "Compare two modes",
+      "paragraphs": [
+        "The function uses a supplied name to illustrate the rule. For a normal run Python assigns __name__ itself."
+      ],
+      "code": {
+        "source": "def launched_as_script(module_name):\n    return module_name == '__main__'\n\nprint(launched_as_script('__main__'))\nprint(launched_as_script('stock_report'))\n",
+        "stdin": "",
+        "output": "True\nFalse\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A direct run makes the condition true.",
+        "Importing stock_report makes the condition false, so it skips the guarded call to main."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If import waits on stdin, locate input statements outside functions and unguarded calls. Put interactive code inside a function.",
+        "If a direct run is silent, check both sets of underscores in __name__ and '__main__' and the call to main()."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Make the module easy to test",
+      "paragraphs": [
+        "Remove the top-level print(__name__) in the first example. Describe how execution and import then differ.",
+        "A direct run prints report started. Import makes main available without printing."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What does __name__ hold in imported stock_report.py?",
+      "feedback": "stock_report, without the file suffix.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which comparison identifies a direct run?",
+      "correct": 2,
+      "options": [
+        "__name__ == 'main'",
+        "__name__ == '__name__'",
+        "__name__ == '__main__'"
+      ],
+      "feedback": [
+        "Both pairs of underscores are missing.",
+        "That is a different string.",
+        "That is the default name of the entry module."
+      ],
+      "recall": "entry"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Import prints loading even though main is skipped. What do you look for?",
+      "feedback": "Find a top-level print or an unguarded call to a function that prints.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.main-guard-skill",
+    "prerequisites": [
+      "python.stdlib-imports"
+    ]
+  },
+  "teaching": {
+    "scene": "Another student wants to test your calculation, yet importing the program asks for input. Move the user interaction into main and add a mode check.",
+    "predict": {
+      "prompt": "Does print(__name__) run only after main is called, or immediately?",
+      "answer": "It is a top-level statement and runs before the __name__ comparison."
+    },
+    "syntax": {
+      "termId": "python-main-guard",
+      "form": "if __name__ == '__main__':\n    main()",
+      "example": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+      "explanation": "Checking __name__ starts the console function for a direct module run.",
+      "mistake": "If import waits on stdin, locate input statements outside functions and unguarded calls. Put interactive code inside a function."
+    },
+    "practice": {
+      "strategy": "Identify computations that do not need input and move user interaction into main.",
+      "diagnosis": "Test a direct run and import separately."
+    },
+    "apply": {
+      "prompt": "Remove the top-level print(__name__) in the first example. Describe how execution and import then differ.",
+      "answer": "A direct run prints report started. Import makes main available without printing."
+    },
+    "application": {
+      "prompt": "Remove the top-level print(__name__) in the first example. Describe how execution and import then differ.",
+      "answer": "A direct run prints report started. Import makes main available without printing.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.stdlib-imports",
+      "prompt": "How do you access isqrt after import math?",
+      "answer": "Use math.isqrt. That import binds the name math."
+    },
+    "bridge": {
+      "lessonId": "python.multifile-local",
+      "prompt": "Next move computation into another file and test it separately.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.main-guard.task-1",
+    "title": "Call the entry point",
+    "task": "Complete the guard. On a direct run, main prints double the input.",
+    "hint": "Check that main already does the calculation.",
+    "hints": [
+      "Check that main already does the calculation.",
+      "Add the __name__ guard.",
+      "Include parentheses when calling main."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "One integer in -1000 to 1000.",
+    "output": "The doubled value.",
+    "constraints": "Defining main must leave input unread until the call.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def main():\n    value = int(input())\n    print(value * 2)\n\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "entry",
+    "stdin": "5\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "5\n",
+        "output": "10\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "-3\n",
+        "output": "-6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.main-guard.task-1",
+      "title": "Call the entry point",
+      "task": "Complete the guard. On a direct run, main prints double the input.",
+      "hint": "Check that main already does the calculation.",
+      "hints": [
+        "Check that main already does the calculation.",
+        "Add the __name__ guard.",
+        "Include parentheses when calling main."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One integer in -1000 to 1000.",
+      "output": "The doubled value.",
+      "constraints": "Defining main must leave input unread until the call.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def main():\n    value = int(input())\n    print(value * 2)\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "entry",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "-3\n",
+          "output": "-6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-2",
+      "title": "Repair the direct-run check",
+      "task": "Fix the guard. On a direct run print the total price for three identical units.",
+      "hint": "Compare the string 'main' with actual __name__.",
+      "hints": [
+        "Compare the string 'main' with actual __name__.",
+        "Check the trailing underscores.",
+        "Try a price of zero."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One integer giving the nonnegative unit price.",
+      "output": "Cost of three units.",
+      "constraints": "Keep total as a value-returning function.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total(unit):\n    return unit * 3\n\ndef main():\n    print(total(int(input())))\n\nif __name__ == 'main':\n    main()\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "8\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "8\n",
+          "output": "24\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "14\n",
+          "output": "42\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-3",
+      "title": "Model two module names",
+      "task": "Read a string representing a module name. Print script for '__main__' or imported otherwise.",
+      "hint": "The supplied name is separate from the actual __name__.",
+      "hints": [
+        "The supplied name is separate from the actual __name__.",
+        "Check exact equality.",
+        "main without underscores gives imported."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One line.",
+      "output": "script or imported.",
+      "constraints": "Compare the supplied name. This models either mode.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "module_name = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "compare-name",
+      "stdin": "__main__\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "__main__\n",
+          "output": "script\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "catalog\n",
+          "output": "imported\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "main\n",
+          "output": "imported\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-4",
+      "title": "Separate input from the calculation",
+      "task": "Complete a small report program. trip_cost returns the product, main reads two lines and prints the total, and an entry-point guard calls main.",
+      "hint": "Start with a return value.",
+      "hints": [
+        "Start with a return value.",
+        "Put input inside main.",
+        "Test a zero trip count separately."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Two integers on separate lines: trip count and fare.",
+      "output": "One integer giving total cost.",
+      "constraints": "Both numbers are in 0–1000.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: define trip_cost and main.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n7\n",
+          "output": "28\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n9\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "1000\n1000\n",
+          "output": "1000000\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Locally compare execution and import",
+    "requirements": [
+      "Python 3 in a separate empty exercise directory."
+    ],
+    "steps": [
+      "Save the code below as stock_report.py.",
+      "From that directory, run python stock_report.py.",
+      "Then run python -c \"import stock_report; print(stock_report.__name__)\"."
+    ],
+    "source": "def main():\n    print('report started')\n\nif __name__ == '__main__':\n    main()",
+    "expected": "The first command prints report started. The second prints only stock_report."
+  }
+}

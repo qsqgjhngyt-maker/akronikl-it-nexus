@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.stable-sort",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Сортировка и устойчивость",
+  "goal": "Сортируйте записи по ключу, сохраняя порядок совпавших ключей. Проверьте, поменялся ли исходный список.",
+  "prerequisites": [
+    {
+      "lessonId": "python.dictionary-index",
+      "text": "Понимаете порядок записи в коллекции и результат индекса."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-stable-sort",
+      "term": "Устойчивая сортировка",
+      "aliases": [
+        "sorted",
+        "sort",
+        "key",
+        "stable",
+        "устойчивость"
+      ],
+      "definition": "При устойчивой сортировке записи с равным ключом выходят в том же порядке, в котором пришли. Python гарантирует это для sorted и list.sort.",
+      "simple": "key извлекает то, что сравниваем. Для пары (имя, приоритет) item[1] — число. Целые записи остаются в результате.",
+      "purpose": "Сортируйте записи по ключу, сохраняя порядок совпавших ключей. Проверьте, поменялся ли исходный список.",
+      "conditions": "Если порядок нужен по убыванию, примените reverse=True к самой сортировке. Разворот уже упорядоченного результата перевернёт и группы с равными ключами.",
+      "form": "ordered = sorted(rows, key=lambda item: item[1])",
+      "example": "rows = [(\"Dana\", 2), (\"Zoe\", 1), (\"Ana\", 1)]\nordered = sorted(rows, key=lambda row: row[1])\nprint(*(name for name, _ in ordered))\nprint(*(name for name, _ in rows))\n",
+      "breakdown": [
+        "Результат сортировки сначала содержит оба ключа 1.",
+        "Порядок исходной последовательности остался прежним."
+      ],
+      "observation": "Zoe Ana Dana\nDana Zoe Ana\n",
+      "mistake": "Убедитесь, что сравнивается только ожидаемый ключ. Затем проверьте, не развёрнут ли список после сортировки.",
+      "lessons": [
+        "python.stable-sort"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Устойчивость и сложная сортировка",
+        "url": "https://docs.python.org/3.12/howto/sorting.html#sort-stability-and-complex-sorts"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Отсортируйте ключ и сохраните запись",
+      "paragraphs": [
+        "key извлекает то, что сравниваем. Для пары (имя, приоритет) item[1] — число. Целые записи остаются в результате.",
+        "Устойчивость действует только при равных ключах. Если добавить имя к ключу, два одинаковых приоритета с разными именами перестанут быть равными ключами.",
+        "sorted строит новый список, list.sort меняет прежний и возвращает None. Выберите по договору вызывающего."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Две заявки с приоритетом 1",
+      "paragraphs": [
+        "Последовательность Dana 2, Zoe 1, Ana 1 дана в порядке поступления."
+      ],
+      "code": {
+        "source": "rows = [(\"Dana\", 2), (\"Zoe\", 1), (\"Ana\", 1)]\nordered = sorted(rows, key=lambda row: row[1])\nprint(*(name for name, _ in ordered))\nprint(*(name for name, _ in rows))\n",
+        "stdin": "",
+        "output": "Zoe Ana Dana\nDana Zoe Ana\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Результат сортировки сначала содержит оба ключа 1.",
+        "Порядок исходной последовательности остался прежним."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Убывание сохраняет равенства",
+      "paragraphs": [
+        "reverse=True меняет направление сравнения, но сохраняет исходный порядок одинаковых ключей.",
+        "sorted(...)[::-1] разворачивает весь порядок, в том числе порядок каждой группы совпавших ключей. Для заявок это другая политика."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему поменялся порядок равных",
+      "paragraphs": [
+        "Убедитесь, что сравнивается только ожидаемый ключ. Затем проверьте, не развёрнут ли список после сортировки.",
+        "Если порядок нужен по убыванию, примените reverse=True к самой сортировке. Разворот уже упорядоченного результата перевернёт и группы с равными ключами."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Правило для двух ключей",
+      "paragraphs": [
+        "Если при равном приоритете нужен порядок по имени, какое изменение явно отражает требование?",
+        "Используйте ключ (row[1], row[0]). Порядок поступления сохранится только для записей с равными обоими полями."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Зачем хранить имя вместе с приоритетом?",
+      "feedback": "Результатом должна быть целая заявка. Отдельно отсортированные значения теряют связь с именем.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что вернёт rows.sort(key=...)?",
+      "options": [
+        "Новый список",
+        "Исходный список",
+        "None, при этом порядок rows уже изменён"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Новый список даёт sorted.",
+        "rows можно прочитать после вызова, но он не возвращается.",
+        "Верно. Проверьте побочное изменение отдельно."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Если при равном приоритете нужен порядок по имени, какое изменение явно отражает требование?",
+      "feedback": "Используйте ключ (row[1], row[0]). Порядок поступления сохранится только для записей с равными обоими полями.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.stable-sort-skill",
+    "prerequisites": [
+      "python.dictionary-index"
+    ]
+  },
+  "teaching": {
+    "scene": "Запросы ставят в порядок срочности. При одинаковой срочности раньше обслуживают того, кто пришёл первым. В двух равных по срочности строках имя не должно изменить очередь.",
+    "predict": {
+      "prompt": "Кто будет первым: Алфавитно ранняя Ana или поступившая раньше Zoe?",
+      "answer": "Zoe. У неё тот же ключ 1, что у Ana, и она поступила раньше."
+    },
+    "syntax": {
+      "termId": "python-stable-sort",
+      "form": "ordered = sorted(rows, key=lambda item: item[1])",
+      "example": "rows = [(\"Dana\", 2), (\"Zoe\", 1), (\"Ana\", 1)]\nordered = sorted(rows, key=lambda row: row[1])\nprint(*(name for name, _ in ordered))\nprint(*(name for name, _ in rows))\n",
+      "explanation": "При устойчивой сортировке записи с равным ключом выходят в том же порядке, в котором пришли. Python гарантирует это для sorted и list.sort.",
+      "mistake": "Убедитесь, что сравнивается только ожидаемый ключ. Затем проверьте, не развёрнут ли список после сортировки."
+    },
+    "practice": {
+      "strategy": "Проверьте повтор приоритета на разных именах и исходную последовательность после сортировки.",
+      "diagnosis": "Убедитесь, что сравнивается только ожидаемый ключ. Затем проверьте, не развёрнут ли список после сортировки."
+    },
+    "apply": {
+      "prompt": "Если при равном приоритете нужен порядок по имени, какое изменение явно отражает требование?",
+      "answer": "Используйте ключ (row[1], row[0]). Порядок поступления сохранится только для записей с равными обоими полями."
+    },
+    "application": {
+      "prompt": "Если при равном приоритете нужен порядок по имени, какое изменение явно отражает требование?",
+      "answer": "Используйте ключ (row[1], row[0]). Порядок поступления сохранится только для записей с равными обоими полями.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dictionary-index",
+      "prompt": "Зачем хранить имя вместе с приоритетом?",
+      "answer": "Результатом должна быть целая заявка. Отдельно отсортированные значения теряют связь с именем."
+    },
+    "bridge": {
+      "lessonId": "python.binary-search",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.stable-sort.task-1",
+    "title": "Очередь по ключу",
+    "task": "Отсортируйте записи по возрастанию приоритета. При равенстве сохраняйте порядок поступления.",
+    "input": "N от 0 до 12, затем N строк name priority.",
+    "output": "order и имена.",
+    "constraints": "Имена без пробелов, приоритеты 0–9.",
+    "hint": "Извлеките второе поле числом.",
+    "hints": [
+      "Извлеките второе поле числом.",
+      "Примените sorted с key.",
+      "Имена из результата можно распаковать в print."
+    ],
+    "criteria": [
+      "Равный ключ не создаёт второго скрытого правила."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "rows = []\nfor _ in range(int(input())):\n    name, priority = input().split()\n    rows.append((name, int(priority)))\n\n# TODO: sort by priority only\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "3\nDana 2\nZoe 1\nAna 1\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "3\nDana 2\nZoe 1\nAna 1\n",
+        "output": "order Zoe Ana Dana\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Равные ключи"
+      },
+      {
+        "input": "2\nA 9\nB 0\n",
+        "output": "order B A\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Ноль"
+      },
+      {
+        "input": "0\n",
+        "output": "order\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пусто"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.stable-sort.task-1",
+      "title": "Очередь по ключу",
+      "task": "Отсортируйте записи по возрастанию приоритета. При равенстве сохраняйте порядок поступления.",
+      "input": "N от 0 до 12, затем N строк name priority.",
+      "output": "order и имена.",
+      "constraints": "Имена без пробелов, приоритеты 0–9.",
+      "hint": "Извлеките второе поле числом.",
+      "hints": [
+        "Извлеките второе поле числом.",
+        "Примените sorted с key.",
+        "Имена из результата можно распаковать в print."
+      ],
+      "criteria": [
+        "Равный ключ не создаёт второго скрытого правила."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rows = []\nfor _ in range(int(input())):\n    name, priority = input().split()\n    rows.append((name, int(priority)))\n\n# TODO: sort by priority only\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\nDana 2\nZoe 1\nAna 1\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\nDana 2\nZoe 1\nAna 1\n",
+          "output": "order Zoe Ana Dana\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Равные ключи"
+        },
+        {
+          "input": "2\nA 9\nB 0\n",
+          "output": "order B A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ноль"
+        },
+        {
+          "input": "0\n",
+          "output": "order\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.stable-sort.task-2",
+      "title": "Исправьте присваивание sort",
+      "task": "Заготовка сохраняет возвращаемое sort. Покажите упорядоченный результат и неизменный исходный массив.",
+      "input": "До 20 целых одной строкой.",
+      "output": "sorted и результат, original и исходные значения.",
+      "constraints": "Упорядочивайте числа, не их строковое представление.",
+      "hint": "list.sort изменяет список.",
+      "hints": [
+        "list.sort изменяет список.",
+        "Новая последовательность нужна независимо от исходной.",
+        "Используйте sorted(values)."
+      ],
+      "criteria": [
+        "Наблюдение показывает, что вход сохранился."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\nordered = values.sort()\nprint(\"sorted\", *ordered)\nprint(\"original\", *values)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "10 2 -1\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "10 2 -1\n",
+          "output": "sorted -1 2 10\noriginal 10 2 -1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Числа, похожие на строки"
+        },
+        {
+          "input": "7 7 3\n",
+          "output": "sorted 3 7 7\noriginal 7 7 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повторы"
+        },
+        {
+          "input": "\n",
+          "output": "sorted\noriginal\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой набор"
+        }
+      ]
+    },
+    {
+      "id": "python.stable-sort.task-3",
+      "title": "Группы и срочность",
+      "task": "Отсортируйте заявки по группе, затем по приоритету внутри группы.",
+      "input": "N от 0 до 12 и N строк name group priority.",
+      "output": "order и упорядоченные имена.",
+      "constraints": "Группы A и B, числа 0–9. При совпадении пары ключей сохраняется порядок.",
+      "hint": "Python сравнивает кортежи по порядку полей.",
+      "hints": [
+        "Python сравнивает кортежи по порядку полей.",
+        "Ключ сначала группа, затем число.",
+        "Не добавляйте имя в ключ."
+      ],
+      "criteria": [
+        "Сначала выбирается группа, позиция по приоритету сравнивается внутри неё."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rows = []\nfor _ in range(int(input())):\n    name, group, priority = input().split()\n    rows.append((name, group, int(priority)))\n# TODO: order by two keys\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nx B 0\nz A 1\na A 1\nw A 0\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nx B 0\nz A 1\na A 1\nw A 0\n",
+          "output": "order w z a x\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Сначала группа"
+        },
+        {
+          "input": "2\nZ B 7\nA B 7\n",
+          "output": "order Z A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Только равные"
+        },
+        {
+          "input": "0\n",
+          "output": "order\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.stable-sort.task-4",
+      "title": "Убывание без разворота равных",
+      "task": "Обслужите самый высокий приоритет первым, сохраняя порядок при равных оценках.",
+      "input": "N от 0 до 12 и N строк name priority.",
+      "output": "order и имена по правилам.",
+      "constraints": "Приоритеты 0–9.",
+      "hint": "Отсортируйте по второму полю.",
+      "hints": [
+        "Отсортируйте по второму полю.",
+        "Передайте reverse=True как параметр.",
+        "Проверьте равную максимальную пару."
+      ],
+      "criteria": [
+        "Разворот направления не меняет порядок внутри группы."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rows = []\nfor _ in range(int(input())):\n    name, priority = input().split()\n    rows.append((name, int(priority)))\n\nordered = sorted(rows, key=lambda row: row[1])[::-1]\nprint(\"order\", *(name for name, _ in ordered))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\nZ 9\nK 2\nA 9\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\nZ 9\nK 2\nA 9\n",
+          "output": "order Z A K\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Равны и старше"
+        },
+        {
+          "input": "2\nB 0\nA 1\n",
+          "output": "order A B\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нижняя граница"
+        },
+        {
+          "input": "2\nY 4\nX 4\n",
+          "output": "order Y X\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Все равны"
+        }
+      ]
+    }
+  ]
+}

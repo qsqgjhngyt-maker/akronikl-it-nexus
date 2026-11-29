@@ -38,7 +38,8 @@ const alternatives = new Map([
 ]);
 const canonical = [];
 const alternateRows = [];
-const counts = {practice:{tasks:0,cases:0},laboratory:{tasks:0,cases:0},capstone:{tasks:0,cases:0}};
+const counts = {practice:{tasks:0,cases:0},laboratory:{tasks:0,cases:0},project:{tasks:0,cases:0},capstone:{tasks:0,cases:0}};
+const contract = row => ({input:row.input,stdout:row.output,stderr:row.stderr??'',exitCode:row.exitCode??0});
 const course = await verifiedJson('curriculum.json');
 for (const {id} of course.modules.flatMap(module=>module.topics)) {
   const [ru,en,reference] = await Promise.all([
@@ -48,7 +49,6 @@ for (const {id} of course.modules.flatMap(module=>module.topics)) {
     ['practice',lesson.practices],['laboratory',lesson.lab?[lesson.lab]:[]],['capstone',lesson.project?[lesson.project]:[]],
   ];
   const translated = new Map(grouped(en).flatMap(([,tasks])=>tasks).map(task=>[task.id,task.cases]));
-  const contract = row => ({input:row.input,stdout:row.output,stderr:row.stderr??'',exitCode:row.exitCode??0});
   assert.equal(reference.lessonId,id);
   for (const [kind,tasks] of grouped(ru)) {
     counts[kind].tasks+=tasks.length;
@@ -68,8 +68,24 @@ for (const {id} of course.modules.flatMap(module=>module.topics)) {
     }
   }
 }
-assert.deepEqual(Object.values(counts).map(count=>count.tasks),[32,4,1]);
-assert.equal(canonical.length,107);
+const [projectsRu,projectsEn,projectReferences] = await Promise.all([
+  verifiedJson('projects.ru.json'),verifiedJson('projects.en.json'),verifiedJson('project-solutions.json'),
+]);
+assert.equal(projectsRu.length,projectsEn.length);
+for (const [index,project] of projectsRu.entries()) {
+  const {id,lessonId,final,cases} = project;
+  const translated=projectsEn[index], reference=projectReferences.solutions[id];
+  const kind=final?'capstone':'project';
+  assert.equal(translated.id,id);
+  assert.equal(translated.lessonId,lessonId);
+  assert.equal(reference.lessonId,lessonId);
+  assert.deepEqual(cases.map(contract),translated.cases.map(contract),id+' RU/EN');
+  counts[kind].tasks++;
+  counts[kind].cases+=cases.length;
+  canonical.push(...cases.map((row,i)=>({id,case:i+1,kind,source:reference.source,...contract(row)})));
+}
+assert.ok(counts.practice.tasks>=32&&counts.laboratory.tasks>=4&&counts.capstone.tasks>=1);
+assert.ok(canonical.length>=107);
 assert.equal(alternateRows.length,11);
 
 const transfers = [];
@@ -173,7 +189,8 @@ try {
   assert.equal(result.lazy.explicitRun,pack.assets.reduce((sum,asset)=>sum+asset.bytes,0));
   console.log(`${engine}: cold ${result.timings[0].elapsedMs} ms, warm ${result.timings[1].elapsedMs} ms`);
 
-  const sample = ['practice','laboratory','capstone'].map(kind=>canonical.find(row=>row.kind===kind));
+  const sample = [...Object.keys(counts).map(kind=>canonical.find(row=>row.kind===kind)),
+    canonical.find(row=>row.id==='python.project-reading-room')];
   const rows = [...(smoke?sample:canonical),...alternateRows];
   const batches = [];
   for (let index=0;index<rows.length;index+=20) batches.push(rows.slice(index,index+20));

@@ -21,8 +21,9 @@ for (const course of ['c','onec','1c-enterprise']) {
       const id=topic.id??topic.topicId;
       if (course==='c') {
         const {practice}=await read('c/lessons/'+id+'.'+locale+'.json');
-        index[id]={assignments:practice.exercises.map(({title,task,criteria})=>({title,task,criteria})),
-          lab:{title:practice.title,task:practice.task}};
+        index[id]={assignments:practice.exercises.map(({title,task,criteria,answer})=>({title,task,
+          criteria:criteria??(answer?[]:undefined)})),
+          ...(practice.lab?{lab:{title:practice.lab.title,task:practice.lab.goal,anchor:'academy-module-lab'}}:{})};
       } else {
         const native=await read(course+'/'+topic.content[locale]);
         const folder=CLARITY_COURSES[id]?.pilot?'cpp-clarity-r3':'clarity';
@@ -30,16 +31,18 @@ for (const course of ['c','onec','1c-enterprise']) {
         index[id]={assignments:native.exercises.map(({level,task,criteria})=>({title:level,task,criteria:[criteria]})),
           lab:{title:practice.title,task:practice.task}};
       }
-      assert.ok(index[id].lab.title&&index[id].lab.task,id);
+      if (index[id].lab||course!=='c') assert.ok(index[id].lab?.title&&index[id].lab.task,id);
       assert.ok(index[id].assignments.length&&index[id].assignments.every(item=>
         item.title&&item.task&&Array.isArray(item.criteria)&&item.criteria.every(line=>typeof line==='string')),id);
     }
     const rows=Object.entries(index).map(([id,entry])=>'  '+JSON.stringify(id)+': '+JSON.stringify(entry));
     const body='{\n'+rows.join(',\n')+'\n}\n';
     const file=new URL(course+'.'+locale+'.json',outputs);
-    if (check) assert.equal(await readFile(file,'utf8'),body,file.pathname);
+    if (check) assert.ok(await readFile(file,'utf8')===body,`Устарел индекс: ${file.pathname}`);
     else await writeFile(file,body);
-    console.log(course,locale,Object.keys(index).length,'topics with assignments and labs');
+    const labs=Object.values(index).filter(item=>item.lab).length;
+    if (course==='c'&&check) assert.equal(labs,curriculum.modules.filter(module=>module.status==='implemented').length);
+    console.log(course,locale,Object.keys(index).length,'topics with assignments;',labs,'labs');
   }
 }
 
@@ -49,8 +52,8 @@ if (check) {
     assert.ok(ru[course].length>=4,course);
     assert.equal(new Set(ru[course].map(project=>project.id)).size,ru[course].length,course);
     const routes=projects=>projects.map(project=>({
-      id:project.id,lesson:project.lesson,stage:project.stage,final:project.final,
-      steps:project.steps?.map(step=>[step.lesson,step.stage]),
+      id:project.id,lesson:project.lesson,stage:project.stage,section:project.section,final:project.final,
+      steps:project.steps?.map(step=>[step.lesson,step.stage,step.section]),
     }));
     assert.deepEqual(routes(ru[course]),routes(en[course]),course);
     for(const list of [ru[course],en[course]]) for(const project of list) {
@@ -58,8 +61,20 @@ if (check) {
       for(const entry of [project,...project.steps??[]]) assert.ok(ids.has(entry.lesson),entry.lesson);
     }
   }
-  assert.equal(ru.c.filter(project=>project.final).length,1);
-  assert.equal(ru.c.find(project=>project.final).lesson,'c.capstone-contract');
+  assert.ok(ru.c.filter(project=>!project.final).length>=6);
+  assert.equal(ru.c.filter(project=>project.final).length,3);
+  assert.equal(ru.c.find(project=>project.id==='c.project.inventory-cli'&&project.final).lesson,'c.capstone-contract');
+  const [cProjectsRu,cProjectsEn]=await Promise.all(['ru','en'].map(locale=>read('c/projects.'+locale+'.json')));
+  assert.equal(cProjectsRu.length,2);
+  const contracts=projects=>projects.map(({id,lessonId,section,files,metadata,stdin,cases,referenceSolution})=>({
+    id,lessonId,section,files,metadata,stdin,cases:cases.map(({label,...contract})=>contract),referenceSolution,
+  }));
+  assert.deepEqual(contracts(cProjectsRu),contracts(cProjectsEn));
+  for (const project of cProjectsRu) {
+    const entry=ru.c.find(item=>item.id===project.id&&item.final);
+    assert.ok(entry&&entry.lesson===project.lessonId&&entry.section===project.section,project.id);
+    assert.ok(project.files.some(file=>file.path==='main.c')&&project.cases.length>=4,project.id);
+  }
 
   const editions=await Promise.all(['ru','en'].map(locale=>read('c/reference.'+locale+'.json')));
   const cLessons=topicIds.get('c');

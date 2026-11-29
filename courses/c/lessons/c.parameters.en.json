@@ -78,6 +78,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Where the original value stays",
+      "paragraphs": [
+        "Before the call, original holds 9. The function receives its value in a separate parameter score and changes that local parameter to 15.",
+        "After return 15, main still holds original = 9. Store 15 in increased for later output. Trace the caller’s name and the function’s name in separate columns.",
+        "A bare call can hide a mistake: the body computes a value and the caller discards it. Assigning back to original keeps the result but loses the original for reporting.",
+        "A discount of 11 on price 11 gives a valid zero. A discount of 12 on price 11 violates the contract even if the subtraction is well formed. Validate before calling and retain both values after it."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -258,6 +268,33 @@
     ],
     "exercises": [
       {
+        "title": "Two names in the trace",
+        "hints": [
+          "On entry, score is 9.",
+          "The caller assigns increased."
+        ],
+        "answer": "Entry: original 9, score 9. Then: original 9, score 15. Finally: original 9, increased 15; the parameter has ended its lifetime.",
+        "task": "Trace a call with 9 through entry, adding 6, and saving the return value. Record original, score, and increased when each exists."
+      },
+      {
+        "title": "Zero or rejection",
+        "hints": [
+          "The discount limit is inclusive.",
+          "invalid contains no numeric result."
+        ],
+        "answer": "19 and 19 call the function and print 19 0. With 19 and 20, the function is not called and the output is only invalid.",
+        "task": "Run price 19 with discounts 19 and 20. Predict both outputs and whether discounted_price should run."
+      },
+      {
+        "title": "One-line repair",
+        "hints": [
+          "Assign the call expression to a second variable.",
+          "Print the original price first."
+        ],
+        "answer": "Store final_price = discounted_price(price, discount). The output is 42 35 and the original 42 remains available.",
+        "task": "Repair a dropped return value in a copy: discounted_price(price, discount);. What two values should the user see for 42 and 7?"
+      },
+      {
         "title": "Independent transfer",
         "task": "Predict the outcome if the result is saved into price and price is printed twice.",
         "criteria": [
@@ -292,7 +329,8 @@
       "form": "int adjusted = adjust(original, change);\nprintf(\"%d %d\\n\", original, adjusted);",
       "example": "int points = 4;\nint with_bonus = add_bonus(points, 3);",
       "explanation": "An integer argument passed by value gives the parameter a copy. return supplies a value to the caller, where it can be assigned to another variable.",
-      "mistake": "A standalone call discards its return value. Save that value if a later step needs it."
+      "mistake": "A standalone call discards its return value. Save that value if a later step needs it.",
+      "application": "Separate the input value and returned result whenever both are needed in a report, comparison, or later calculation."
     },
     "focus": "static int add_bonus(int score, int bonus)\n{\n    score += bonus;\n    return score;\n}\n\nint main(void)\n{\n    int original = 9;\n    int increased = add_bonus(original, 6);\n    printf(\"%d %d\\n\", original, increased);\n    return 0;\n}"
   }

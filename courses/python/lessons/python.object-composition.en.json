@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-composition",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Composition: objects made of parts",
+  "goal": "Build a composed model, delegate calculation to a component and check when components share state.",
+  "prerequisites": [
+    {
+      "text": "Call a method and explain which object changes.",
+      "lessonId": "python.object-methods"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-object-composition",
+      "term": "Object composition",
+      "aliases": [
+        "composition",
+        "item",
+        "delegate",
+        "часть"
+      ],
+      "definition": "A composed object stores other objects and can call their methods.",
+      "simple": "A composed object stores other objects and can call their methods.",
+      "purpose": "Build a composed model, delegate calculation to a component and check when components share state.",
+      "conditions": "Determine which parts own independent or shared state.",
+      "form": "self.item = item\nreturn self.item.cost(self.count)",
+      "example": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+      "breakdown": [
+        "Request stores the Item instance in item.",
+        "total passes the count to cost; Item owns the price rule."
+      ],
+      "observation": "bolt\n12",
+      "mistake": "AttributeError at self.item.cost can mean item holds a string or price. Trace what the constructor received.",
+      "lessons": [
+        "python.object-composition"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Objects and names",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#a-word-about-names-and-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "One object can be a field of another",
+      "paragraphs": [
+        "request.item can hold an Item instance. The request calls its cost method through that field. This is a composed object.",
+        "Passing an existing Item does not copy it. Requests sharing one instance see its changes. Decide which information needs to remain independent."
+      ]
+    },
+    {
+      "id": "parts",
+      "title": "A request delegates to its line item",
+      "paragraphs": [
+        "Trace which data belongs to the request and which to its item."
+      ],
+      "code": {
+        "source": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+        "stdin": "",
+        "output": "bolt\n12\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Request stores the Item instance in item.",
+        "total passes the count to cost; Item owns the price rule."
+      ]
+    },
+    {
+      "id": "shared",
+      "title": "Two requests share one item",
+      "paragraphs": [
+        "Update the Item instance passed to both requests."
+      ],
+      "code": {
+        "source": "class Item:\n    def __init__(self, price):\n        self.price = price\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n\nitem = Item(7)\nleft = Request(item)\nright = Request(item)\nitem.price = 9\nprint(left.item.price, right.item.price)\nprint(left.item is right.item)\n",
+        "stdin": "",
+        "output": "9 9\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Both fields refer to one instance.",
+        "Both requests see the updated price. If the price must be fixed, store it as a value in each request."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "AttributeError at self.item.cost can mean item holds a string or price. Trace what the constructor received.",
+        "If updating a price distorts an old request, check the rule. Live prices come from the catalog and agreed prices belong to the request."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Store an agreed price",
+      "paragraphs": [
+        "Add agreed_price to Request. After item.price becomes 9, compare agreed and current prices.",
+        "If seven was agreed at creation, agreed_price stays seven and item.price becomes nine."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Where does Request get the item name?",
+      "feedback": "From its item field, then the part's name attribute.",
+      "recall": "parts"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What happens if both requests received one Item and its price changes?",
+      "correct": 1,
+      "options": [
+        "The second keeps the old value.",
+        "Both see the new price.",
+        "A second Item is created."
+      ],
+      "feedback": [
+        "A shared reference sees the update.",
+        "Both read the same attribute of a single object.",
+        "Assignment does not create an instance."
+      ],
+      "recall": "shared"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "How can you retain the agreed price and still access the current one?",
+      "feedback": "Save the agreed_price number separately and retain item for the current price.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.object-composition-skill",
+    "prerequisites": [
+      "python.object-methods"
+    ]
+  },
+  "teaching": {
+    "scene": "A workshop request has an item price and a quantity. Catalog prices may change, while an approved order must retain its price. These scenarios require different state links.",
+    "predict": {
+      "prompt": "If two requests share one Item, what price will they see after item.price = 9?",
+      "answer": "Both see nine. Their shared part changed."
+    },
+    "syntax": {
+      "termId": "python-object-composition",
+      "form": "self.item = item\nreturn self.item.cost(self.count)",
+      "example": "class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        return self.item.cost(self.count)\n\nrequest = Request(Item('bolt', 3), 4)\nprint(request.item.name)\nprint(request.total())\n",
+      "explanation": "A composed object stores other objects and can call their methods.",
+      "mistake": "AttributeError at self.item.cost can mean item holds a string or price. Trace what the constructor received."
+    },
+    "practice": {
+      "strategy": "Mark who owns the price and who owns the count.",
+      "diagnosis": "Test shared and fixed prices after an update."
+    },
+    "apply": {
+      "prompt": "Add agreed_price to Request. After item.price becomes 9, compare agreed and current prices.",
+      "answer": "If seven was agreed at creation, agreed_price stays seven and item.price becomes nine."
+    },
+    "application": {
+      "prompt": "Add agreed_price to Request. After item.price becomes 9, compare agreed and current prices.",
+      "answer": "If seven was agreed at creation, agreed_price stays seven and item.price becomes nine.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-methods",
+      "prompt": "How do you call a method on another object called billet?",
+      "answer": "Call with the object followed by a dot, such as billet.total()."
+    },
+    "bridge": {
+      "lessonId": "python.object-equality-repr",
+      "prompt": "Next compare two instances by value and describe state for debugging.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-composition.task-1",
+    "title": "Calculate a request total",
+    "task": "Create an item price and a request quantity, then print total.",
+    "hint": "Make Item before Request.",
+    "hints": [
+      "Make Item before Request.",
+      "Store item as the object.",
+      "A zero count gives zero."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "Nonnegative price and count on two lines.",
+    "output": "One integer.",
+    "constraints": "total calls item.cost(count).",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        pass\n\nrequest = Request(Item(int(input())), int(input()))\nprint(request.total())\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "parts",
+    "stdin": "7\n3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "7\n3\n",
+        "output": "21\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n8\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "5\n0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-composition.task-1",
+      "title": "Calculate a request total",
+      "task": "Create an item price and a request quantity, then print total.",
+      "hint": "Make Item before Request.",
+      "hints": [
+        "Make Item before Request.",
+        "Store item as the object.",
+        "A zero count gives zero."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Nonnegative price and count on two lines.",
+      "output": "One integer.",
+      "constraints": "total calls item.cost(count).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\n    def cost(self, count):\n        return self.price * count\n\nclass Request:\n    def __init__(self, item, count):\n        self.item = item\n        self.count = count\n\n    def total(self):\n        pass\n\nrequest = Request(Item(int(input())), int(input()))\nprint(request.total())\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "parts",
+      "stdin": "7\n3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "7\n3\n",
+          "output": "21\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n8\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "5\n0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-2",
+      "title": "Repair the item name lookup",
+      "task": "Fix the program to print the item's name from the object inside the request.",
+      "hint": "Check the fields on Request.",
+      "hints": [
+        "Check the fields on Request.",
+        "item is itself an object.",
+        "Reach the name through item."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "One name line.",
+      "output": "The original name.",
+      "constraints": "SaleItem owns the name.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class SaleItem:\n    def __init__(self, name):\n        self.name = name\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n\nrequest = Request(SaleItem(input()))\nprint(request.name)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "tap\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tap\n",
+          "output": "tap\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "wood glue\n",
+          "output": "wood glue\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "Фильтр\n",
+          "output": "Фильтр\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-3",
+      "title": "Agreed and current prices",
+      "task": "Store a request's agreed price. After a catalog update print the old and current prices in that order.",
+      "hint": "Capture the current number when building the request.",
+      "hints": [
+        "Capture the current number when building the request.",
+        "Store the reference and number in different fields.",
+        "Try an update to a lower price."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Two nonnegative integers, before and after the update.",
+      "output": "Two integers separated by a space.",
+      "constraints": "Read the current price through the shared object.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Item:\n    def __init__(self, price):\n        self.price = price\n\nclass Request:\n    def __init__(self, item):\n        self.item = item\n        # TODO: store agreed price.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "shared",
+      "stdin": "7\n9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "7\n9\n",
+          "output": "7 9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "8\n3\n",
+          "output": "8 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-composition.task-4",
+      "title": "Share one supply item",
+      "task": "Two requests use the same item. After changing its price print both totals using the current price.",
+      "hint": "Build one Item instance.",
+      "hints": [
+        "Build one Item instance.",
+        "Give it to both requests.",
+        "Change its price after both are created."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "Four nonnegative integers, one per line: old price, first count, second count, new price.",
+      "output": "Two totals on separate lines.",
+      "constraints": "One shared Item carries updates to both requests.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n2\n3\n5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n2\n3\n5\n",
+          "output": "10\n15\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "4\n2\n3\n0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "4\n0\n3\n2\n",
+          "output": "0\n6\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

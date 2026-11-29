@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m3-v1",
   "id": "python.strings",
   "courseId": "python",
   "moduleId": "python.m3",
@@ -32,6 +32,38 @@
         "python.strings"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-string-methods",
+      "term": "String normalization",
+      "aliases": [
+        "strip()",
+        "lower()",
+        "startswith()",
+        "count()"
+      ],
+      "definition": "String methods return results. For example, strip removes outside whitespace and lower changes case.",
+      "simple": "String methods return results. For example, strip removes outside whitespace and lower changes case.",
+      "purpose": "Compare records with one policy and retain the original for display.",
+      "conditions": "Remove only what the contract allows. For case-independent matching, transform both strings.",
+      "form": "clean = text.strip().lower()\nfound = clean.startswith(prefix)",
+      "example": "raw = \" BOX-3 \"\nprint(raw.strip().lower())\n",
+      "breakdown": [
+        "Remove only what the contract allows. For case-independent matching, transform both strings.",
+        "box-3 with no outside spaces."
+      ],
+      "observation": "box-3 with no outside spaces.",
+      "mistake": "Calling text.strip() without assignment does not change the binding of text.",
+      "lessons": [
+        "python.strings",
+        "python.input-conversion",
+        "python.dictionaries"
+      ],
+      "source": {
+        "section": "String methods",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#string-methods"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -39,7 +71,9 @@
       "id": "idea",
       "title": "String methods",
       "paragraphs": [
-        "A string is an immutable sequence of characters. strip() returns text without surrounding whitespace and lower() returns its lowercase form. A method call leaves the original string unchanged."
+        "A string is an immutable sequence of characters. strip() returns text without surrounding whitespace and lower() returns its lowercase form. A method call leaves the original string unchanged.",
+        "A method is an operation called on an existing value with a dot. text.strip() handles outside whitespace and text.lower() changes case. text.strip().lower() applies them in that order.",
+        "len counts Unicode code points. In most examples this looks like a character count. A letter plus a separate combining mark may use two code points."
       ]
     },
     {
@@ -57,7 +91,8 @@
         "exitCode": 0
       },
       "steps": [
-        "strip removes outer spaces and lower changes case. The result is чай, three characters. Any inner space would remain."
+        "strip removes outer spaces and lower changes case. The result is чай, three characters. Any inner space would remain.",
+        "Save the result of the method separately. Check an empty line, a space between words, and the Cyrillic letter Я."
       ]
     },
     {
@@ -66,6 +101,42 @@
       "paragraphs": [
         "The expression fragment in text asks whether text contains the consecutive characters of fragment. \"lamp\" in \"Repair lamp\" is True: the fragment appears as a contiguous substring. The strings stay unchanged.",
         "Case matters during a search. To match Lamp and lamp alike, lowercase both the fragment and the text. In the final project this changes the comparison while the displayed title retains its original case."
+      ]
+    },
+    {
+      "id": "prefix-label",
+      "title": "Match the beginning of a string",
+      "paragraphs": [
+        "A label is expected to start with box-. After strip and lower, predict results for \" BOX-12 \", \"old-box-12\", and an empty line."
+      ],
+      "code": {
+        "source": "raw = input()\nlabel = raw.strip().lower()\nprint(label.startswith(\"box-\"))\n",
+        "stdin": " BOX-12 \n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "startswith checks only the beginning. old-box-12 contains the fragment later, but the prefix test gives False."
+      ]
+    },
+    {
+      "id": "count-fragment",
+      "title": "Count nonoverlapping matches",
+      "paragraphs": [
+        "In aaaa the fragment aa starts at three positions. Predict the count when matches cannot overlap."
+      ],
+      "code": {
+        "source": "text = input()\nfragment = input()\nprint(text.count(fragment))\n",
+        "stdin": "aaaa\naa\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first match uses positions 0–1 and the second uses 2–3. The match at 1–2 overlaps them and is not counted separately."
       ]
     },
     {
@@ -79,8 +150,8 @@
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
-        "Try two words with an inner space and two outer spaces.",
-        "The cleaned length includes the inner space."
+        "In the first example, enter a phrase with spaces at both ends and two in the middle. Predict which spaces will disappear.",
+        "Only outside whitespace disappears. Both inner spaces remain in the string."
       ]
     }
   ],
@@ -114,6 +185,20 @@
       "prompt": "Why are \" AB \" and \"A B\" still different after strip()? Write out both results.",
       "feedback": "strip() removes outside whitespace, so the results are \"AB\" and \"A B\". The internal space remains in the second string.",
       "recall": "example"
+    },
+    {
+      "id": "prefix-or-fragment",
+      "kind": "explain",
+      "prompt": "Why does \"old-box-12\" contain \"box-\" while startswith returns False?",
+      "feedback": "in looks for a contiguous substring anywhere. startswith checks the start.",
+      "recall": "prefix-label"
+    },
+    {
+      "id": "matches-overlap",
+      "kind": "explain",
+      "prompt": "How many nonoverlapping aa matches are in aaa, and why?",
+      "feedback": "One. After the first two characters there is only one left, not a second pair.",
+      "recall": "count-fragment"
     }
   ],
   "skill": {
@@ -123,7 +208,7 @@
     ]
   },
   "teaching": {
-    "scene": "Visitors type names into a form with extra spaces and different casing.",
+    "scene": "In a log, one visitor enters “ КЛЮЧ ” and another enters “ключ”. To compare the entries, trim outside spaces and use one case. The original text can remain as entered for display.",
     "predict": {
       "prompt": "How many characters remain? Are inner spaces kept?",
       "answer": "strip removes outer spaces and lower changes case. The result is чай, three characters. Any inner space would remain."
@@ -132,16 +217,30 @@
       "termId": "strings",
       "form": "raw = input()\nclean = raw.strip().lower()\nprint(clean)\nprint(len(clean))\n",
       "example": "raw = input()\nclean = raw.strip().lower()\nprint(clean)\nprint(len(clean))\n",
-      "explanation": "A string is an immutable sequence of characters. strip() returns text without surrounding whitespace and lower() returns its lowercase form. A method call leaves the original string unchanged.",
+      "explanation": "String methods return a value. The original string stays as it was unless the name is explicitly rebound.",
       "mistake": "If the length is larger than expected, check that len received the cleaned string. You can read a character by position, but cannot replace it by assignment."
     },
     "practice": {
-      "strategy": "Count characters after cleaning.",
-      "diagnosis": "If the length is larger than expected, check that len received the cleaned string. You can read a character by position, but cannot replace it by assignment."
+      "strategy": "List the transformations allowed by the contract. Apply them consistently to both strings being compared.",
+      "diagnosis": "If a comparison unexpectedly fails, check whether both strings were trimmed and had their case changed consistently. strip keeps inner spaces."
     },
     "apply": {
-      "prompt": "Try two words with an inner space and two outer spaces.",
-      "answer": "The cleaned length includes the inner space."
+      "prompt": "In the first example, enter a phrase with spaces at both ends and two in the middle. Predict which spaces will disappear.",
+      "answer": "Only outside whitespace disappears. Both inner spaces remain in the string."
+    },
+    "application": {
+      "prompt": "In the first example, enter a phrase with spaces at both ends and two in the middle. Predict which spaces will disappear.",
+      "answer": "Only outside whitespace disappears. Both inner spaces remain in the string.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.for-loop",
+      "prompt": "How do you skip one pass while continuing the loop?",
+      "answer": "continue skips the remaining statements of only that pass."
+    },
+    "bridge": {
+      "lessonId": "python.lists",
+      "prompt": "A string stores a sequence of characters. Next a list will hold several strings and allow items to be replaced in place."
     }
   },
   "practice": {
@@ -151,10 +250,11 @@
     "hint": "Count characters after cleaning.",
     "hints": [
       "Count characters after cleaning.",
-      "Even an empty label takes one output line."
+      "Even an empty label takes one output line.",
+      "Check the empty result after trimming both ends: the length is zero, but the first output line remains."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "Outside spaces are removed, inside spaces remain, and length uses the trimmed text."
     ],
     "steps": [],
     "input": "One line of text, which may be empty.",
@@ -205,10 +305,11 @@
       "hint": "Count characters after cleaning.",
       "hints": [
         "Count characters after cleaning.",
-        "Even an empty label takes one output line."
+        "Even an empty label takes one output line.",
+        "Check the empty result after trimming both ends: the length is zero, but the first output line remains."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Outside spaces are removed, inside spaces remain, and length uses the trimmed text."
       ],
       "steps": [],
       "input": "One line of text, which may be empty.",
@@ -258,10 +359,11 @@
       "hint": "Apply the same operations to both strings.",
       "hints": [
         "Apply the same operations to both strings.",
-        "Compare cleaned values with ==."
+        "Compare cleaned values with ==.",
+        "Compare A B and AB: trimming does not close the gap between words."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Apply the same operations to both strings before comparison."
       ],
       "steps": [],
       "input": "Two lines of text, each possibly empty.",
@@ -299,6 +401,128 @@
           "label": "Additional case",
           "input": "  \n\n",
           "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.strings.task-3",
+      "title": "Check a collection label",
+      "task": "A request must start with ref- after trimming the ends and lowercasing. Print True or False.",
+      "hint": "Normalize case and trim one value.",
+      "hints": [
+        "Normalize case and trim one value.",
+        "Use a check for the beginning rather than any substring.",
+        "Try a blank line and one with ref- in the middle: both are False."
+      ],
+      "criteria": [
+        "Outside spaces are allowed. A ref- in the middle does not qualify."
+      ],
+      "steps": [],
+      "input": "One line from 0 to 80 code points.",
+      "output": "One line: True or False.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "request = input()\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "prefix-label",
+      "stdin": " REF-08 \n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": " REF-08 \n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "old-ref-08\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "ref-\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.strings.task-4",
+      "title": "Repeated markers in a log",
+      "task": "Read a log line and a nonempty marker. Count nonoverlapping matches after lowercasing both.",
+      "hint": "Use the same case transformation on both strings.",
+      "hints": [
+        "Use the same case transformation on both strings.",
+        "In the worked example, count uses the entire fragment.",
+        "AaAa with aa gives 2 even though the middle pair overlaps."
+      ],
+      "criteria": [
+        "Count repeated matches without overlaps. A missing marker yields 0."
+      ],
+      "steps": [],
+      "input": "Two lines. The log has 0–120 code points and the marker has 1–20.",
+      "output": "One line with the integer count.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "count-fragment",
+      "stdin": "STOP go Stop\nstop\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "STOP go Stop\nstop\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "\na\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "AaAa\naa\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "ЯяЯ\nя\n",
+          "output": "3\n",
           "stderr": "",
           "exitCode": 0
         }

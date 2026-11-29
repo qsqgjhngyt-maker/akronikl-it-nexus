@@ -104,6 +104,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Verify stdout and the file as separate outputs",
+      "paragraphs": [
+        "The worked example’s two records give count 2 and sum 3. totals.tsv contains records TAB total LF followed by 2 TAB 3 LF. Record byte count separately from the number of input records.",
+        "The assignment’s destination is stock-totals.tsv. It has a required header and one TAB between columns. Output on the screen says nothing about the file’s presence or separator bytes.",
+        "Finish validating all input and close the source before opening the output. An invalid row must report invalid line N and leave no new report.",
+        "fprintf and fclose can discover different failures. Buffered writes alone do not confirm delivery of the file. Report success after both checks, then explicitly save the result into the learner’s project when needed."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Verify that ok corresponds to a file",
       "paragraphs": [
@@ -300,6 +310,33 @@
     "hint": "Sketch the report as two lines. The header holds fixed labels, and the second line reads two numbers from the summary. Compare the write check with the separate close check in the worked example.",
     "exercises": [
       {
+        "title": "Write the expected result bytes",
+        "task": "For rows 12 TAB 8 LF and 26 TAB 3 LF, write both stock-totals.tsv lines using explicit TAB and LF markers.",
+        "hints": [
+          "The sum is 8 + 3.",
+          "The header is fixed regardless of input."
+        ],
+        "answer": "The file contains records TAB total LF followed by 2 TAB 11 LF. With a successful close stdout is ok followed by LF."
+      },
+      {
+        "title": "Restore writing before close",
+        "task": "The starter sets failed to 0 without writing to report. Add fprintf and check that close is still evaluated afterward.",
+        "hints": [
+          "Use %zu for count and %ld for total.",
+          "A negative fprintf return means a write failure."
+        ],
+        "answer": "Write the header and data row in one fprintf(report, ...) and set failed from its < 0 test. Keep fclose as a separate step before ok."
+      },
+      {
+        "title": "Verify the output is absent",
+        "task": "Supply a second line repeating the first ID. Why use a clean fixture whose report file does not already exist?",
+        "hints": [
+          "A duplicate is detected before opening the destination.",
+          "A file from a previous success might already exist."
+        ],
+        "answer": "Expect invalid line 2, code 1, and no new report. A clean copy makes it possible to prove the failed run created nothing."
+      },
+      {
         "title": "Failure after a successful report",
         "task": "Download the successful result, save it in the lesson project, and check the file in the editor. Then replace the second quantity with 3junk and run again. Compare this run's result list with the file previously saved to the editor.",
         "criteria": [
@@ -315,6 +352,198 @@
         "entryFile": "main.c",
         "languageId": "c",
         "standard": "C17"
+      }
+    },
+    "lab": {
+      "title": "Module lab · a checked stock summary file",
+      "goal": "Validate a stock fixture, add the highest quantity to the summary, and verify the exact bytes of the resulting TSV.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Use input/stock.tsv from the file list and leave stdin empty. This lab writes its own stock-audit.tsv report.",
+        "Write the input contract: no more than 64 unique rows, each with an ID 1–9999, one TAB, quantity 0–999, and final LF. At most 24 bytes can precede LF. Both fields contain decimal digits only.",
+        "In the starter, update greatest only after accepting a row and only for a larger quantity. An empty input has zero count, sum, and maximum. Before opening the report, verify completion of reading and closing the source.",
+        "For 12 TAB 8 LF and 26 TAB 3 LF, predict the header records TAB total TAB max-quantity LF and the row 2 TAB 11 TAB 8 LF. Check stdout, exit status, and stock-audit.tsv bytes.",
+        "Try an empty file, a CRLF line, and a duplicate. Use a fresh fixture with no previous stock-audit.tsv. Verify that a refusal creates no report and a valid zero summary does.",
+        "Save the successful artifact to the project after comparing it. Open it separately and verify that the original input remains unchanged."
+      ],
+      "evidence": [
+        "Save the input, result, source, and table of test inputs and outputs.",
+        "For success, check TAB, LF, and absence of extra bytes. For failure, check absence of a new report.",
+        "Record exit status and source contents before and after each test."
+      ],
+      "check": "Rows 12 TAB 8 LF and 26 TAB 3 LF yield ok, exit 0, and the data row 2 TAB 11 TAB 8 LF. A duplicate on row two gives invalid line 2, exit 1, and no new report.",
+      "hint": "After adding to total, compare the accepted quantity with summary->greatest. Use %d for that maximum.",
+      "criteria": [
+        "For valid files, print ok only after successful output and close. The file contains records TAB total TAB max-quantity LF, then count, total, greatest separated by TAB and ending in LF.",
+        "The first invalid row yields invalid line N and exit 1 before opening the output. Keep input bytes unchanged.",
+        "Missing input gives open-input-error. Retain the assignment’s distinct read and close error statuses. A valid empty input creates a report with three zero values."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { MAX_RECORDS = 64, MAX_LINE = 24 };\nenum LineStatus { LINE_OK, LINE_END, LINE_INVALID, LINE_IO_ERROR };\nenum SummaryStatus { SUMMARY_OK, SUMMARY_INVALID, SUMMARY_IO_ERROR };\n\nstruct Summary {\n    size_t count;\n    long total;\n    int greatest;\n};\n\nstatic enum LineStatus read_line(FILE *stream, char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    for (;;) {\n        int ch = fgetc(stream);\n        if (ch == EOF) {\n            if (ferror(stream)) {\n                return LINE_IO_ERROR;\n            }\n            return length == 0 ? LINE_END : LINE_INVALID;\n        }\n        if (ch == '\\n') {\n            line[length] = '\\0';\n            return LINE_OK;\n        }\n        if (ch == '\\0' || ch > 127 || length == MAX_LINE) {\n            return LINE_INVALID;\n        }\n        line[length++] = (char)ch;\n    }\n}\n\nstatic int read_number(const char *text, char **end, int maximum)\n{\n    if (*text < '0' || *text > '9') {\n        return -1;\n    }\n    errno = 0;\n    long value = strtol(text, end, 10);\n    if (errno == ERANGE || value > maximum) {\n        return -1;\n    }\n    return (int)value;\n}\n\nstatic int read_record(const char *line, int *id, int *value)\n{\n    char *end;\n    *id = read_number(line, &end, 9999);\n    if (*id < 1 || *end != '\\t') {\n        return 0;\n    }\n    *value = read_number(end + 1, &end, 999);\n    if (*value < 0) {\n        return 0;\n    }\n    return *end == '\\0';\n}\n\nstatic enum SummaryStatus summarize(FILE *stream, struct Summary *summary)\n{\n    int ids[MAX_RECORDS];\n    char line[MAX_LINE + 1];\n    for (;;) {\n        enum LineStatus status = read_line(stream, line);\n        if (status == LINE_END) {\n            return SUMMARY_OK;\n        }\n        if (status == LINE_IO_ERROR) {\n            return SUMMARY_IO_ERROR;\n        }\n        int id;\n        int value;\n        if (status == LINE_INVALID || summary->count == MAX_RECORDS ||\n            !read_record(line, &id, &value)) {\n            return SUMMARY_INVALID;\n        }\n        for (size_t i = 0; i < summary->count; ++i) {\n            if (ids[i] == id) {\n                return SUMMARY_INVALID;\n            }\n        }\n        ids[summary->count++] = id;\n        summary->total += value;\n        /* TODO: update greatest from the accepted quantity. */\n    }\n}\n\nint main(void)\n{\n    FILE *input = fopen(\"input/stock.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-input-error\");\n        return 1;\n    }\n\n    struct Summary summary = {0};\n    enum SummaryStatus status = summarize(input, &summary);\n    int close_status = fclose(input);\n    if (status == SUMMARY_INVALID) {\n        printf(\"invalid line %zu\\n\", summary.count + 1);\n        return 1;\n    }\n    if (status == SUMMARY_IO_ERROR) {\n        puts(\"read-error\");\n        return 1;\n    }\n    if (close_status == EOF) {\n        puts(\"close-input-error\");\n        return 1;\n    }\n\n\n    FILE *report = fopen(\"stock-audit.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\tmax-quantity\\n%zu\\t%ld\\t%d\\n\", summary.count, summary.total, summary.greatest) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");\n    return 0;\n}\n"
+        },
+        {
+          "path": "input/stock.tsv",
+          "content": "12\t8\n26\t3\n"
+        }
+      ],
+      "stdin": "",
+      "cases": [
+        {
+          "label": "Two records with the first largest",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "12\t8\n26\t3\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t11\t8\n"
+          }
+        },
+        {
+          "label": "Largest quantity in last row",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n8\t999\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t1000\t999\n"
+          }
+        },
+        {
+          "label": "Empty file",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": ""
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n0\t0\t0\n"
+          }
+        },
+        {
+          "label": "Valid zero quantities",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t0\n8\t0\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t0\t0\n"
+          }
+        },
+        {
+          "label": "Last row has no LF",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n8\t2"
+          },
+          "output": "invalid line 2\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Rejected CRLF",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\r\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Duplicate ID",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n7\t2\n"
+          },
+          "output": "invalid line 2\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Embedded zero byte",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\u0000\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Input file absent",
+          "input": "",
+          "inputFiles": {},
+          "output": "open-input-error\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Quantity exceeds limit",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1000\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "64 rows",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "1\t1\n2\t1\n3\t1\n4\t1\n5\t1\n6\t1\n7\t1\n8\t1\n9\t1\n10\t1\n11\t1\n12\t1\n13\t1\n14\t1\n15\t1\n16\t1\n17\t1\n18\t1\n19\t1\n20\t1\n21\t1\n22\t1\n23\t1\n24\t1\n25\t1\n26\t1\n27\t1\n28\t1\n29\t1\n30\t1\n31\t1\n32\t1\n33\t1\n34\t1\n35\t1\n36\t1\n37\t1\n38\t1\n39\t1\n40\t1\n41\t1\n42\t1\n43\t1\n44\t1\n45\t1\n46\t1\n47\t1\n48\t1\n49\t1\n50\t1\n51\t1\n52\t1\n53\t1\n54\t1\n55\t1\n56\t1\n57\t1\n58\t1\n59\t1\n60\t1\n61\t1\n62\t1\n63\t1\n64\t9\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n64\t72\t9\n"
+          }
+        },
+        {
+          "label": "65 rows",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "1\t1\n2\t1\n3\t1\n4\t1\n5\t1\n6\t1\n7\t1\n8\t1\n9\t1\n10\t1\n11\t1\n12\t1\n13\t1\n14\t1\n15\t1\n16\t1\n17\t1\n18\t1\n19\t1\n20\t1\n21\t1\n22\t1\n23\t1\n24\t1\n25\t1\n26\t1\n27\t1\n28\t1\n29\t1\n30\t1\n31\t1\n32\t1\n33\t1\n34\t1\n35\t1\n36\t1\n37\t1\n38\t1\n39\t1\n40\t1\n41\t1\n42\t1\n43\t1\n44\t1\n45\t1\n46\t1\n47\t1\n48\t1\n49\t1\n50\t1\n51\t1\n52\t1\n53\t1\n54\t1\n55\t1\n56\t1\n57\t1\n58\t1\n59\t1\n60\t1\n61\t1\n62\t1\n63\t1\n64\t9\n65\t1\n"
+          },
+          "output": "invalid line 65\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { MAX_RECORDS = 64, MAX_LINE = 24 };\nenum LineStatus { LINE_OK, LINE_END, LINE_INVALID, LINE_IO_ERROR };\nenum SummaryStatus { SUMMARY_OK, SUMMARY_INVALID, SUMMARY_IO_ERROR };\n\nstruct Summary {\n    size_t count;\n    long total;\n    int greatest;\n};\n\nstatic enum LineStatus read_line(FILE *stream, char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    for (;;) {\n        int ch = fgetc(stream);\n        if (ch == EOF) {\n            if (ferror(stream)) {\n                return LINE_IO_ERROR;\n            }\n            return length == 0 ? LINE_END : LINE_INVALID;\n        }\n        if (ch == '\\n') {\n            line[length] = '\\0';\n            return LINE_OK;\n        }\n        if (ch == '\\0' || ch > 127 || length == MAX_LINE) {\n            return LINE_INVALID;\n        }\n        line[length++] = (char)ch;\n    }\n}\n\nstatic int read_number(const char *text, char **end, int maximum)\n{\n    if (*text < '0' || *text > '9') {\n        return -1;\n    }\n    errno = 0;\n    long value = strtol(text, end, 10);\n    if (errno == ERANGE || value > maximum) {\n        return -1;\n    }\n    return (int)value;\n}\n\nstatic int read_record(const char *line, int *id, int *value)\n{\n    char *end;\n    *id = read_number(line, &end, 9999);\n    if (*id < 1 || *end != '\\t') {\n        return 0;\n    }\n    *value = read_number(end + 1, &end, 999);\n    if (*value < 0) {\n        return 0;\n    }\n    return *end == '\\0';\n}\n\nstatic enum SummaryStatus summarize(FILE *stream, struct Summary *summary)\n{\n    int ids[MAX_RECORDS];\n    char line[MAX_LINE + 1];\n    for (;;) {\n        enum LineStatus status = read_line(stream, line);\n        if (status == LINE_END) {\n            return SUMMARY_OK;\n        }\n        if (status == LINE_IO_ERROR) {\n            return SUMMARY_IO_ERROR;\n        }\n        int id;\n        int value;\n        if (status == LINE_INVALID || summary->count == MAX_RECORDS ||\n            !read_record(line, &id, &value)) {\n            return SUMMARY_INVALID;\n        }\n        for (size_t i = 0; i < summary->count; ++i) {\n            if (ids[i] == id) {\n                return SUMMARY_INVALID;\n            }\n        }\n        ids[summary->count++] = id;\n        summary->total += value;\n        if (value > summary->greatest) {\n            summary->greatest = value;\n        }\n    }\n}\n\nint main(void)\n{\n    FILE *input = fopen(\"input/stock.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-input-error\");\n        return 1;\n    }\n\n    struct Summary summary = {0};\n    enum SummaryStatus status = summarize(input, &summary);\n    int close_status = fclose(input);\n    if (status == SUMMARY_INVALID) {\n        printf(\"invalid line %zu\\n\", summary.count + 1);\n        return 1;\n    }\n    if (status == SUMMARY_IO_ERROR) {\n        puts(\"read-error\");\n        return 1;\n    }\n    if (close_status == EOF) {\n        puts(\"close-input-error\");\n        return 1;\n    }\n\n\n    FILE *report = fopen(\"stock-audit.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\tmax-quantity\\n%zu\\t%ld\\t%d\\n\", summary.count, summary.total, summary.greatest) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
       }
     }
   },
@@ -344,7 +573,8 @@
       "form": "FILE *report = fopen(path, \"wb\");\nif (report == NULL) { return 1; }\nint written = fprintf(report, \"%s\", text);\nint closed = fclose(report);",
       "example": "int failed = fprintf(report, \"records\\ttotal\\n%zu\\t%ld\\n\",\n                     summary.count, summary.total) < 0;\nint report_close = fclose(report);",
       "explanation": "C17 writes the file and returns a close result. Nexus calculates the delta by comparing the input files and the run results. Identical bytes do not create a changed-file entry.",
-      "mistake": "An empty delta does not mean the program did not run. A file in the run results is not automatically saved into the project."
+      "mistake": "An empty delta does not mean the program did not run. A file in the run results is not automatically saved into the project.",
+      "application": "Record path, file bytes, exit status, and stdout as separate evidence. On rejected input, verify that no new report appears in a clean copy."
     },
     "focus": "    FILE *report = fopen(\"totals.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\n%zu\\t%ld\\n\", summary.count, summary.total) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");"
   }

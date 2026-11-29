@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m4-v1",
   "id": "python.decomposition",
   "courseId": "python",
   "moduleId": "python.m4",
@@ -32,6 +32,38 @@
         "python.decomposition"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-decompose-check",
+      "term": "Checking a function’s result",
+      "aliases": [
+        "test",
+        "boundary",
+        "порог",
+        "contract"
+      ],
+      "definition": "Compare the actual result with a precomputed value on a chosen input.",
+      "simple": "Compare the actual result with a precomputed value on a chosen input.",
+      "purpose": "Find a rule difference at the exact boundary and localize an error.",
+      "conditions": "Choose an ordinary case as well as the threshold and its neighbors.",
+      "form": "print(function(argument) == expected)",
+      "example": "def fee(total):\n    if total >= 50:\n        return 0\n    return 5\n\nprint(fee(50) == 0)\n",
+      "breakdown": [
+        "Choose an ordinary case as well as the threshold and its neighbors.",
+        "True: the rule applies at the exact boundary."
+      ],
+      "observation": "True: the rule applies at the exact boundary.",
+      "mistake": "Testing only far from the threshold can miss a mistaken > in place of >=.",
+      "lessons": [
+        "python.decomposition",
+        "python.functions",
+        "python.exceptions"
+      ],
+      "source": {
+        "section": "Defining functions",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#defining-functions"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -39,7 +71,8 @@
       "id": "idea",
       "title": "Contract and boundary test",
       "paragraphs": [
-        "A contract states what a part receives and what comes back. Put calculation in a function with an input and result, then connect input and output. Function tests and full console tests answer different questions."
+        "A contract states what a part receives and what comes back. Put calculation in a function with an input and result, then connect input and output. Function tests and full console tests answer different questions.",
+        "Give each function one explainable responsibility. Test conversion from text separately from the calculation rule and from printing."
       ]
     },
     {
@@ -57,7 +90,44 @@
         "exitCode": 0
       },
       "steps": [
-        "49 is below the threshold under either rule. Exactly 50 finds the defect: with >, the function wrongly returns 5."
+        "49 is below the threshold under either rule. Exactly 50 finds the defect: with >, the function wrongly returns 5.",
+        "The values after == were calculated in advance. The case at 50 distinguishes >= 50 from > 50."
+      ]
+    },
+    {
+      "id": "separate-parse-compute",
+      "title": "One calculation and a way to use it",
+      "paragraphs": [
+        "A function minutes calculates total time while the rest reads and prints. How can you test the calculation without stdin?"
+      ],
+      "code": {
+        "source": "def minutes(hours, extra):\n    return hours * 60 + extra\n\nhours = int(input())\nextra = int(input())\nprint(minutes(hours, extra))\n",
+        "stdin": "1\n5\n",
+        "output": "65\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "For a function test call minutes(1, 5) and compare the return value with 65. A full run additionally checks input order and printing."
+      ]
+    },
+    {
+      "id": "test-observations",
+      "title": "Record why a test differs",
+      "paragraphs": [
+        "An incorrect > 50 condition passes at 49 and 51 but fails at 50. Predict the three True or False lines."
+      ],
+      "code": {
+        "source": "def fee(total):\n    if total > 50:\n        return 0\n    return 5\n\nprint(fee(49) == 5)\nprint(fee(50) == 0)\nprint(fee(51) == 0)\n",
+        "stdin": "",
+        "output": "True\nFalse\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The middle False identifies the exact boundary. Correct the operator and run both neighboring cases again."
       ]
     },
     {
@@ -71,8 +141,16 @@
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
-        "Add a third case at 51. Then write the smallest set that distinguishes the two conditions.",
-        "49, 50, and 51 show neighboring behavior. 50 is the case that distinguishes these implementations."
+        "In the first example change total >= 50 to total > 50. Check 49, 50, and 51. Identify the test that detects the error.",
+        "The two conditions differ only at 50. The defect stays hidden at 49 and 51, so the exact boundary is necessary."
+      ]
+    },
+    {
+      "id": "project-milestones",
+      "title": "Build a project in testable steps",
+      "paragraphs": [
+        "For the task manager, define one record and its output first. Then add several records and check their order. Add search, status changes, and deletion after those steps work.",
+        "After a rejection, check list. A command with an invalid ID should leave the records unchanged. Keep one test that demonstrates this property."
       ]
     }
   ],
@@ -106,6 +184,20 @@
       "prompt": "The discount starts at 10 items. At 6 per item before the discount and 5 after it, give the expected prices for 9, 10, and 11. Which test catches qty > 10?",
       "feedback": "The expected prices are 54, 50, and 55. The incorrect condition charges 60 at 10, so that input distinguishes the two conditions.",
       "recall": "example"
+    },
+    {
+      "id": "check-calc-only",
+      "kind": "explain",
+      "prompt": "A full run gives 56 instead of 65. How do you tell whether input or calculation differs?",
+      "feedback": "Call minutes(1, 5) directly. If it returns 65, inspect the arguments passed after reading the input.",
+      "recall": "separate-parse-compute"
+    },
+    {
+      "id": "state-after-invalid",
+      "kind": "explain",
+      "prompt": "An invalid delete command prints invalid. How can you check that the records were preserved?",
+      "feedback": "Record the expected list before the command, then run list after rejection and compare each ID, status, and title.",
+      "recall": "project-milestones"
     }
   ],
   "skill": {
@@ -115,7 +207,7 @@
     ]
   },
   "teaching": {
-    "scene": "A delivery tariff includes a calculation and console input. Short independent examples are useful for checking the calculation.",
+    "scene": "A workshop needs to calculate prices and display them in a report. Move the pricing rule into a function, test it independently, then check the whole program’s input and output.",
     "predict": {
       "prompt": "Which check detects changing >= to >?",
       "answer": "49 is below the threshold under either rule. Exactly 50 finds the defect: with >, the function wrongly returns 5."
@@ -124,16 +216,32 @@
       "termId": "decomposition",
       "form": "def fee(total):\n    if total >= 50:\n        return 0\n    return 5\n\nprint(fee(49) == 5)\nprint(fee(50) == 0)\n",
       "example": "def fee(total):\n    if total >= 50:\n        return 0\n    return 5\n\nprint(fee(49) == 5)\nprint(fee(50) == 0)\n",
-      "explanation": "A contract states what a part receives and what comes back. Put calculation in a function with an input and result, then connect input and output. Function tests and full console tests answer different questions.",
+      "explanation": "Separate calculation, input and output. A function test checks the rule; a full run checks the entire interaction.",
       "mistake": "Tests at only 20 and 80 accept both versions. Add the exact boundary and its neighbor. Decide the expectation before running."
     },
     "practice": {
-      "strategy": "Check 9, 10 and 11 separately.",
-      "diagnosis": "Tests at only 20 and 80 accept both versions. Add the exact boundary and its neighbor. Decide the expectation before running."
+      "strategy": "Write the contract for each part and the result it returns. Pick adjacent cases on each side of the boundary.",
+      "diagnosis": "If the full test fails, check the calculation with the same values first. If it agrees, compare input order and output formatting."
     },
     "apply": {
-      "prompt": "Add a third case at 51. Then write the smallest set that distinguishes the two conditions.",
-      "answer": "49, 50, and 51 show neighboring behavior. 50 is the case that distinguishes these implementations."
+      "prompt": "In the first example change total >= 50 to total > 50. Check 49, 50, and 51. Identify the test that detects the error.",
+      "answer": "The two conditions differ only at 50. The defect stays hidden at 49 and 51, so the exact boundary is necessary."
+    },
+    "application": {
+      "prompt": "In the first example change total >= 50 to total > 50. Check 49, 50, and 51. Identify the test that detects the error.",
+      "answer": "The two conditions differ only at 50. The defect stays hidden at 49 and 51, so the exact boundary is necessary.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.exceptions",
+      "prompt": "How do you distinguish an invalid line from a missing one?",
+      "answer": "Invalid text can raise ValueError during int. At end of input, input raises EOFError."
+    },
+    "bridge": {
+      "lessonId": "python.decomposition",
+      "prompt": "Build the final task manager. Implement addition and listing first, then handle search and rejections.",
+      "stage": "practice",
+      "sectionId": "academy-project"
     }
   },
   "practice": {
@@ -143,10 +251,11 @@
     "hint": "Check 9, 10 and 11 separately.",
     "hints": [
       "Check 9, 10 and 11 separately.",
-      "Write down the expected totals before running."
+      "Write down the expected totals before running.",
+      "Check the neighboring counts 9, 10, and 11 to verify an inclusive threshold."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "The function returns the cost; one output in the caller reflects the boundary."
     ],
     "steps": [],
     "input": "One line with an integer quantity from 0 to 100.",
@@ -204,10 +313,11 @@
       "hint": "Check 9, 10 and 11 separately.",
       "hints": [
         "Check 9, 10 and 11 separately.",
-        "Write down the expected totals before running."
+        "Write down the expected totals before running.",
+        "Check the neighboring counts 9, 10, and 11 to verify an inclusive threshold."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "The function returns the cost; one output in the caller reflects the boundary."
       ],
       "steps": [],
       "input": "One line with an integer quantity from 0 to 100.",
@@ -264,10 +374,11 @@
       "hint": "Check exactly one box and one item below capacity.",
       "hints": [
         "Check exactly one box and one item below capacity.",
-        "Match the output line order to the returned pair."
+        "Match the output line order to the returned pair.",
+        "Check the order of the returned pair: full-group count, then remainder."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Both results are displayed in order. Exact division leaves zero."
       ],
       "steps": [],
       "input": "Two integers, one per line: a nonnegative item count and a positive capacity.",
@@ -316,6 +427,128 @@
           "exitCode": 0
         }
       ]
+    },
+    {
+      "id": "python.decomposition.task-3",
+      "title": "Order total with delivery",
+      "task": "delivery(subtotal) returns 4 below a subtotal of 30 and 0 starting at 30. total(quantity, unit_price) calculates the product cost and adds delivery. Print the final total.",
+      "hint": "Calculate the subtotal on its own.",
+      "hints": [
+        "Calculate the subtotal on its own.",
+        "delivery receives the subtotal, not the quantity.",
+        "Delivery still costs 4 at 29 and is free at 30."
+      ],
+      "criteria": [
+        "Delivery is separated from merchandise cost. Tests at 29, 30, and 31 give the expected totals."
+      ],
+      "steps": [],
+      "input": "Two integers from 1 to 100: quantity and unit price.",
+      "output": "One integer: total with delivery.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def delivery(subtotal):\n    pass\n\ndef total(quantity, unit_price):\n    pass\n\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "test-observations",
+      "stdin": "2\n7\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "2\n7\n",
+          "output": "18\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "1\n29\n",
+          "output": "33\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "3\n10\n",
+          "output": "30\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "1\n31\n",
+          "output": "31\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.decomposition.task-4",
+      "title": "Temperature group report",
+      "task": "category(value) returns cold below 0, mild from 0 through 19, and hot starting at 20. A separate function accepts a list and counts values in each group. Print the three counts in the order cold, mild, hot.",
+      "hint": "Check category alone at -1, 0, 19, and 20.",
+      "hints": [
+        "Check category alone at -1, 0, 19, and 20.",
+        "Give all three groups a starting count of 0.",
+        "An empty list reports three zeroes."
+      ],
+      "criteria": [
+        "Each reading contributes to exactly one group. The three output lines follow the contract."
+      ],
+      "steps": [],
+      "input": "An integer n from 0 to 20, then n integer readings from -20 to 50, one per line.",
+      "output": "Three lines: cold count, then mild count, then hot count.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "project-milestones",
+      "stdin": "4\n-1\n0\n19\n20\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "4\n-1\n0\n19\n20\n",
+          "output": "1\n2\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "2\n20\n50\n",
+          "output": "0\n0\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n-20\n-1\n-1\n",
+          "output": "3\n0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
     }
   ],
   "lab": {
@@ -329,12 +562,13 @@
       "Distinguish no sessions from a list where all session lines are invalid."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "Separate functions parse a line and calculate the report. The caller handles printing.",
+      "Zero duration and 180 are valid; 181 is rejected."
     ],
     "steps": [
-      "Check parse_minutes with 0, 180 and an invalid line.",
-      "Check summarize independently before wiring input().",
-      "Connect input and compare the complete report with the supplied cases."
+      "First test the parser with \"0\", \"180\", \"181\", and \"bad\". Record an accepted value or rejection.",
+      "Give the report function several lines and check the final sum and rejection count separately.",
+      "Connect input and output. Compare the full interaction with your manual result, then try an empty set separately."
     ],
     "input": "An integer n from 0 to 100, then n duration lines. Invalid entries may appear.",
     "output": "Two lines: total minutes and the number of rejected records.",
@@ -380,6 +614,13 @@
         "output": "180\n0\n",
         "stderr": "",
         "exitCode": 0
+      },
+      {
+        "label": "Both boundaries and two rejections",
+        "input": "4\n0\n180\n181\nbad\n",
+        "output": "180\n2\n",
+        "stderr": "",
+        "exitCode": 0
       }
     ]
   },
@@ -402,7 +643,8 @@
       "Define one record’s shape and print it in the required format.",
       "Wire up add and list, then check the order of two records.",
       "Add search, then completion and deletion. Run list after each edit.",
-      "Validate inputs and confirm invalid commands leave the previous state intact."
+      "Validate inputs and confirm invalid commands leave the previous state intact.",
+      "After an invalid ID, list tasks again. Compare the IDs, statuses, and titles before and after."
     ],
     "input": "One command per line. add, find, done and delete take their argument on the next line. Ignore command case and outer spaces. Trim title boundaries but preserve title case.",
     "output": "menu outputs “add list find done delete exit”. A successful write prints added ID, done ID or deleted ID. list and find display “ID state title” lines in creation order, or empty if none match. An unknown command, blank title/query or nonpositive/nonnumeric ID gives invalid. An absent positive ID gives missing.",
@@ -446,6 +688,13 @@
         "label": "Typical case",
         "input": "add\n",
         "output": "",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection preserves both tasks",
+        "input": "add\nA\nadd\nB\ndone\n2\nfind\nq\ndelete\n99\nlist\nexit\n",
+        "output": "added 1\nadded 2\ndone 2\nempty\nmissing\n1 open A\n2 done B\n",
         "stderr": "",
         "exitCode": 0
       }

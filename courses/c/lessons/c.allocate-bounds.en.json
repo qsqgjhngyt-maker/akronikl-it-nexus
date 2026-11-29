@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Validate size before multiplying",
+      "paragraphs": [
+        "A request uses two positive quantities: count elements and width bytes each. For 4 and 3 the result is 12. When width is zero, reject the size before dividing.",
+        "count > SIZE_MAX / width detects an unrepresentable product before computing it. The division gives the highest element count of that width representable in size_t.",
+        "Equality with SIZE_MAX / width is valid. There is no need to evaluate SIZE_MAX + 1 or ask the system for an enormous allocation to test the arithmetic boundary.",
+        "The function has three outcomes. Zero is invalid, an oversized product returns overflow, and only a valid request assigns bytes. The exercise’s -1 2 represents a large count without making any allocation."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Locate and check the defect",
       "paragraphs": [
@@ -266,6 +276,33 @@
     ],
     "exercises": [
       {
+        "title": "Three requests, three outcomes",
+        "task": "Give the result for 4 3, 4 0, and -1 2. Which distinguishes invalid input from an unrepresentable product?",
+        "hints": [
+          "Zero width is rejected before division.",
+          "The special pair represents SIZE_MAX × 2."
+        ],
+        "answer": "The results are bytes 12, invalid, and overflow. None requests any allocation."
+      },
+      {
+        "title": "Repair status and result",
+        "task": "The starter returns INVALID_SIZE for overflow and stores only count for a valid request. Repair both branches, then test -1 2 and 4 3.",
+        "hints": [
+          "The distinct status is SIZE_OVERFLOW.",
+          "Store the product only after its guard."
+        ],
+        "answer": "Expect overflow and bytes 12. Use SIZE_OVERFLOW and *bytes = count * width."
+      },
+      {
+        "title": "Test with a hypothetical maximum",
+        "task": "For a teaching maximum of 25 and width 4, give the largest allowed count and the first refused count. Do not change SIZE_MAX.",
+        "hints": [
+          "Integer division 25 / 4 gives six.",
+          "Compare the next product with 25."
+        ],
+        "answer": "Six yields an allowed size of 24. Seven would yield 28, so reject it before multiplication."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate check set bytes = 99 and call bytes_for with width 2 and count = SIZE_MAX / 2. Reset bytes to 99 and call again with count = SIZE_MAX / 2 + 1. Do not allocate memory.",
         "criteria": [
@@ -299,7 +336,8 @@
       "form": "if (width != 0 && count <= SIZE_MAX / width) {\n    bytes = count * width;\n}",
       "example": "size_t count = 4;\nsize_t width = 3;\nif (width != 0 && count <= SIZE_MAX / width) {\n    printf(\"%zu\\n\", count * width);\n}",
       "explanation": "SIZE_MAX from <stdint.h> bounds size_t. For a positive width, comparing count with SIZE_MAX / width establishes that multiplication fits before it is performed.",
-      "mistake": "Checking an already multiplied size may see a wrapped value. Use the quotient test before multiplying and rule out division by zero."
+      "mistake": "Checking an already multiplied size may see a wrapped value. Use the quotient test before multiplying and rule out division by zero.",
+      "application": "Before multiplying, ensure a positive divisor and a count no greater than the quotient of the maximum. Pass the size to allocation only after the check."
     },
     "focus": "    if (count == 0 || width == 0) {\n        return INVALID_SIZE;\n    }\n    if (count > SIZE_MAX / width) {\n        return SIZE_OVERFLOW;\n    }\n    *bytes = count * width;"
   }

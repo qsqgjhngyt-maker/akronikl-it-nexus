@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m4-matrix-v1",
+  "id": "c.matrix-traversal",
+  "locale": "en",
+  "courseId": "c",
+  "moduleId": "c.m4",
+  "course": "C programming",
+  "module": "Arrays and elementary algorithms",
+  "title": "Two-dimensional arrays and table traversal",
+  "goal": "Locate an element using two indices, trace separate row totals, and check bounds on tables of different shapes.",
+  "prerequisites": [
+    {
+      "text": "Read a one-dimensional array declaration and check 0 ≤ index < length."
+    },
+    {
+      "text": "Pass an array's active length and trace a for loop."
+    }
+  ],
+  "terms": [
+    {
+      "id": "array-row",
+      "term": "Array row",
+      "title": "Array row",
+      "definition": "One element of the outer table array. For int table[2][3], table[1] is an array of three ints."
+    },
+    {
+      "id": "row-and-column",
+      "term": "Row and column indices",
+      "title": "Row and column indices",
+      "definition": "The first index chooses a row and the second chooses one element of that row. The two indices have separate bounds."
+    },
+    {
+      "id": "row-total",
+      "term": "Row total",
+      "title": "Row total",
+      "definition": "An accumulator set to 0 before each row and increased by the elements visited in that row."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Read the layout of a readings table",
+      "paragraphs": [
+        "The reading log has two shelves with three slots each. Store it as int table[2][3] when the report needs one total per shelf. The first extent gives the number of shelves; the second is the width of a shelf.",
+        "table[1][2] is the third slot on the second shelf. table[1] denotes the entire second row. Select the row first, then select the slot inside it.",
+        "In a rectangular array every row has the same width. Start with compile-time dimension constants, declaring one for each axis."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two rows, three values each",
+      "paragraphs": [
+        "The first row contains 3, 1, 5, and the second contains 2, 4, 6. Predict table[1][2] and both totals, then run the example with no input."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    enum { ROWS = 2, COLS = 3 };\n    const int table[ROWS][COLS] = {{3, 1, 5}, {2, 4, 6}};\n\n    for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    printf(\"%d\\n\", table[1][2]);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "9\n12\n6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "At row = 0, the outer loop starts a new total at 0. The inner loop adds 3, 1, and 5 to reach 9.",
+        "After printing 9, the outer loop moves to row = 1, initializes another total, and obtains 12.",
+        "The separate access table[1][2] selects 6. The three output lines are 9, 12, and 6."
+      ],
+      "trace": [
+        [
+          "row = 0",
+          "start: 0",
+          "3 → 4 → 9",
+          "9"
+        ],
+        [
+          "row = 1",
+          "start: 0",
+          "2 → 6 → 12",
+          "12"
+        ],
+        [
+          "table[1][2]",
+          "Row 1",
+          "Column 2",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Where one row ends",
+      "paragraphs": [
+        "Use COLS for the inner loop’s boundary and ROWS for the outer loop. On a 2-by-3 table, reversing them attempts to access row index 2 and risks skipping column index 2.",
+        "For table[row][col], table[row] itself denotes an array of COLS elements. The layout places rows consecutively, but col must still stay inside the selected row.",
+        "Placing int total = 0 before the outer loop leaves 9 in the accumulator after row 0. Row 1 then adds 12 more and prints 21. Declare the accumulator inside the outer loop for independent totals.",
+        "The assignment separates the allocated buffer from the active table shape. A 3-by-4 buffer fits every admitted rectangle. The loops use rows and cols and skip any unused right-hand slots."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Test the shape of the table",
+      "paragraphs": [
+        "Row index 2 and column index 3 are outside the bounds of the worked example. Do not run those accesses to guess the output. The standard does not define their behavior.",
+        "int ** declares a pointer to a pointer. It differs from int (*)[COLS], a pointer to the first row, which a function can use for one rectangular array.",
+        "Equal row totals may hide a swapped axis. Test an asymmetric 2-by-3 table with different sums, and the edge shapes 1-by-3 and 3-by-1."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Compare rectangular shapes",
+      "paragraphs": [
+        "For column totals, choose the column in the outer loop and add values from every row in the inner loop. Both index bounds still apply.",
+        "A one-row table yields just one row total. With one column, each row has one value, so the total equals that value.",
+        "When an import can stop early, validate and read the declared table before printing. A late failure then yields only invalid without a partial report."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.3.2.1, §6.5.2.1, §6.7.6.2",
+      "language": "English",
+      "purpose": "Array declarators, subscripting and conversions of array expressions."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which three output lines does the worked example print?",
+      "options": [
+        "9, then 12, then 6",
+        "9, then 21, then 6",
+        "9, then 12, then 4"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Each row has a separate total. table[1][2] gives 6.",
+        "21 would occur with an accumulator that never resets.",
+        "4 is in the column with index 1."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    enum { ROWS = 2, COLS = 3 };\n    const int table[ROWS][COLS] = {{3, 1, 5}, {2, 4, 6}};\n\n    for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    printf(\"%d\\n\", table[1][2]);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "bounds",
+      "kind": "choice",
+      "prompt": "Which expression reads the final slot of int table[2][3]?",
+      "options": [
+        "table[2][3]",
+        "table[1][2]",
+        "table[0][3]"
+      ],
+      "correct": 1,
+      "feedback": [
+        "The declaration contains extents, not final indices.",
+        "Indices 1 and 2 are the final valid indices for their axes.",
+        "A row has no column with index 3."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "reset",
+      "kind": "choice",
+      "prompt": "Where should int total = 0 go for separate row totals?",
+      "options": [
+        "Before the outer loop",
+        "At the start of the outer-loop body before the inner loop",
+        "In the inner-loop body"
+      ],
+      "correct": 1,
+      "feedback": [
+        "The sum would accumulate across rows from this position.",
+        "Each row gets a new accumulator.",
+        "This would reset the accumulator on every element."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "shape",
+      "kind": "free",
+      "prompt": "Give the row totals for three one-value rows containing 7, 2, and −3. How many inner-loop iterations happen per row?",
+      "feedback": "The result contains three lines: 7, 2, -3. Each row uses one inner-loop iteration, at column index 0.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Summarise storage rows",
+    "task": "Enter the number of rows, from 1 to 3, on the first line and the number of columns, from 1 to 4, on the second. Then enter one integer from −99 to 99 per line in row order. Print one total per row without labels. If a dimension is invalid or a required value is missing or invalid, print only invalid. Ignore lines after the table. Repair the accumulator reset and the column bound in the starter.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum { MAX_ROWS = 3, MAX_COLS = 4 };\n\nint main(void)\n{\n    int rows, cols;\n    int table[MAX_ROWS][MAX_COLS];\n\n    if (read_integer(1, MAX_ROWS, &rows) != READ_OK ||\n        read_integer(1, MAX_COLS, &cols) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col < cols; ++col) {\n            if (read_integer(-99, 99, &table[row][col]) != READ_OK) {\n                puts(\"invalid\");\n                return 0;\n            }\n        }\n    }\n\n    int total = 0; /* TODO: give each row its own total. */\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col + 1 < cols; ++col) { /* TODO: include the last column. */\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "2\n3\n3\n1\n5\n2\n4\n6\n",
+    "returnAnchor": "example",
+    "hint": "Each row needs a fresh total. The inner loop reaches cols just after its last active slot.",
+    "criteria": [
+      "Two rows by three columns with 3, 1, 5, 2, 4, 6 yields 9 and 12 on separate lines.",
+      "With three rows of one column, the output preserves the readings on their own lines.",
+      "A missing slot in the last row yields only invalid."
+    ],
+    "cases": [
+      {
+        "label": "Two rows, three columns",
+        "input": "2\n3\n3\n1\n5\n2\n4\n6\n",
+        "output": "9\n12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Three rows, one column",
+        "input": "3\n1\n7\n2\n-3\n",
+        "output": "7\n2\n-3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "One shelf with negatives",
+        "input": "1\n3\n-1\n-2\n-3\n",
+        "output": "-6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero rows",
+        "input": "0\n2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Width exceeds capacity",
+        "input": "1\n5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Missing last slot",
+        "input": "2\n3\n3\n1\n5\n2\n4\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Trailing text in a field",
+        "input": "1\n1\n4x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Maximum shape",
+        "input": "3\n4\n1\n2\n3\n4\n-99\n0\n99\n0\n9\n9\n9\n9\n",
+        "output": "10\n0\n36\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Input after the table",
+        "input": "1\n1\n9\nextra\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum { MAX_ROWS = 3, MAX_COLS = 4 };\n\nint main(void)\n{\n    int rows, cols;\n    int table[MAX_ROWS][MAX_COLS];\n\n    if (read_integer(1, MAX_ROWS, &rows) != READ_OK ||\n        read_integer(1, MAX_COLS, &cols) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col < cols; ++col) {\n            if (read_integer(-99, 99, &table[row][col]) != READ_OK) {\n                puts(\"invalid\");\n                return 0;\n            }\n        }\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        int total = 0;\n        for (int col = 0; col < cols; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Save an unmodified starter copy before editing.",
+        "why": "That keeps the initial program available for a comparison.",
+        "expected": "Open main.c in the editor."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Trace a two-row, three-column table on paper.",
+        "why": "Record one separate accumulator per row.",
+        "expected": "The expected totals are 9 and 12."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Repair the loop, then run for one column.",
+        "why": "Use cols for the column bound rather than the number of rows.",
+        "expected": "The values 7, 2, and -3 appear on three lines."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Omit one required slot and run again.",
+        "why": "Verify that rejection does not print a partial report.",
+        "expected": "The only output is invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Mark the indices",
+        "task": "For a 2-by-2 table with rows 4, 9 and 1, 8, mark the positions read by table[1][0] and table[0][1].",
+        "hints": [
+          "The first index selects a row.",
+          "Indices start at 0."
+        ],
+        "answer": "table[1][0] gives 1 and table[0][1] gives 9."
+      },
+      {
+        "title": "Detect a running total",
+        "task": "For rows 2, 5 and 4, 1, predict both the required report and the report with total declared before the outer loop.",
+        "hints": [
+          "The first row gives 7.",
+          "Check where the second row’s accumulator starts."
+        ],
+        "answer": "The correct lines are 7 and 5. Without a reset, the lines are 7 and 12."
+      },
+      {
+        "title": "Choose a distinguishing test",
+        "task": "Find a rectangular table where row and column sums differ both in number of lines and in values.",
+        "hints": [
+          "One row with three different cells is enough.",
+          "Row mode produces just one line."
+        ],
+        "answer": "For a 1-by-3 table with 2, 5, 8, row mode produces 15 and column mode produces 2, 5, 8."
+      },
+      {
+        "title": "Implement column totals",
+        "task": "In a local copy, print one sum per column. Test a 2-by-3 table followed by a 3-by-1 table.",
+        "criteria": [
+          "Rows 3, 1, 5 and 2, 4, 6 give three column totals: 5, 5, and 11.",
+          "Three rows containing 7, 2, and −3 give one column total of 6.",
+          "A missing slot still yields only invalid."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.matrix-active-traversal",
+    "prerequisites": [
+      "c.array-length-contract"
+    ]
+  },
+  "teaching": {
+    "scene": "A warehouse reports occupied slots for each shelf. Choose the width and keep a previous row’s sum from carrying over.",
+    "focus": "for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col)",
+    "predict": {
+      "prompt": "What does table[1][2] select? What happens to total before processing row two?",
+      "answer": "The element is 6. A new total starts at 0 before processing the second row."
+    },
+    "apply": {
+      "prompt": "How would traversal change for one sum per column in a 2-by-3 table? How many lines would the report have?",
+      "answer": "Select the column in the outer loop and the row in the inner one. Start a fresh total for each column. The report has three lines."
+    },
+    "practice": {
+      "strategy": "Validate rows and cols and fill every active slot first. Print the report only after reading the entire declared table.",
+      "diagnosis": "If the second result is 21 rather than 12, examine where total is declared. Each row requires an initial total of 0."
+    },
+    "syntax": {
+      "termId": "row-and-column",
+      "form": "int table[ROWS][COLS];\nint value = table[row][col];",
+      "example": "int table[2][3] = {{3, 1, 5}, {2, 4, 6}};\nint value = table[1][2];",
+      "explanation": "Each element of the outer array is itself an entire row. The two indices select one number.",
+      "mistake": "An index equal to its dimension is beyond the last element. Keep row width and row count distinct.",
+      "application": "Establish the range of each index before writing two loops. The inner loop visits only columns of the selected row."
+    }
+  }
+}

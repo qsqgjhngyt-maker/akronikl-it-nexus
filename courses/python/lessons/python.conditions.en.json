@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m2-v1",
   "id": "python.conditions",
   "courseId": "python",
   "moduleId": "python.m2",
@@ -32,6 +32,38 @@
         "python.conditions"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-branch-chain",
+      "term": "The if, elif, else chain",
+      "aliases": [
+        "if",
+        "elif",
+        "else",
+        "отступ"
+      ],
+      "definition": "The chain runs the first true branch, or else if none matches.",
+      "simple": "The chain runs the first true branch, or else if none matches.",
+      "purpose": "Select one status from several conditions.",
+      "conditions": "End a branch header with a colon. Use consistent indentation in the body.",
+      "form": "if first:\n    action()\nelif second:\n    other()\nelse:\n    fallback()",
+      "example": "n = 0\nif n == 0:\n    print(\"empty\")\nelif n < 4:\n    print(\"low\")\nelse:\n    print(\"stocked\")\n",
+      "breakdown": [
+        "End a branch header with a colon. Use consistent indentation in the body.",
+        "Zero prints only empty."
+      ],
+      "observation": "Zero prints only empty.",
+      "mistake": "Two independent if statements can both run.",
+      "lessons": [
+        "python.conditions",
+        "python.comparisons",
+        "python.while-loop"
+      ],
+      "source": {
+        "section": "if statements",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#if-statements"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -39,7 +71,8 @@
       "id": "idea",
       "title": "Conditional branch",
       "paragraphs": [
-        "Python checks if, then each elif until the first true test. It runs that branch and skips the others. If no test is true, else runs. A colon starts a block and equal indentation marks the lines inside it."
+        "Python checks if, then each elif until the first true test. It runs that branch and skips the others. If no test is true, else runs. A colon starts a block and equal indentation marks the lines inside it.",
+        "if starts the decision, elif continues it after earlier tests fail, and else has no test of its own. Unindented statements follow the whole chain."
       ]
     },
     {
@@ -57,7 +90,64 @@
         "exitCode": 0
       },
       "steps": [
-        "With three, the zero check fails but 3 < 4 holds. At four both checks fail, so else runs."
+        "With three, the zero check fails but 3 < 4 holds. At four both checks fail, so else runs.",
+        "For 3, stock == 0 is false and stock < 4 is true. The program prints low and skips else."
+      ],
+      "trace": [
+        [
+          "1",
+          "stock == 0",
+          "False",
+          "The next branch is tested."
+        ],
+        [
+          "2",
+          "stock < 4",
+          "True",
+          "low is printed."
+        ],
+        [
+          "3",
+          "else",
+          "Skipped",
+          "The matching branch has already run."
+        ]
+      ]
+    },
+    {
+      "id": "independent-if",
+      "title": "Two independent checks or one status",
+      "paragraphs": [
+        "Input 0 satisfies both stock == 0 and stock < 4. How many lines appear with two separate if statements?"
+      ],
+      "code": {
+        "source": "stock = 0\nif stock == 0:\n    print(\"empty\")\nif stock < 4:\n    print(\"low\")\n",
+        "stdin": "",
+        "output": "empty\nlow\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each separate if is tested independently. Change the second one to elif and verify that only one line remains."
+      ]
+    },
+    {
+      "id": "after-branches",
+      "title": "An action after either branch",
+      "paragraphs": [
+        "The check must finish with the line checked regardless of quantity. Which indentation shows that this output is outside either branch?"
+      ],
+      "code": {
+        "source": "count = int(input())\nif count > 2:\n    print(\"group\")\nelse:\n    print(\"single\")\nprint(\"checked\")\n",
+        "stdin": "2\n",
+        "output": "single\nchecked\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A branch selects the first line. The last print aligns with if, so it runs after either branch."
       ]
     },
     {
@@ -71,8 +161,15 @@
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
-        "Exchange the first two checks. Which input changes the result?",
-        "Only zero: the wider first branch catches it before its special check."
+        "In the first example, put stock < 4 before stock == 0. Compare the results for 0, 3, and 4.",
+        "Zero changes from empty to low because the first true condition decides the branch. Results for 3 and 4 remain the same."
+      ]
+    },
+    {
+      "id": "branch-cases",
+      "title": "Give each rule a test case",
+      "paragraphs": [
+        "Choose one input per branch and two adjacent numbers around a threshold. Check the number of output lines along with their contents."
       ]
     }
   ],
@@ -107,6 +204,20 @@
       "prompt": "There are two rules: print check for exactly 5 requests and normal for counts up to 10. In what order should the branches appear to preserve the special result for 5?",
       "feedback": "Check count == 5 first. Put count <= 10 in an elif branch after it. Both tests would be true for 5, but only the first branch runs.",
       "recall": "example"
+    },
+    {
+      "id": "one-status",
+      "kind": "explain",
+      "prompt": "Two consecutive if statements check score == 100 and score >= 80. What happens at 100? How would elif change it?",
+      "feedback": "Both independent conditions are true. Using elif skips the second test after the first branch runs.",
+      "recall": "independent-if"
+    },
+    {
+      "id": "indent-after",
+      "kind": "explain",
+      "prompt": "Why should the final checked output align with if instead of using the branch indentation?",
+      "feedback": "It then executes once after either branch. With branch indentation it would belong to only one branch.",
+      "recall": "after-branches"
     }
   ],
   "skill": {
@@ -116,7 +227,7 @@
     ]
   },
   "teaching": {
-    "scene": "A workshop shelf has one status: empty, low, or stocked.",
+    "scene": "The warehouse screen shows one stock status. Zero means the shelf is empty, a few items call for a warning, and larger quantities are normal.",
     "predict": {
       "prompt": "Which statuses do 3 and exactly 4 produce?",
       "answer": "With three, the zero check fails but 3 < 4 holds. At four both checks fail, so else runs."
@@ -125,16 +236,30 @@
       "termId": "conditions",
       "form": "stock = int(input())\nif stock == 0:\n    print(\"empty\")\nelif stock < 4:\n    print(\"low\")\nelse:\n    print(\"stocked\")\n",
       "example": "stock = int(input())\nif stock == 0:\n    print(\"empty\")\nelif stock < 4:\n    print(\"low\")\nelse:\n    print(\"stocked\")\n",
-      "explanation": "Python checks if, then each elif until the first true test. It runs that branch and skips the others. If no test is true, else runs. A colon starts a block and equal indentation marks the lines inside it.",
+      "explanation": "An if, elif, else chain runs the first matching branch. Indentation determines which statements belong to its body.",
       "mistake": "Putting stock < 4 first wrongly sends zero to low. If output is always the same, check which print sits outside the indented block."
     },
     "practice": {
-      "strategy": "Write the three disjoint cases.",
-      "diagnosis": "Putting stock < 4 first wrongly sends zero to low. If output is always the same, check which print sits outside the indented block."
+      "strategy": "Make a table with one expected outcome per input range. If rules overlap, set the priority before coding.",
+      "diagnosis": "If a special case fell into a general rule, trace the tests from top to bottom. If two lines appeared, check whether there are two independent if statements."
     },
     "apply": {
-      "prompt": "Exchange the first two checks. Which input changes the result?",
-      "answer": "Only zero: the wider first branch catches it before its special check."
+      "prompt": "In the first example, put stock < 4 before stock == 0. Compare the results for 0, 3, and 4.",
+      "answer": "Zero changes from empty to low because the first true condition decides the branch. Results for 3 and 4 remain the same."
+    },
+    "application": {
+      "prompt": "In the first example, put stock < 4 before stock == 0. Compare the results for 0, 3, and 4.",
+      "answer": "Zero changes from empty to low because the first true condition decides the branch. Results for 3 and 4 remain the same.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.comparisons",
+      "prompt": "How do you include 5 at the upper end of a range?",
+      "answer": "Use value <= 5."
+    },
+    "bridge": {
+      "lessonId": "python.while-loop",
+      "prompt": "You can now use a condition to choose one action. Next you will check a condition before each repetition."
     }
   },
   "practice": {
@@ -144,10 +269,11 @@
     "hint": "Write the three disjoint cases.",
     "hints": [
       "Write the three disjoint cases.",
-      "Test zero on its own."
+      "Test zero on its own.",
+      "Try -1, 0, and 1: each input requires one line."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "Zero is a separate case and all three signs give different statuses."
     ],
     "steps": [],
     "input": "One line containing an integer.",
@@ -198,10 +324,11 @@
       "hint": "Write the three disjoint cases.",
       "hints": [
         "Write the three disjoint cases.",
-        "Test zero on its own."
+        "Test zero on its own.",
+        "Try -1, 0, and 1: each input requires one line."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Zero is a separate case and all three signs give different statuses."
       ],
       "steps": [],
       "input": "One line containing an integer.",
@@ -251,10 +378,11 @@
       "hint": "Decide first where to handle zero.",
       "hints": [
         "Decide first where to handle zero.",
-        "The <= 5 test works after zero has been handled."
+        "The <= 5 test works after zero has been handled.",
+        "Check 5 and 6; adjacent inputs should select different branches."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "0 gives none, 1–5 manual, and 6 or more batch."
       ],
       "steps": [],
       "input": "One line with a nonnegative integer parcel count.",
@@ -299,6 +427,135 @@
           "label": "Typical case",
           "input": "6\n",
           "output": "batch\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.conditions.task-3",
+      "title": "Warehouse operating mode",
+      "task": "Print closed for 0 workers, limited for 1 or 2, and open for 3 or more. Always print checked after the selected status.",
+      "hint": "Start with one status from your decision table.",
+      "hints": [
+        "Start with one status from your decision table.",
+        "One more line must be printed after the decision.",
+        "If checked disappears at 0, inspect its indentation."
+      ],
+      "criteria": [
+        "Every input produces exactly two lines."
+      ],
+      "steps": [],
+      "input": "One integer worker count from 0 to 20.",
+      "output": "Status on the first line and checked on the second.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "staff = int(input())\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "after-branches",
+      "stdin": "1\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "1\n",
+          "output": "limited\nchecked\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "closed\nchecked\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "2\n",
+          "output": "limited\nchecked\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n",
+          "output": "open\nchecked\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.conditions.task-4",
+      "title": "Equipment rental fee",
+      "task": "Print 0 for zero rental days. Rentals of 1–5 days cost 8 per day. Rentals lasting six or more days cost 6 per day. Print the full cost.",
+      "hint": "Check zero and the threshold of six days separately.",
+      "hints": [
+        "Check zero and the threshold of six days separately.",
+        "In both paid branches multiply the unit price by the quantity.",
+        "If six days cost 48, compare the threshold test with “starting at six days”."
+      ],
+      "criteria": [
+        "The unit price switches at the exact boundary and the cost covers the entire order."
+      ],
+      "steps": [],
+      "input": "One integer day count from 0 to 100.",
+      "output": "One line with the integer cost.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "branch-cases",
+      "stdin": "4\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "4\n",
+          "output": "32\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "5\n",
+          "output": "40\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "6\n",
+          "output": "36\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "7\n",
+          "output": "42\n",
           "stderr": "",
           "exitCode": 0
         }

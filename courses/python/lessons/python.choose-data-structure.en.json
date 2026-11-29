@@ -1,0 +1,536 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.choose-data-structure",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Algorithms, collections and cost",
+  "locale": "en",
+  "title": "Choosing a data structure for the operation",
+  "goal": "Specify queries and updates. Compare outputs and measured work across different data structures.",
+  "prerequisites": [
+    {
+      "lessonId": "python.operation-count",
+      "text": "You can separate operation counting from the returned result."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-choose-data-structure",
+      "term": "Data structure by workload",
+      "aliases": [
+        "dict",
+        "bisect",
+        "deque",
+        "workload",
+        "выбор структуры"
+      ],
+      "definition": "A suitable structure depends on required operations, preconditions and the mix of queries and updates. Compare alternatives under the same contract.",
+      "simple": "One lookup in an unsorted sequence can use a scan. Repeated exact lookups favor a dictionary index when memory and update policy permit it.",
+      "purpose": "Specify queries and updates. Compare outputs and measured work across different data structures.",
+      "conditions": "Consider setup, query, update and memory costs separately. Define the counted operation up front.",
+      "form": "answers = build_index(records)\nresult = answers.get(key, default)",
+      "example": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+      "breakdown": [
+        "Setup adds work even for one query.",
+        "The index wins in the model after enough queries."
+      ],
+      "observation": "1 3 7 scan\n5 15 11 index\n",
+      "mistake": "A positional dictionary goes stale after reordering its underlying list. Rebuild it or choose a key representation that remains valid.",
+      "lessons": [
+        "python.choose-data-structure"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Data structures",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "List the operations first",
+      "paragraphs": [
+        "One lookup in an unsorted sequence can use a scan. Repeated exact lookups favor a dictionary index when memory and update policy permit it.",
+        "Binary search uses sorted order. It is useful for ranges or insertion slots, while inserting into the middle of a list still shifts the tail.",
+        "Queue operations require arrival order. Fast dictionary lookup does not substitute for that service-order contract."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "When precomputation pays off",
+      "paragraphs": [
+        "Use a simple model: n records, q lookups and a scan checks per lookup. The index costs n build actions and q queries."
+      ],
+      "code": {
+        "source": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+        "stdin": "",
+        "output": "1 3 7 scan\n5 15 11 index\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Setup adds work even for one query.",
+        "The index wins in the model after enough queries."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Range queries are different",
+      "paragraphs": [
+        "A dictionary answers “is the key present?”. A sorted array uses bisect_left and bisect_right to count values in [a, b].",
+        "If a report needs arrival positions, retain the source list or an explicit order contract. Treat the index as auxiliary."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Account for updates",
+      "paragraphs": [
+        "A positional dictionary goes stale after reordering its underlying list. Rebuild it or choose a key representation that remains valid.",
+        "Consider setup, query, update and memory costs separately. Define the counted operation up front."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to changing data",
+      "paragraphs": [
+        "Every query reorders the table and the next request checks one key. How would you revisit the index estimate?",
+        "Include the positional index update for every cycle. A linear scan may be simpler for a single lookup."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Why does a probe count not guarantee elapsed time?",
+      "feedback": "It measures one action. Time also depends on CPU, memory behavior and environment.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which tool counts values in a range on an already sorted list?",
+      "options": [
+        "Two boundary searches",
+        "One exact-key lookup",
+        "A stack pop"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Correct. Subtract boundaries to get the count.",
+        "A single key does not cover the whole range.",
+        "Removal order does not locate range boundaries."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Every query reorders the table and the next request checks one key. How would you revisit the index estimate?",
+      "feedback": "Include the positional index update for every cycle. A linear scan may be simpler for a single lookup.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.choose-data-structure-skill",
+    "prerequisites": [
+      "python.operation-count"
+    ]
+  },
+  "teaching": {
+    "scene": "A service desk looks up request IDs, counts ranges and appends records daily. A container may handle one query conveniently and make another expensive.",
+    "predict": {
+      "prompt": "Which is cheaper at n=6 and a=3 for q=1 and q=5?",
+      "answer": "For q=1, scan 3 versus index 7. For q=5, scan 15 versus index 11."
+    },
+    "syntax": {
+      "termId": "python-choose-data-structure",
+      "form": "answers = build_index(records)\nresult = answers.get(key, default)",
+      "example": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+      "explanation": "A suitable structure depends on required operations, preconditions and the mix of queries and updates. Compare alternatives under the same contract.",
+      "mistake": "A positional dictionary goes stale after reordering its underlying list. Rebuild it or choose a key representation that remains valid."
+    },
+    "practice": {
+      "strategy": "State three main operations and their frequencies. Compare two approaches on one workload.",
+      "diagnosis": "A positional dictionary goes stale after reordering its underlying list. Rebuild it or choose a key representation that remains valid."
+    },
+    "apply": {
+      "prompt": "Every query reorders the table and the next request checks one key. How would you revisit the index estimate?",
+      "answer": "Include the positional index update for every cycle. A linear scan may be simpler for a single lookup."
+    },
+    "application": {
+      "prompt": "Every query reorders the table and the next request checks one key. How would you revisit the index estimate?",
+      "answer": "Include the positional index update for every cycle. A linear scan may be simpler for a single lookup.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.operation-count",
+      "prompt": "Why does a probe count not guarantee elapsed time?",
+      "answer": "It measures one action. Time also depends on CPU, memory behavior and environment."
+    }
+  },
+  "practice": {
+    "id": "python.choose-data-structure.task-1",
+    "title": "Compare modeled costs",
+    "task": "Choose the cheaper method under the provided cost model.",
+    "input": "Three integers n, q, a.",
+    "output": "scan N, index M and choose METHOD on separate lines.",
+    "constraints": "n is 0–100, q is 0–20, and 0 ≤ a ≤ n. scan = q*a and index = n+q. Prefer scan on a tie.",
+    "hint": "Compute both costs independently.",
+    "hints": [
+      "Compute both costs independently.",
+      "Check the tie explicitly.",
+      "Select the method with lower cost."
+    ],
+    "criteria": [
+      "The decision is auditable from the two printed costs."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\n# TODO: read the workload and print the decision\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "6 1 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "6 1 3\n",
+        "output": "scan 3\nindex 7\nchoose scan\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Short one-off query"
+      },
+      {
+        "input": "6 5 3\n",
+        "output": "scan 15\nindex 11\nchoose index\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Repeated lookups"
+      },
+      {
+        "input": "6 3 3\n",
+        "output": "scan 9\nindex 9\nchoose scan\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Cost tie"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.choose-data-structure.task-1",
+      "title": "Compare modeled costs",
+      "task": "Choose the cheaper method under the provided cost model.",
+      "input": "Three integers n, q, a.",
+      "output": "scan N, index M and choose METHOD on separate lines.",
+      "constraints": "n is 0–100, q is 0–20, and 0 ≤ a ≤ n. scan = q*a and index = n+q. Prefer scan on a tie.",
+      "hint": "Compute both costs independently.",
+      "hints": [
+        "Compute both costs independently.",
+        "Check the tie explicitly.",
+        "Select the method with lower cost."
+      ],
+      "criteria": [
+        "The decision is auditable from the two printed costs."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\n# TODO: read the workload and print the decision\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "6 1 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "6 1 3\n",
+          "output": "scan 3\nindex 7\nchoose scan\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Short one-off query"
+        },
+        {
+          "input": "6 5 3\n",
+          "output": "scan 15\nindex 11\nchoose index\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeated lookups"
+        },
+        {
+          "input": "6 3 3\n",
+          "output": "scan 9\nindex 9\nchoose scan\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Cost tie"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-2",
+      "title": "Avoid stale positions",
+      "task": "Maintain first positions after reordering a list. Rebuild the index after reversal.",
+      "input": "One line of codes, then one query.",
+      "output": "before I and after J. Each miss is −1.",
+      "constraints": "At most 12 codes. The second index must match the reversed list.",
+      "hint": "build computes positions in the order supplied.",
+      "hints": [
+        "build computes positions in the order supplied.",
+        "Capture before ahead of reordering.",
+        "Call build again after reverse."
+      ],
+      "criteria": [
+        "Reordering does not leave a stale position."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build(items):\n    index = {}\n    for position, code in enumerate(items):\n        index.setdefault(code, position)\n    return index\n\nitems = input().split()\nquery = input()\nindex = build(items)\nprint(\"before\", index.get(query, -1))\nitems.reverse()\nprint(\"after\", index.get(query, -1))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A A B\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A A B\nA\n",
+          "output": "before 0\nafter 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Position changes"
+        },
+        {
+          "input": "A B\nX\n",
+          "output": "before -1\nafter -1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Still missing"
+        },
+        {
+          "input": "A B C\nA\n",
+          "output": "before 0\nafter 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "First becomes last"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-3",
+      "title": "Order and duplicate detection",
+      "task": "Maintain first-arrival order while tracking duplicate membership.",
+      "input": "Up to 30 codes on one line.",
+      "output": "unique plus first occurrences, then duplicates N.",
+      "constraints": "First-arrival order matters. Count every repeated occurrence after the first.",
+      "hint": "Use a set for membership.",
+      "hints": [
+        "Use a set for membership.",
+        "Use a list for output order.",
+        "Add to both structures only for new codes."
+      ],
+      "criteria": [
+        "Output order follows the ordered list."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "seen = set()\nordered = []\nduplicates = 0\n# TODO: update the structures together\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B C A A\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B C A A\n",
+          "output": "unique B A C\nduplicates 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeats and order"
+        },
+        {
+          "input": "AA\n",
+          "output": "unique AA\nduplicates 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "A single code"
+        },
+        {
+          "input": "\n",
+          "output": "unique\nduplicates 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-4",
+      "title": "Range query",
+      "task": "Use two boundary searches to count values in a closed range.",
+      "input": "Up to 20 sorted integers, followed by lo hi.",
+      "output": "count N or invalid-range.",
+      "constraints": "Include both ends and count all duplicates. Reject lo > hi.",
+      "hint": "Validate range endpoints.",
+      "hints": [
+        "Validate range endpoints.",
+        "Get the first slot at least lo.",
+        "Subtract it from the slot after all values at hi."
+      ],
+      "criteria": [
+        "The range query and sortedness precondition justify bisect."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from bisect import bisect_left, bisect_right\nvalues = list(map(int, input().split()))\nlo, hi = map(int, input().split())\n# TODO: use both bounds\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 3 7\n3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 3 7\n3 3\n",
+          "output": "count 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Equal boundary and repeats"
+        },
+        {
+          "input": "\n0 8\n",
+          "output": "count 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No values"
+        },
+        {
+          "input": "1 2 3\n3 1\n",
+          "output": "invalid-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Reversed endpoints"
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m10.lab",
+    "title": "Lab. Compare search on identical queries",
+    "task": "Test linear and binary algorithms that return the first matching position. Predict probes for an early hit and a miss beyond the final item. Verify the outcomes and justify a structure choice. For comparable probe counts, start with the half-open range [lo, hi) set to [0, len(values)). At each step use mid = (lo + hi) // 2 and count one comparison of values[mid] < target. After narrowing the range, count one equality check whenever lo is still within the array, even if the value does not match.",
+    "input": "First line: up to 32 integer values. Second line: up to 12 queries. An empty line represents an empty list.",
+    "output": "On an inversion print unsorted only. Otherwise print index I for each query, where I is the first match or −1. Finish with linear N and binary M on separate lines.",
+    "constraints": "Count every inspection of an array value against a query, including final equality at the lower bound, while excluding sortedness validation. A repeated inspection of the same index counts again.",
+    "hint": "Start by writing the first-match policy and nondecreasing precondition.",
+    "hints": [
+      "Start by writing the first-match policy and nondecreasing precondition.",
+      "Return an index and count pair for one query.",
+      "After the loop count one more probe if lo < len(values). An in-range miss still needs that equality check."
+    ],
+    "criteria": [
+      "Both searches agree on each query. The explanation distinguishes order validation, the measured probes and real workload considerations."
+    ],
+    "steps": [
+      "Trace the first input and write expected indices, including the duplicate.",
+      "Implement both algorithms. Record each result index and count binary-search probes separately using the stated rule.",
+      "Test an early hit, last position, miss and invalid order.",
+      "Add a short test and explain why the linear variant can be cheaper under the chosen count.",
+      "State which additional setup and update costs a changing data set would incur."
+    ],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def linear_find(values, target):\n    # TODO: return (index, probes)\n    return -1, 0\n\ndef binary_find(values, target):\n    # TODO: lower_bound and equality confirmation\n    return -1, 0\n\nvalues = list(map(int, input().split()))\nqueries = list(map(int, input().split()))\nif any(first > second for first, second in zip(values, values[1:])):\n    print(\"unsorted\")\nelse:\n    linear_total = binary_total = 0\n    for target in queries:\n        index, linear = linear_find(values, target)\n        other, binary = binary_find(values, target)\n        assert index == other\n        print(\"index\", index)\n        linear_total += linear\n        binary_total += binary\n    print(\"linear\", linear_total)\n    print(\"binary\", binary_total)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "1 2 2 4 8 9\n2 9 0 10\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "1 2 2 4 8 9\n2 9 0 10\n",
+        "output": "index 1\nindex 5\nindex -1\nindex -1\nlinear 20\nbinary 14\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Hits and misses"
+      },
+      {
+        "input": "\n5 9\n",
+        "output": "index -1\nindex -1\nlinear 0\nbinary 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty data"
+      },
+      {
+        "input": "4 4 4\n4\n",
+        "output": "index 0\nlinear 1\nbinary 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "First of equal values"
+      },
+      {
+        "input": "5\n4 9 5\n",
+        "output": "index -1\nindex -1\nindex 0\nlinear 3\nbinary 5\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "One item, three requests"
+      },
+      {
+        "input": "1 2 3 4 5 6 7 8\n9\n",
+        "output": "index -1\nlinear 8\nbinary 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "A miss past the end"
+      },
+      {
+        "input": "3 2 4\n2\n",
+        "output": "unsorted\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Invalid order"
+      },
+      {
+        "input": "1 2 2 5\n\n",
+        "output": "linear 0\nbinary 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "No queries"
+      }
+    ]
+  }
+}

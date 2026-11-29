@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m1-v1",
   "id": "python.arithmetic",
   "courseId": "python",
   "moduleId": "python.m1",
@@ -32,6 +32,69 @@
         "python.arithmetic"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-floor-remainder",
+      "term": "Full groups and remainder",
+      "aliases": [
+        "//",
+        "%",
+        "remainder",
+        "floor division"
+      ],
+      "definition": "For integer n and positive d, // and % produce the floor quotient and its remainder.",
+      "simple": "For integer n and positive d, // and % produce the floor quotient and its remainder.",
+      "purpose": "Group items into boxes, seconds into minutes, or locate a position in a period.",
+      "conditions": "Use a positive divisor. For counts of complete groups, use a nonnegative quantity.",
+      "form": "whole = n // d\nremaining = n % d",
+      "example": "print(17 // 5)\nprint(17 % 5)\n",
+      "breakdown": [
+        "Use a positive divisor. For counts of complete groups, use a nonnegative quantity.",
+        "Three groups of five hold fifteen items. Two remain."
+      ],
+      "observation": "First 3, then 2.",
+      "mistake": "Using / gives a fractional share of 3.4 instead of a count of full groups.",
+      "lessons": [
+        "python.arithmetic",
+        "python.for-loop",
+        "python.decomposition"
+      ],
+      "source": {
+        "section": "Built-in numeric types",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#numeric-types-int-float-complex"
+      },
+      "category": "Python"
+    },
+    {
+      "id": "python-arithmetic-grouping",
+      "term": "Parentheses in arithmetic",
+      "aliases": [
+        "precedence",
+        "grouping",
+        "скобки",
+        "приоритет"
+      ],
+      "definition": "Parentheses group an expression whose result is used as one value by the surrounding operation.",
+      "simple": "Parentheses group an expression whose result is used as one value by the surrounding operation.",
+      "purpose": "Put an intermediate calculation together, such as the cost of one kit.",
+      "conditions": "Multiplication and division normally have higher priority than addition. Use parentheses when addition or subtraction must happen first.",
+      "form": "total = (first + second) * count",
+      "example": "print((8 + 2) * 3)\nprint(8 + 2 * 3)\n",
+      "breakdown": [
+        "Multiplication and division normally have higher priority than addition. Use parentheses when addition or subtraction must happen first.",
+        "The first expression multiplies the entire kit price. The second adds 8 only once."
+      ],
+      "observation": "30 and 14 on separate lines.",
+      "mistake": "Without the parentheses, the quantity does not multiply the first term.",
+      "lessons": [
+        "python.arithmetic",
+        "python.functions"
+      ],
+      "source": {
+        "section": "Operator precedence",
+        "url": "https://docs.python.org/3.12/reference/expressions.html#operator-precedence"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -40,7 +103,9 @@
       "title": "Division and remainder",
       "paragraphs": [
         "/ returns a floating-point quotient, // rounds the quotient down, and % gives the remainder. For nonnegative n and positive d, n == (n // d) * d + n % d.",
-        "Multiplication and division precede addition. Parentheses group an operation before the operation that consumes its result. A positive divisor in the input contract excludes division by zero."
+        "Multiplication and division precede addition. Parentheses group an operation before the operation that consumes its result. A positive divisor in the input contract excludes division by zero.",
+        "For item count n and positive capacity d, n // d gives full groups and n % d gives a remainder smaller than one group. Check the result by reconstructing the count: full groups × capacity + remainder.",
+        "Start from what the quantity means. A full box count cannot be fractional. A fractional share is useful when measuring an average."
       ]
     },
     {
@@ -58,22 +123,111 @@
         "exitCode": 0
       },
       "steps": [
-        "Four boxes hold 24 items and 5 remain. Ordinary division 12 / 8 gives 1.5, keeping the fractional part."
+        "Four boxes hold 24 items and 5 remain. Ordinary division 12 / 8 gives 1.5, keeping the fractional part.",
+        "For 29 and 6, the result is four full boxes and five leftovers. Check 4 × 6 + 5 = 29. Five is less than six, so there is no additional full box."
+      ],
+      "trace": [
+        [
+          "1",
+          "items = 29, capacity = 6",
+          "Item count and group size",
+          "Both values were read as integers."
+        ],
+        [
+          "2",
+          "29 // 6",
+          "4",
+          "Four full groups fit."
+        ],
+        [
+          "3",
+          "29 % 6",
+          "5",
+          "29 - 4 × 6 = 5."
+        ]
+      ]
+    },
+    {
+      "id": "priority",
+      "title": "Build an expression from intermediate quantities",
+      "paragraphs": [
+        "Three identical kits contain an 8-unit part and a 2-unit lamp. Find the cost of one kit first. What changes if you write 8 + 2 * 3 without parentheses?"
+      ],
+      "code": {
+        "source": "parts = 8\nlamp = 2\nkits = 3\nprint((parts + lamp) * kits)\nprint(parts + lamp * kits)\n",
+        "stdin": "",
+        "output": "30\n14\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "For the first output, the sum 10 is calculated first, then multiplication gives 30.",
+        "For the second output, multiplication has priority over addition. The result is 8 + 6, where the parts cost was included only once.",
+        "Set kits = 0. Only the calculation that multiplies the entire kit price gives the correct zero."
+      ]
+    },
+    {
+      "id": "signed-quotient",
+      "title": "A negative quotient rounds down",
+      "paragraphs": [
+        "Grouping seven items by threes uses ordinary whole groups. For a rounding exercise, try -7 and predict in which direction // moves from -2.333….",
+        "Down means toward the lower number: from -2.333… to -3. With a positive divisor the remainder is still between zero and d - 1."
+      ],
+      "code": {
+        "source": "amount = -7\nsize = 3\ngroups = amount // size\nleft = amount % size\nprint(groups)\nprint(left)\nprint(groups * size + left)\n",
+        "stdin": "",
+        "output": "-3\n2\n-7\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The calculation gives -3 and 2. The reconstruction works: -3 × 3 + 2 = -7. The packing tasks use nonnegative counts by contract."
+      ]
+    },
+    {
+      "id": "fraction-share",
+      "title": "A share can use a fraction",
+      "paragraphs": [
+        "Seven units were used over four days. An average can be fractional. Predict 7 / 4 and compare it with the number of full groups."
+      ],
+      "code": {
+        "source": "total = 7\ndays = 4\nprint(total / days)\nprint(total // days)\n",
+        "stdin": "",
+        "output": "1.75\n1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The average 1.75 uses /. With // the output is 1 because the quotient was floored.",
+        "Change total to 8. The values have equal magnitudes, but display as 2.0 and 2. Result type matters for exact output checks."
       ]
     },
     {
       "id": "diagnostics",
-      "title": "Where to look when something goes wrong",
+      "title": "Check the choice of operator",
       "paragraphs": [
-        "If the full-box count starts with 4.833…, ordinary division was used. Check operation order too: a + b * c evaluates b * c first."
+        "If the full-box count starts with 4.833…, ordinary division was used. Check operation order too: a + b * c evaluates b * c first.",
+        "Even exact division such as 6 / 3 displays 2.0. Use // when the contract needs an integer count of boxes. With a zero divisor, Python reports ZeroDivisionError. These exercises guarantee a positive capacity.",
+        "When a cost depends on a unit price and count, test a zero count separately. It should contribute zero regardless of the price."
       ]
     },
     {
       "id": "transfer",
-      "title": "Change one step",
+      "title": "Check both sides of the boundary",
       "paragraphs": [
-        "Set the item count to 30. Predict which two lines change.",
-        "You get five boxes and zero leftovers. The third line comes from a separate calculation and remains 1.5."
+        "In the first example, change the item count to 30 and check the result. Then try 5, 6, and 7: where does the first full box appear?",
+        "Thirty items fill five boxes with no remainder. Five items fill no boxes, six fill one exactly, and seven leave one extra item. The third output line shows the separate expression 12 / 8."
+      ]
+    },
+    {
+      "id": "expenses-check",
+      "title": "Plan checks for the spending calculator",
+      "paragraphs": [
+        "The calculator reads a budget and two purchases. Start by mapping the input lines, then compute each item cost separately by multiplying price and count. Add the two costs and compare with the budget.",
+        "Check three cases: spare budget, exact budget, and overspending. The balance is zero for an exact budget and negative when spending exceeds it."
       ]
     }
   ],
@@ -108,6 +262,30 @@
       "prompt": "For 18 items and boxes of 7, a program reported “2 full boxes, 5 leftovers”. How can you check the result without dividing?",
       "feedback": "Calculate 2 × 7 + 5: it gives 19 instead of 18. The correct remainder is 4, which is smaller than one box.",
       "recall": "example"
+    },
+    {
+      "id": "choose-average",
+      "kind": "choice",
+      "prompt": "Which expression keeps the fractional part of an average of 7 units over 4 days?",
+      "options": [
+        "7 // 4",
+        "7 % 4",
+        "7 / 4"
+      ],
+      "correct": 2,
+      "feedback": [
+        "// gives the number of full groups: 1.",
+        "% gives the remainder: 3.",
+        "/ gives the average, 1.75."
+      ],
+      "recall": "fraction-share"
+    },
+    {
+      "id": "spot-precedence-error",
+      "kind": "explain",
+      "prompt": "Each set contains two tickets priced at 4 and 6. There are three sets. Explain why 4 + 6 * 3 undercounts the total.",
+      "feedback": "Multiplication takes priority, so the first price of 4 is included only once. Multiply the full kit cost: (4 + 6) * 3 = 30.",
+      "recall": "priority"
     }
   ],
   "skill": {
@@ -117,7 +295,7 @@
     ]
   },
   "teaching": {
-    "scene": "A workshop is packing cookies for a gathering. Sometimes you want the share per person. Sometimes you need full boxes and leftovers.",
+    "scene": "The workshop receives 29 parts and a box holds 6. The packing slip needs full boxes and loose parts, while a workload estimate can use a fractional number of boxes.",
     "predict": {
       "prompt": "How many full boxes are there and how many items remain?",
       "answer": "Four boxes hold 24 items and 5 remain. Ordinary division 12 / 8 gives 1.5, keeping the fractional part."
@@ -126,16 +304,30 @@
       "termId": "arithmetic",
       "form": "items = int(input())\ncapacity = int(input())\nprint(items // capacity)\nprint(items % capacity)\nprint(12 / 8)\n",
       "example": "items = int(input())\ncapacity = int(input())\nprint(items // capacity)\nprint(items % capacity)\nprint(12 / 8)\n",
-      "explanation": "/ returns a floating-point quotient, // rounds the quotient down, and % gives the remainder. For nonnegative n and positive d, n == (n // d) * d + n % d.",
+      "explanation": "Choose the operator based on the quantity you need. / gives a fractional quotient, // rounds down, and % gives the remainder paired with that floor quotient.",
       "mistake": "If the full-box count starts with 4.833…, ordinary division was used. Check operation order too: a + b * c evaluates b * c first."
     },
     "practice": {
-      "strategy": "A full minute contains 60 seconds.",
-      "diagnosis": "If the full-box count starts with 4.833…, ordinary division was used. Check operation order too: a + b * c evaluates b * c first."
+      "strategy": "Name the needed quantities first: total, share, full groups, or leftovers. Then test an ordinary input and the exact boundary of a single group.",
+      "diagnosis": "A fractional full-group count points to /. If regrouping changes your result, write down the intermediate calculation and check its parentheses."
     },
     "apply": {
-      "prompt": "Set the item count to 30. Predict which two lines change.",
-      "answer": "You get five boxes and zero leftovers. The third line comes from a separate calculation and remains 1.5."
+      "prompt": "In the first example, change the item count to 30 and check the result. Then try 5, 6, and 7: where does the first full box appear?",
+      "answer": "Thirty items fill five boxes with no remainder. Five items fill no boxes, six fill one exactly, and seven leave one extra item. The third output line shows the separate expression 12 / 8."
+    },
+    "application": {
+      "prompt": "In the first example, change the item count to 30 and check the result. Then try 5, 6, and 7: where does the first full box appear?",
+      "answer": "Thirty items fill five boxes with no remainder. Five items fill no boxes, six fill one exactly, and seven leave one extra item. The third output line shows the separate expression 12 / 8.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.input-conversion",
+      "prompt": "When must you convert \"10\" and \"4\" to numbers to get 14?",
+      "answer": "Before +: int(\"10\") + int(\"4\"). Joining the strings first produces 104."
+    },
+    "bridge": {
+      "lessonId": "python.comparisons",
+      "prompt": "You now have a calculated remainder. In the next module you will check whether it equals zero and whether a result meets a boundary."
     }
   },
   "practice": {
@@ -145,10 +337,11 @@
     "hint": "A full minute contains 60 seconds.",
     "hints": [
       "A full minute contains 60 seconds.",
-      "Check the exact boundary at one minute."
+      "Check the exact boundary at one minute.",
+      "The second line is 0 for 60 seconds. If you see 60, check that you took the remainder of the original seconds."
     ],
     "criteria": [
-      "Output matches the contract exactly."
+      "Print two lines: whole minutes and the remaining seconds from 0 through 59."
     ],
     "steps": [],
     "input": "One integer from 0 to 3600.",
@@ -199,10 +392,11 @@
       "hint": "A full minute contains 60 seconds.",
       "hints": [
         "A full minute contains 60 seconds.",
-        "Check the exact boundary at one minute."
+        "Check the exact boundary at one minute.",
+        "The second line is 0 for 60 seconds. If you see 60, check that you took the remainder of the original seconds."
       ],
       "criteria": [
-        "Output matches the contract exactly."
+        "Print two lines: whole minutes and the remaining seconds from 0 through 59."
       ],
       "steps": [],
       "input": "One integer from 0 to 3600.",
@@ -252,10 +446,11 @@
       "hint": "Start from the cost of one kit.",
       "hints": [
         "Start from the cost of one kit.",
-        "Group the two prices together if you use one expression."
+        "Group the two prices together if you use one expression.",
+        "Zero sets give a total of zero from both prices. Check that case by hand."
       ],
       "criteria": [
-        "Output matches the contract exactly."
+        "The kit count affects the cost of both items. Zero kits give 0."
       ],
       "steps": [],
       "input": "Integers, one per line.",
@@ -290,6 +485,128 @@
           "exitCode": 0
         }
       ]
+    },
+    {
+      "id": "python.arithmetic.task-3",
+      "title": "Average use over four days",
+      "task": "Read the amounts used over four days. Print the average daily use, keeping the fractional part.",
+      "hint": "Compute one total for all four days first.",
+      "hints": [
+        "Compute one total for all four days first.",
+        "The divisor is the same for every input in this task.",
+        "If a total of 7 gives 1, check that you used true division."
+      ],
+      "criteria": [
+        "The tests distinguish a fractional average of 1.75, zero usage as 0.0, and a whole-valued average of 3.0."
+      ],
+      "steps": [],
+      "input": "Four lines, each containing an integer from 0 to 100.",
+      "output": "One line with the number as print displays a true-division result.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "day_one = int(input())\nday_two = int(input())\n# Read the two remaining days.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fraction-share",
+      "stdin": "1\n2\n1\n3\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "1\n2\n1\n3\n",
+          "output": "1.75\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n0\n0\n0\n",
+          "output": "0.0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "2\n4\n1\n5\n",
+          "output": "3.0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.arithmetic.task-4",
+      "title": "Waiting for the next departure",
+      "task": "It is elapsed minutes since opening. Transport departs at minute 0 and every period minutes. Print the wait until the next departure. If it departs now, the wait is zero.",
+      "hint": "Write examples for one minute before departure, the departure itself, and one minute after.",
+      "hints": [
+        "Write examples for one minute before departure, the departure itself, and one minute after.",
+        "The remainder of elapsed time divided by the period tells you how many minutes have passed since the last departure.",
+        "Subtracting from the period has one boundary case: a full period must become zero wait. Recall the remainder of an exact multiple."
+      ],
+      "criteria": [
+        "Wait is 0 at a departure, 1 a minute before, and period - 1 a minute after."
+      ],
+      "steps": [],
+      "input": "Two integers, one per line: elapsed from 0 to 1440 and period from 1 to 60.",
+      "output": "One line with the integer wait from 0 to period - 1.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "13\n5\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "13\n5\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "15\n5\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "One minute before departure",
+          "input": "14\n5\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "One minute after departure",
+          "input": "16\n5\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "0\n1\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
     }
   ],
   "lab": {
@@ -303,12 +620,15 @@
       "Run the zero-quantity case and check what it contributes."
     ],
     "criteria": [
-      "Output matches the contract exactly."
+      "The first line is the sum of the two costs. The second is budget minus total. Input order is preserved.",
+      "The checks show a positive, zero, and negative balance.",
+      "You can explain why the price of an item with zero quantity does not change the total."
     ],
     "steps": [
-      "Write the contribution of each item and expected balance by hand.",
-      "Check the total first, then add the second output line.",
-      "Add your own exact-budget case."
+      "Label the five input lines: budget, price and count of the first item, price and count of the second.",
+      "Calculate each purchase separately for 100, 27, 2, 12, 3. Write the expected total and balance before running.",
+      "Check both costs and the total. Then compare the sign of the balance when the budget has spare funds, matches exactly, or is exceeded.",
+      "Write one more input where an expensive item has zero quantity. Explain the zero contribution when you record the result."
     ],
     "input": "Five lines: budget, first price, first quantity, second price, second quantity.",
     "output": "Two lines: total cost and balance.",
@@ -345,6 +665,20 @@
         "label": "Boundary case",
         "input": "10\n5\n2\n0\n0\n",
         "output": "10\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "No purchases",
+        "input": "0\n0\n0\n0\n0\n",
+        "output": "0\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Maximum quantities and prices",
+        "input": "1000\n1000\n1000\n1000\n1000\n",
+        "output": "2000000\n-1999000\n",
         "stderr": "",
         "exitCode": 0
       }

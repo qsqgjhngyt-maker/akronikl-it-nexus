@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.domain-exceptions",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Собственные исключения",
+  "goal": "Опишите два отказа предметной операции, создайте исключение и проверьте сохранность исходного состояния.",
+  "prerequisites": [
+    {
+      "lessonId": "python.narrow-exceptions",
+      "text": "Умеете сужать try и объяснять действие конкретного except."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-domain-exceptions",
+      "term": "Исключение предметной области",
+      "aliases": [
+        "raise",
+        "ValueError",
+        "StockError",
+        "class exception"
+      ],
+      "definition": "Класс исключения сообщает, какое правило операции нарушено. Тип и атрибут причины позволяют обработать отказ без разбора текста.",
+      "simple": "При raise обычное продолжение функции прерывается. Родительский код может поймать конкретный тип и показать подходящее объяснение.",
+      "purpose": "Опишите два отказа предметной операции, создайте исключение и проверьте сохранность исходного состояния.",
+      "conditions": "Условие отказа проверяйте до присваивания. Для одной ошибки не создавайте два несовместимых источника истины.",
+      "form": "class StockError(ValueError): ...\nraise StockError(\"insufficient\")",
+      "example": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+      "breakdown": [
+        "В строке присваивания сначала вычисляется правая часть.",
+        "Если reserve выбросила исключение, присваивания balance не было.",
+        "Последний вызов успешно заменяет 5 на 0."
+      ],
+      "observation": "nonpositive 5\ninsufficient 5\nleft 0\n",
+      "mistake": "Если остаток изменился до raise, except не вернёт прежнее значение. Рассчитайте новое состояние отдельно и присвойте только после проверки.",
+      "lessons": [
+        "python.domain-exceptions"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Пользовательские исключения",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#user-defined-exceptions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Назовите отказ, который имеет смысл для задачи",
+      "paragraphs": [
+        "При raise обычное продолжение функции прерывается. Родительский код может поймать конкретный тип и показать подходящее объяснение.",
+        "Класс StockError здесь содержит reason. В испытаниях сверяем короткий код причины, а не часть traceback.",
+        "StockError наследуется от ValueError. Если сначала написать except ValueError, этот широкий обработчик перехватит и StockError."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Три заявки к одному остатку",
+      "paragraphs": [
+        "Проверим -1, 8 и ровно 5 при остатке 5."
+      ],
+      "code": {
+        "source": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+        "stdin": "",
+        "output": "nonpositive 5\ninsufficient 5\nleft 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "В строке присваивания сначала вычисляется правая часть.",
+        "Если reserve выбросила исключение, присваивания balance не было.",
+        "Последний вызов успешно заменяет 5 на 0."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Обычный результат и исключение",
+      "paragraphs": [
+        "Если отказ является обычным исходом в каждой второй строке, функция может вернуть структурированный результат, например (False, reason). Он требует явной проверки у каждого вызывающего.",
+        "Исключение удобно на границе операции, когда продолжать её нельзя. В обоих подходах сформулируйте один и тот же смысл отказа."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Отказ и состояние",
+      "paragraphs": [
+        "Если остаток изменился до raise, except не вернёт прежнее значение. Рассчитайте новое состояние отдельно и присвойте только после проверки.",
+        "Условие отказа проверяйте до присваивания. Для одной ошибки не создавайте два несовместимых источника истины."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Выход за пределы склада",
+      "paragraphs": [
+        "Бронь помещения на ноль минут и конфликт времени дают два отказа. Какие коды помочь выдать функции?",
+        "Например, nonpositive и conflict. Записи брони меняются только после обеих проверок."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что поставить раньше, StockError или ValueError, если нужны разные ответы?",
+      "feedback": "Более конкретный StockError.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Когда присваивается balance = reserve(balance, request)?",
+      "options": [
+        "Только если reserve вернула значение",
+        "Перед вызовом reserve",
+        "И при raise, и при return"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Верно. Правая часть завершается до присваивания.",
+        "Сначала нужно вычислить правую часть.",
+        "raise прерывает вычисление."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Бронь помещения на ноль минут и конфликт времени дают два отказа. Какие коды помочь выдать функции?",
+      "feedback": "Например, nonpositive и conflict. Записи брони меняются только после обеих проверок.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.domain-exceptions-skill",
+    "prerequisites": [
+      "python.narrow-exceptions"
+    ]
+  },
+  "teaching": {
+    "scene": "Склад проверяет наличие товара перед выдачей. Одна заявка просит 0 единиц, другая превышает остаток. Оператору нужны разные подсказки и один сохранённый остаток.",
+    "predict": {
+      "prompt": "Какие два запроса отклонятся и что останется после третьего?",
+      "answer": "-1 даёт nonpositive, 8 даёт insufficient. Ровно 5 принимается и оставляет 0."
+    },
+    "syntax": {
+      "termId": "python-domain-exceptions",
+      "form": "class StockError(ValueError): ...\nraise StockError(\"insufficient\")",
+      "example": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+      "explanation": "Класс исключения сообщает, какое правило операции нарушено. Тип и атрибут причины позволяют обработать отказ без разбора текста.",
+      "mistake": "Если остаток изменился до raise, except не вернёт прежнее значение. Рассчитайте новое состояние отдельно и присвойте только после проверки."
+    },
+    "practice": {
+      "strategy": "Сначала запишите правило принятия и таблицу причин. Затем проверьте остаток после отказа.",
+      "diagnosis": "Если остаток изменился до raise, except не вернёт прежнее значение. Рассчитайте новое состояние отдельно и присвойте только после проверки."
+    },
+    "apply": {
+      "prompt": "Бронь помещения на ноль минут и конфликт времени дают два отказа. Какие коды помочь выдать функции?",
+      "answer": "Например, nonpositive и conflict. Записи брони меняются только после обеих проверок."
+    },
+    "application": {
+      "prompt": "Бронь помещения на ноль минут и конфликт времени дают два отказа. Какие коды помочь выдать функции?",
+      "answer": "Например, nonpositive и conflict. Записи брони меняются только после обеих проверок.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.narrow-exceptions",
+      "prompt": "Что поставить раньше, StockError или ValueError, если нужны разные ответы?",
+      "answer": "Более конкретный StockError."
+    },
+    "bridge": {
+      "lessonId": "python.boundary-test-tables",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.domain-exceptions.task-1",
+    "title": "Причина отказа",
+    "task": "Напишите reserve по тем же двум правилам в одноразовом запуске.",
+    "input": "Остаток и запрос — два целых.",
+    "output": "left N, nonpositive или insufficient.",
+    "constraints": "Остаток 0–99. Если запрос неположительный, этот отказ проверяется первым.",
+    "hint": "Создайте StockError с полем reason.",
+    "hints": [
+      "Создайте StockError с полем reason.",
+      "Проверьте requested <= 0.",
+      "Остаток меняется только при принятии."
+    ],
+    "criteria": [
+      "Исключение хранит причину без анализа traceback."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    # TODO: validate requested\n    return available\n\navailable, requested = map(int, input().split())\ntry:\n    print(\"left\", reserve(available, requested))\nexcept StockError as error:\n    print(error.reason)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "7 7\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "7 7\n",
+        "output": "left 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Ровно остаток"
+      },
+      {
+        "input": "7 0\n",
+        "output": "nonpositive\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Нулевой запрос"
+      },
+      {
+        "input": "7 8\n",
+        "output": "insufficient\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Не хватает"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.domain-exceptions.task-1",
+      "title": "Причина отказа",
+      "task": "Напишите reserve по тем же двум правилам в одноразовом запуске.",
+      "input": "Остаток и запрос — два целых.",
+      "output": "left N, nonpositive или insufficient.",
+      "constraints": "Остаток 0–99. Если запрос неположительный, этот отказ проверяется первым.",
+      "hint": "Создайте StockError с полем reason.",
+      "hints": [
+        "Создайте StockError с полем reason.",
+        "Проверьте requested <= 0.",
+        "Остаток меняется только при принятии."
+      ],
+      "criteria": [
+        "Исключение хранит причину без анализа traceback."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    # TODO: validate requested\n    return available\n\navailable, requested = map(int, input().split())\ntry:\n    print(\"left\", reserve(available, requested))\nexcept StockError as error:\n    print(error.reason)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7 7\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7 7\n",
+          "output": "left 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ровно остаток"
+        },
+        {
+          "input": "7 0\n",
+          "output": "nonpositive\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нулевой запрос"
+        },
+        {
+          "input": "7 8\n",
+          "output": "insufficient\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Не хватает"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-2",
+      "title": "Исправьте порядок except",
+      "task": "Оставьте функцию issue и замените порядок catch, чтобы ошибки давали разные результаты.",
+      "input": "Одна строка: fail, bad или ok.",
+      "output": "domain, value или issued.",
+      "constraints": "fail поднимает StockError, bad поднимает ValueError, ok успешно завершается.",
+      "hint": "Проверьте класс StockError.",
+      "hints": [
+        "Проверьте класс StockError.",
+        "ValueError включает все подклассы.",
+        "Начните с более узкого обработчика."
+      ],
+      "criteria": [
+        "Оба исключения доходят до предназначенного обработчика."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    pass\n\ndef issue(raw):\n    if raw == \"fail\":\n        raise StockError(\"stock\")\n    if raw == \"bad\":\n        raise ValueError(\"parse\")\n    return \"issued\"\n\ntry:\n    print(issue(input()))\nexcept ValueError:\n    print(\"value\")\nexcept StockError:\n    print(\"domain\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "fail\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "fail\n",
+          "output": "domain\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Правило склада"
+        },
+        {
+          "input": "bad\n",
+          "output": "value\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Преобразование"
+        },
+        {
+          "input": "ok\n",
+          "output": "issued\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Принято"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-3",
+      "title": "Уникальный код места",
+      "task": "Отклоните повтор брони своим исключением и сохраните все прочие брони.",
+      "input": "Одна строка с кодами через пробел.",
+      "output": "Для каждого кода added CODE или duplicate CODE; порядок ввода сохраняется.",
+      "constraints": "От 0 до 12 кодов, каждый из A, B, C.",
+      "hint": "Храните занятые места в set.",
+      "hints": [
+        "Храните занятые места в set.",
+        "Проверку повтора делайте до add.",
+        "Передайте код через атрибут исключения."
+      ],
+      "criteria": [
+        "Повтор не мешает последующей успешной заявке."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "seats = set()\n# TODO: define DuplicateSeat and process each token\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A A C\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A A C\n",
+          "output": "added A\nduplicate A\nadded C\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор и новый код"
+        },
+        {
+          "input": "C B A\n",
+          "output": "added C\nadded B\nadded A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Разные места"
+        },
+        {
+          "input": "\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Без заявок"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-4",
+      "title": "Серия выдач",
+      "task": "Вычислите историю остатка для всех запросов. После отказа следующий запрос обрабатывается.",
+      "input": "Первая строка — остаток. Вторая — до 8 целых запросов.",
+      "output": "Строка на запрос: left N, nonpositive N или insufficient N. N — текущий остаток.",
+      "constraints": "Начальный остаток 0–99. Вторая строка может быть пустой.",
+      "hint": "Сконструируйте исключение в функции reserve.",
+      "hints": [
+        "Сконструируйте исключение в функции reserve.",
+        "Присваивайте balance результат reserve в try.",
+        "В except печатайте прежнее balance."
+      ],
+      "criteria": [
+        "Состояние после каждого отказа совпадает с предыдущим принятым состоянием."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\n# TODO: define reserve and loop over requests\nbalance = int(input())\nrequests = list(map(int, input().split()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7\n0 8 4 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7\n0 8 4 3\n",
+          "output": "nonpositive 7\ninsufficient 7\nleft 3\nleft 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Два отказа и выдача"
+        },
+        {
+          "input": "0\n1 0\n",
+          "output": "insufficient 0\nnonpositive 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой запас"
+        },
+        {
+          "input": "6\n\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет запросов"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.main-guard",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Модули и инструменты",
+  "locale": "ru",
+  "title": "Точка входа и проверка __name__",
+  "goal": "Сделайте модуль, из которого можно безопасно импортировать расчёт и отдельно запустить консольный ввод.",
+  "prerequisites": [
+    {
+      "text": "Понимать, как импорт связывает имена.",
+      "lessonId": "python.stdlib-imports"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-main-guard",
+      "term": "Условие точки входа",
+      "aliases": [
+        "__name__",
+        "__main__",
+        "main",
+        "import"
+      ],
+      "definition": "Условие на __name__ запускает консольную функцию при прямом запуске модуля.",
+      "simple": "Условие на __name__ запускает консольную функцию при прямом запуске модуля.",
+      "purpose": "Сделайте модуль, из которого можно безопасно импортировать расчёт и отдельно запустить консольный ввод.",
+      "conditions": "Верхнеуровневые действия должны быть допустимы при импорте.",
+      "form": "if __name__ == '__main__':\n    main()",
+      "example": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+      "breakdown": [
+        "Определение main связывает имя и готовит функцию.",
+        "print(__name__) находится на верхнем уровне. Условие ниже теперь истинно и запускает main."
+      ],
+      "observation": "__main__\nreport started",
+      "mistake": "Если import ждёт stdin, найдите input вне функций и вызовы функций вне условия. Сохраните проверяемый код внутри функции.",
+      "lessons": [
+        "python.main-guard"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Запуск модулей как сценариев",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#executing-modules-as-scripts"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Строки верхнего уровня выполняются при импорте",
+      "paragraphs": [
+        "При первом обычном импорте Python выполняет тело модуля, чтобы зарегистрировать определения и вычислить его данные. Если input или print стоят на верхнем уровне, они тоже выполняются.",
+        "Для прямого запуска __name__ имеет значение '__main__'. При импорте оно получает имя модуля, например stock_report. Поместите только вызов main() под условие, а определения оставьте доступными."
+      ]
+    },
+    {
+      "id": "entry",
+      "title": "Проверьте реальную точку входа",
+      "paragraphs": [
+        "При запуске main.py значение __name__ равно '__main__'. Предскажите порядок двух строк вывода."
+      ],
+      "code": {
+        "source": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+        "stdin": "",
+        "output": "__main__\nreport started\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Определение main связывает имя и готовит функцию.",
+        "print(__name__) находится на верхнем уровне. Условие ниже теперь истинно и запускает main."
+      ]
+    },
+    {
+      "id": "compare-name",
+      "title": "Сравните два режима",
+      "paragraphs": [
+        "Функция принимает подставное имя для разбора правила. После обычного запуска Python сам заполняет __name__."
+      ],
+      "code": {
+        "source": "def launched_as_script(module_name):\n    return module_name == '__main__'\n\nprint(launched_as_script('__main__'))\nprint(launched_as_script('stock_report'))\n",
+        "stdin": "",
+        "output": "True\nFalse\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "При прямом запуске условие истинно.",
+        "При импорте stock_report условие ложно; обращения к main под ним не будет."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если import ждёт stdin, найдите input вне функций и вызовы функций вне условия. Сохраните проверяемый код внутри функции.",
+        "Если при запуске тихо, проверьте обе пары подчёркиваний в __name__ и '__main__' и наличие вызова main()."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Сделайте модуль удобным для теста",
+      "paragraphs": [
+        "В первом примере удалите верхнеуровневый print(__name__). Запишите, чем тогда должен отличаться прямой запуск от импорта.",
+        "Прямой запуск печатает report started. Импорт делает main доступной без вывода."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что хранится под __name__ в импортированном stock_report.py?",
+      "feedback": "Имя stock_report без расширения файла.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какая строка подходит для прямого запуска?",
+      "correct": 2,
+      "options": [
+        "__name__ == 'main'",
+        "__name__ == '__name__'",
+        "__name__ == '__main__'"
+      ],
+      "feedback": [
+        "Не хватает пар подчёркиваний.",
+        "Здесь сравнивается с другим текстом.",
+        "Это штатное имя главного модуля."
+      ],
+      "recall": "entry"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "При import выводится слово loading, хотя main пропущена. Что искать?",
+      "feedback": "Найдите print на верхнем уровне или вызов другой функции с печатью.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.main-guard-skill",
+    "prerequisites": [
+      "python.stdlib-imports"
+    ]
+  },
+  "teaching": {
+    "scene": "Другой ученик хочет проверить функцию расчёта, но при import программа сразу требует ввод. Перенесём запуск пользовательского диалога в main и добавим проверку режима.",
+    "predict": {
+      "prompt": "Когда выполняется print(__name__): только после вызова main или сразу?",
+      "answer": "Это команда верхнего уровня, она выполняется раньше проверки __name__."
+    },
+    "syntax": {
+      "termId": "python-main-guard",
+      "form": "if __name__ == '__main__':\n    main()",
+      "example": "def main():\n    print('report started')\n\nprint(__name__)\nif __name__ == '__main__':\n    main()\n",
+      "explanation": "Условие на __name__ запускает консольную функцию при прямом запуске модуля.",
+      "mistake": "Если import ждёт stdin, найдите input вне функций и вызовы функций вне условия. Сохраните проверяемый код внутри функции."
+    },
+    "practice": {
+      "strategy": "Перечислите вычисления, которым не нужен ввод, и перенесите пользовательский диалог в main.",
+      "diagnosis": "Добавьте отдельную проверку прямого запуска и импорта."
+    },
+    "apply": {
+      "prompt": "В первом примере удалите верхнеуровневый print(__name__). Запишите, чем тогда должен отличаться прямой запуск от импорта.",
+      "answer": "Прямой запуск печатает report started. Импорт делает main доступной без вывода."
+    },
+    "application": {
+      "prompt": "В первом примере удалите верхнеуровневый print(__name__). Запишите, чем тогда должен отличаться прямой запуск от импорта.",
+      "answer": "Прямой запуск печатает report started. Импорт делает main доступной без вывода.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.stdlib-imports",
+      "prompt": "Как после import math обратиться к isqrt?",
+      "answer": "Используйте math.isqrt. Одна строка import связывает имя math."
+    },
+    "bridge": {
+      "lessonId": "python.multifile-local",
+      "prompt": "Дальше выделим расчёт в отдельный файл и проверим его отдельно.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.main-guard.task-1",
+    "title": "Вызовите точку входа",
+    "task": "Допишите условие запуска. При прямом запуске напечатайте удвоенное входное число в main.",
+    "hint": "Убедитесь, что main уже делает расчёт.",
+    "hints": [
+      "Убедитесь, что main уже делает расчёт.",
+      "Добавьте условие на __name__.",
+      "Не забудьте скобки после main."
+    ],
+    "criteria": [
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [],
+    "input": "Одно целое от -1000 до 1000.",
+    "output": "Удвоенное значение.",
+    "constraints": "Определение main не должно читать ввод до вызова.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def main():\n    value = int(input())\n    print(value * 2)\n\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "entry",
+    "stdin": "5\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "5\n",
+        "output": "10\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "-3\n",
+        "output": "-6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.main-guard.task-1",
+      "title": "Вызовите точку входа",
+      "task": "Допишите условие запуска. При прямом запуске напечатайте удвоенное входное число в main.",
+      "hint": "Убедитесь, что main уже делает расчёт.",
+      "hints": [
+        "Убедитесь, что main уже делает расчёт.",
+        "Добавьте условие на __name__.",
+        "Не забудьте скобки после main."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одно целое от -1000 до 1000.",
+      "output": "Удвоенное значение.",
+      "constraints": "Определение main не должно читать ввод до вызова.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def main():\n    value = int(input())\n    print(value * 2)\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "entry",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "-3\n",
+          "output": "-6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-2",
+      "title": "Почините условие прямого запуска",
+      "task": "Исправьте условие. При прямом запуске выведите значение цены за три одинаковые единицы.",
+      "hint": "Сравните строку 'main' с наблюдаемым __name__.",
+      "hints": [
+        "Сравните строку 'main' с наблюдаемым __name__.",
+        "Вспомните оба завершающих подчёркивания.",
+        "Попробуйте цену 0."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одно целое — неотрицательная цена.",
+      "output": "Стоимость трёх единиц.",
+      "constraints": "Сохраните total как функцию с результатом.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total(unit):\n    return unit * 3\n\ndef main():\n    print(total(int(input())))\n\nif __name__ == 'main':\n    main()\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "8\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "8\n",
+          "output": "24\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "14\n",
+          "output": "42\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-3",
+      "title": "Смоделируйте два имени",
+      "task": "Получите строку, изображающую имя модуля. Выведите script для '__main__', иначе imported.",
+      "hint": "Переданное имя и настоящее __name__ — разные значения.",
+      "hints": [
+        "Переданное имя и настоящее __name__ — разные значения.",
+        "Проверяйте точное совпадение.",
+        "Для main без подчёркиваний нужен imported."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Одна строка.",
+      "output": "script или imported.",
+      "constraints": "Сравните введённое имя. Это моделирование режима.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "module_name = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "compare-name",
+      "stdin": "__main__\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "__main__\n",
+          "output": "script\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "catalog\n",
+          "output": "imported\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "main\n",
+          "output": "imported\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.main-guard.task-4",
+      "title": "Разделите ввод и расчёт",
+      "task": "Доработайте мини-программу отчёта: функция trip_cost возвращает произведение, main читает две строки и выводит итог. При прямом запуске вызовите main под условием.",
+      "hint": "Начните с возвращаемого результата.",
+      "hints": [
+        "Начните с возвращаемого результата.",
+        "Оставьте input только в main.",
+        "Проверьте нулевое число поездок отдельно."
+      ],
+      "criteria": [
+        "Результаты совпадают со всеми контрольными случаями."
+      ],
+      "steps": [],
+      "input": "Два целых по одной строке: число поездок и тариф.",
+      "output": "Одно целое — общая стоимость.",
+      "constraints": "Оба числа от 0 до 1000.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: define trip_cost and main.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4\n7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n7\n",
+          "output": "28\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n9\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "1000\n1000\n",
+          "output": "1000000\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Локально. Сравните запуск и импорт",
+    "requirements": [
+      "Python 3 в отдельной пустой учебной папке."
+    ],
+    "steps": [
+      "Сохраните код ниже как stock_report.py.",
+      "В той же папке запустите python stock_report.py.",
+      "Затем запустите python -c \"import stock_report; print(stock_report.__name__)\"."
+    ],
+    "source": "def main():\n    print('report started')\n\nif __name__ == '__main__':\n    main()",
+    "expected": "Первый запуск печатает report started. Второй печатает только stock_report."
+  }
+}

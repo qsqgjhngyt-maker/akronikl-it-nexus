@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentRevision": "python-foundation-v1",
+  "contentRevision": "python-quality-02-m2-v1",
   "id": "python.for-loop",
   "courseId": "python",
   "moduleId": "python.m2",
@@ -32,6 +32,38 @@
         "python.for-loop"
       ],
       "category": "Python"
+    },
+    {
+      "id": "python-for-range",
+      "term": "for, range, break and continue",
+      "aliases": [
+        "for",
+        "range()",
+        "break",
+        "continue"
+      ],
+      "definition": "for takes the next value. continue skips the rest of one pass; break ends the innermost loop.",
+      "simple": "for takes the next value. continue skips the rest of one pass; break ends the innermost loop.",
+      "purpose": "Traverse a range, skip one step, or stop the traversal.",
+      "conditions": "With a positive step, stop is the excluded upper boundary.",
+      "form": "for number in range(start, stop, step):\n    action(number)",
+      "example": "for mark in range(1, 5):\n    if mark == 2:\n        continue\n    print(mark)\n",
+      "breakdown": [
+        "With a positive step, stop is the excluded upper boundary.",
+        "1, 3, and 4. Two is skipped, and 5 is outside the range."
+      ],
+      "observation": "1, 3, and 4. Two is skipped, and 5 is outside the range.",
+      "mistake": "To include n when starting at 1, use stop = n + 1.",
+      "lessons": [
+        "python.for-loop",
+        "python.while-loop",
+        "python.lists"
+      ],
+      "source": {
+        "section": "The range function",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#the-range-function"
+      },
+      "category": "Python"
     }
   ],
   "sections": [
@@ -39,7 +71,9 @@
       "id": "idea",
       "title": "Ranges and loop control",
       "paragraphs": [
-        "range(start, stop) produces integers from start up to, but excluding, stop. for takes them in order. continue jumps to the next pass and break ends the innermost loop."
+        "range(start, stop) produces integers from start up to, but excluding, stop. for takes them in order. continue jumps to the next pass and break ends the innermost loop.",
+        "range(1, 1) is empty, so the body never runs. For a known range, write down the first, last, and excluded values.",
+        "A third range argument gives the step. range(1, 8, 2) visits 1, 3, 5, and 7. This lesson uses positive steps."
       ]
     },
     {
@@ -57,7 +91,64 @@
         "exitCode": 0
       },
       "steps": [
-        "Slot 2 is skipped. At slot 5, break runs before print, so 4 is the last printed value."
+        "Slot 2 is skipped. At slot 5, break runs before print, so 4 is the last printed value.",
+        "At 2, continue runs before the print. At 5, break ends the loop so neither 6 nor 7 is visited."
+      ],
+      "trace": [
+        [
+          "1",
+          "slot = 1",
+          "1",
+          "The print is reached."
+        ],
+        [
+          "2",
+          "slot = 2",
+          "No output",
+          "continue skips the print for this pass."
+        ],
+        [
+          "5",
+          "slot = 5",
+          "Stop",
+          "break prevents the remaining iterations."
+        ]
+      ]
+    },
+    {
+      "id": "step-range",
+      "title": "Does the last odd mark get visited?",
+      "paragraphs": [
+        "Visit odd numbers from 1 through 7. Why does range use 8 as its excluded stop?"
+      ],
+      "code": {
+        "source": "for mark in range(1, 8, 2):\n    print(mark)\n",
+        "stdin": "",
+        "output": "1\n3\n5\n7\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each successive value is two larger. Change 8 to 7 and check whether mark 7 disappears."
+      ]
+    },
+    {
+      "id": "count-valid",
+      "title": "Skip one record",
+      "paragraphs": [
+        "Read one value per line. Negative readings are skipped. Predict the total for -2, 0, and 6."
+      ],
+      "code": {
+        "source": "n = int(input())\ntotal = 0\nfor step in range(n):\n    value = int(input())\n    if value < 0:\n        continue\n    total = total + value\nprint(total)\n",
+        "stdin": "3\n-2\n0\n6\n",
+        "output": "6\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "continue at -2 still reads the following records. Replacing it with break ends early and leaves the sum at 0."
       ]
     },
     {
@@ -71,8 +162,15 @@
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
-        "Replace break with continue. Write which slots are printed again.",
-        "After skipping 5, iteration continues and prints 6 and 7. It does not reach 8."
+        "In the first example, replace break with continue. Then change the range stop from 8 to 7. Predict each change separately.",
+        "Replacing break adds 6 and 7. Lowering stop removes 7 again because the endpoint is excluded."
+      ]
+    },
+    {
+      "id": "case-test",
+      "title": "Design a test that distinguishes skip and stop",
+      "paragraphs": [
+        "Put a normal value after the special value. If it appears in the result, the loop continued. If you expected an early stop, this catches an erroneous continue."
       ]
     }
   ],
@@ -106,6 +204,20 @@
       "prompt": "You need to visit slots 1 through n, inclusive. Why use range(1, n + 1)? How many passes are there when n = 0?",
       "feedback": "The stop value is excluded, so use n + 1 to include n. With n = 0, range(1, 1) produces no passes.",
       "recall": "example"
+    },
+    {
+      "id": "range-empty",
+      "kind": "explain",
+      "prompt": "What does range(1, 1) produce, and why is it relevant to a loop at n = 0?",
+      "feedback": "The first value is already the excluded endpoint. There are no iterations, which checks the empty-set case.",
+      "recall": "step-range"
+    },
+    {
+      "id": "show-skip-stop",
+      "kind": "explain",
+      "prompt": "With readings 3, -1, and 5, what is included after -1 with continue and with break?",
+      "feedback": "continue skips -1 and lets 5 be accepted. break ends the loop, leaving only 3.",
+      "recall": "case-test"
     }
   ],
   "skill": {
@@ -115,7 +227,7 @@
     ]
   },
   "teaching": {
-    "scene": "An inspector visits numbered slots, skips slot 2, and stops at slot 5.",
+    "scene": "An inventory worker visits numbered slots. A closed slot should be skipped, while a stop signal ends the inspection. Predict which numbers remain in the report.",
     "predict": {
       "prompt": "Which output line is last? Is 5 printed?",
       "answer": "Slot 2 is skipped. At slot 5, break runs before print, so 4 is the last printed value."
@@ -124,16 +236,30 @@
       "termId": "for-loop",
       "form": "for slot in range(1, 8):\n    if slot == 2:\n        continue\n    if slot == 5:\n        break\n    print(slot)\n",
       "example": "for slot in range(1, 8):\n    if slot == 2:\n        continue\n    if slot == 5:\n        break\n    print(slot)\n",
-      "explanation": "range(start, stop) produces integers from start up to, but excluding, stop. for takes them in order. continue jumps to the next pass and break ends the innermost loop.",
+      "explanation": "for receives values in order. range excludes its stop value. continue skips the rest of one pass; break ends the loop.",
       "mistake": "Leave print after continue when a skipped pass should produce no output. Use n + 1 as stop to include n."
     },
     "practice": {
-      "strategy": "Check the complete range from 1 through n first.",
-      "diagnosis": "Leave print after continue when a skipped pass should produce no output. Use n + 1 as stop to include n."
+      "strategy": "List the range values first and mark which reach the print. For a stop signal, cross out the remaining tail.",
+      "diagnosis": "If the final allowed number is missing, check stop. If a skipped record appears, inspect the order of continue and printing."
     },
     "apply": {
-      "prompt": "Replace break with continue. Write which slots are printed again.",
-      "answer": "After skipping 5, iteration continues and prints 6 and 7. It does not reach 8."
+      "prompt": "In the first example, replace break with continue. Then change the range stop from 8 to 7. Predict each change separately.",
+      "answer": "Replacing break adds 6 and 7. Lowering stop removes 7 again because the endpoint is excluded."
+    },
+    "application": {
+      "prompt": "In the first example, replace break with continue. Then change the range stop from 8 to 7. Predict each change separately.",
+      "answer": "Replacing break adds 6 and 7. Lowering stop removes 7 again because the endpoint is excluded.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.while-loop",
+      "prompt": "Why update a counter inside while when the condition depends on it?",
+      "answer": "To reach a false test and let the loop stop."
+    },
+    "bridge": {
+      "lessonId": "python.strings",
+      "prompt": "You have iterated over numbers. Next, study text as a sequence of characters and learn to clean input."
     }
   },
   "practice": {
@@ -143,10 +269,11 @@
     "hint": "Check the complete range from 1 through n first.",
     "hints": [
       "Check the complete range from 1 through n first.",
-      "Test the closed slot before printing."
+      "Test the closed slot before printing.",
+      "Close the last slot and check the boundary."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "The closed slot is omitted and the other numbers remain in order."
     ],
     "steps": [],
     "input": "Two integers, one per line: n from 0 to 100, then the closed slot number from 0 through n.",
@@ -197,10 +324,11 @@
       "hint": "Check the complete range from 1 through n first.",
       "hints": [
         "Check the complete range from 1 through n first.",
-        "Test the closed slot before printing."
+        "Test the closed slot before printing.",
+        "Close the last slot and check the boundary."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "The closed slot is omitted and the other numbers remain in order."
       ],
       "steps": [],
       "input": "Two integers, one per line: n from 0 to 100, then the closed slot number from 0 through n.",
@@ -250,10 +378,11 @@
       "hint": "A negative value is a stop signal.",
       "hints": [
         "A negative value is a stop signal.",
-        "Check the value before adding it."
+        "Check the value before adding it.",
+        "Try a value after the first negative reading; it must contribute nothing."
       ],
       "criteria": [
-        "Output matches the expectation for each test input."
+        "Only readings before the signal contribute to the total."
       ],
       "steps": [],
       "input": "An integer n from 0 to 100, then n integer readings, one per line.",
@@ -295,6 +424,128 @@
           "exitCode": 0
         }
       ]
+    },
+    {
+      "id": "python.for-loop.task-3",
+      "title": "Sum the odd label numbers",
+      "task": "Sum odd label numbers from 1 through n. Choose a range with a step of 2.",
+      "hint": "The first eligible number is 1.",
+      "hints": [
+        "The first eligible number is 1.",
+        "For odd n, the last eligible number must be n itself.",
+        "Check 0, 1, 7, and 8. The two last inputs give the same sum."
+      ],
+      "criteria": [
+        "Only odd labels contribute. Zero gives an empty range and a total of 0."
+      ],
+      "steps": [],
+      "input": "One line with integer n from 0 to 100.",
+      "output": "One line with the integer sum.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "n = int(input())\ntotal = 0\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "step-range",
+      "stdin": "7\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "7\n",
+          "output": "16\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "1\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "8\n",
+          "output": "16\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.for-loop.task-4",
+      "title": "Report accepted readings",
+      "task": "Start with a total and count of 0. Skip zeroes. End the traversal at the first negative value. Print the number of accepted positive values and their total.",
+      "hint": "Make a table for a negative value, zero, and a positive value.",
+      "hints": [
+        "Make a table for a negative value, zero, and a positive value.",
+        "Update count and sum only after both checks.",
+        "Verify that even a normal positive reading has no effect after a negative one."
+      ],
+      "criteria": [
+        "Zero only skips one record; a negative value excludes the entire tail."
+      ],
+      "steps": [],
+      "input": "First an integer n from 0 to 100, then n integers from -100 to 100, one per line.",
+      "output": "Two lines: count followed by total.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "case-test",
+      "stdin": "5\n3\n0\n5\n-1\n99\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "5\n3\n0\n5\n-1\n99\n",
+          "output": "2\n8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n0\n0\n7\n",
+          "output": "1\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "2\n-1\n7\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
     }
   ],
   "lab": {
@@ -308,12 +559,13 @@
       "A zero reading is accepted, so it changes the count while leaving the total unchanged."
     ],
     "criteria": [
-      "Output matches the expectation for each test input."
+      "Read the specified number of records. Negatives change neither count nor sum; zero changes the count.",
+      "Tests distinguish skipping some records from stopping at the first negative."
     ],
     "steps": [
-      "Trace a case with three signs.",
-      "Run the count first, then add the sum.",
-      "Invent an input where the count and sum are different."
+      "Predict the accepted count and sum for 3, -2, 0, 6, -1. Note that zero is accepted.",
+      "Trace which statement reads each value and where a negative is skipped.",
+      "Compare no records, all records rejected, and a single zero. Explain the difference between zero accepted values and one accepted value with a zero total."
     ],
     "input": "A record count followed by one integer reading per line.",
     "output": "Two lines: accepted count and sum.",
@@ -350,6 +602,20 @@
         "label": "Additional case",
         "input": "2\n-1\n-4\n",
         "output": "0\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Accepted zero",
+        "input": "1\n0\n",
+        "output": "1\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Reading after a rejection",
+        "input": "3\n-4\n1000\n-2\n",
+        "output": "1\n1000\n",
         "stderr": "",
         "exitCode": 0
       }
