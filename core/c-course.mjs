@@ -7,12 +7,14 @@ import {academyAssignmentsMarkup, academyCourseSections, academyCourseWorkMarkup
   bindAcademyWorkSearch, loadAcademyWork, loadAcademyProjects} from './academy-course-work.mjs';
 import {registerUpdateParticipant} from '../pwa/interface-update.js';
 import {emitLearningActivity} from './learning-analytics-hooks.mjs';
+import {SERVER_ACCOUNT_ORIGIN} from './server-account-origin.js';
 
 const stages = [
   ['explanation', 'Объяснение', 'Explanation'],
   ['selfcheck', 'Самопроверка', 'Self-check'],
   ['practice', 'Практика', 'Practice'],
 ];
+const practiceAnchors = ['academy-lab', 'academy-module-lab', 'academy-assignments'];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
 const localized = (entry, locale) => entry?.[locale] ?? entry?.ru ?? '';
@@ -239,7 +241,7 @@ function practiceFile(name, source, t) {
     '<button type="button" class="btn" data-c-copy-source>' + t('Скопировать код', 'Copy code') + '</button></div>';
 }
 
-function practice(lesson, t, readonly, extraWork) {
+function practice(lesson, t, readonly, extraWork, anchor) {
   const locale = lesson.locale;
   const lab = lesson.practice.lab;
   const labRoute = routeLink(locale, lesson.id, 'practice') + '&at=academy-module-lab';
@@ -272,7 +274,16 @@ function practice(lesson, t, readonly, extraWork) {
     start:extraWork ? undefined : lesson.teaching?.practice?.strategy, hint:work.hint,
     diagnosis:extraWork ? undefined : lesson.teaching?.practice?.diagnosis,
   });
-  return '<section class="c-panel c-practice-task" id="' + escape(extraWork?.section??'academy-lab') +
+  const workAnchor = extraWork?.section ?? (practiceAnchors.includes(anchor) ? anchor : null);
+  const workRoute = routeLink(locale, lesson.id, 'practice') +
+    (workAnchor ? '&at=' + encodeURIComponent(workAnchor) : '');
+  const workspace = readonly
+    ? '<section class="c-panel" data-c-work-launch><p>' + t('Для работы в Code Studio нужен интернет.', 'Code Studio requires an internet connection.') +
+      '</p>' + button(SERVER_ACCOUNT_ORIGIN + '/' + workRoute,
+        t('Открыть задание и Code Studio в Nexus', 'Open task and Code Studio in Nexus'), true) + '</section>'
+    : '<section class="c-panel" data-c-work-launch><button type="button" class="btn primary" aria-haspopup="dialog" data-c-open-work-window>' +
+      t('Задание и Code Studio', 'Task and Code Studio') + '</button></section>';
+  return workspace + '<section class="c-panel c-practice-task" id="' + escape(extraWork?.section??'academy-lab') +
     '" tabindex="-1" data-c-work-task>' +
     (extraWork?.section==='academy-module-lab'
       ? button(routeLink(locale, lesson.id, 'practice'),t('К обычной практике урока','Back to lesson practice'))
@@ -290,12 +301,8 @@ function practice(lesson, t, readonly, extraWork) {
     (steps ? '<h3>' + t('Порядок работы', 'Work steps') + '</h3><ol class="c-practice-steps">' + steps + '</ol>' : '') +
     (extraWork?.evidence?.length ? '<h3>' + t('Что сохранить','What to save') + '</h3>' + list(extraWork.evidence) : '') +
     '</section>' +
-    (readonly
-      ? '<section class="c-panel"><h2>Code Studio</h2><p>' + t('Автономная версия урока доступна для чтения. Для запуска и сохранения откройте рабочую страницу Nexus.', 'The offline lesson is available for reading. Open the Nexus workspace to run and save your program.') + '</p></section>'
-      : '<section class="c-panel c-workspace-section"><h2>' + t('Рабочее окно урока', 'Lesson workspace') +
-        '</h2><button type="button" class="btn primary" aria-haspopup="dialog" data-c-open-work-window>' +
-        t('Задание и Code Studio', 'Task and Code Studio') +
-        '</button><div class="c-workspace" data-c-workspace aria-label="Code Studio"></div></section>') +
+    (readonly ? '' : '<section class="c-panel c-workspace-section" aria-label="Code Studio">' +
+      '<div class="c-workspace" data-c-workspace></div></section>') +
     '<section class="c-panel" data-c-work-cases><h2>' + t('Как проверить свою работу', 'How to check your work') + '</h2>' +
     '<p>' + t('Выберите случай и запишите свой прогноз. После запуска раскройте ожидаемый вывод и сравните его со своим.',
       'Choose a case and write down your prediction. After running, reveal the expected output and compare it with yours.') + '</p>' +
@@ -315,7 +322,7 @@ function practice(lesson, t, readonly, extraWork) {
       '</details>' : '');
 }
 
-function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave, readonly, extraWork, assistantEnabled}) {
+function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave, readonly, extraWork, anchor, assistantEnabled}) {
   const index = data.topics.findIndex(topic => topic.id === lesson.id);
   const previous = data.topics[index - 1], next = data.topics[index + 1];
   const module = data.curriculum.modules.find(item => item.id === lesson.moduleId);
@@ -325,7 +332,7 @@ function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canS
   const titleOf = topic => localized(topic.title, locale);
   const nextLabel = next ? t('Следующий урок: ', 'Next lesson: ') + titleOf(next) + ' →' : '';
   const contents = stage === 'explanation' ? explanation(lesson, t, readonly) :
-    stage === 'selfcheck' ? selfcheck(lesson, t, responses) : practice(lesson, t, readonly, extraWork);
+    stage === 'selfcheck' ? selfcheck(lesson, t, responses) : practice(lesson, t, readonly, extraWork, anchor);
   const tabs = stages.map(([id, ru, en]) =>
     '<a class="btn" href="' + escape(routeLink(locale, lesson.id, id)) + '"' +
     (id === stage ? ' aria-current="step"' : '') + '>' + t(ru, en) +
@@ -357,7 +364,7 @@ function lessonMarkup({lesson, data, locale, t, stage, progress, responses, canS
 }
 
 export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readonly = false,
-  isCurrent = () => true, openAssistant = null} = {}) {
+  isCurrent = () => true, openAssistant = null, workspaceStorage} = {}) {
   if (!host) return null;
   locale = locale === 'en' ? 'en' : 'ru';
   stage = stages.some(([id]) => id === stage) ? stage : 'explanation';
@@ -401,7 +408,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   host.lang = locale;
   host.toggleAttribute('data-c-lesson', Boolean(lesson));
   host.innerHTML = '<p class="c-route-status" role="status" data-c-status></p>' +
-    (lesson ? lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave:Boolean(storage), readonly,extraWork,
+    (lesson ? lessonMarkup({lesson, data, locale, t, stage, progress, responses, canSave:Boolean(storage), readonly,extraWork,anchor,
       assistantEnabled:Boolean(openAssistant)}) :
       (lessonId ? '<p role="status">' + t('Эта тема пока недоступна.', 'This lesson is not available yet.') + '</p>' : '') +
       overview({data,locale,t,resume,progress,selectedModule,tab,path,work,projects}));
@@ -459,6 +466,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
     const workLesson = extraWork ? {...lesson,practice:extraWork} : lesson;
     workspace = bindCCourseWorkspace({host:host.querySelector('[data-c-workspace]'), locale, lesson:workLesson,
       storageScope:extraWork?.section==='academy-module-lab'?'module-lab':extraWork?.id??'',
+      storage:workspaceStorage,
       onLearningOutcome:extraWork?undefined:outcome => reportLearningActivity('practice-run', outcome)});
   }
   let unsavedResponse = false;
@@ -573,13 +581,14 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
   heading?.focus({preventScroll:true});
   const target = stage === 'explanation' && anchor
     ? [...host.querySelectorAll('[data-c-section]')].find(section => section.dataset.cSection === anchor)
-    : stage === 'practice' && (anchor===extraWork?.section||['academy-lab','academy-module-lab','academy-assignments'].includes(anchor))
+    : stage === 'practice' && (anchor===extraWork?.section||practiceAnchors.includes(anchor))
       ? document.getElementById(anchor) : null;
   if (target) {
     requestAnimationFrame(()=>{
       if (events.signal.aborted||!isCurrent()) return;
       target?.focus({preventScroll:true});
-      target?.scrollIntoView({block:'start'});
+      const scrollTarget = target.matches('[data-c-work-task]') ? host.querySelector('[data-c-work-launch]') : target;
+      scrollTarget.scrollIntoView({block:'start'});
     });
   }
   function flush() {
