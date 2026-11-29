@@ -282,7 +282,7 @@ function practice(lesson, t, readonly, extraWork, anchor) {
       '</p>' + button(SERVER_ACCOUNT_ORIGIN + '/' + workRoute,
         t('Открыть задание и Code Studio в Nexus', 'Open task and Code Studio in Nexus'), true) + '</section>'
     : '<section class="c-panel" data-c-work-launch><button type="button" class="btn primary" aria-haspopup="dialog" data-c-open-work-window>' +
-      t('Задание и Code Studio', 'Task and Code Studio') + '</button></section>';
+      t('Задание и Code Studio', 'Task and Code Studio') + '</button><p class="c-route-status" role="status" data-c-work-status></p></section>';
   return workspace + '<section class="c-panel c-practice-task" id="' + escape(extraWork?.section??'academy-lab') +
     '" tabindex="-1" data-c-work-task>' +
     (extraWork?.section==='academy-module-lab'
@@ -301,8 +301,7 @@ function practice(lesson, t, readonly, extraWork, anchor) {
     (steps ? '<h3>' + t('Порядок работы', 'Work steps') + '</h3><ol class="c-practice-steps">' + steps + '</ol>' : '') +
     (extraWork?.evidence?.length ? '<h3>' + t('Что сохранить','What to save') + '</h3>' + list(extraWork.evidence) : '') +
     '</section>' +
-    (readonly ? '' : '<section class="c-panel c-workspace-section" aria-label="Code Studio">' +
-      '<div class="c-workspace" data-c-workspace></div></section>') +
+    (readonly ? '' : '<div class="c-workspace" data-c-workspace hidden></div>') +
     '<section class="c-panel" data-c-work-cases><h2>' + t('Как проверить свою работу', 'How to check your work') + '</h2>' +
     '<p>' + t('Выберите случай и запишите свой прогноз. После запуска раскройте ожидаемый вывод и сравните его со своим.',
       'Choose a case and write down your prediction. After running, reveal the expected output and compare it with yours.') + '</p>' +
@@ -614,7 +613,7 @@ export async function mountCCourse(host, {lessonId, stage, locale = 'ru', readon
       if (!flush()) {
         if (location.hash !== hash) history.replaceState(null, '', hash);
         status.textContent = t('Переход остановлен. Проверьте сохранение работы.', 'Navigation stopped. Check that your work can be saved.');
-        (workspace ? host.querySelector('[data-c-workspace]') : status)?.scrollIntoView({block:'start'});
+        (workspace ? host.querySelector('[data-c-work-launch]') : status)?.scrollIntoView({block:'start'});
         return false;
       }
       return true;

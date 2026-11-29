@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GATEWAY_ORIGIN } from '../server-access/bff/account-read.mjs';
+import { ANALYTICS_PATH, validAnalyticsRequest } from '../core/learning-analytics-contract.mjs';
 import { staticMime } from '../pwa/static-mime.js';
 import { decodeFixturePathname, resolveFixtureFile } from './helpers/public-fixture-path.mjs';
 
@@ -78,8 +79,18 @@ async function openContext(width) {
     if (url.origin !== GATEWAY_ORIGIN) return route.abort();
     const pathname = decodeFixturePathname(url.pathname);
     if (pathname.startsWith('/api/')) {
-      requests.push({ pathname, method:req.method() });
-      const body = req.method() === 'GET' ? publicResponses.get(pathname) : null;
+      const method = req.method();
+      let consentStatus = false;
+      if (method === 'POST' && pathname === ANALYTICS_PATH) {
+        try {
+          const payload = req.postDataJSON();
+          consentStatus = payload?.phase === 'status' && validAnalyticsRequest(payload);
+        } catch {
+          // Malformed requests remain denied and count against the no-write gate.
+        }
+      }
+      requests.push({ pathname, method, consentStatus });
+      const body = consentStatus ? {enrollments:[]} : method === 'GET' ? publicResponses.get(pathname) : null;
       return route.fulfill({
         status:body ? 200 : 403, contentType:'application/json',
         headers:{ 'cache-control':'no-store', vary:'*' },
@@ -178,27 +189,49 @@ async function returnToOutline(page) {
   await moduleCards(page).first().waitFor();
 }
 
+const workDialog = page => course(page).locator('dialog.gold-work-dialog[open]');
+const workOpener = page => course(page).locator('[data-c-open-work-window]');
+
+async function openWorkWindow(page) {
+  await workOpener(page).click();
+  const dialog = workDialog(page);
+  await dialog.waitFor();
+  return dialog;
+}
+
+async function closeWorkWindow(page) {
+  await workDialog(page).locator('[data-gold-work-close]').click();
+  await course(page).locator('dialog.gold-work-dialog').waitFor({state:'detached'});
+}
+
 async function checkWorkWindow(page, width) {
   const root = course(page);
   const editor = root.locator('[data-c-workspace] #editor');
+  const opener = workOpener(page);
+  assert.equal(await opener.count(), 1);
+  assert.equal(await editor.isVisible(), false);
   const original = await editor.elementHandle();
   const text = await editor.inputValue();
-  const opener = root.locator('[data-c-open-work-window]');
-  await opener.click();
-  const dialog = root.locator('dialog.gold-work-dialog[open]');
-  await dialog.waitFor();
+  const dialog = await openWorkWindow(page);
+  assert.equal(await dialog.locator('[data-c-open-work-window]').count(), 0);
+  assert.equal(await editor.count(), 1);
   assert.equal(await dialog.locator('#editor').evaluate((current, initial) => current === initial, original), true);
   const task = dialog.locator('[data-gold-work-panel="task"]');
   assert.equal(await task.locator('[data-c-work-task]').isVisible(), true);
   assert.equal(await task.locator('[data-c-reference-solution] summary').isVisible(), true);
+  const editorTab = dialog.locator('[data-gold-work-tab="editor"]');
   if (width < 760) {
-    await dialog.locator('[data-gold-work-tab="editor"]').click();
-    assert.equal(await dialog.locator('#editor').isVisible(), true);
+    assert.equal(await editor.isVisible(), false);
+    await editorTab.click();
+    assert.equal(await editor.isVisible(), true);
     await dialog.locator('[data-gold-work-tab="task"]').click();
     assert.equal(await dialog.locator('[data-gold-work-panel="task"]').isVisible(), true);
+  } else {
+    assert.equal(await editor.isVisible(), true);
   }
-  await dialog.locator('[data-gold-work-close]').click();
-  await root.locator('dialog.gold-work-dialog').waitFor({state:'detached'});
+  await closeWorkWindow(page);
+  assert.equal(await opener.count(), 1);
+  assert.equal(await editor.isVisible(), false);
   assert.equal(await editor.inputValue(), text);
   assert.equal(await opener.evaluate(button => button === document.activeElement), true);
   await original.dispose();
@@ -253,9 +286,10 @@ async function checkDraft(page, first, next, words, {studied = 0, complete = tru
   const stdin = course(page).locator('[data-c-stdin]');
   const source = '#include <stdio.h>\nint main(void) { puts("UX_SYNTHETIC"); }\n';
   const input = 'mock stdin';
+  await openWorkWindow(page);
   await editor.fill(source);
   await stdin.fill(input);
-  const help = course(page).locator('[data-academy-practice-help]');
+  const help = workDialog(page).locator('[data-academy-practice-help]');
   await help.locator('[data-academy-recall] > summary').press('Enter');
   for (const step of await help.locator('[data-academy-hint] > summary').all()) await step.click();
   assert.equal(await editor.inputValue(), source);
@@ -277,7 +311,9 @@ async function checkDraft(page, first, next, words, {studied = 0, complete = tru
   assert.equal(await editor.inputValue(), source);
   assert.equal(await stdin.inputValue(), input);
   if (first.id === lessons.en[0].id) {
+    await openWorkWindow(page);
     await editor.evaluate(node => node.setSelectionRange(4, 8));
+    await closeWorkWindow(page);
     await course(page).locator('[data-reference-editor-help]').click();
     await course(page).locator('dialog[open] [data-reference-details][open]').waitFor();
     await page.keyboard.press('Escape');
@@ -285,17 +321,26 @@ async function checkDraft(page, first, next, words, {studied = 0, complete = tru
     assert.equal(await stdin.inputValue(), input);
   }
   const originalHash = new URL(page.url()).hash;
+  const nextLesson = bottom(page, words[5] + next.title + ' →');
+  const nextHash = await nextLesson.getAttribute('href');
+  const dialog = await openWorkWindow(page);
   await rejectWrites(page, 'c-course:v1:draft:');
   const changed = source + '// unsaved\n';
   await editor.fill(changed);
-  await bottom(page, words[5] + next.title + ' →').click();
+  await dialog.locator('[data-gold-work-close]').click();
+  await dialog.getByText('Save your draft to close the window.', {exact:true}).waitFor();
+  await dialog.locator('[data-c-save]').filter({hasText:/draft could not be saved/}).waitFor();
+  // The open modal makes the background link inert, but history can still request the route.
+  await page.evaluate(hash => { location.hash = hash; }, nextHash);
   await course(page).locator('[data-c-status]').filter({ hasText:/Navigation stopped|Переход остановлен/ }).waitFor();
   assert.equal(new URL(page.url()).hash, originalHash);
+  assert.equal(await dialog.isVisible(), true);
   assert.equal(await editor.inputValue(), changed);
   assert.equal(await stdin.inputValue(), input);
   await screenshot(page, 'desktop-save-failure-' + first.id);
   await page.evaluate(() => window.restoreSyntheticWrite());
-  await bottom(page, words[5] + next.title + ' →').click();
+  await closeWorkWindow(page);
+  await nextLesson.click();
   await lessonReady(page, next, words[0]);
   await page.goBack();
   await lessonReady(page, first, words[2]);
@@ -427,7 +472,10 @@ try {
           await bottom(page, words[4]).click();
           await lessonReady(page, lesson, words[2]);
           await checkLayout(page, label + '/practice');
-          assert.ok(await course(page).locator('[data-c-workspace] #editor').count());
+          const editor = course(page).locator('[data-c-workspace] #editor');
+          assert.equal(await editor.count(), 1);
+          assert.equal(await editor.isVisible(), false);
+          assert.equal(await workOpener(page).count(), 1);
           if (index === 0) await checkWorkWindow(page, width);
           const reference = course(page).getByText(words[7], { exact:true });
           await reference.click();
@@ -464,7 +512,8 @@ try {
             await checkDraft(page, lessons.en[index], lessons.en[index + 1], words, {studied:1, complete:false});
           }
         }
-        assert.ok(!requests.some(request => request.pathname.startsWith('/api/') && request.method !== 'GET'),
+        assert.deepEqual(requests.filter(request => request.pathname.startsWith('/api/') &&
+          request.method !== 'GET' && !request.consentStatus), [],
           'C practice and progress must cause no API mutation');
         const observed = [...new Set(requests.filter(request => request.pathname.startsWith(prefix)).map(request => request.pathname.slice(prefix.length)))];
         const lessonFiles = observed.filter(file => file.startsWith('courses/c/lessons/'));

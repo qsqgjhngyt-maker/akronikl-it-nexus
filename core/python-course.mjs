@@ -197,21 +197,19 @@ export async function mountPythonCourse(host,{
           }});
         workspacePanel=panel;
       }
-      editorHost.hidden=false;
       workWindow=openGoldWorkspace(host,button,{lessonId,locale},{
         workspace:editorHost,
         task:panel.querySelector('[data-python-work-task]'),
         taskAdditions:[panel.querySelector('[data-python-work-checks]')],
         moveTask:true, mobilePanel:'task', bindTask:null, beforeClose:workspace.flush,
         onShowEditor:workspace.recalculate,
-        onClose:()=>{editorHost.hidden=true;workWindow=null;},
+        onClose:()=>{workWindow=null;},
       });
       if (workWindow) useCaseInput(input);
     } catch {
       if (active()) status.textContent=t('Не удалось открыть рабочее окно. Повторите попытку.',
         'The work window could not be opened. Try again.');
     } finally {
-      if (!workWindow) editorHost.hidden=true;
       openingWork=button.disabled=false;
     }
   }

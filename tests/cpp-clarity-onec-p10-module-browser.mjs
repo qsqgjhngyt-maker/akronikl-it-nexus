@@ -1,3 +1,4 @@
+import {openClarityWorkspace,closeClarityWorkspace,openWorkspaceReference} from './helpers/open-clarity-workspace.mjs';
 // Ускоренный модульный smoke владельца: чтение RU/EN и один сценарий сохранения.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -41,9 +42,23 @@ try{
  if(!process.env.NEXUS_ONEC_BASIC_COLD_ONLY){
  const id=allIds.at(-2),p2=await context.newPage();await p2.goto(origin+'/__p10_basic__#course=onec&lesson='+id+'&locale=ru&stage=practice');
  const mount=async()=>p2.evaluate(async prefix=>{const a=await import(prefix+'/core/account-storage.js');a.initializeAccountStorage({account:{accountId:'synthetic-p10-basic',status:'active',displayName:'Synthetic P10'}});const m=await import(prefix+'/courses/onec-education/integration.mjs');globalThis.controller=m.mountOnecIntegration(document.querySelector('#app'),{locale:'ru'});await controller.ready;},prefix);
- await mount();let root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');await root.locator('[data-r3-create]').click();const editor=root.locator('#editor');await editor.waitFor();assert.match(await editor.inputValue(),/TODO/);assert.equal(await root.locator('.code-file-tab[data-open-file]').count(),2);
- const own='// P10 own independent work\nСообщить(42);';await editor.fill(own);await root.locator('[data-lab-reference] summary').first().click();await root.locator('[data-reference-source] code').waitFor();assert.equal(await editor.inputValue(),own);await saved(root);await stage(root,'explanation');await stage(root,'practice');assert.equal(await editor.inputValue(),own);
- await p2.reload();await mount();root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');assert.equal(await root.locator('#editor').inputValue(),own);records.push({name:'Representative draft preservation',id,starterAndReferenceDistinct:true,twoFiles:true,ownUnsavedWorkAfterReference:true,stageSwitch:true,reload:true,syntheticAccountOnly:true,status:'PASS'});
+ await mount();let root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');
+ await root.locator('[data-r3-create]').click();
+ let dialog=await openClarityWorkspace(root);
+ const editor=dialog.locator('#editor');
+ assert.match(await editor.inputValue(),/TODO/);
+ assert.equal(await dialog.locator('.code-file-tab[data-open-file]').count(),2);
+ const own='// P10 own independent work\nСообщить(42);';
+ await editor.fill(own);
+ await openWorkspaceReference(dialog);
+ assert.equal(await editor.inputValue(),own);
+ await saved(root);await closeClarityWorkspace(root,dialog);
+ await root.locator('[data-r3-report]').waitFor();
+ await stage(root,'explanation');await stage(root,'practice');
+ dialog=await openClarityWorkspace(root);assert.equal(await dialog.locator('#editor').inputValue(),own);await closeClarityWorkspace(root,dialog);
+ await p2.reload();await mount();root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');
+ dialog=await openClarityWorkspace(root);assert.equal(await dialog.locator('#editor').inputValue(),own);await closeClarityWorkspace(root,dialog);
+ records.push({name:'Representative draft preservation',id,starterAndReferenceDistinct:true,twoFiles:true,ownUnsavedWorkAfterReference:true,stageSwitch:true,reload:true,syntheticAccountOnly:true,status:'PASS'});
  }
  // Один короткий cold offline: новый процесс, сервер недоступен, тот же модуль и ресурс.
  await publicFixture.closeBrowser();publicFixture.networkDown();const cold=await publicFixture.launch();await cold.goto(publicFixture.origin+'/offline.html#'+new URLSearchParams({course:'onec',lesson:'onec.p10.topic-4',locale:'en',stage:'explanation'}));const coldRoot=cold.locator('[data-r3-topic="onec.p10.topic-4"][lang="en"]');await coldRoot.waitFor();await coldRoot.locator('[data-onec-figure] img').evaluateAll(async images=>{await Promise.all(images.map(async img=>{img.loading='eager';await img.decode();}));if(images.length!==1||images.some(i=>!i.naturalWidth))throw Error('OFFLINE_NATIVE_IMAGE');});assert.equal((await coldRoot.locator('#example-1 [data-expected-output]').textContent()).trim(),JSON.parse(await readFile('courses/clarity/lessons/onec.p10.topic-4.en.json')).sections.find(s=>s.id==='example-1').code.output);records.push({name:'Short cold offline',id:'onec.p10.topic-4',locale:'en',freshBrowserProcess:true,serverUnavailable:true,mainExample:true,nativeImageLoaded:true,status:'PASS'});

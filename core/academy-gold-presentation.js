@@ -155,6 +155,7 @@ export function openGoldWorkspace(root,button,gold,{
  if(!workspace||!task||root.querySelector('.gold-work-dialog[open]'))return;
  const lang=task.closest('[data-gold-lesson]')?.getAttribute('lang')||gold?.locale||'ru',t=(ru,en)=>label(lang,ru,en);
  const marker=document.createComment('gold-workspace-place'),host=workspace.closest('.lesson')||root.body||root,x=scrollX,y=scrollY;
+ const workspaceWasHidden=workspace.hidden;
  const dialog=document.createElement('dialog');dialog.className='gold-work-dialog';dialog.lang=lang;dialog.setAttribute('aria-labelledby','goldWorkTitle');dialog.setAttribute('aria-modal','true');
  dialog.innerHTML='<header class="gold-work-head"><div><span class="eyebrow">'+E(t('РАБОЧЕЕ ОКНО УРОКА','LESSON WORK WINDOW'))+'</span><h2 id="goldWorkTitle">'+E(task.querySelector('h2')?.textContent||t('Практическая работа','Practical work'))+'</h2></div><button type="button" class="btn" data-gold-work-close>'+E(t('Вернуться к заданию','Return to the task'))+'</button></header><div class="gold-work-tabs" role="tablist" aria-label="'+E(t('Задание и редактор','Task and editor'))+'"><button type="button" role="tab" id="goldWorkTaskTab" aria-controls="goldWorkTask" data-gold-work-tab="task">'+E(t('Задание','Task'))+'</button><button type="button" role="tab" id="goldWorkEditorTab" aria-controls="goldWorkEditor" data-gold-work-tab="editor">'+E(editorTabLabel||'Code Studio')+'</button></div><div class="gold-work-layout"><div id="goldWorkTask" class="gold-work-task academy-gold" data-gold-work-panel="task" aria-label="'+E(t('Условие и контрольные случаи','Task and reference cases'))+'" lang="'+E(lang)+'" data-gold-lesson="'+E(gold?.lessonId||task.closest('[data-gold-lesson]')?.dataset.goldLesson)+'"></div><div id="goldWorkEditor" class="gold-work-editor" data-gold-work-panel="editor" aria-label="Code Studio"></div></div>';
  const taskPanel=dialog.querySelector('[data-gold-work-panel="task"]');
@@ -181,7 +182,7 @@ export function openGoldWorkspace(root,button,gold,{
   taskPanel.append(copy);
  }
  editorPanel.lang=workspace.closest('[lang]')?.getAttribute('lang')||document.documentElement.lang||lang;
- workspace.before(marker);editorPanel.append(workspace);host.append(dialog);
+ workspace.before(marker);editorPanel.append(workspace);workspace.hidden=false;host.append(dialog);
  bindTask?.(taskPanel);
  const media=matchMedia('(max-width:900px)'),tabs=[...dialog.querySelectorAll('[data-gold-work-tab]')],panels=[taskPanel,editorPanel];
  const panelScroll=new Map();
@@ -233,6 +234,7 @@ export function openGoldWorkspace(root,button,gold,{
   media.removeEventListener('change',update);
   removeEventListener('hashchange',onRouteChange);observer.disconnect();
   for(const [place,original] of taskMarkers)if(place.parentNode)place.replaceWith(original);
+  workspace.hidden=workspaceWasHidden;
   if(marker.isConnected){marker.replaceWith(workspace);}
   dialog.remove();
   if(returnToTask&&button.isConnected){button.focus({preventScroll:true});scrollTo({left:x,top:y,behavior:'instant'});}

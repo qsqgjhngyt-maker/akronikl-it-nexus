@@ -1,3 +1,4 @@
+import {openClarityWorkspace,closeClarityWorkspace,openWorkspaceReference} from './helpers/open-clarity-workspace.mjs';
 // Синтетический Account; запуск установленной 1С оценивается отдельно.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -47,17 +48,31 @@ try{
   await p.waitForFunction(()=>{const el=document.querySelector('#app').shadowRoot.querySelector('[data-answer="explain"]');return el.getRootNode().activeElement===el&&el.selectionStart===3&&el.selectionEnd===9;});
   await stage(root,'practice');const ref=root.locator('[data-lab-reference]').first();assert.equal(await ref.getAttribute('open'),null);await ref.locator('summary').first().click();await ref.locator('[data-lab-reference-content] p').first().waitFor();
   if(id==='onec.p2.topic-2'){
-   if(await root.locator('[data-r3-create]').isVisible()){
-    assert.equal(await root.locator('#editor').count(),0);assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());await root.locator('[data-r3-create]').click();
-   }else{assert.match(await root.locator('#editor').inputValue(),/own P2 ru/,'EN restores the same learner work');}
-   const editor=root.locator('#editor');await editor.waitFor();const marker='// own P2 '+locale+'\nСообщить(123);';await editor.fill(marker);await saved(root);
-   const identity=await editor.elementHandle();await root.locator('[data-action="lab-window"]').click();const window=root.locator('.gold-work-dialog[open]');await window.waitFor();
-   await window.locator('[data-gold-work-tab="task"]').click();const winref=window.locator('[data-lab-reference]');await winref.locator('summary').first().click();await winref.locator('[data-reference-source] code').waitFor();
+   const creating=await root.locator('[data-r3-create]').isVisible();
+   if(creating){
+    assert.equal(await root.locator('#editor').count(),0);
+    assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());
+    await root.locator('[data-r3-create]').click();
+   }
+   let dialog=await openClarityWorkspace(root),editor=dialog.locator('#editor');
+   if(!creating)assert.match(await editor.inputValue(),/own P2 ru/,'EN restores the same learner work');
+   const marker='// own P2 '+locale+'\nСообщить(123);';
+   await editor.fill(marker);await saved(root);
+   const identity=await editor.elementHandle();
+   await openWorkspaceReference(dialog);
    await p.screenshot({path:path.join(out,id+'-'+locale+'-work-window-320.png')});
-   await window.locator('[data-gold-work-close]').click();assert.equal(await editor.inputValue(),marker);assert.ok(await editor.evaluate((n,old)=>n===old,identity));
+   await closeClarityWorkspace(root,dialog);
+   await root.locator('[data-r3-report]').waitFor();
+   assert.equal(await root.locator('#editor').inputValue(),marker);
+   assert.ok(await root.locator('#editor').evaluate((n,old)=>n===old,identity));
    // Viewing the example, reference and recalling theory never replace the editor.
-   await stage(root,'explanation');await stage(root,'practice');assert.equal(await editor.inputValue(),marker);
-   await editor.fill(marker+'\n// unsaved new edit');await root.locator('[data-lab-reference] summary').first().click();assert.equal(await editor.inputValue(),marker+'\n// unsaved new edit');await saved(root);
+   await stage(root,'explanation');await stage(root,'practice');
+   dialog=await openClarityWorkspace(root);editor=dialog.locator('#editor');
+   assert.equal(await editor.inputValue(),marker);
+   await editor.fill(marker+'\n// unsaved new edit');
+   await openWorkspaceReference(dialog);
+   assert.equal(await editor.inputValue(),marker+'\n// unsaved new edit');
+   await saved(root);await closeClarityWorkspace(root,dialog);
   }
   const source=JSON.parse(await readFile(`courses/clarity/lessons/${id}.${locale}.json`));await stage(root,'selfcheck');
   for(const q of source.selfcheck.filter(q=>q.kind==='choice'))await root.locator('[data-answer="'+q.id+'"][value="'+q.correct+'"]').check();

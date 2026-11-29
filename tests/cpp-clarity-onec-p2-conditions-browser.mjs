@@ -1,3 +1,4 @@
+import {openClarityWorkspace,closeClarityWorkspace,openWorkspaceReference,checkOnecWorkSurfaces} from './helpers/open-clarity-workspace.mjs';
 // Синтетический Account; запуск установленной 1С оценивается отдельно.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -6,7 +7,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {staticMime} from '../pwa/static-mime.js';
 import {nativeOfflineFixture} from './helpers/native-offline-fixture.mjs';
-import {flowchartGeometry,stableOnecPracticeGeometry} from './helpers/cpp-clarity-flowchart-geometry.mjs';
+import {flowchartGeometry} from './helpers/cpp-clarity-flowchart-geometry.mjs';
 const out=path.resolve(process.env.NEXUS_CLARITY_EVIDENCE,'p2-conditions'),frontend=path.resolve(process.env.NEXUS_FRONTEND_DIR);
 await mkdir(out,{recursive:true});
 const manifest=JSON.parse(await readFile(path.join(frontend,'BUILD_MANIFEST.json'))),prefix='/releases/'+manifest.assetGeneration;
@@ -55,30 +56,41 @@ try{
   await p.waitForFunction(()=>{const el=document.querySelector('#app').shadowRoot.querySelector('[data-answer="explain"]');return el.getRootNode().activeElement===el&&el.selectionStart===3&&el.selectionEnd===9;});
   await stage(root,'practice');const ref=root.locator('[data-lab-reference]').first();assert.equal(await ref.getAttribute('open'),null);await ref.locator('summary').first().click();await ref.locator('[data-lab-reference-content] p').first().waitFor();
   if(id==='onec.p2.topic-3'){
-   if(await root.locator('[data-r3-create]').isVisible()){
-    assert.equal(await root.locator('#editor').count(),0);assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());await root.locator('[data-r3-create]').click();
-   }else{assert.match(await root.locator('#editor').inputValue(),/own Conditions ru/,'EN restores the same learner work');}
-   const editor=root.locator('#editor');await editor.waitFor();const marker='// own Conditions '+locale+'\nСообщить(123);';await editor.fill(marker);await saved(root);
-   const identity=await editor.elementHandle();await root.locator('[data-action="lab-window"]').click();const window=root.locator('.gold-work-dialog[open]');await window.waitFor();
-   await window.locator('[data-gold-work-tab="task"]').click();const winref=window.locator('[data-lab-reference]');await winref.locator('summary').first().click();await winref.locator('[data-reference-source] code').waitFor();
+   const creating=await root.locator('[data-r3-create]').isVisible();
+   if(creating){
+    assert.equal(await root.locator('#editor').count(),0);
+    assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());
+    await root.locator('[data-r3-create]').click();
+   }
+   let dialog=await openClarityWorkspace(root),editor=dialog.locator('#editor');
+   if(!creating)assert.match(await editor.inputValue(),/own Conditions ru/,'EN restores the same learner work');
+   const marker='// own Conditions '+locale+'\nСообщить(123);';
+   await editor.fill(marker);await saved(root);
+   const identity=await editor.elementHandle();
+   await openWorkspaceReference(dialog);
    await p.screenshot({path:path.join(out,id+'-'+locale+'-work-window-320.png')});
-   await window.locator('[data-gold-work-close]').click();assert.equal(await editor.inputValue(),marker);assert.ok(await editor.evaluate((n,old)=>n===old,identity));
+   await closeClarityWorkspace(root,dialog);
+   await root.locator('[data-r3-report]').waitFor();
+   assert.equal(await root.locator('#editor').inputValue(),marker);
+   assert.ok(await root.locator('#editor').evaluate((n,old)=>n===old,identity));
    // Viewing the example, reference and recalling theory never replace the editor.
-   await stage(root,'explanation');await stage(root,'practice');assert.equal(await editor.inputValue(),marker);
-   await editor.fill(marker+'\n// unsaved new edit');await root.locator('[data-lab-reference] summary').first().click();assert.equal(await editor.inputValue(),marker+'\n// unsaved new edit');await saved(root);
+   await stage(root,'explanation');await stage(root,'practice');
+   dialog=await openClarityWorkspace(root);editor=dialog.locator('#editor');
+   assert.equal(await editor.inputValue(),marker);
+   await editor.fill(marker+'\n// unsaved new edit');
+   await openWorkspaceReference(dialog);
+   assert.equal(await editor.inputValue(),marker+'\n// unsaved new edit');
+   await saved(root);await closeClarityWorkspace(root,dialog);
   }
   await stage(root,'practice');
-  const ownEditor=root.locator('#editor'),ownCode=await ownEditor.inputValue(),reportValue='Independent external observations '+locale;
+  const reportValue='Independent external observations '+locale;
+  const dialog=await openClarityWorkspace(root),ownCode=await dialog.locator('#editor').inputValue();
+  await closeClarityWorkspace(root,dialog);
   await root.locator('[data-r3-report]').fill(reportValue);await saved(root);
   for(const width of [320,390,1366]){
-   await p.setViewportSize({width,height:900});await root.locator('[data-r3-report]').scrollIntoViewIfNeeded();
-   const geometry=await root.evaluate(stableOnecPracticeGeometry);
-   assert.equal(geometry.overlap,0,locale+' '+width+' stable editor/report overlap');
-   assert.ok(geometry.studio.bottom<=geometry.report.y,locale+' '+width+' studio is contained above report');
-   assert.equal(geometry.highlightPosition,'absolute');assert.equal(geometry.editorPosition,'absolute');assert.equal(geometry.stylesheetImported,true);
-   assert.equal(geometry.sourceValue,ownCode);assert.equal(geometry.reportValue,reportValue);
+   await p.setViewportSize({width,height:900});
+   const geometry=await checkOnecWorkSurfaces(root,p,out,id+'-'+locale+'-'+width+'-practice-stable',ownCode,reportValue);
    practiceRecords.push({locale,width,...geometry});
-   await p.screenshot({path:path.join(out,id+'-'+locale+'-'+width+'-practice-stable.png')});
   }
   const source=JSON.parse(await readFile(`courses/clarity/lessons/${id}.${locale}.json`));await stage(root,'selfcheck');
   for(const q of source.selfcheck.filter(q=>q.kind==='choice'))await root.locator('[data-answer="'+q.id+'"][value="'+q.correct+'"]').check();

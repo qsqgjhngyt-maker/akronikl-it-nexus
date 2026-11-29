@@ -151,6 +151,7 @@ export function bindCCourseWorkspace({
   const editor = find('#editor');
   const course = host.closest('[data-c-course]');
   const openButton = course?.querySelector('[data-c-open-work-window]');
+  const launchStatus = course?.querySelector('[data-c-work-status]');
   stdin.value = opened.stdin;
   const studio = bindCodeStudio({
     editor, locale, languageId: 'c', fileName: entryFile, files: opened.files,
@@ -441,6 +442,7 @@ export function bindCCourseWorkspace({
     if (!task) return;
     opening = true;
     openButton.disabled = true;
+    launchStatus.textContent = '';
     try {
       const {ensureGoldStyles, openGoldWorkspace} = await import('./academy-gold-presentation.js');
       await ensureGoldStyles();
@@ -459,9 +461,9 @@ export function bindCCourseWorkspace({
       });
       if (workWindow) useCaseInput(input);
     } catch {
-      if (!disposed) saveStatus.textContent = t(
-        'Не удалось открыть рабочее окно. Редактор доступен в уроке.',
-        'The work window could not be opened. The editor is available in the lesson.');
+      if (!disposed) launchStatus.textContent = t(
+        'Не удалось открыть рабочее окно. Попробуйте ещё раз.',
+        'The work window could not be opened. Please try again.');
     } finally {
       opening = false;
       if (!disposed) openButton.disabled = false;

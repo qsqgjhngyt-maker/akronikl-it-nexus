@@ -136,7 +136,8 @@ try{
    continue;
   }
   const editor=root.locator('#editor'),practice=root.locator('[data-r3-panel="practice"]');
-  await editor.waitFor();
+  await editor.waitFor({state:'attached'});
+  assert.equal(await editor.isVisible(),false);
   const starter=l.practice.files[0].content;
   const old=(await b1Lesson(id,'ru')).g.laboratory.starterCode+'\n// retained learner work\n';
   assert.equal(await editor.inputValue(),locale==='ru'?starter:old);
@@ -149,21 +150,15 @@ try{
   for(const [i,c] of l.practice.cases.entries())if(c.fileChecks){
    assert.deepEqual(await cases.nth(i).locator('ul > li').allTextContents(),c.fileChecks.map(x=>x.path+' · '+x.description));
   }
-  await editor.fill(old);
   const stdin=root.locator('#stdin');
-  await stdin.fill(l.practice.stdin+' ');
   const retained=await editor.elementHandle(),opener=practice.locator('[data-action="lab-window"]');
-  await editor.focus();await editor.evaluate(el=>el.setSelectionRange(2,6));
-  await practice.locator('.work-actions [data-recall]').click();
-  const recall=root.locator('dialog.r3-dialog[open]');await recall.waitFor();
-  await p.keyboard.press('Escape');await recall.waitFor({state:'detached'});
-  await retainedFocus(editor);
-  assert.equal(await editor.inputValue(),old);assert.equal(await stdin.inputValue(),l.practice.stdin+' ');
   const mobile=['cpp.callback-lifetime-subscriptions','cpp.responsive-work-cancellation'].includes(id);
   if(mobile)await p.setViewportSize({width:390,height:900});
   await opener.click();
   const dialog=root.locator('.gold-work-dialog[open]'),reference=dialog.locator('[data-lab-reference]');
   assert.ok(await dialog.locator('#editor').evaluate((el,node)=>el===node,retained));
+  await editor.fill(old);
+  await stdin.fill(l.practice.stdin+' ');
   if(mobile)await dialog.locator('[data-gold-work-tab="task"]').click();
   await reference.locator(':scope > summary').click();
   assert.equal(await reference.locator('[data-reference-source] code').textContent(),g.teachingEdition.referenceProgram||g.laboratory.referenceCode);
@@ -173,10 +168,26 @@ try{
   }
   assert.equal(await dialog.locator('#editor').inputValue(),old);
   assert.equal(await dialog.locator('#stdin').inputValue(),l.practice.stdin+' ');
+  await editor.focus();
+  await editor.evaluate(el=>el.setSelectionRange(2,6));
   await p.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
   assert.ok(await opener.evaluate(el=>el===document.activeElement));
+  assert.equal(await editor.isVisible(),false);
+  const recallOpener=practice.locator('.work-actions [data-recall]');
+  await recallOpener.click();
+  const recall=root.locator('dialog.r3-dialog[open]');
+  await recall.waitFor();
+  await p.keyboard.press('Escape');
+  await recall.waitFor({state:'detached'});
+  assert.ok(await recallOpener.evaluate(el=>el===document.activeElement));
+  await opener.click();
+  await dialog.locator('#editor').waitFor();
+  await retainedFocus(editor);
   assert.equal(await editor.inputValue(),old);
+  assert.equal(await stdin.inputValue(),l.practice.stdin+' ');
+  await p.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
   await p.waitForFunction(()=>document.querySelector('[data-r3-save]')?.dataset.state==='saved');
   await p.setViewportSize({width:1366,height:900});
   const project=g.blockPracticum||g.modulePracticum;

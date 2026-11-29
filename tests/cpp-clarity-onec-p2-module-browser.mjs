@@ -1,3 +1,4 @@
+import {openClarityWorkspace,closeClarityWorkspace,openWorkspaceReference,checkOnecWorkSurfaces} from './helpers/open-clarity-workspace.mjs';
 import {REFERENCE_IDS} from '../core/reference-course-routes.mjs';
 // Модуль P2 целиком. Синтетический Account; настоящий запуск 1С проверен отдельно.
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {staticMime} from '../pwa/static-mime.js';
 import {nativeOfflineFixture} from './helpers/native-offline-fixture.mjs';
-import {flowchartGeometry,stableOnecPracticeGeometry} from './helpers/cpp-clarity-flowchart-geometry.mjs';
+import {flowchartGeometry} from './helpers/cpp-clarity-flowchart-geometry.mjs';
 const ids=['onec.p2.topic-1','onec.p2.topic-2','onec.p2.topic-3','onec.p2.topic-4','onec.p2.numbers-dates-locales'];
 const out=path.resolve(process.env.NEXUS_CLARITY_EVIDENCE,'p2-module'),frontend=path.resolve(process.env.NEXUS_FRONTEND_DIR);
 await mkdir(out,{recursive:true});
@@ -64,16 +65,38 @@ try{
   await stage(root,'practice');const marker='// own module '+id+' '+locale+'\nСообщить(123);',reportValue='Independent observation '+id+' '+locale;
   if(authored){
    const ref=root.locator('[data-lab-reference]').first();assert.equal(await ref.getAttribute('open'),null);await ref.locator('summary').first().click();await ref.locator('[data-reference-source] code').waitFor();
-   if(await root.locator('[data-r3-create]').isVisible()){assert.equal(await root.locator('#editor').count(),0);assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());await root.locator('[data-r3-create]').click();}
-   else assert.match(await root.locator('#editor').inputValue(),new RegExp('own module '+id.replaceAll('.','\\.')+' ru'),'EN must restore own RU work');
-   const editor=root.locator('#editor');await editor.waitFor();await editor.fill(marker);await saved(root);const identity=await editor.elementHandle();
-   await editor.fill(marker+'\n// unsaved edit');await ref.locator('summary').first().click();assert.equal(await editor.inputValue(),marker+'\n// unsaved edit');await saved(root);
-   await root.locator('[data-action="lab-window"]').click();const window=root.locator('.gold-work-dialog[open]');await window.waitFor();await window.locator('[data-gold-work-tab="task"]').click();const winref=window.locator('[data-lab-reference]');await winref.locator('summary').first().click();await winref.locator('[data-reference-source] code').waitFor();await p.screenshot({path:path.join(out,id+'-'+locale+'-work-window-320.png')});await window.locator('[data-gold-work-close]').click();
-   assert.ok(await editor.evaluate((n,old)=>n===old,identity));assert.equal(await editor.inputValue(),marker+'\n// unsaved edit');await stage(root,'explanation');await stage(root,'practice');assert.equal(await editor.inputValue(),marker+'\n// unsaved edit');
+   const creating=await root.locator('[data-r3-create]').isVisible();
+   if(creating){
+    assert.equal(await root.locator('#editor').count(),0);
+    assert.ok(await root.locator('[data-action="lab-window"]').isDisabled());
+    await root.locator('[data-r3-create]').click();
+   }
+   let dialog=await openClarityWorkspace(root),editor=dialog.locator('#editor');
+   if(!creating)assert.match(await editor.inputValue(),new RegExp('own module '+id.replaceAll('.','\\.')+' ru'),'EN must restore own RU work');
+   await editor.fill(marker);await saved(root);
+   const identity=await editor.elementHandle();
+   const ownCode=marker+'\n// unsaved edit';
+   await editor.fill(ownCode);
+   await openWorkspaceReference(dialog);
+   assert.equal(await editor.inputValue(),ownCode);
+   await p.screenshot({path:path.join(out,id+'-'+locale+'-work-window-320.png')});
+   await saved(root);await closeClarityWorkspace(root,dialog);
+   assert.ok(await root.locator('#editor').evaluate((n,old)=>n===old,identity));
+   assert.equal(await root.locator('#editor').inputValue(),ownCode);
+   await stage(root,'explanation');await stage(root,'practice');
+   dialog=await openClarityWorkspace(root);assert.equal(await dialog.locator('#editor').inputValue(),ownCode);await closeClarityWorkspace(root,dialog);
    await root.locator('[data-r3-report]').fill(reportValue);await saved(root);
-   for(const width of [320,390,1366]){await p.setViewportSize({width,height:900});await root.locator('[data-r3-report]').scrollIntoViewIfNeeded();const geometry=await root.evaluate(stableOnecPracticeGeometry);assert.equal(geometry.overlap,0,id+' '+locale+' '+width+' stable editor/report overlap');assert.ok(geometry.studio.bottom<=geometry.report.y);assert.equal(geometry.highlightPosition,'absolute');assert.equal(geometry.editorPosition,'absolute');assert.equal(geometry.stylesheetImported,true);assert.equal(geometry.sourceValue,marker+'\n// unsaved edit');assert.equal(geometry.reportValue,reportValue);practiceRecords.push({id,locale,width,...geometry});await p.screenshot({path:path.join(out,id+'-'+locale+'-'+width+'-practice-stable.png')});}
+   for(const width of [320,390,1366]){
+    await p.setViewportSize({width,height:900});
+    const geometry=await checkOnecWorkSurfaces(root,p,out,id+'-'+locale+'-'+width+'-practice-stable',ownCode,reportValue);
+    practiceRecords.push({id,locale,width,...geometry});
+   }
   }else{await root.locator('[data-r3-report]').fill(reportValue);await saved(root);}
-  await p.reload();await p.evaluate(async({prefix,locale})=>{const a=await import(prefix+'/core/account-storage.js');a.initializeAccountStorage({account:{accountId:'synthetic-p2-module',status:'active',displayName:'Synthetic P2 Module'}});const m=await import(prefix+'/courses/onec-education/integration.mjs');globalThis.controller=m.mountOnecIntegration(document.querySelector('#app'),{locale});await controller.ready;},{prefix,locale});root=p.locator('[data-r3-topic="'+id+'"][lang="'+locale+'"]');await root.waitFor();await stage(root,'practice');assert.equal(await root.locator('[data-r3-report]').inputValue(),reportValue);if(authored)assert.equal(await root.locator('#editor').inputValue(),marker+'\n// unsaved edit');
+  await p.reload();await p.evaluate(async({prefix,locale})=>{const a=await import(prefix+'/core/account-storage.js');a.initializeAccountStorage({account:{accountId:'synthetic-p2-module',status:'active',displayName:'Synthetic P2 Module'}});const m=await import(prefix+'/courses/onec-education/integration.mjs');globalThis.controller=m.mountOnecIntegration(document.querySelector('#app'),{locale});await controller.ready;},{prefix,locale});root=p.locator('[data-r3-topic="'+id+'"][lang="'+locale+'"]');await root.waitFor();await stage(root,'practice');assert.equal(await root.locator('[data-r3-report]').inputValue(),reportValue);if(authored){
+   const dialog=await openClarityWorkspace(root);
+   assert.equal(await dialog.locator('#editor').inputValue(),marker+'\n// unsaved edit');
+   await closeClarityWorkspace(root,dialog);
+  }
   await stage(root,'selfcheck');assert.equal(await root.locator('[data-answer="'+freeQuestion.id+'"]').inputValue(),'My independent explanation '+id);const choices=source.selfcheck.filter(q=>q.kind!=='free');for(const q of choices)await root.locator('[data-answer="'+q.id+'"][value="'+q.correct+'"]').check();
   if(authored){
   await root.getByRole('button',{name:locale==='ru'?'Сохранить попытку самопроверки':'Save self-check attempt',exact:true}).click();await saved(root);const stored=await storedProgress(p);assert.equal(stored.lessons[id].attempts.at(-1).grade.correct,choices.length);assert.equal(stored.lessons[id].completed,locale==='ru'?undefined:true);

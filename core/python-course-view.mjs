@@ -151,7 +151,8 @@ function workMarkup({task,lesson,locale,t,anchor,project}) {
       explanationUrl:pythonHref(locale,{lesson:lesson.id,at:theory.id}),
       start:hints[0]??task.hint,hint:hints[1],diagnosis:hints[2]??task.passport?.errors})}
     </section>
-    <button type="button" class="btn primary" aria-haspopup="dialog" data-python-open-work>${t('Задание и Code Studio','Task and Code Studio')}</button>
+    <button type="button" class="btn primary" aria-haspopup="dialog"
+      aria-label="${escape(t('Задание и Code Studio','Task and Code Studio')+' — '+task.title)}" data-python-open-work>${t('Задание и Code Studio','Task and Code Studio')}</button>
     <p class="c-route-status" role="status" data-python-work-status></p>
     <div data-python-editor-host hidden></div>
     <section data-python-work-checks>

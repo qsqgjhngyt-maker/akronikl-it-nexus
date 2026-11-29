@@ -8,6 +8,7 @@ import {clarityLocalFixture} from './helpers/cpp-clarity-local-fixture.mjs';
 import {staticMime} from '../pwa/static-mime.js';
 import {REFERENCE_IDS,referenceRouteFor} from '../core/reference-course-routes.mjs';
 import {runMasterReviewScenarios} from './reference-courses-review-browser.mjs';
+import {openClarityWorkspace,closeClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 const out=path.resolve(process.env.NEXUS_REFERENCE_EVIDENCE),frontend=path.resolve(process.env.NEXUS_FRONTEND_DIR);await mkdir(out,{recursive:true});
 const f=await clarityLocalFixture(path.join(out,'vault')),p=f.page,prefix='/releases/'+f.generation,checks=[],timings=[],metrics=[],screens=[],runs=[];let server,nativeBrowser,failure,coldPage;const coldEvents=[];
 const save=async()=>writeFile(path.join(out,'BROWSER_RESULT.json'),JSON.stringify({status:failure?'FAIL':'PASS',checks,timings,metrics,screens,runs,failure,physicalDevices:false,realAccounts:false,sourceCommit:JSON.parse(await readFile(path.join(frontend,'CLARITY_BUILD_SCOPE.json'))).sourceCommit},null,2));
@@ -25,7 +26,12 @@ async function inspect(page,id,locale,{editable=false}={}){
  const after=await root.locator('[data-reference-term]').count();assert.equal(after,before,id+' annotation idempotence');assert.deepEqual(await root.locator('.example-layout pre code').allTextContents(),sourceBefore);
  await root.locator('[data-stage="practice"]').click();
  if(await root.locator('[data-r3-create]:visible').count())await root.locator('[data-r3-create]').click();
- const workSelector=await root.locator('#editor').count()?'#editor':'[data-r3-report]';await root.locator(workSelector).fill(ownMarker);await root.locator('[data-r3-save][data-state="saved"]').waitFor();
+ const workSelector=await root.locator('#editor').count()?'#editor':'[data-r3-report]';
+ if(workSelector==='#editor'){
+  const work=await openClarityWorkspace(root);await work.locator(workSelector).fill(ownMarker);
+  await closeClarityWorkspace(root,work);
+ }else await root.locator(workSelector).fill(ownMarker);
+ await root.locator('[data-r3-save][data-state="saved"]').waitFor();
  for(const width of [1366,390,320]){await page.setViewportSize({width,height:900});for(const stage of ['explanation','selfcheck','practice']){
    await root.locator('[data-stage="'+stage+'"]').click();await root.locator('[data-r3-panel="'+stage+'"]:visible').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' '+locale+' '+width+' '+stage+' overflow');
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await page.evaluate(()=>scrollTo({left:0,top:0,behavior:"instant"}));
@@ -44,8 +50,10 @@ async function inspect(page,id,locale,{editable=false}={}){
  const next=root.locator('[data-reference-next-subsection]').first();await next.click();await page.waitForTimeout(80);assert.ok(new URLSearchParams(new URL(page.url()).hash.slice(1)).has('at'));
  await root.locator('[data-learning-tour]').click();await root.locator('.learning-tour[open]').waitFor();await root.locator('[data-tour-skip]').click();await root.locator('.learning-tour').waitFor({state:'detached'});
  await root.locator('[data-stage="practice"]').click();
- if(editable){await root.locator('#editor').waitFor();const own='// own unsaved reference work\nint main() {}\n';await root.locator('#editor').fill(own);await root.locator('#editor').evaluate(ed=>{ed.focus();ed.setSelectionRange(3,9)});
-  const handle=await root.locator('#editor').elementHandle();await root.locator('[data-reference-editor-help]').click();await root.locator('.reference-dialog[open]').waitFor();await page.keyboard.press('Escape');await root.locator('.reference-dialog').waitFor({state:'hidden'});
+ if(editable){const work=await openClarityWorkspace(root);const own='// own unsaved reference work\nint main() {}\n';await work.locator('#editor').fill(own);
+  const handle=await work.locator('#editor').elementHandle();await closeClarityWorkspace(root,work);
+  await root.locator('#editor').evaluate(ed=>ed.setSelectionRange(3,9));
+  await root.locator('[data-reference-editor-help]').click();await root.locator('.reference-dialog[open]').waitFor();await page.keyboard.press('Escape');await root.locator('.reference-dialog').waitFor({state:'hidden'});
   assert.deepEqual(await root.locator('#editor').evaluate(ed=>[ed.value,ed.selectionStart,ed.selectionEnd]),[own,3,9]);
   await root.locator('[data-lab-reference] summary').first().click();await root.locator('[data-lab-reference][data-loaded="ready"]').first().waitFor();assert.equal(await root.locator('#editor').inputValue(),own);
   await root.locator('[data-stage="explanation"]').click();await root.locator('[data-stage="practice"]').click();assert.equal(await root.locator('#editor').evaluate((ed,old)=>ed===old,handle),true);assert.equal(await root.locator('#editor').inputValue(),own);
@@ -59,13 +67,16 @@ try{
  await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');
  const persistedRoot=p.locator('[data-r3-topic="cpp.variables-scope"][lang="ru"][data-r3-ready="true"]');await persistedRoot.waitFor();
  if(await persistedRoot.locator('[data-r3-create]:visible').count()){await persistedRoot.locator('[data-r3-create]').click();await persistedRoot.locator('[data-r3-create][hidden]:not([disabled])').waitFor({state:'attached'});}
- const persistedEditor=persistedRoot.locator('#editor:enabled');await persistedEditor.waitFor();const persisted='// saved through reload\nint main(){}\n';await persistedEditor.fill(persisted);await persistedRoot.locator('[data-r3-save][data-state="saved"]').waitFor();
- await p.goto(f.origin+'/offline.html#copy='+f.id);await p.locator('#localPhrase').fill(f.phrase);await p.locator('#unlockLocal button').click();await p.locator('#psNewProject').waitFor();await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');await persistedRoot.waitFor();await persistedEditor.waitFor();assert.equal(await persistedEditor.inputValue(),persisted);checks.push({name:'Own work survives actual page navigation, unlock and return',status:'PASS',targetLesson:'cpp.variables-scope',targetReady:true});
+ const persistedWork=await openClarityWorkspace(persistedRoot);
+ const persisted='// saved through reload\nint main(){}\n';await persistedWork.locator('#editor:enabled').fill(persisted);await persistedRoot.locator('[data-r3-save][data-state="saved"]').waitFor();
+ await closeClarityWorkspace(persistedRoot,persistedWork);
+ await p.goto(f.origin+'/offline.html#copy='+f.id);await p.locator('#localPhrase').fill(f.phrase);await p.locator('#unlockLocal button').click();await p.locator('#psNewProject').waitFor();await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');await persistedRoot.waitFor();const restoredWork=await openClarityWorkspace(persistedRoot);assert.equal(await restoredWork.locator('#editor:enabled').inputValue(),persisted);await closeClarityWorkspace(persistedRoot,restoredWork);checks.push({name:'Own work survives actual page navigation, unlock and return',status:'PASS',targetLesson:'cpp.variables-scope',targetReady:true});
  await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.data-types&stage=practice&locale=ru&learningRoute=reference-start');
  const quotaRoot=p.locator('[data-r3-topic="cpp.data-types"][lang="ru"][data-r3-ready="true"]');await quotaRoot.waitFor();await quotaRoot.locator('[data-reference-open]').waitFor();
  await p.waitForFunction(()=>{const r=new URLSearchParams(location.hash.slice(1));return r.get('lesson')==='cpp.data-types'&&r.get('learningRoute')==='reference-start'&&document.querySelector('#offlineApp')?.dataset.akroniklRoute===location.hash});
  const quotaMarker='// pending navigation must survive\n';await p.evaluate(()=>{globalThis.__referencePut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(){throw new DOMException('Synthetic quota for navigation','QuotaExceededError')}});
- await quotaRoot.locator('#editor:enabled').fill(quotaMarker);await quotaRoot.locator('[data-reference-continuation="practice"] [data-reference-continue]').click();await quotaRoot.locator('[data-r3-save][data-state="error"]').waitFor();
+ const quotaWork=await openClarityWorkspace(quotaRoot);await quotaWork.locator('#editor:enabled').fill(quotaMarker);await closeClarityWorkspace(quotaRoot,quotaWork);
+ await quotaRoot.locator('[data-reference-continuation="practice"] [data-reference-continue]').click();await quotaRoot.locator('[data-r3-save][data-state="error"]').waitFor();
  const saveErrorObservation=await p.evaluate(()=>({hash:location.hash,topic:document.querySelector('[data-r3-topic]')?.dataset.r3Topic,ready:document.querySelector('[data-r3-topic]')?.dataset.r3Ready}));
  // Сообщение save-error появляется внутри flush; дожидаемся и результата async guard, а не только сообщения.
  await p.waitForURL(url=>new URLSearchParams(url.hash.slice(1)).get('lesson')==='cpp.data-types');
@@ -84,21 +95,24 @@ try{
   const result=await p.evaluate(async({prefix,source,stdin})=>{const {pickProvider}=await import(prefix+'/sandbox/sandbox.js');const request={languageId:'cpp',source,stdin:stdin||'',files:{'main.cpp':source},metadata:{entryFile:'main.cpp'}};const route=await pickProvider(request);const r=await route.provider.run(request);return{providerId:route.provider.id,stdout:r.stdout,exitCode:r.exitCode}},{prefix,source:spec.source,stdin:spec.stdin});
   assert.equal(result.providerId,'wasm-cpp');assert.equal(result.exitCode,0,spec.name);assert.equal(result.stdout.replace(/\r\n/g,'\n'),spec.expected,spec.name);runs.push({name:spec.name,sha256:createHash('sha256').update(spec.source).digest('hex'),...result,status:'PASS'});
  }
- for(const id of REFERENCE_IDS.filter(id=>id.startsWith('cpp.'))){const l=JSON.parse(await readFile(path.join(frontend,prefix,file(id)+'.ru.json')));await p.evaluate(id=>location.hash='#course=cpp&lesson='+id+'&stage=practice&locale=ru',id);await p.locator('[data-r3-topic="'+id+'"] #editor').waitFor();await p.locator('#editor').fill(l.practice.referenceSolution.source);await p.locator('#stdin').fill('');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="passed"]').waitFor({timeout:120000});assert.equal(await p.locator('[data-course-progress]').textContent().then(t=>t.includes('Освоено')),false);
+ for(const id of REFERENCE_IDS.filter(id=>id.startsWith('cpp.'))){const l=JSON.parse(await readFile(path.join(frontend,prefix,file(id)+'.ru.json')));await p.evaluate(id=>location.hash='#course=cpp&lesson='+id+'&stage=practice&locale=ru',id);await openClarityWorkspace(p.locator('[data-r3-topic="'+id+'"]'));await p.locator('#editor').fill(l.practice.referenceSolution.source);await p.locator('#stdin').fill('');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="passed"]').waitFor({timeout:120000});assert.equal(await p.locator('[data-course-progress]').textContent().then(t=>t.includes('Освоено')),false);
   await p.locator('#editor').press('End');await p.locator('#editor').press('Space');await p.locator('[data-reference-assessment][data-state="stale"]').waitFor();
   await p.locator('#editor').fill('#include <iostream>\nint main(){std::cout<<"wrong\\n";return 0;}');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="failed"]').waitFor({timeout:120000});checks.push({id,status:'PASS',correctAndWrongSolutionsDiffer:true,editInvalidatesCheck:true});
  }
  await p.locator('#editor').fill('int main( {');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="failed"]').waitFor({timeout:120000});assert.ok((await p.locator('[data-reference-assessment]').textContent()).includes('компиляции'));checks.push({name:'Compilation failure is not a pass',status:'PASS'});
  }
- await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');await p.locator('[data-r3-topic="cpp.variables-scope"] #editor').waitFor();
+ await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');
+ const geometryRoot=p.locator('[data-r3-topic="cpp.variables-scope"]');
+ const geometryWork=await openClarityWorkspace(geometryRoot);
  const lines=Array.from({length:35},(_,i)=>i===5?'':i===9?'\t// tab '+'.'.repeat(160):'// Line '+(i+1)).join('\n');await p.locator('#editor').fill(lines);
- for(const width of [1366,390,320])for(const zoom of [1,1.25,1.5,2]){await p.setViewportSize({width,height:900});await p.evaluate(zoom=>document.body.style.zoom=String(zoom),zoom);await p.locator('#editor').scrollIntoViewIfNeeded();
+ for(const width of [1366,390,320])for(const zoom of [1,1.25,1.5,2]){await p.setViewportSize({width,height:900});const tab=geometryWork.locator('[data-gold-work-tab="editor"]');if(await tab.isVisible())await tab.click();await p.evaluate(zoom=>document.body.style.zoom=String(zoom),zoom);await p.locator('#editor').scrollIntoViewIfNeeded();
   for(const line of [1,10,30]){await p.locator('#editor').evaluate((ed,line)=>{const at=ed.value.split('\n').slice(0,line-1).join('\n').length+(line>1?1:0);ed.focus();ed.setSelectionRange(at,at);ed.dispatchEvent(new Event('click',{bubbles:true}));ed.scrollTop=Math.max(0,(line-4)*parseFloat(getComputedStyle(ed).lineHeight));ed.scrollLeft=40;ed.dispatchEvent(new Event('scroll'))},line);
    const metric=await p.locator('#editor').evaluate(ed=>{const pre=ed.closest('.code-editor-stage').querySelector('pre'),keys=['fontFamily','fontSize','lineHeight','padding','tabSize','whiteSpace','letterSpacing'];return{input:Object.fromEntries(keys.map(k=>[k,getComputedStyle(ed)[k]])),highlight:Object.fromEntries(keys.map(k=>[k,getComputedStyle(pre)[k]])),scroll:[ed.scrollTop,pre.scrollTop,ed.scrollLeft,pre.scrollLeft],selection:ed.selectionStart}});assert.deepEqual(metric.input,metric.highlight);assert.equal(metric.scroll[0],metric.scroll[1]);assert.equal(metric.scroll[2],metric.scroll[3]);metrics.push({width,zoom,zoomMethod:'CSS zoom in Chromium; not physical device browser zoom',line,...metric});
   }
   if(zoom===1)await snap(p,'editor','ru',width,'after');
  }
  await p.evaluate(()=>document.body.style.zoom='1');await p.locator('#editor').fill('// history\n');await p.waitForTimeout(250);await p.locator('#editor').press('End');await p.locator('#editor').press('x');await p.waitForTimeout(300);await p.locator('#codeUndo').click();assert.equal(await p.locator('#editor').inputValue(),'// history\n');await p.locator('#codeRedo').click();assert.equal(await p.locator('#editor').inputValue(),'// history\nx');checks.push({name:'Editor geometry and actual undo/redo',status:'PASS',metricCases:metrics.length});
+ await closeClarityWorkspace(geometryRoot,geometryWork);
  }
  if(!process.argv.includes('--cold-only')&&!process.argv.includes('--types-only')){
  // Настоящий интеграционный модуль 1С, синтетический account только внутри QA-профиля.

@@ -1,3 +1,4 @@
+import {openClarityWorkspace,closeClarityWorkspace,openWorkspaceReference} from './helpers/open-clarity-workspace.mjs';
 // Ускоренный модульный smoke владельца: чтение RU/EN и один сценарий сохранения.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -40,9 +41,23 @@ try{
  // Один репрезентативный сценарий приватного черновика; только синтетический Account.
  const id=ids[3],p2=await context.newPage();await p2.goto(origin+'/__p6_basic__#course=onec&lesson='+id+'&locale=ru&stage=practice');
  const mount=async()=>p2.evaluate(async prefix=>{const a=await import(prefix+'/core/account-storage.js');a.initializeAccountStorage({account:{accountId:'synthetic-p6-basic',status:'active',displayName:'Synthetic P6'}});const m=await import(prefix+'/courses/onec-education/integration.mjs');globalThis.controller=m.mountOnecIntegration(document.querySelector('#app'),{locale:'ru'});await controller.ready;},prefix);
- await mount();let root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');await root.locator('[data-r3-create]').click();const editor=root.locator('#editor');await editor.waitFor();assert.match(await editor.inputValue(),/TODO/);assert.equal(await root.locator('.code-file-tab[data-open-file]').count(),2);
- const own='// P6 own independent work\nСообщить(42);';await editor.fill(own);await root.locator('[data-lab-reference] summary').first().click();await root.locator('[data-reference-source] code').waitFor();assert.equal(await editor.inputValue(),own);await saved(root);await stage(root,'explanation');await stage(root,'practice');assert.equal(await editor.inputValue(),own);
- await p2.reload();await mount();root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');assert.equal(await root.locator('#editor').inputValue(),own);records.push({name:'Representative draft preservation',id,starterAndReferenceDistinct:true,twoFiles:true,ownUnsavedWorkAfterReference:true,stageSwitch:true,reload:true,syntheticAccountOnly:true,status:'PASS'});
+ await mount();let root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');
+ await root.locator('[data-r3-create]').click();
+ let dialog=await openClarityWorkspace(root);
+ const editor=dialog.locator('#editor');
+ assert.match(await editor.inputValue(),/TODO/);
+ assert.equal(await dialog.locator('.code-file-tab[data-open-file]').count(),2);
+ const own='// P6 own independent work\nСообщить(42);';
+ await editor.fill(own);
+ await openWorkspaceReference(dialog);
+ assert.equal(await editor.inputValue(),own);
+ await saved(root);await closeClarityWorkspace(root,dialog);
+ await root.locator('[data-r3-report]').waitFor();
+ await stage(root,'explanation');await stage(root,'practice');
+ dialog=await openClarityWorkspace(root);assert.equal(await dialog.locator('#editor').inputValue(),own);await closeClarityWorkspace(root,dialog);
+ await p2.reload();await mount();root=p2.locator('[data-r3-topic="'+id+'"]');await root.waitFor();await stage(root,'practice');
+ dialog=await openClarityWorkspace(root);assert.equal(await dialog.locator('#editor').inputValue(),own);await closeClarityWorkspace(root,dialog);
+ records.push({name:'Representative draft preservation',id,starterAndReferenceDistinct:true,twoFiles:true,ownUnsavedWorkAfterReference:true,stageSwitch:true,reload:true,syntheticAccountOnly:true,status:'PASS'});
  errors.push(...publicFixture.errors);assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);console.log('PASS:P6,10 редакций,основные примеры/матовый экран/320px/эталон/свой код и reload.');
 }catch(e){failure={message:e.message,stack:String(e.stack).slice(0,2000)};console.error(e);for(const [i,p]of context.pages().entries())await p.screenshot({path:path.join(out,'FAIL-'+i+'.png'),fullPage:true}).catch(()=>{});process.exitCode=1;}
 finally{await writeFile(path.join(out,'ONEC_P6_MODULE_BROWSER.json'),JSON.stringify({status:failure?'FAIL':'PASS',mode:'OWNER BASIC MODULE CHECKS',records,errors,resourceFailures:failed,failure,serverAuthentication:'NOT TESTED',realAccountUsed:false,nativeExecution:'SEPARATE10 BASIC OBSERVATIONS',learnerUnderstanding:'NOT MEASURED'},null,2)+'\n');if(publicFixture)await publicFixture.finish({status:failure?'FAIL':'PASS'});await browser.close();await new Promise(r=>server.close(r));}

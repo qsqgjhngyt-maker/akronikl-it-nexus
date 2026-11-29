@@ -117,14 +117,30 @@ try {
       'akronikl:it-nexus:account-store:v1:synthetic-runtime-online:'));
   });
   assert.equal(accountScoped, true);
+  const editorDialog = page.locator('dialog.gold-work-dialog[open]');
+
+  async function openPracticeEditor() {
+    const launcher = page.locator('[data-c-course] [data-c-open-work-window]');
+    await launcher.waitFor();
+    assert.equal(await launcher.count(), 1);
+    assert.equal(await page.locator('[data-c-workspace] #editor').isVisible(), false);
+    await launcher.click();
+    await editorDialog.locator('[data-c-workspace] #editor').waitFor();
+  }
+
   async function openPractice(lessonId, title) {
+    if (await editorDialog.count()) {
+      await editorDialog.locator('[data-gold-work-close]').click();
+      await page.locator('dialog.gold-work-dialog').waitFor({state:'detached'});
+      assert.equal(await page.locator('[data-c-workspace] #editor').isVisible(), false);
+    }
     await page.goto(origin + '/#course=c&lesson=' + lessonId + '&stage=practice&locale=en');
     await page.getByRole('heading', {level:1, name:title, exact:true}).waitFor();
-    await page.locator('[data-c-workspace] #editor').waitFor();
+    await openPracticeEditor();
   }
 
   async function runPractice(expectedOutput, exitCode) {
-    await page.locator('[data-c-run]').click();
+    await editorDialog.locator('[data-c-run]').click();
     await page.waitForFunction(() => !document.querySelector('[data-c-run]').disabled, null, {timeout:240000});
     assert.equal(await page.locator('[data-c-stdout]').textContent(), expectedOutput);
     assert.match(await page.locator('[data-c-result]').textContent(), new RegExp('C17 · Clang/WASI · exit code ' + exitCode + '$'));
@@ -254,7 +270,7 @@ try {
   await resultPanel.getByRole('button',{name:'Save result files to project'}).click();
   await fileTab(artifactPath).waitFor();
   await page.reload();
-  await page.locator('[data-c-workspace] #editor').waitFor();
+  await openPracticeEditor();
   await fileTab(artifactPath).click();
   assert.equal(await artifactEditor.inputValue(),artifact);
   await fileTab('input/stock.tsv').click();
@@ -307,7 +323,7 @@ try {
   await page.locator('#editor').fill(repairedTray);
   await runPractice('trays=2\n', 0);
   await page.reload();
-  await page.locator('[data-c-workspace] #editor').waitFor();
+  await openPracticeEditor();
   await fileTab('tray.c').click();
   assert.equal(await page.locator('#editor').inputValue(),repairedTray);
   await fileTab('tray.h').click();
@@ -338,7 +354,7 @@ try {
   await resultPanel.locator('[data-save-runtime-files]').click();
   assert.equal(await page.locator('#editor').inputValue(),finalReport);
   await page.reload();
-  await page.locator('[data-c-workspace] #editor').waitFor();
+  await openPracticeEditor();
   await fileTab('summary.tsv').click();
   assert.equal(await page.locator('#editor').inputValue(),finalReport);
   await fileTab('inventory.c').click();

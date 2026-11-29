@@ -1,5 +1,6 @@
 // Адресный review MASTER: настоящая вёрстка, синтетический отказ среды, без рабочих данных.
 import assert from 'node:assert/strict';
+import {openClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -60,7 +61,9 @@ export async function runMasterReviewScenarios(frontend,out){
   // Три разных отрицательных пути; previous pass берётся из синтетического observer-контроля.
   for(const mode of ['unavailable','initialize','reject'])for(const locale of ['ru','en']){
    fault=mode;const {context,page}=await contextPage();await page.goto(origin+'/qa#course=cpp&lesson=cpp.data-types&stage=practice&locale='+locale);
-   await mount(page,'cpp.data-types',locale,true);const button=page.locator('#runCode'),assessment=page.locator('[data-reference-assessment]');
+   await mount(page,'cpp.data-types',locale,true);
+   const work=await openClarityWorkspace(page.locator('[data-r3-topic="cpp.data-types"]'));
+   const button=work.locator('#runCode'),assessment=work.locator('[data-reference-assessment]');
    if(mode==='reject'){await button.click();await page.locator('[data-reference-assessment][data-state="passed"]').waitFor();}
    const prior=await page.evaluate(()=>structuredClone(reviewController.session.draft.lastResult));
    const before=await page.locator('#editor').inputValue();await button.click();await page.waitForFunction(()=>!document.querySelector('#runCode').disabled);

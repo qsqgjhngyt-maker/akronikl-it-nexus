@@ -199,7 +199,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
   return `<section class="environment" data-r3-workspace-callout>
    <h2>${say('Где выполнять работу','Where to do the work')}</h2>
    <p>${external?say('Настоящий запуск выполняется в своей учебной 1С. После создания необязательного черновика можно открыть условие рядом с его редактором; окно не синхронизирует файлы с Конфигуратором.','Actual execution takes place in your learning 1C. After creating an optional draft you can open the task beside its editor; this window does not synchronise files with Designer.'):say('Откройте рабочее окно, чтобы видеть условие и контрольные случаи рядом с текущим редактором.','Open the work window to see the task and reference cases beside your current editor.')}</p>
-   <div class="work-actions"><button type="button" class="btn primary" data-action="lab-window" ${external&&!currentWork?'disabled':''}>${say('Задание и Code Studio','Task and Code Studio')}</button>
+   <div class="work-actions"><button type="button" class="btn primary" aria-haspopup="dialog" data-action="lab-window" ${external&&!currentWork?'disabled':''}>${say('Задание и Code Studio','Task and Code Studio')}</button>
     <a class="btn" href="#view=code-studio">${say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a>
     ${projects.map(([,anchor,label])=>`<a class="btn" href="${url(topicId,'practice',locale,anchor)}">${label}</a>`).join('')}
    </div>
@@ -238,7 +238,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    const workspace=`<aside class="gold-workspace-callout">
     <p>${say('Сверяйте запуск с контрольными случаями этой лабораторной. Заготовку можно скопировать в свою работу или в отдельный проект.',
      'Compare the run with this lab’s reference cases. Copy the starter into your work or into a separate project.')}</p>
-    <div class="gold-workspace-actions">${session&&!qt?`<button type="button" class="btn primary" data-action="canonical-lab-window">${say('Задание и Code Studio','Task and Code Studio')}</button>`:''}
+    <div class="gold-workspace-actions">${session&&!qt?`<button type="button" class="btn primary" aria-haspopup="dialog" data-action="canonical-lab-window">${say('Задание и Code Studio','Task and Code Studio')}</button>`:''}
     <a class="btn" href="${qt?'#view=project-studio':'#view=code-studio'}">${qt?'Project Studio':say('Отдельный проект в Code Studio','Separate project in Code Studio')}</a></div></aside>`;
    target.innerHTML=tools.goldLaboratoryMarkup(gold,undefined,{workspace});
    canonicalLabTask=target.querySelector('[data-gold-laboratory]');
@@ -275,7 +275,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
     <summary>${say('Задания урока','Lesson assignments')}</summary><div data-academy-assignment-content></div></details>`:''}
   ${canCreate?`<h2>${w.draft}</h2><p>${w.draftNote}</p><button class="btn" data-r3-create ${adapter?'':'disabled'} ${currentWork?'hidden':''}>${say('Создать свою работу в Studio','Create my Studio work')}</button>`:''}
   ${!reported||external&&(canCreate||currentWork)?workspaceCallout(p):''}
-  ${qt?`<p>${say('Откройте Project Studio в соседней вкладке и создайте новое приложение C++. Перенесите заготовку в отдельный проект; сохранённая работа останется на месте. Эта страница хранит условие и место чтения.','Open Project Studio in another tab and create a new C++ application. Copy the starter into a separate project; your saved work remains intact. This page retains the task and reading position.')}</p><a class="btn" href="./#view=project-studio" target="_blank" rel="noopener">Project Studio ↗</a>`:!external||canCreate||currentWork?`<div data-r3-editor class="sandbox-block" ${currentWork?'':'hidden'}></div>`:''}
+  ${qt?`<p>${say('Откройте Project Studio в соседней вкладке и создайте новое приложение C++. Перенесите заготовку в отдельный проект; сохранённая работа останется на месте. Эта страница хранит условие и место чтения.','Open Project Studio in another tab and create a new C++ application. Copy the starter into a separate project; your saved work remains intact. This page retains the task and reading position.')}</p><a class="btn" href="./#view=project-studio" target="_blank" rel="noopener">Project Studio ↗</a>`:!external||canCreate||currentWork?'<div data-r3-editor class="sandbox-block" hidden></div>':''}
   <div class="work-actions">${p.recall&&!external?`<button type="button" class="btn" data-recall="${esc(p.recall)}">${say('Вспомнить теорию','Recall the rule')}</button>`:''}<a href="${url(topicId,'explanation',locale,p.returnAnchor)}">${w.example}</a><button type="button" class="btn" data-r3-export ${session?'':'hidden'}>${say('Скачать мою работу','Download my work')}</button></div>
   ${reported?`<label>${w.reported}<textarea data-r3-report ${adapter?'':'disabled'}>${esc(d.reportDraft)}</textarea></label><button class="btn" data-r3-record ${adapter?'':'disabled'}>${say('Сохранить самоотчёт','Save self-report')}</button>`:''}
   <p data-r3-result role="status"></p><details data-r3-snapshot hidden><summary>${w.snapshot}</summary><pre></pre></details>
@@ -415,7 +415,6 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
    ${session&&lesson.practice.files.length?`<button type="button" class="btn" data-action="restore-starter">${say('Восстановить исходную заготовку','Restore the original starter')}</button>`:''}`;
    const ed=host.querySelector('#editor'),cursor=draft().cursor,path=draft().activeFile;
    studio=bindCodeStudio({editor:ed,locale,languageId:external?'onec':'cpp',fileName:s.entryFile,files:s.files,activeFile:path||s.activeFile,viewState:cursor&&path?{version:1,files:{[path]:{selectionStart:cursor.start,selectionEnd:cursor.end,scrollTop:cursor.scrollTop,scrollLeft:cursor.scrollLeft}}}:null,onWorkspaceChange:(_,type)=>{if(type==='init'||!live())return;if(session){session.mark({work:type!=='view-state'});showResult();}}});
-   host.hidden=false;
    if(!adapter){for(const node of host.querySelectorAll('button,input,textarea'))node.disabled=true;return;}
    if(cursor){ed.setSelectionRange(cursor.start,cursor.end,cursor.direction);ed.scrollTop=cursor.scrollTop;ed.scrollLeft=cursor.scrollLeft;}
    host.querySelector('#stdin')?.addEventListener('input',()=>{session.mark({work:true});showResult();});
@@ -656,7 +655,8 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
      if(original)figure.replaceChildren(...Array.from(original.childNodes,node=>node.cloneNode(true)));
     }
     const lessonRoot=root.querySelector('.r3-lesson');
-    openGoldWorkspace(lessonRoot,button,{lessonId:topicId,locale},{workspace:lessonRoot.querySelector('[data-r3-editor]'),task});
+    openGoldWorkspace(lessonRoot,button,{lessonId:topicId,locale},{workspace:lessonRoot.querySelector('[data-r3-editor]'),task,
+     onShowEditor:()=>studio.recalculateEditorHeight()});
    }
    if(button.dataset.action==='canonical-lab-window'&&session&&canonicalLabTask){
     await ensureEditor();
@@ -664,6 +664,7 @@ function queryTransfer(t){return t?`<details class="clarification query-transfer
     if(!live()||route.stage!=='practice')return;
     openGoldWorkspace(lessonElement,button,{lessonId:topicId,locale},{
      workspace:root.querySelector('[data-r3-editor]'),task:canonicalLabTask,mobilePanel:'task',
+     onShowEditor:()=>studio.recalculateEditorHeight(),
     });
    }
    if(button.dataset.action==='copy-reference'||button.dataset.action==='copy-starter'){

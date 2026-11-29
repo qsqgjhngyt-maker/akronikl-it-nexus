@@ -1,3 +1,4 @@
+import {openClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 // Actual Account/Project/1C adapters with synthetic DTOs, never server authentication evidence.
 import assert from 'node:assert/strict';import http from 'node:http';import path from 'node:path';import{readFile,mkdir,writeFile}from'node:fs/promises';import{pathToFileURL}from'node:url';
 import{staticMime}from'../pwa/static-mime.js';
@@ -16,12 +17,40 @@ async function open(accountId,topicId,locale='ru'){
 }
 const saved=p=>p.waitForFunction(()=>{const root=document.querySelector('#app').shadowRoot||document;return root.querySelector('[data-r3-save]')?.dataset.state==='saved';});
 const stage=async(p,s)=>{await p.locator('[data-stage="'+s+'"]').click();await p.locator('[data-stage="'+s+'"][aria-current="step"]').waitFor();};
+const openWork=async page=>{
+ await openClarityWorkspace(page);
+ return page.locator('#editor');
+};
 const onecState=p=>p.evaluate(async prefix=>{const m=await import(prefix+'/courses/onec-education/account-progress.mjs');return JSON.parse(m.createOnecAccountStorage().getItem('akronikl:it-nexus:onec-candidate:v1:onec'));},prefix);
 try{
  const bsl='onec.p2.topic-1',join='onec.p7.topic-2',cpp='cpp.programming-process',p=await open('synthetic-r3-A',bsl);await stage(p,'practice');assert.equal(await p.locator('#editor').count(),0);await p.locator('[data-r3-report]').fill('Synthetic external observation: 40 then 15.');await p.locator('[data-r3-record]').click();await saved(p);let state=await onecState(p);assert.equal(state.lessons[bsl].clarityDraft.lastResult.kind,'external-self-report');assert.equal(state.lessons[bsl].clarityDraft.workBinding,null);assert.equal(state.lessons[bsl].completed,undefined);assert.equal(state.lessons[bsl].attempts,undefined);mark('1С: внешний самоотчёт сохраняется без Studio, попыток и завершения');
- await p.locator('[data-r3-create]').click();await p.locator('#editor').waitFor();await p.locator('#editor').fill('// synthetic BSL work\nСообщить(40);');await saved(p);state=await onecState(p);const binding=state.lessons[bsl].clarityDraft.workBinding;assert.equal(binding.kind,'project');assert.ok(binding.expectedLocalRevision>=1);
+ await p.locator('[data-r3-create]').click();await (await openWork(p)).fill('// synthetic BSL work\nСообщить(40);');await saved(p);state=await onecState(p);const binding=state.lessons[bsl].clarityDraft.workBinding;assert.equal(binding.kind,'project');assert.ok(binding.expectedLocalRevision>=1);
  const project=await p.evaluate(async({prefix,id})=>(await import(prefix+'/courses/onec-education/studio-store.mjs')).ownedOnec(id),{prefix,id:binding.id});assert.match(project.workspace.files[0].content,/synthetic BSL/);assert.equal(project.access.ownerId,'synthetic-r3-A');assert.equal(project.sync.mode,'local-only');mark('Явно созданная 1С-работа принадлежит аккаунту и сохраняется с project.sync.localRevision');
- const q=await open('synthetic-r3-A',join,'en');await stage(q,'practice');await q.locator('[data-r3-create]').click();await q.locator('#editor').waitFor();const fileButtons=q.locator('.code-file-tab[data-open-file]');await q.locator('#editor').fill('// synthetic first query');const paths=await q.locator('[data-open-file]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.dataset.openFile))]);assert.equal(paths.length,2);await q.locator('[data-open-file="'+paths[1]+'"]').first().click();await q.locator('#editor').fill('// synthetic second query');await saved(q);await stage(q,'explanation');await stage(q,'practice');assert.equal(await q.locator('#editor').inputValue(),'// synthetic second query');await q.locator('[data-open-file="'+paths[0]+'"]').first().click();assert.equal(await q.locator('#editor').inputValue(),'// synthetic first query');await saved(q);mark('JOIN: оба файла сохраняются и не заменяются при возврате из объяснения');
+ const q=await open('synthetic-r3-A',join,'en');
+ await stage(q,'practice');
+ await q.locator('[data-r3-create]').click();
+ const queryEditor=await openWork(q);
+ const closeWork=async()=>{
+  await q.keyboard.press('Escape');
+  await q.locator('.gold-work-dialog').waitFor({state:'detached'});
+  assert.equal(await queryEditor.isVisible(),false);
+ };
+ await queryEditor.fill('// synthetic first query');
+ const paths=await q.locator('[data-open-file]').evaluateAll(nodes=>[...new Set(nodes.map(n=>n.dataset.openFile))]);
+ assert.equal(paths.length,2);
+ await q.locator('[data-open-file="'+paths[1]+'"]').first().click();
+ await queryEditor.fill('// synthetic second query');
+ await saved(q);
+ await closeWork();
+ await stage(q,'explanation');
+ await stage(q,'practice');
+ await openWork(q);
+ assert.equal(await queryEditor.inputValue(),'// synthetic second query');
+ await q.locator('[data-open-file="'+paths[0]+'"]').first().click();
+ assert.equal(await queryEditor.inputValue(),'// synthetic first query');
+ await saved(q);
+ await closeWork();
+ mark('JOIN: оба файла сохраняются и не заменяются при возврате из объяснения');
  for(const width of [1366,390,320]){await q.setViewportSize({width,height:900});await stage(q,'explanation');await q.evaluate(()=>scrollTo(0,0));assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await q.screenshot({path:path.join(out,'PILOT_JOIN_'+width+'.png')});}mark('1С в настоящем ShadowRoot: маркеры и содержимое при 1366/390/320');
  const first=await open('synthetic-r3-A',cpp),second=await open('synthetic-r3-A',cpp),other=await open('synthetic-r3-B',cpp);for(const page of [first,second,other])await stage(page,'selfcheck');await Promise.all([saved(first),saved(second),saved(other)]).catch(()=>{});
  // Reopen two peers at the same committed revision before concurrent edits.

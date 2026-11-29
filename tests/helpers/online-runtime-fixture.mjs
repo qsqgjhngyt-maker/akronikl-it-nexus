@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {ANALYTICS_PATH,validAnalyticsRequest} from '../../core/learning-analytics-contract.mjs';
 import {GATEWAY_ORIGIN} from '../../server-access/bff/account-read.mjs';
 import {bindRuntimeTransport} from './runtime-transport.mjs';
 export async function onlineRuntimeFixture({chromiumArgs=[]}={}){
@@ -17,7 +18,18 @@ export async function onlineRuntimeFixture({chromiumArgs=[]}={}){
  const mime=staticMime;
  const server=https.createServer({key:await readFile(path.join(cache,'qa-key.pem')),cert:await readFile(path.join(cache,'qa-cert.pem'))},async(req,res)=>{
   requests.push({path:new URL(req.url,GATEWAY_ORIGIN).pathname,method:req.method});
-  try{const u=new URL(req.url,GATEWAY_ORIGIN);const pathname=decodeFixturePathname(u.pathname);if(req.method!=='GET'){res.writeHead(403);return res.end('SYNTHETIC_WRITE_DENIED');}
+  try{const u=new URL(req.url,GATEWAY_ORIGIN);const pathname=decodeFixturePathname(u.pathname);
+   if(req.method==='POST'&&pathname===ANALYTICS_PATH){
+    const chunks=[];let size=0;
+    for await(const chunk of req){size+=chunk.length;if(size<=256)chunks.push(chunk);}
+    let payload;
+    if(size<=256)try{payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{}
+    if(payload?.phase==='status'&&validAnalyticsRequest(payload)){
+     res.writeHead(200,{'content-type':'application/json','cache-control':'no-store',vary:'*'});
+     return res.end('{"enrollments":[]}');
+    }
+   }
+   if(req.method!=='GET'){res.writeHead(403);return res.end('SYNTHETIC_WRITE_DENIED');}
    if(pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
    if(pathname.startsWith('/api/')){let dto,status=200;
     if(pathname==='/api/akronikl/cloud/preferences')dto={revision:0,value:null};
