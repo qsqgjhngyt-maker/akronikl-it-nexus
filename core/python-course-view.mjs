@@ -128,7 +128,7 @@ function selfcheck({lesson,locale,t,responses}) {
       ${item.options?.length?`<fieldset><legend>${t('Выберите ответ','Choose an answer')}</legend>
         ${item.options.map((option,position)=>`<label class="c-option"><input type="radio" name="python-choice-${index}" value="${position}"${position===response?' checked':''}> ${escape(option)}</label>`).join('')}
         </fieldset><button type="button" class="btn" data-python-check>${t('Проверить ответ','Check answer')}</button><p role="status" data-python-feedback></p>`
-        : `<label>${t('Ваше объяснение','Your explanation')} <textarea rows="3" data-python-response>${escape(response)}</textarea></label>
+        : `<label class="c-written-answer">${t('Ваше объяснение','Your explanation')}<textarea rows="4" data-python-response>${escape(response)}</textarea></label>
           <details><summary>${t('Сверить объяснение','Compare explanations')}</summary><p>${escape(item.feedback)}</p></details>`}</section>`;
   }).join('');
 }
@@ -137,6 +137,7 @@ function workMarkup({task,lesson,locale,t,anchor,project}) {
   const theory = lesson.sections.find(item=>item.id===task.returnAnchor) ?? lesson.sections[0];
   const hints = task.hints ?? [];
   return `<article class="c-panel python-work" id="${anchor}" data-python-work="${escape(task.id)}" tabindex="-1">
+    <section data-python-work-task>
     <h2>${escape(task.title)}</h2><p>${escape(task.task)}</p>
     <dl class="c-task-contract">${[
       [t('Ввод','Input'),task.input??task.passport?.input],
@@ -149,14 +150,18 @@ function workMarkup({task,lesson,locale,t,anchor,project}) {
     ${academyPracticeHelpMarkup({locale,title:theory.title,rule:theory.paragraphs[0],
       explanationUrl:pythonHref(locale,{lesson:lesson.id,at:theory.id}),
       start:hints[0]??task.hint,hint:hints[1],diagnosis:hints[2]??task.passport?.errors})}
-    <button type="button" class="btn primary" data-python-open-work>${t('Задание и Code Studio','Assignment and Code Studio')}</button>
+    </section>
+    <button type="button" class="btn primary" aria-haspopup="dialog" data-python-open-work>${t('Задание и Code Studio','Task and Code Studio')}</button>
+    <p class="c-route-status" role="status" data-python-work-status></p>
     <div data-python-editor-host hidden></div>
+    <section data-python-work-checks>
     <h3>${t('Как проверить свою работу','How to check your work')}</h3>
     ${task.cases.map((row,index)=>`<details class="c-test"><summary>${escape(row.label)}</summary>
       ${dataPair(t,row.input,row.output)}
       <button class="btn" type="button" data-python-case="${index}">${t('Подставить этот ввод','Use this input')}</button></details>`).join('')}
     <div data-python-reference></div>
     ${project&&task.id==='python.foundation-task-manager'?`<p>${t('В проекте задачи хранятся до завершения программы.','Tasks are kept until the program exits.')}</p>`:''}
+    </section>
   </article>`;
 }
 

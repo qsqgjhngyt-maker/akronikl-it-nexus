@@ -188,6 +188,9 @@ async function checkWorkWindow(page, width) {
   const dialog = root.locator('dialog.gold-work-dialog[open]');
   await dialog.waitFor();
   assert.equal(await dialog.locator('#editor').evaluate((current, initial) => current === initial, original), true);
+  const task = dialog.locator('[data-gold-work-panel="task"]');
+  assert.equal(await task.locator('[data-c-work-task]').isVisible(), true);
+  assert.equal(await task.locator('[data-c-reference-solution] summary').isVisible(), true);
   if (width < 760) {
     await dialog.locator('[data-gold-work-tab="editor"]').click();
     assert.equal(await dialog.locator('#editor').isVisible(), true);

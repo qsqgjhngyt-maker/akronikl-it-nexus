@@ -50,14 +50,26 @@
       "title": "How the rule works",
       "paragraphs": [
         "First split a line into a command and its arguments. Give the model validated data and have it return new state and a message. The output layer renders the message.",
-        "A rejection returns the original state. The next line follows the same rules and depends on no partial update."
+        "A rejection returns the original state. The next line follows the same rules and depends on no partial update.",
+        "Stock is program state, the number read by the next command. The clerk sees only the reply to the current command. Returning state and reply as a pair lets the loop know what to retain and what to print.",
+        "A checkout request has two conditions. Its text must become a valid command first. The model then checks whether enough units are currently available. Write down both conditions before coding."
+      ]
+    },
+    {
+      "id": "command-contract",
+      "title": "Start with the command format",
+      "paragraphs": [
+        "Parsing turns a user's line into program data. We accept two forms: show with no arguments and take N with one integer N from 1 through 10. After split(), check the number of parts. For take, convert its second part with int and check the range. A line the parser cannot read returns None.",
+        "The pair ('show', None) is a recognized query. None inside the pair indicates that it needs no quantity. A standalone None means parsing failed. Check the parser's result before unpacking it.",
+        "Compare take blue with take 4 when three units remain. The parser stops at int for the first line. The second line has a valid format, so the model checks the checkout. It rejects it based on stock. Both lines print invalid for reasons at different stages."
       ]
     },
     {
       "id": "worked",
       "title": "Predict and run",
       "paragraphs": [
-        "A workshop clerk records glove inventory through a small console. After an invalid quantity the next query should show the previous stock."
+        "A workshop clerk records glove inventory through a small console. After an invalid quantity the next query should show the previous stock.",
+        "In this short run the lines are already represented as (action, number) pairs. Predict the state apply_command should return after rejection. The next example applies the same idea to actual lines of input."
       ],
       "code": {
         "language": "python",
@@ -81,10 +93,103 @@
       ]
     },
     {
+      "id": "dispatch-route",
+      "title": "The dispatcher chooses what to run",
+      "paragraphs": [
+        "A dispatcher is a function that receives the current state and input line, calls the appropriate operation and returns the result. Here it calls parse_command, checks the parsed result and chooses the show or take branch. take_from_stock owns the checkout rule. The outer loop prints the reply.",
+        "State passes to the next turn through the returned pair. For show, the dispatcher returns the prior stock and a text version of the count. For a malformed line it returns the prior stock and invalid before calling the model. For a valid take, the model decides whether to return a lower balance.",
+        "take_from_stock checks the quantity before subtracting. This is equivalent to checking that the proposed balance stays nonnegative. Checkout of exactly the available stock is allowed. Taking one unit when one remains updates the balance to zero, which the next show must display."
+      ]
+    },
+    {
+      "id": "worked-command-loop",
+      "title": "Run the glove checkout log",
+      "paragraphs": [
+        "Enter starting stock, the command count and the commands themselves. This run has two kinds of rejection, two successful checkouts and balance queries in between. Predict all eight reply lines, using the state after the preceding command each time.",
+        "Predict how many times take_from_stock will be called. Count requests that pass the format check even when checkout is rejected."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def parse_command(line):\n    parts = line.split()\n    if parts == ['show']:\n        return 'show', None\n    if len(parts) != 2 or parts[0] != 'take':\n        return None\n    try:\n        quantity = int(parts[1])\n    except ValueError:\n        return None\n    if not 1 <= quantity <= 10:\n        return None\n    return 'take', quantity\n\n\ndef take_from_stock(stock, quantity):\n    if quantity > stock:\n        return stock, 'invalid'\n    return stock - quantity, 'ok'\n\n\ndef dispatch(stock, line):\n    command = parse_command(line)\n    if command is None:\n        return stock, 'invalid'\n    action, quantity = command\n    if action == 'show':\n        return stock, str(stock)\n    return take_from_stock(stock, quantity)\n\n\nstock = int(input())\nfor _ in range(int(input())):\n    stock, reply = dispatch(stock, input())\n    print(reply)\n",
+        "stdin": "3\n8\ntake blue\nshow\ntake 4\nshow\ntake 2\nshow\ntake 1\nshow\n",
+        "output": "invalid\n3\ninvalid\n3\nok\n1\nok\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "take blue splits into two parts. int cannot convert blue. The parser returns None, the dispatcher reports invalid and keeps the old balance, and take_from_stock never runs for that line.",
+        "For take 4, the parser returns ('take', 4). The dispatcher passes 3 and 4 to the model. The checkout rule rejects four units and returns the balance 3.",
+        "For take 2 the model returns 1 and ok. The next show displays 1. take 1 matches the remaining balance, so checkout succeeds. The final show prints 0.",
+        "take_from_stock runs three times: for take 4, take 2 and take 1. The four show queries and take blue never use the checkout rule."
+      ],
+      "trace": [
+        [
+          "1",
+          "3, take blue",
+          "invalid, stock 3",
+          "int rejects blue. The model is never called."
+        ],
+        [
+          "2",
+          "3, show",
+          "3, stock 3",
+          "The query reads the current state."
+        ],
+        [
+          "3",
+          "3, take 4",
+          "invalid, stock 3",
+          "Parsing succeeds. Stock cannot cover the request."
+        ],
+        [
+          "4",
+          "3, show",
+          "3, stock 3",
+          "The model's rejection preserved state."
+        ],
+        [
+          "5",
+          "3, take 2",
+          "ok, stock 1",
+          "The dispatcher receives the updated balance."
+        ],
+        [
+          "6",
+          "1, show",
+          "1, stock 1",
+          "The query displays the successful checkout's effect."
+        ],
+        [
+          "7",
+          "1, take 1",
+          "ok, stock 0",
+          "Taking exactly the available amount is valid."
+        ],
+        [
+          "8",
+          "0, show",
+          "0, stock 0",
+          "The loop kept the accepted update."
+        ]
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Where the error begins",
       "paragraphs": [
-        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state.",
+        "If take blue produces a ValueError traceback, run the parser separately. Keep int in its own try block and turn a conversion failure into None. Also try take with no quantity and show with an extra argument.",
+        "If take 4 reports invalid at stock 3 and the next show prints −1, the parser has already done its job. Compare the model's returned pair with the state before the call. The first value on rejection must be the original balance.",
+        "If the model returns the right pair and show still prints the old count after ok, check whether the outer loop stores the new stock. The ok message alone does not prove that state carried over."
+      ]
+    },
+    {
+      "id": "check-state",
+      "title": "How to verify a safe rejection",
+      "paragraphs": [
+        "Build a short sequence containing a successful checkout, a rejection and a balance query. Record the balance before the rejected request and after the following show. Equal results demonstrate state preservation on that sequence.",
+        "Replace take 4 in the example with take 11 and predict the change. The displayed replies stay the same. The parser's range rule rejects 11 this time, so take_from_stock runs one fewer time. Use separate calls to parse_command to check the difference between the two branches.",
+        "Then replace take 4 with take 3. Predict the replies to the next two checkouts and the final show. The earlier request uses all three units, leaving zero. Both later requests report invalid."
       ]
     },
     {
@@ -101,7 +206,7 @@
       "id": "why",
       "kind": "explain",
       "prompt": "Design a reserve command. What should stay unchanged when it is repeated with no capacity left?",
-      "feedback": "Rejection preserves both availability and the log of accepted actions.",
+      "feedback": "On rejection, retain the balance and, if you keep one, the log of accepted actions. Compare state before and after the request. Follow the rejection with a valid operation and confirm that it starts from that same state.",
       "recall": "idea"
     },
     {
@@ -115,9 +220,41 @@
       "correct": 0,
       "recall": "worked",
       "feedback": [
-        "A rejection, then 3. The negative proposed balance is never committed.",
-        "If a rejection shows an updated balance, look for an assignment made before validation. Calculate proposed, validate it and only then return the new state."
+        "A rejection, then 3. The quantity 4 reaches the model. The model sees that it exceeds stock and returns (3, 'invalid'), so show reads the same balance.",
+        "Subtracting 4 from 3 would yield −1. A rejection must return the original 3. If you see −1, find where subtraction happened before validation."
       ]
+    },
+    {
+      "id": "format-or-model",
+      "kind": "choice",
+      "prompt": "The log has three units. It receives show 2, then take 4. What happens to these two lines?",
+      "options": [
+        "The parser rejects both lines.",
+        "The parser rejects the first, and the model rejects the second.",
+        "Both lines reach the model and are rejected."
+      ],
+      "correct": 1,
+      "recall": "command-contract",
+      "feedback": [
+        "take 4 has the right shape and its quantity is in the 1–10 range. After parsing, the model runs.",
+        "show takes no arguments, so show 2 fails the format check. take 4 has a valid format but exceeds the current balance of three. Both branches print invalid and preserve 3.",
+        "The model receives only recognized commands. show 2 stops at the parser, so the checkout rule never runs for that line."
+      ]
+    },
+    {
+      "id": "trace-after-rejection",
+      "kind": "explain",
+      "prompt": "Starting with six units, what four lines does the log print for take 2, take 5, take 4 and show? Give the balance immediately after rejection.",
+      "recall": "worked-command-loop",
+      "feedback": "The first replies are ok and invalid. take 2 reduces stock from six to four. take 5 leaves it at four. Next take 4 succeeds and prints ok. The final show prints 0. If take 4 also fails in your trace, check that take 5 preserved the balance and that an exact match is allowed."
+    },
+    {
+      "id": "repair-early-update",
+      "kind": "explain",
+      "prompt": "With stock 3, take 5 prints invalid and the next show displays −2. Why is an invalid reply alone insufficient evidence of rejection? Describe how to fix the checkout rule.",
+      "code": "stock -= quantity\nif stock < 0:\n    return stock, 'invalid'\nreturn stock, 'ok'\n",
+      "recall": "diagnostics",
+      "feedback": "The function has already subtracted 5 from 3 and returned incorrect stock −2 alongside invalid. The loop saved it. First compare quantity with the original stock. If it does not fit, return (stock, 'invalid'). Subtract only in the successful branch. The test should show invalid followed by 3. Also run take 3 and show to verify that an accepted update reaches zero."
     }
   ],
   "skill": {

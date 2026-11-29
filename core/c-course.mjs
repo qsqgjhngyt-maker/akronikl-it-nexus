@@ -223,8 +223,8 @@ function selfcheck(lesson, t, responses) {
       '</legend>' + item.options.map((option, optionIndex) => '<label class="c-option"><input type="radio" name="c-question-' +
         index + '" value="' + optionIndex + '"' + (response === optionIndex ? ' checked' : '') + '> ' + escape(option) + '</label>').join('') +
       '</fieldset><button class="btn" type="button" data-c-check>' + t('Проверить ответ', 'Check answer') +
-      '</button><p role="status" data-c-feedback></p>' : '<label>' + t('Ваше объяснение', 'Your explanation') +
-      '<textarea data-c-explanation rows="3">' + escape(response ?? '') + '</textarea></label>' +
+      '</button><p role="status" data-c-feedback></p>' : '<label class="c-written-answer">' + t('Ваше объяснение', 'Your explanation') +
+      '<textarea data-c-explanation rows="4">' + escape(response ?? '') + '</textarea></label>' +
       '<details><summary>' + t('Сверить объяснение', 'Compare your explanation') + '</summary><p>' +
       escape(item.feedback) + '</p></details>';
     return '<section class="c-panel" data-c-question="' + index + '"><h2>' + escape(item.prompt) + '</h2>' +
@@ -257,7 +257,12 @@ function practice(lesson, t, readonly, extraWork) {
     t('Ожидаемый вывод', 'Expected output') + '</summary>' + codeBlock(test.output, t('Пустой вывод', 'No output')) +
     renderFiles(test.outputFiles, t, t('Изменённые и созданные файлы', 'Changed and created files')) +
     (test.stderr ? '<div><h4>' + t('Диагностический вывод', 'Diagnostic output') + '</h4>' + codeBlock(test.stderr) + '</div>' : '') +
-    (test.exitCode ? '<p>' + t('Код завершения ', 'Exit status ') + escape(test.exitCode) + '</p>' : '') + '</details></div></details>').join('');
+    (test.exitCode ? '<p>' + t('Код завершения ', 'Exit status ') + escape(test.exitCode) + '</p>' : '') +
+    '</details></div>' + (!readonly ? (test.input.includes('\r')
+      ? '<p>' + t('Этот случай проверяет символ CR. В редакторе браузер заменяет его на LF.',
+        'This case checks the CR character. The browser converts it to LF in the editor.') + '</p>'
+      : '<button type="button" class="btn" data-c-case-input="' + index + '">' +
+        t('Подставить этот ввод', 'Use this input') + '</button>') : '') + '</details>').join('');
   const reference = work.referenceSolution;
   const starter = work.files.map(file => practiceFile(file.path, file.content ?? file.source, t)).join('');
   const referenceFiles = Object.entries(reference?.files ?? {}).map(([name, source]) =>
@@ -290,7 +295,7 @@ function practice(lesson, t, readonly, extraWork) {
     (readonly
       ? '<section class="c-panel"><h2>Code Studio</h2><p>' + t('Автономная версия урока доступна для чтения. Для запуска и сохранения откройте рабочую страницу Nexus.', 'The offline lesson is available for reading. Open the Nexus workspace to run and save your program.') + '</p></section>'
       : '<section class="c-panel c-workspace-section"><h2>' + t('Рабочее окно урока', 'Lesson workspace') +
-        '</h2><button type="button" class="btn" data-c-open-work-window>' +
+        '</h2><button type="button" class="btn primary" aria-haspopup="dialog" data-c-open-work-window>' +
         t('Задание и Code Studio', 'Task and Code Studio') +
         '</button><div class="c-workspace" data-c-workspace aria-label="Code Studio"></div></section>') +
     '<section class="c-panel" data-c-work-cases><h2>' + t('Как проверить свою работу', 'How to check your work') + '</h2>' +

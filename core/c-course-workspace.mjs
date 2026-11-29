@@ -423,8 +423,20 @@ export function bindCCourseWorkspace({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function openWorkWindow() {
-    if (disposed || opening || workWindow) return;
+  function useCaseInput(input) {
+    if (typeof input !== 'string') return;
+    workWindow?.showEditor();
+    stdin.value = input;
+    markEdited();
+    stdin.focus();
+  }
+
+  async function openWorkWindow(opener = openButton, input) {
+    if (disposed || opening) return;
+    if (workWindow) {
+      useCaseInput(input);
+      return;
+    }
     const task = course.querySelector('[data-c-work-task]');
     if (!task) return;
     opening = true;
@@ -433,10 +445,11 @@ export function bindCCourseWorkspace({
       const {ensureGoldStyles, openGoldWorkspace} = await import('./academy-gold-presentation.js');
       await ensureGoldStyles();
       if (disposed || !host.isConnected) return;
-      workWindow = openGoldWorkspace(course, openButton, {lessonId, locale}, {
+      workWindow = openGoldWorkspace(course, opener, {lessonId, locale}, {
         workspace: host,
         task,
-        taskAdditions: [course.querySelector('[data-c-work-cases]')],
+        taskAdditions: [course.querySelector('[data-c-work-cases]'), course.querySelector('[data-c-reference-solution]')],
+        moveTask: true,
         mobilePanel: 'task',
         editorTabLabel: t('Редактор', 'Editor'),
         beforeClose: flush,
@@ -444,6 +457,7 @@ export function bindCCourseWorkspace({
         onShowEditor: () => studio.recalculateEditorHeight(),
         onClose: () => { workWindow = null; },
       });
+      if (workWindow) useCaseInput(input);
     } catch {
       if (!disposed) saveStatus.textContent = t(
         'Не удалось открыть рабочее окно. Редактор доступен в уроке.',
@@ -477,7 +491,12 @@ export function bindCCourseWorkspace({
       if (!disposed) message.textContent=t('Копию не удалось сохранить. Повторите попытку.','The copy could not be saved. Try again.');
     } finally { if (!disposed) button.disabled=false; }
   }, {signal});
-  openButton?.addEventListener('click', openWorkWindow, {signal});
+  openButton?.addEventListener('click', () => void openWorkWindow(), {signal});
+  course?.addEventListener('click', event => {
+    const button = event.target.closest('[data-c-case-input]');
+    const test = button && lesson.practice.cases[Number(button.dataset.cCaseInput)];
+    if (test) void openWorkWindow(button, test.input);
+  }, {signal});
   globalThis.addEventListener('pagehide', flush, {signal});
   globalThis.addEventListener('beforeunload', event => {
     if (flush()) return;

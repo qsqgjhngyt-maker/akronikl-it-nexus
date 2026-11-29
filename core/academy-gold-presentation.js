@@ -144,6 +144,7 @@ export function openGoldWorkspace(root,button,gold,{
  workspace=root.querySelector('#editor')?.closest('.sandbox-block'),
  task=button.closest('[data-gold-laboratory],[data-gold-practicum]'),
  taskAdditions=[],
+ moveTask=false,
  mobilePanel='editor',
  editorTabLabel,
  beforeClose=()=>true,
@@ -158,8 +159,21 @@ export function openGoldWorkspace(root,button,gold,{
  dialog.innerHTML='<header class="gold-work-head"><div><span class="eyebrow">'+E(t('РАБОЧЕЕ ОКНО УРОКА','LESSON WORK WINDOW'))+'</span><h2 id="goldWorkTitle">'+E(task.querySelector('h2')?.textContent||t('Практическая работа','Practical work'))+'</h2></div><button type="button" class="btn" data-gold-work-close>'+E(t('Вернуться к заданию','Return to the task'))+'</button></header><div class="gold-work-tabs" role="tablist" aria-label="'+E(t('Задание и редактор','Task and editor'))+'"><button type="button" role="tab" id="goldWorkTaskTab" aria-controls="goldWorkTask" data-gold-work-tab="task">'+E(t('Задание','Task'))+'</button><button type="button" role="tab" id="goldWorkEditorTab" aria-controls="goldWorkEditor" data-gold-work-tab="editor">'+E(editorTabLabel||'Code Studio')+'</button></div><div class="gold-work-layout"><div id="goldWorkTask" class="gold-work-task academy-gold" data-gold-work-panel="task" aria-label="'+E(t('Условие и контрольные случаи','Task and reference cases'))+'" lang="'+E(lang)+'" data-gold-lesson="'+E(gold?.lessonId||task.closest('[data-gold-lesson]')?.dataset.goldLesson)+'"></div><div id="goldWorkEditor" class="gold-work-editor" data-gold-work-panel="editor" aria-label="Code Studio"></div></div>';
  const taskPanel=dialog.querySelector('[data-gold-work-panel="task"]');
  const editorPanel=dialog.querySelector('[data-gold-work-panel="editor"]');
+ const saveWarning=document.createElement('p');
+ saveWarning.className='gold-work-save-warning';
+ saveWarning.setAttribute('role','status');
+ saveWarning.hidden=true;
+ dialog.querySelector('.gold-work-head div').append(saveWarning);
+ const taskMarkers=[];
  for(const original of [task,...taskAdditions]){
   if(!original||original!==task&&task.contains(original))continue;
+  if(moveTask){
+   const place=document.createComment('gold-task-place');
+   original.before(place);
+   taskMarkers.push([place,original]);
+   taskPanel.append(original);
+   continue;
+  }
   const copy=original.cloneNode(true);
   copy.removeAttribute('id');
   for(const element of copy.querySelectorAll('[id]'))element.removeAttribute('id');
@@ -196,6 +210,8 @@ export function openGoldWorkspace(root,button,gold,{
  let returnToTask=true,closed=false;
  const requestClose=(restoreFocus=true)=>{
   if(beforeClose()===false){
+   saveWarning.textContent=t('Сохраните черновик, чтобы закрыть окно.','Save your draft to close the window.');
+   saveWarning.hidden=false;
    active='editor';
    update();
    editorPanel.querySelector('#editor,textarea')?.focus({preventScroll:true});
@@ -216,6 +232,7 @@ export function openGoldWorkspace(root,button,gold,{
   if(closed)return;closed=true;
   media.removeEventListener('change',update);
   removeEventListener('hashchange',onRouteChange);observer.disconnect();
+  for(const [place,original] of taskMarkers)if(place.parentNode)place.replaceWith(original);
   if(marker.isConnected){marker.replaceWith(workspace);}
   dialog.remove();
   if(returnToTask&&button.isConnected){button.focus({preventScroll:true});scrollTo({left:x,top:y,behavior:'instant'});}
@@ -228,7 +245,11 @@ export function openGoldWorkspace(root,button,gold,{
   onShowEditor?.();
   editorPanel.querySelector('#editor,textarea')?.focus({preventScroll:true});
  }
- return {dispose(){returnToTask=false;cleanup();}};
+ return {
+  showEditor(){active='editor';update();},
+  close:requestClose,
+  dispose(){returnToTask=false;cleanup();},
+ };
 }
 function goldDeliveryMarkup(delivery,lang){
  if(!delivery)return '';

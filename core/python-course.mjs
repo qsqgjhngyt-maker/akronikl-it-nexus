@@ -157,28 +157,63 @@ export async function mountPythonCourse(host,{
     }
   }
 
-  let workspace, workspacePanel;
+  let workspace, workspacePanel, workWindow, openingWork=false;
   const tasks=new Map([...lesson.practices,lesson.lab,lesson.project,selectedProject]
     .filter(Boolean).map(task=>[task.id,task]));
-  function openWork(panel,{focus=true}={}) {
-    if (workspacePanel===panel) {
-      if (focus) workspace.focus();
-      return workspace;
+  function useCaseInput(input) {
+    if (typeof input!=='string') return;
+    workWindow.showEditor();
+    workspace.fillInput(input);
+  }
+  async function openWorkWindow(panel,button,input) {
+    if (!panel||openingWork||!active()) return;
+    if (workWindow) {
+      if (workspacePanel===panel) useCaseInput(input);
+      return;
     }
-    if (running || workspace?.flush()===false) return null;
-    if (workspacePanel) {
-      workspace.dispose();
-      const previous=workspacePanel.querySelector('[data-python-editor-host]');
-      previous.hidden=true;previous.replaceChildren();
+    const status=panel.querySelector('[data-python-work-status]');
+    if (workspacePanel!==panel&&(running||workspace?.flush()===false)) {
+      status.textContent=running
+        ? t('Дождитесь завершения текущего запуска.','Wait for the current run to finish.')
+        : t('Сначала сохраните открытый черновик.','Save the current draft first.');
+      return;
     }
-    const task=tasks.get(panel.dataset.pythonWork);
-    panel.querySelector('[data-python-editor-host]').hidden=false;
-    workspacePanel=panel;
-    workspace=mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signal,execute,reportRun:details=>{
-      if (details.diagnostic) onDiagnostic?.(details.diagnostic,details.button);
-    }});
-    if (focus) workspace.focus();
-    return workspace;
+    const editorHost=panel.querySelector('[data-python-editor-host]');
+    openingWork=button.disabled=true;
+    status.textContent='';
+    try {
+      const {ensureGoldStyles,openGoldWorkspace}=await import('./academy-gold-presentation.js');
+      await ensureGoldStyles();
+      if (!active()) return;
+      if (workspacePanel!==panel) {
+        workspace?.dispose();
+        workspacePanel?.querySelector('[data-python-editor-host]').replaceChildren();
+        workspace=workspacePanel=null;
+        workspace=mountPythonWorkspace({panel,task:tasks.get(panel.dataset.pythonWork),lessonId,
+          locale,t,storage,signal,execute,reportRun:details=>{
+            if (details.diagnostic&&onDiagnostic&&(!workWindow||workWindow.close(false))) {
+              onDiagnostic(details.diagnostic,details.button);
+            }
+          }});
+        workspacePanel=panel;
+      }
+      editorHost.hidden=false;
+      workWindow=openGoldWorkspace(host,button,{lessonId,locale},{
+        workspace:editorHost,
+        task:panel.querySelector('[data-python-work-task]'),
+        taskAdditions:[panel.querySelector('[data-python-work-checks]')],
+        moveTask:true, mobilePanel:'task', bindTask:null, beforeClose:workspace.flush,
+        onShowEditor:workspace.recalculate,
+        onClose:()=>{editorHost.hidden=true;workWindow=null;},
+      });
+      if (workWindow) useCaseInput(input);
+    } catch {
+      if (active()) status.textContent=t('Не удалось открыть рабочее окно. Повторите попытку.',
+        'The work window could not be opened. Try again.');
+    } finally {
+      if (!workWindow) editorHost.hidden=true;
+      openingWork=button.disabled=false;
+    }
   }
   let unsavedExample=false;
   host.querySelectorAll('[data-python-experiment]').forEach(experiment=>{
@@ -204,11 +239,11 @@ export async function mountPythonCourse(host,{
   host.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if (!button) return;
-    if (button.matches('[data-python-open-work]')) openWork(button.closest('[data-python-work]'));
+    if (button.matches('[data-python-open-work]')) void openWorkWindow(button.closest('[data-python-work]'),button);
     if (button.matches('[data-python-case]')) {
-      const panel=button.closest('[data-python-work]');
-      const row=tasks.get(panel.dataset.pythonWork).cases[Number(button.dataset.pythonCase)];
-      if (row) openWork(panel,{focus:false})?.fillInput(row.input);
+      const panel=button.closest('[data-python-work]')??workspacePanel;
+      const row=tasks.get(panel?.dataset.pythonWork)?.cases[Number(button.dataset.pythonCase)];
+      if (row) void openWorkWindow(panel,button,row.input);
     }
     if (button.matches('[data-python-stop]')&&running) {
       running.cancelled=true;
@@ -294,7 +329,7 @@ export async function mountPythonCourse(host,{
       return false;
     },
     dispose() {
-      events.abort();observer?.disconnect();unreg();disposeHelp?.();workspace?.dispose();runtime?.dispose();
+      events.abort();observer?.disconnect();unreg();disposeHelp?.();workWindow?.dispose();workspace?.dispose();runtime?.dispose();
     },
   };
 }

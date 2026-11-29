@@ -27,6 +27,7 @@ export function readPythonState(storage,key,fallback) {
 
 export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signal,execute,reportRun}) {
   const host = panel.querySelector('[data-python-editor-host]');
+  const reference = panel.querySelector('[data-python-reference]');
   const key = 'draft:' + task.id;
   const starter = task.files?.find(item=>item.path===entryFile)?.content ?? task.starter?.source ?? '';
   let baseSnapshot;
@@ -110,7 +111,7 @@ export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signa
   if (draft||sealed) setSaveStatus();
 
   function displayReference() {
-    const container=panel.querySelector('[data-python-reference]');
+    const container=reference;
     if (container.childElementCount) return;
     container.innerHTML=`<details><summary>${t('Сравнить с эталонным решением','Compare with the reference solution')}</summary>
       <p>${t('Найдите один общий шаг в вашем решении и в эталоне.','Find one step your approach shares with the reference.')}</p>
@@ -219,7 +220,7 @@ export function mountPythonWorkspace({panel,task,lessonId,locale,t,storage,signa
     flush,isDirty:()=>dirty,
     getDiagnostic:()=>sharedDiagnostic,
     fillInput(value) { input.value=value; markDirty(); input.focus(); },
-    focus:()=>editor.focus(),
+    recalculate:()=>studio.recalculateEditorHeight(),
     dispose:()=>studio.dispose(),
   };
 }
