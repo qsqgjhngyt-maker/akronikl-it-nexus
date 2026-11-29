@@ -94,6 +94,49 @@
         "A new response has status and count. Which check belongs to JSON and which belongs to your schema?",
         "JSON governs quotes and braces. The application requires an allowed status and an integer count."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Three checks for a station message",
+      "paragraphs": [
+        "A response schema is the application's rules for successfully decoded data. Here the top level must be a dictionary, reading must be present, and the value must be an integer from −20 to 50. Decide separately whether extra fields are allowed.",
+        "Before running, write down the rejection order. json.loads checks syntax. Next check the shape and then the value. Separate return branches make each rule testable with its own input."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "One batch of readings, four outcomes",
+      "paragraphs": [
+        "Predict one label and reason per line. Identify the first point at which the decoded value can enter a report."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\ndef decode_reading(text):\n    try:\n        payload = json.loads(text)\n    except json.JSONDecodeError:\n        return 'syntax'\n    if type(payload) is not dict or 'reading' not in payload:\n        return 'shape'\n    reading = payload['reading']\n    if type(reading) is not int or not -20 <= reading <= 50:\n        return 'value'\n    return f'accepted {reading}'\n\nsamples = ['{\"reading\": 8', '[{\"reading\": 8}]',\n           '{\"reading\": false}', '{\"reading\": 0}', '{\"reading\": 51}']\nfor line in samples:\n    print(decode_reading(line))\n",
+        "stdin": "",
+        "output": "syntax\nshape\nvalue\naccepted 0\nvalue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The unclosed object causes JSONDecodeError before any field lookup.",
+        "The array decodes successfully. The schema requires an object at the top level.",
+        "false becomes False and fails the exact type check. Integer zero passes, and 51 fails the range check."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "A dictionary still requires validation",
+      "paragraphs": [
+        "KeyError on {} means you accessed reading before checking its presence. If false passes as zero, inspect the type check. Check the range once the exact type is established.",
+        "Agree on the protocol before handling an array that contains one dictionary. Automatically taking its first item changes the contract. Keep an array case so a schema change immediately becomes visible."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Test both ends of the range",
+      "paragraphs": [
+        "Replace the last two messages with ‘{\"reading\": -20}’ and ‘{\"reading\": -21}’. Write down the expected results. If the lower bound is inclusive, ‘-20’ passes. Then check ‘{\"reading\": 50}’ as well."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +161,20 @@
         "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first.",
         "Only 8. The second is a string and the third a bool, though all three are valid JSON."
       ]
+    },
+    {
+      "id": "schema-missing-vs-null",
+      "kind": "explain",
+      "prompt": "Compare {} and {\"reading\": null}. Which label and stage apply to each?",
+      "feedback": "{} gives shape because the key is absent. The second object contains the key but None is not int. The value result shows failure after checking the shape.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "schema-range-proof",
+      "kind": "explain",
+      "prompt": "What two syntactically valid responses distinguish reading <= 50 from reading < 50?",
+      "feedback": "Use readings 50 and 51. The contract accepts 50 and rejects 51. Strict < 50 rejects both. Include 49 if you also want a nearby passing case.",
+      "recall": "gold-experiment"
     }
   ],
   "skill": {

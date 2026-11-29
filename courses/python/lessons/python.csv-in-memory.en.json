@@ -72,7 +72,8 @@
       },
       "steps": [
         "The outer quotes guide parsing and disappear from the value.",
-        "qty still needs conversion to an integer."
+        "qty still needs conversion to an integer.",
+        "DictReader takes item and qty from the first row as field names, so next(reader) yields the first data row. A comma inside the surrounding quotes remains part of bolts, small. The reported 2 is a field count, not a comma or row count."
       ]
     },
     {
@@ -90,7 +91,8 @@
         "language": "python"
       },
       "steps": [
-        "A missing qty is None. Extra fields appear under the key None."
+        "A missing qty is None. Extra fields appear under the key None.",
+        "The paper row has no qty field at all, so the reader assigns None. pen,2,extra fills both header fields and collects the extra value under key None. By contrast paper, supplies a present but empty field ''."
       ]
     },
     {
@@ -98,7 +100,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "Check fieldnames before using row['qty'] or a different header may cause KeyError. fieldnames is None on empty input.",
-        "The CSV parser identifies fields. Your program must check the quantity, missing values and valid range."
+        "The CSV parser identifies fields. Your program must check the quantity, missing values and valid range.",
+        "If the row count is correct but `pen, blue` is split, the parser is the issue. Use csv for quoted data, then separately reject missing, empty or extra values according to the task contract."
       ]
     },
     {
@@ -139,7 +142,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why does a quoted name with a comma test more than two plain records?",
-      "feedback": "It distinguishes CSV parsing from a plain split that cuts the name itself.",
+      "feedback": "A plain comma split can happen to work for two unquoted records. A quoted comma must remain within the name. That case checks the actual format rule.",
       "recall": "read-csv"
     }
   ],
@@ -198,7 +201,7 @@
       "A header by itself gives 0."
     ],
     "criteria": [
-      "Results match all control cases."
+      "The header contributes no data row. Quoting a comma within one row does not add another row."
     ],
     "steps": [],
     "input": "Valid CSV with this header and up to 15 records without embedded line breaks.",
@@ -253,7 +256,7 @@
         "A header by itself gives 0."
       ],
       "criteria": [
-        "Results match all control cases."
+        "The header contributes no data row. Quoting a comma within one row does not add another row."
       ],
       "steps": [],
       "input": "Valid CSV with this header and up to 15 records without embedded line breaks.",
@@ -307,7 +310,7 @@
         "Print the parsed value."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A quoted comma stays in the name and a doubled quote becomes one literal quote."
       ],
       "steps": [],
       "input": "One valid CSV record with two fields.",
@@ -361,7 +364,7 @@
         "There is no header list on empty input."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Column order item,qty is required. Missing input or an extra header column yields invalid."
       ],
       "steps": [],
       "input": "Empty input or valid CSV of up to 15 lines.",
@@ -422,7 +425,7 @@
         "A zero quantity may be valid."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A wrong header gives only invalid-header. Under a valid header zero is a valid quantity, and each invalid row adds one rejection."
       ],
       "steps": [],
       "input": "Valid CSV with a header and up to 15 records.",

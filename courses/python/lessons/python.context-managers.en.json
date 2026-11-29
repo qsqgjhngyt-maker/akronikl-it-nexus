@@ -76,7 +76,8 @@
       "steps": [
         "Inside the block readline reads the first line and closed is False.",
         "At block exit, the stream closes. The first string still prints.",
-        "closed is True after leaving the block."
+        "closed is True after leaving the block.",
+        "Inside the block, source is a stream with a position. readline returns its first line and strip produces a separate string first holding seals. closed is False at that point. After exit the manager closes the stream, so the code prints the retained seals and then True from source.closed."
       ]
     },
     {
@@ -84,7 +85,8 @@
       "title": "Stream position and lifetime",
       "paragraphs": [
         "After writing, the cursor is past the final character. To read the whole buffer, call seek(0) while still inside the block.",
-        "with invokes the manager’s exit action but does not imply the exception is handled. StringIO closes and leaves the exception for the outer except."
+        "with invokes the manager’s exit action but does not imply the exception is handled. StringIO closes and leaves the exception for the outer except.",
+        "An empty read after writing twice points to the cursor position. ValueError from reading a closed stream points to lifetime. Rewind inside with for the first case; move the read inside and retain its result for the second."
       ]
     },
     {
@@ -117,8 +119,15 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
-      "feedback": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler.",
+      "feedback": "On an exception, the manager closes StringIO while leaving the block, then the original ValueError reaches the outer except. Reading closed after handling checks actual cleanup on the exceptional path.",
       "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "After writing two lines, read() returns '' inside the block. What must change, and when should you capture data for use after with?",
+      "feedback": "The cursor is already at the end. Call seek(0), then read or copy the data inside with. Use the resulting string outside because the stream closes.",
+      "recall": "diagnostics"
     }
   ],
   "skill": {
@@ -146,11 +155,11 @@
     },
     "apply": {
       "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
-      "answer": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler."
+      "answer": "On an exception, the manager closes StringIO while leaving the block, then the original ValueError reaches the outer except. Reading closed after handling checks actual cleanup on the exceptional path."
     },
     "application": {
       "prompt": "A ValueError occurs inside with. Why place except outside in the STOP example?",
-      "answer": "It demonstrates that the manager has already closed the stream and the exception still reaches the handler.",
+      "answer": "On an exception, the manager closes StringIO while leaving the block, then the original ValueError reaches the outer except. Reading closed after handling checks actual cleanup on the exceptional path.",
       "sectionId": "transfer"
     },
     "recall": {
@@ -163,15 +172,16 @@
     "id": "python.context-managers.task-1",
     "title": "Keep the first tag",
     "task": "Save the first line inside with. Print label and the tag, or empty. On the second line print the actual closed value after exit.",
-    "hint": "The string retains its name after with.",
+    "hint": "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?",
     "hints": [
-      "The string retains its name after with.",
+      "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?",
       "Inspect closed after the block.",
       "Replace the placeholder with stream.closed."
     ],
     "criteria": [
       "The label survives and closed is True.",
-      "Empty input prints empty and True."
+      "Empty input prints empty and True.",
+      "Read the actual stream.closed after exit instead of substituting a constant."
     ],
     "steps": [
       {
@@ -180,7 +190,7 @@
       },
       {
         "where": "Code Studio",
-        "action": "The string retains its name after with."
+        "action": "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?"
       },
       {
         "where": "Code Studio",
@@ -246,15 +256,16 @@
       "id": "python.context-managers.task-1",
       "title": "Keep the first tag",
       "task": "Save the first line inside with. Print label and the tag, or empty. On the second line print the actual closed value after exit.",
-      "hint": "The string retains its name after with.",
+      "hint": "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?",
       "hints": [
-        "The string retains its name after with.",
+        "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?",
         "Inspect closed after the block.",
         "Replace the placeholder with stream.closed."
       ],
       "criteria": [
         "The label survives and closed is True.",
-        "Empty input prints empty and True."
+        "Empty input prints empty and True.",
+        "Read the actual stream.closed after exit instead of substituting a constant."
       ],
       "steps": [
         {
@@ -263,7 +274,7 @@
         },
         {
           "where": "Code Studio",
-          "action": "The string retains its name after with."
+          "action": "Separate the first line’s text from the stream. Which object retains the text once the resource is closed?"
         },
         {
           "where": "Code Studio",
@@ -336,7 +347,8 @@
       ],
       "criteria": [
         "Keep order and blank fields.",
-        "Three lines print only invalid."
+        "Three lines print only invalid.",
+        "Keep blank positions. For a blank first line and B the exact output is ` | B`."
       ],
       "steps": [
         {
@@ -418,7 +430,8 @@
       ],
       "criteria": [
         "STOP prints blocked and True.",
-        "Lowercase stop is a regular tag."
+        "Lowercase stop is a regular tag.",
+        "STOP and an ordinary line both report the actual closing flag True on their second output line."
       ],
       "steps": [
         {

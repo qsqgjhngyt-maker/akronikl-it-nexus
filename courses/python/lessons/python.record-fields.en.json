@@ -72,7 +72,8 @@
       },
       "steps": [
         "The first record has the required number of fields.",
-        "The second has the right count but an empty item. The third has an extra field."
+        "The second has the right count but an empty item. The third has an extra field.",
+        "Separate structure from contents. One separator in bolt|4 creates two nonempty fields. |4 still has two fields, with an empty value on the left. bolt||4 has two separators and three fields, including an empty one in the middle."
       ],
       "trace": [
         [
@@ -104,7 +105,8 @@
         "language": "python"
       },
       "steps": [
-        "For a note, the type is on the left and the text after the first | may include another |."
+        "For a note, the type is on the left and the text after the first | may include another |.",
+        "For memo|check left|right, plain split finds both separators. maxsplit=1 makes one cut after memo. The rest, `check left|right`, becomes the second field intact, with its space and remaining separator."
       ]
     },
     {
@@ -112,7 +114,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "ValueError at item, count = line.split('|') often indicates a field-count mismatch. Save the list and check len before unpacking.",
-        "When the count is correct, validate individual values. Reject a whitespace-only item after strip when the contract treats it as empty."
+        "When the count is correct, validate individual values. Reject a whitespace-only item after strip when the contract treats it as empty.",
+        "If memo| yields missing, distinguish whether the separator is absent or it is followed by an empty title. This task accepts an empty second field and expects an empty output line."
       ]
     },
     {
@@ -143,9 +146,9 @@
         "'note|end'"
       ],
       "feedback": [
-        "There is only one cut.",
-        "The remainder keeps the second delimiter.",
-        "The only cut is after id."
+        "Stopping after one cut keeps note with end, rather than retaining just the final piece.",
+        "A second cut would separate note. maxsplit=1 prevents that cut.",
+        "Correct: the single cut after id leaves note|end as the second item."
       ],
       "recall": "maxsplit"
     },
@@ -153,7 +156,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "' x | ' has two fields. Why might it still be invalid?",
-      "feedback": "The second field is blank after trimming, so it cannot supply a required quantity.",
+      "feedback": "Two fields establish only the record shape. After strip, the second field of ' x | ' has length zero and cannot supply the required quantity. Separate checks distinguish shape errors from blank fields.",
       "recall": "diagnostics"
     }
   ],
@@ -212,7 +215,7 @@
       "A single | gives two blank fields."
     ],
     "criteria": [
-      "Results match all control cases."
+      "An explicit separator retains empty fields: | yields two fields and p||2| yields four."
     ],
     "steps": [],
     "input": "One possibly empty line.",
@@ -274,7 +277,7 @@
         "A single | gives two blank fields."
       ],
       "criteria": [
-        "Results match all control cases."
+        "An explicit separator retains empty fields: | yields two fields and p||2| yields four."
       ],
       "steps": [],
       "input": "One possibly empty line.",
@@ -335,7 +338,7 @@
         "Check len before accessing parts[1]."
       ],
       "criteria": [
-        "Results match all control cases."
+        "After the first |, preserve other pipes and spaces. Use missing only when there is no separator."
       ],
       "steps": [],
       "input": "One line.",
@@ -396,7 +399,7 @@
         "The input '||' must return shape only."
       ],
       "criteria": [
-        "Results match all control cases."
+        "For ||, shape takes priority because there are three fields. For exactly two empty fields, use blank."
       ],
       "steps": [],
       "input": "One record line.",
@@ -450,7 +453,7 @@
         "A count of zero is valid. Keep it distinct from rejection."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Only accepted quantities are added. A record with an extra separator increases the rejection count only."
       ],
       "steps": [],
       "input": "The first line is n between 0 and 20, followed by n records.",

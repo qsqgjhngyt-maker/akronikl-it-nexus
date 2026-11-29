@@ -94,6 +94,26 @@
       ]
     },
     {
+      "id": "descending-tie-order",
+      "title": "Reverse the order of groups while keeping arrival order",
+      "paragraphs": [
+        "Urgent requests with priority 2 go first. Equal-priority requests keep their arrival order. Predict where sorting with reverse=True and reversing the already sorted list will disagree.",
+        "Use a test with at least two records at the same priority and one at a different priority. A test with only distinct keys will confirm descending order and miss a fault inside a group."
+      ],
+      "code": {
+        "source": "rows = [(\"Dana\", 2), (\"Zoe\", 1), (\"Ana\", 1), (\"Lee\", 2)]\nascending = sorted(rows, key=lambda row: row[1])\ndescending = sorted(rows, key=lambda row: row[1], reverse=True)\nprint(*(name for name, _ in descending))\nprint(*(name for name, _ in reversed(ascending)))\n",
+        "stdin": "",
+        "output": "Dana Lee Zoe Ana\nLee Dana Ana Zoe\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "With reverse=True, the groups go in descending order. Dana stays ahead of Lee in group 2, and Zoe stays ahead of Ana in group 1.",
+        "Reversing the whole list changes both the order of groups and the order inside each group."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Transfer to a two-part key",
       "paragraphs": [
@@ -133,6 +153,13 @@
       "prompt": "If ties should sort by name, which change states that requirement explicitly?",
       "feedback": "Use key (row[1], row[0]). Arrival order then survives only for records equal in both fields.",
       "recall": "example"
+    },
+    {
+      "id": "fix-descending-ties",
+      "kind": "explain",
+      "prompt": "Requests P 1, Q 2, R 2 must be ordered by descending priority, keeping arrival order for ties. What does reversing the ascending list return, and how can you produce the required order?",
+      "feedback": "Reversing gives R Q P even though Q arrived before R. Sorting by priority with reverse=True gives Q R P and keeps ties in order.",
+      "recall": "descending-tie-order"
     }
   ],
   "skill": {

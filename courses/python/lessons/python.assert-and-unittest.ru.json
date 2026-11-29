@@ -93,6 +93,26 @@
       ]
     },
     {
+      "id": "errors-vs-failures",
+      "title": "Разберите отдельно неверный ответ и сбой теста",
+      "paragraphs": [
+        "Готовый набор тестов запустился. В одном тесте известен результат, но он расходится с ожидаемым. В другом проверка ещё не состоялась: обращение к отсутствующему ключу остановило выполнение. Предскажите, как unittest разнесёт эти события по двум спискам.",
+        "При просмотре отчёта сначала убедитесь, что запущены нужные тесты. Затем разберите обе категории: расхождение с ожиданием и неожиданное исключение. Для отчёта о прохождении всего набора используйте result.wasSuccessful() и отдельно задайте, как обрабатывать ноль запусков."
+      ],
+      "code": {
+        "source": "import unittest\n\nclass Checks(unittest.TestCase):\n    def test_wrong_value(self):\n        self.assertEqual(4, 5)\n\n    def test_missing_setting(self):\n        settings = {}\n        self.assertEqual(settings[\"limit\"], 5)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)\nresult = suite.run(unittest.TestResult())\nprint(result.testsRun, len(result.failures), len(result.errors))\n",
+        "stdin": "",
+        "output": "2 1 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "test_wrong_value дошёл до сравнения. Оно завершилось AssertionError, поэтому появилась одна запись в failures.",
+        "В test_missing_setting выражение settings[\"limit\"] подняло KeyError до вызова assertEqual. Эта запись попала в errors."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Перенос проверки исключения",
       "paragraphs": [
@@ -132,6 +152,13 @@
       "prompt": "Тест должен принять ValueError для «abc». Что произойдёт, если функция вместо него вызовет KeyError?",
       "feedback": "assertRaises(ValueError) не признает такой запуск успехом. Неожиданное исключение попадёт в errors.",
       "recall": "example"
+    },
+    {
+      "id": "unreported-test-errors",
+      "kind": "explain",
+      "prompt": "Отчёт показал run 2 и failed 0. При этом проверка настройки выбросила KeyError. Какого числа не хватает для вывода о результате и где искать причину?",
+      "feedback": "Нужен счётчик errors, здесь он равен 1. Откройте ошибку теста настройки и найдите обращение к отсутствующему ключу. По нулю failures можно судить лишь о проверках, дошедших до сравнения.",
+      "recall": "errors-vs-failures"
     }
   ],
   "skill": {

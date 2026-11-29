@@ -141,6 +141,28 @@
       ]
     },
     {
+      "id": "nested-stock-lookup",
+      "title": "Two lookup steps in a stockroom",
+      "paragraphs": [
+        "Each zone keeps a separate tape count. North has a registered zero, east lists only wire, south has four rolls and west does not exist. How can one request preserve all four outcomes?",
+        "The first key selects the zone dictionary. None from get means the zone is absent. Within an existing zone, test the second key before using square brackets. A key that exists can hold a zero.",
+        "stock.get(zone, {}).get(\"tape\", 0) collapses a missing zone, a missing item and a registered zero into one answer. That is suitable only if the task treats every absence as a zero contribution."
+      ],
+      "code": {
+        "source": "stock = {\"north\": {\"tape\": 0}, \"east\": {\"wire\": 5}, \"south\": {\"tape\": 4}}\nfor zone in (\"north\", \"east\", \"south\", \"west\"):\n    shelf = stock.get(zone)\n    if shelf is None:\n        print(zone, \"missing-shelf\")\n    elif \"tape\" not in shelf:\n        print(zone, \"missing-item\")\n    else:\n        print(zone, shelf[\"tape\"])\n",
+        "stdin": "",
+        "output": "north 0\neast missing-item\nsouth 4\nwest missing-shelf\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Compare the first two lines. North has a listed item and prints 0. East has a zone but no tape, so it prints missing-item.",
+        "The last line represents a different failure. West has no zone dictionary, so the second lookup is skipped.",
+        "Add stock[\"west\"] = {} before the loop. Predict the one output line that changes when no item has been added to the new zone."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Change one step",
       "paragraphs": [
@@ -174,9 +196,9 @@
       ],
       "correct": 1,
       "feedback": [
-        "One key, tea, remains with value 5. beans is not inserted; get returns 0.",
+        "The second assignment does happen. The new value, 7, replaces the previous one.",
         "Each key maps to one current value.",
-        "stock[\"beans\"] raises KeyError when the key is absent. A fallback in get is useful if absence has an agreed meaning."
+        "Each key has one current value. To keep multiple values, store them together in a list, for example."
       ],
       "recall": "idea"
     },
@@ -200,6 +222,13 @@
       "prompt": "Two shipments for water have quantities 3 and 4. How does the output distinguish replacement from accumulation?",
       "feedback": "Replacement gives 4. Adding the new shipment to the current value gives 7.",
       "recall": "catalog-contract"
+    },
+    {
+      "id": "nested-lookup-distinction",
+      "kind": "explain",
+      "prompt": "Why test an empty zone when registered zero and an absent zone are already covered?",
+      "feedback": "The empty zone is found in the first step and the item is missing in the second. This separates missing-item from missing-shelf and a registered zero.",
+      "recall": "nested-stock-lookup"
     }
   ],
   "skill": {
@@ -472,7 +501,8 @@
         "Do not turn a missing final query into zero."
       ],
       "criteria": [
-        "Repeated changes accumulate. A registered shelf can have total 0; an absent shelf gives missing."
+        "Repeated changes accumulate. A registered shelf can have total 0; an absent shelf gives missing.",
+        "For a running balance, use two distinct keys and remove one input record. Make sure the other shelf’s total is preserved."
       ],
       "steps": [],
       "input": "An integer n from 0 to 10, then n pairs of lines: shelf name and change from -99 to 99. The last line is the lookup key. Keys are case-sensitive.",

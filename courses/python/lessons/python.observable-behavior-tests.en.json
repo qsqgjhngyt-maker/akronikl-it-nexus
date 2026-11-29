@@ -93,6 +93,26 @@
       ]
     },
     {
+      "id": "snapshot-nested-state",
+      "title": "Check whether nested records stayed the same",
+      "paragraphs": [
+        "Copying a list of numbers is sufficient for that list. With a list of dictionaries, this makes a new outer list that still holds the same dictionaries. Predict whether comparing the two lists will detect a change to the number in the first record.",
+        "Describe the observable promise in terms of simple fields. If quantities must stay the same, collect the numbers before the function call and compare them with the numbers afterwards. If the contract also protects names or order, record those along with the quantities."
+      ],
+      "code": {
+        "source": "rows = [{\"name\": \"bolts\", \"count\": 3}]\nshallow = rows.copy()\nobserved_counts = [row[\"count\"] for row in rows]\n\nrows[0][\"count\"] = 1\nprint(shallow == rows)\nprint(observed_counts == [row[\"count\"] for row in rows])\n",
+        "stdin": "",
+        "output": "True\nFalse\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "shallow and rows both refer to the same dictionary. Both sides of the comparison see count = 1.",
+        "observed_counts kept the number 3. Reading the quantities again yields 1, so the comparison detects the change."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Switch the implementation",
       "paragraphs": [
@@ -132,6 +152,13 @@
       "prompt": "A lookup switches from a list to a dictionary without changing its call. Which tests should remain?",
       "feedback": "Keep tests for found and missing keys, duplicates under the contract, and observable changes.",
       "recall": "example"
+    },
+    {
+      "id": "choose-independent-observation",
+      "kind": "explain",
+      "prompt": "After a rejected request, the name and quantity in every row must stay the same, in the same row order. How would you take a snapshot that detects a change to any of them?",
+      "feedback": "Collect [(row[\"name\"], row[\"count\"]) for row in rows] before the call and again afterwards. Strings and numbers retain their old values, and the order of pairs is compared too. A shallow copy of the outer list would keep shared dictionaries.",
+      "recall": "snapshot-nested-state"
     }
   ],
   "skill": {

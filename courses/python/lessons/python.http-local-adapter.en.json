@@ -94,6 +94,49 @@
         "What changes if the source uses different field names?",
         "The adapter validates the new schema and still gives the model the same data type."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Status, body, and data shape",
+      "paragraphs": [
+        "An adapter makes three decisions in order. Check whether a response arrived, inspect its status, then read useful data from the body. A timeout may provide no status at all. A 503 stays a service failure even if its body looks familiar.",
+        "After a 200, two distinct failures remain. The body may be invalid JSON, or valid JSON may contain the wrong data shape. Those checks help identify where to fix the problem."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Four responses from a classroom service",
+      "paragraphs": [
+        "A (status, body) pair stands in for a network response. Before running, predict whether the first body reaches the parser and whether zero available seats is valid."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\n\ndef result(status, body):\n    if status != 200:\n        return f\"status {status}\"\n    try:\n        data = json.loads(body)\n    except json.JSONDecodeError:\n        return \"invalid JSON\"\n    if not isinstance(data, dict):\n        return \"invalid shape\"\n    seats = data.get(\"seats\")\n    if type(seats) is not int or seats < 0:\n        return \"invalid seats\"\n    return f\"seats {seats}\"\n\n\nfor response in [(503, '{\"seats\": 8}'), (200, '{'), (200, '{\"seats\": false}'), (200, '{\"seats\": 0}')]:\n    print(result(*response))\n",
+        "stdin": "",
+        "output": "status 503\ninvalid JSON\ninvalid seats\nseats 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first pair returns ‘status 503’ before calling ‘json.loads’. The body cannot change the status.",
+        "The second pair reaches the decoder. The third parses and then fails the type check. ‘False’ behaves like zero in some comparisons in Python, so the precise type matters here.",
+        "Zero means that no seats are available. It passes the type and lower bound checks and becomes an ordinary result."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Find the first failing layer",
+      "paragraphs": [
+        "A shared 'no data' message hides the difference between a 503 and a working service with zero seats. Compare the messages before looking for a calculation error.",
+        "A body size limit measured in bytes applies before JSON parsing. One text character may occupy multiple UTF-8 bytes."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Simulate responses without internet",
+      "paragraphs": [
+        "Change the last pair to ‘(200, '[]')’. Predict the result, then check for ‘invalid shape’. For a body size limit, test byte strings exactly at the limit and one byte over."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +161,20 @@
         "Reject the data. Transport succeeded, but true is invalid for the integer field.",
         "Reading count before checking the status loses the source-failure reason. Check the status before decoding the body."
       ]
+    },
+    {
+      "id": "gold-status-first",
+      "kind": "explain",
+      "prompt": "A 503 contains ‘{\"seats\": 3}’, and a 200 contains a lone ‘{’. Which check first rejects each response?",
+      "feedback": "The status check rejects the first response. The second passes it and fails during JSON decoding. A well-formed body cannot override a 503.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-byte-limit",
+      "kind": "explain",
+      "prompt": "Which limit does ‘AЯ’ exceed, two characters or two UTF-8 bytes? Which data should the adapter measure under the second rule?",
+      "feedback": "The string has two characters. In UTF-8 ‘A’ occupies one byte and ‘Я’ two, so the three-byte body exceeds a limit of two. Under a byte limit, measure the body before decoding.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

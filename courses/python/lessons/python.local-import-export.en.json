@@ -94,6 +94,49 @@
         "Replace the output with SQLite. When should you validate a negative count and when should you check the stored value?",
         "Validate the range before insertion, then retrieve the stored count with a separate query. Keep the original data."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Build a candidate before replacing data",
+      "paragraphs": [
+        "Begin an import by parsing its contents into a local variable. Check the collection type and each record. Return a new snapshot after the final validation. That order leaves previous data available if a later row fails.",
+        "Before exporting, decide what a comparison proves. Equal decoded objects demonstrate data survived. Compare exact bytes if the contract specifies file formatting, key order, or the line ending."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Import photo captions",
+      "paragraphs": [
+        "The collection already has one caption. Predict whether it keeps a new caption when the following record contains a number. The example accepts complete snapshots as strings."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\n\ndef load_captions(text, previous):\n    try:\n        candidate = json.loads(text)\n    except json.JSONDecodeError:\n        return previous\n    if not isinstance(candidate, list):\n        return previous\n    if any(not isinstance(caption, str) or not caption.strip() for caption in candidate):\n        return previous\n    return candidate\n\n\nsaved = [\"Архив\"]\nrejected = load_captions('[\"Мост\", 7]', saved)\naccepted = load_captions('[\"Мост\", \"Берег\"]', saved)\nexported = json.dumps(accepted, ensure_ascii=False)\nprint(rejected[0], len(rejected))\nprint(exported)\nprint(json.loads(exported) == accepted)\n",
+        "stdin": "",
+        "output": "Архив 1\n[\"Мост\", \"Берег\"]\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first new list parses successfully. The number 7 rejects the whole snapshot, leaving only ‘Архив’.",
+        "Both records pass in the second attempt. ‘ensure_ascii=False’ keeps the Cyrillic characters visible in the exported text.",
+        "The final line confirms that the exported text restores the same records and their order."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Two points where data can be lost",
+      "paragraphs": [
+        "Editing the current list while reading can leave the first record in place when the second fails. Check the prior snapshot after rejection even if the program reports the right reason.",
+        "This example only checks how text is prepared in memory. Opening the working file for writing can erase it before an export succeeds. Prepare and check a separate export before replacing it."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Check empty and damaged snapshots",
+      "paragraphs": [
+        "Try ‘[]’, then ‘[’, and compare the stored list. An empty list passes these rules. An unmatched bracket causes a decoding error."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +161,20 @@
         "The previous report remains intact. Write a new copy after validating all rows.",
         "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
       ]
+    },
+    {
+      "id": "gold-late-record",
+      "kind": "explain",
+      "prompt": "An export lists five captions. Four are valid and the fifth is empty. What should remain after rejection, and what should a test record?",
+      "feedback": "The previous snapshot remains without those four new captions. The test should compare its contents and record count with the state before the attempt.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-semantic-roundtrip",
+      "kind": "explain",
+      "prompt": "Two JSON files contain one mapping and differ in whitespace and key order. How do you check equivalent data, and when is that insufficient?",
+      "feedback": "Decode both texts and compare their dictionaries. If the recipient needs a specific file format, such as exactly one trailing newline, separately compare the bytes or exact text.",
+      "recall": "gold-decision"
     }
   ],
   "skill": {

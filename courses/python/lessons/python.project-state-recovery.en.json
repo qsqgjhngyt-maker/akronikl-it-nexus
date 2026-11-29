@@ -94,6 +94,48 @@
         "A clerk retries a valid batch after a network error. How would you distinguish it from a new batch?",
         "Use an operation ID and a record of accepted operations. A repeated ID refers to the result already recorded."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Establish whether a change took effect",
+      "paragraphs": [
+        "On failure, preserve the last confirmed state. For a previously accepted request, recover its response by key. Record only applied operations in the receipt log, so a rejected request cannot look successful on replay."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Dispense supplies by receipt ID",
+      "paragraphs": [
+        "The bin starts with five packs. A request ID and quantity make up a dispatch receipt. Before running, trace inventory after an accepted request, a rejection, and a replay. This small model uses memory within one run."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def dispense(state, request, count):\n    receipts = state[\"receipts\"]\n    if request in receipts:\n        return \"repeat\" if receipts[request] == count else \"conflict\"\n    if count < 1 or count > state[\"stock\"]:\n        return \"rejected\"\n    state[\"stock\"] -= count\n    receipts[request] = count\n    return \"accepted\"\n\n\nstate = {\"stock\": 5, \"receipts\": {}}\nfor request, count in [(\"a\", 2), (\"b\", 5), (\"a\", 2), (\"a\", 1), (\"c\", 3)]:\n    print(request, dispense(state, request, count), state[\"stock\"])\n",
+        "stdin": "",
+        "output": "a accepted 3\nb rejected 3\na repeat 3\na conflict 3\nc accepted 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "After ‘a’, three packs remain and the receipt records two dispatched. Rejection of ‘b’ leaves both parts of the state unchanged.",
+        "The receipt recognises ‘a 2’ as a replay. ‘a 1’ changes the meaning of the same key, so it conflicts without a dispatch.",
+        "‘c 3’ consumes exactly the remaining stock. A valid action can still follow the rejection and replay."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Failure at different boundaries",
+      "paragraphs": [
+        "If subtraction occurs before validation, a test may see the expected ‘rejected’ with an incorrect stock count. Confirm the resulting state and the next valid operation.",
+        "In a file-backed project, the receipt and stock count must survive reopening. The example shows the state transition. Saving it to disk needs its own check."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Cover two distinct bugs",
+      "paragraphs": [
+        "Run the sequence without the third request and compare final stock. Then insert the replay twice. Expect the same final stock in both runs."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +160,20 @@
         "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results.",
         "5. The intermediate value 8 was never committed."
       ]
+    },
+    {
+      "id": "gold-safe-replay",
+      "kind": "explain",
+      "prompt": "Three packs remain after accepting ‘a 2’. Why should a replay of ‘a 2’ check receipts before checking stock?",
+      "feedback": "The receipt establishes that the action already happened. A replay must not deduct stock and does not depend on current stock. Otherwise a replay could change data or be rejected incorrectly.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-recovery-observation",
+      "kind": "explain",
+      "prompt": "‘b 5’ prints ‘rejected’. What else must be observed to show the data survived?",
+      "feedback": "Compare stock and receipts with their values before the request. Then try a valid dispatch using the prior stock. This catches rejection after a partial state change.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

@@ -72,7 +72,8 @@
       },
       "steps": [
         "Each step keeps just the count and total.",
-        "The summary does not need to retain individual readings."
+        "The summary does not need to retain individual readings.",
+        "The first pass stores only count and total. After four the state is (1, 4), after eight (2, 12), and after two (3, 14). This report does not need to retain each reading."
       ]
     },
     {
@@ -91,7 +92,8 @@
       },
       "steps": [
         "list consumes the generator once.",
-        "The list supports summing, sorting and viewing original order."
+        "The list supports summing, sorting and viewing original order.",
+        "The second example collects 4, 8, 2 into a reusable list. sum reads it without changing it. sorted creates [2, 4, 8], while the saved source remains [4, 8, 2]. Retaining observations allows both representations."
       ]
     },
     {
@@ -99,7 +101,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "If you call sum(stream) and then len(list(stream)), nothing remains. Compute both measures in one pass.",
-        "If detail expects the first sorted value before EOF, the smallest reading may be the final input."
+        "If detail expects the first sorted value before EOF, the smallest reading may be the final input.",
+        "If the total is right but a later count is zero, inspect whether the same iterator is read twice. Two aggregates can share a single pass. The original and sorted orders require a retained sequence."
       ]
     },
     {
@@ -140,7 +143,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why can't sorted after sum on the same generator produce the full report?",
-      "feedback": "sum exhausted the pass. Recreate the source or use retained values.",
+      "feedback": "sum consumes every value of the generator. When sorted asks for another value the generator is already exhausted, giving an empty list. Retain observations before applying the two operations or use a source that really can replay the same data.",
       "recall": "diagnostics"
     }
   ],
@@ -193,7 +196,7 @@
       "Empty input gives 0 0."
     ],
     "criteria": [
-      "Results match all control cases."
+      "Zero and negative readings contribute to neither count nor total. An empty input gives 0 0."
     ],
     "steps": [],
     "input": "n in 0–20, then n integers on separate lines.",
@@ -248,7 +251,7 @@
         "Empty input gives 0 0."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Zero and negative readings contribute to neither count nor total. An empty input gives 0 0."
       ],
       "steps": [],
       "input": "n in 0–20, then n integers on separate lines.",
@@ -302,7 +305,7 @@
         "Zero is an item too."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Both aggregates use the same values in one pass or from one retained collection."
       ],
       "steps": [],
       "input": "One line of space-separated integers.",
@@ -356,7 +359,7 @@
         "Test repeated values."
       ],
       "criteria": [
-        "Results match all control cases."
+        "The first line retains arrival order and the second gives every value in ascending order, with duplicates."
       ],
       "steps": [],
       "input": "n in 0–20 and n integers, one per line.",
@@ -410,7 +413,7 @@
         "An all-negative input may have a negative maximum."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A new maximum resets the count to one. Repeated zeros and all-negative streams work, and no values gives empty."
       ],
       "steps": [],
       "input": "n in 0–20, followed by n integers on separate lines.",

@@ -94,6 +94,47 @@
         "Two packages share the same filenames. How can you show they use identical inputs?",
         "Compare the bytes or hashes of each required file. Names alone do not establish contents."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Find a dependency on the launch directory",
+      "paragraphs": [
+        "Relative paths resolve against the current working directory. Launching inside the project can hide that dependency. Give an explicit way to find data: a required working directory, a supplied path, or a file beside the script."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Launch from the project and from its parent",
+      "paragraphs": [
+        "In this model, a single ‘guide.txt’ sits beside the script. A mapping stands in for disk files, so the run creates no directories. Compare two bases for path resolution."
+      ],
+      "code": {
+        "language": "python",
+        "source": "from pathlib import PurePosixPath\n\n\nscript = PurePosixPath(\"/course/demo/read.py\")\nfiles = {str(script.with_name(\"guide.txt\")): \"ready\"}\nfor working_directory in [script.parent, script.parent.parent]:\n    relative_to_launch = str(working_directory / \"guide.txt\")\n    relative_to_script = str(script.with_name(\"guide.txt\"))\n    print(working_directory.name,\n          files.get(relative_to_launch, \"missing\"),\n          files.get(relative_to_script, \"missing\"))\n",
+        "stdin": "",
+        "output": "demo ready ready\ncourse missing ready\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "From ‘demo’, both approaches resolve to the same path and find ‘ready’.",
+        "Launching from ‘course’ looks for a different ‘guide.txt’ when using the current directory. The path based on the script stays the same.",
+        "A regular script can get its path from ‘__file__’. The fixed script name models that value here, including in environments without these files."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "A clean launch tests the source bundle",
+      "paragraphs": [
+        "Do not bring files from a prior run. The program could otherwise read old state that another person does not have. Record the interpreter version and the required files."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Deliberately remove one file",
+      "paragraphs": [
+        "Remove the ‘guide.txt’ key from the model. Compare with a run from ‘course’ before deletion. After deletion both approaches report ‘missing’. Earlier the script-based path found the data."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +159,20 @@
         "A relative path often resolves from the working directory, not the script's directory. Document where the command runs.",
         "No. Restore the declared set of files, then record the output of the new run."
       ]
+    },
+    {
+      "id": "gold-launch-directory",
+      "kind": "explain",
+      "prompt": "A script works from ‘demo’ but loses ‘guide.txt’ from ‘course’. Why did a single successful launch hide the issue?",
+      "feedback": "From ‘demo’, the working directory matched the script directory. After the change that coincidence disappeared and the relative path resolved elsewhere.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-reproducible-start",
+      "kind": "explain",
+      "prompt": "The first run in a new directory fails, but a rerun works. What should be recorded so someone else can see the failure?",
+      "feedback": "Record the initial file list, exact directory and command, interpreter version, and output of the first run. Record files created by that run separately. The rerun may depend on one of them.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

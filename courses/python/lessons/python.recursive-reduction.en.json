@@ -116,6 +116,28 @@
       ]
     },
     {
+      "id": "nested-group-reduction",
+      "title": "Nested boxes and the point of return",
+      "paragraphs": [
+        "A delivery consists of boxes and some boxes contain other boxes. A number is a count that is already known. A list is a group to open. What does an empty box inside the delivery contribute?",
+        "isinstance(group, int) checks whether the object is an integer. A number is already a result. For a list, the function adds the results for its direct members. In this contract, lists are finite, contain no cyclic references and are shallow enough to trace in a few calls.",
+        "An empty list also ends the calculation. Its loop runs zero times and returns the initial total of 0. This base case is expressed through the normal loop."
+      ],
+      "code": {
+        "source": "def units(group):\n    if isinstance(group, int):\n        return group\n    total = 0\n    for member in group:\n        total += units(member)\n    return total\n\nprint(units([2, [3, [], 1], 4]))\nprint(units([]))\n",
+        "stdin": "",
+        "output": "10\n0\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The outer units adds 2, the inner result and 4. The inner result is 3 + 0 + 1. The total is 10.",
+        "Move return total into the loop. The outer call returns 2 after the first member and skips the rest. The problem is the time of return, not the addition.",
+        "Check a number, an empty group and a group with a second visible member separately. [2] alone cannot reveal the early return."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Why the result differs",
       "paragraphs": [
@@ -163,6 +185,20 @@
       "prompt": "Why does prefix_sum([], 0) avoid reading a last element?",
       "feedback": "The base case returns zero before the index operation can run.",
       "recall": "prefix"
+    },
+    {
+      "id": "nested-base",
+      "kind": "explain",
+      "prompt": "Compare units(0) with units([]). Which path returns zero in each case?",
+      "feedback": "The number passes the type check and returns immediately. The list initialises total to 0, runs no iterations and returns that zero after the loop.",
+      "recall": "nested-group-reduction"
+    },
+    {
+      "id": "nested-premature-return",
+      "kind": "explain",
+      "prompt": "Why does a test set need [3], [3, 4] and [[]] even though every input is small?",
+      "feedback": "One member checks the transition from a list to a number. Two catch a return after the first member. The nested empty box checks that an empty list contributes 0 and ends its branch.",
+      "recall": "nested-group-reduction"
     }
   ],
   "skill": {
@@ -282,7 +318,8 @@
         "n=1 takes two pieces."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Results match all control cases.",
+        "Name the base call in a trace and check a case with two reductions. Input 0 must give an immediate result."
       ],
       "steps": [],
       "input": "An integer n in 0–30.",

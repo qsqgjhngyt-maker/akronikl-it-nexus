@@ -103,6 +103,47 @@
       ]
     },
     {
+      "id": "contract-vs-clean-build",
+      "title": "Check the boundary after a successful build",
+      "paragraphs": [
+        "The contract accepts counts from zero through eight. This small example does not access arrays or allocate memory. Compare the three predicted outcomes from the contract with those produced by count >= limit before running.",
+        "The code compiles with strict warnings and the integer operations on these values are valid. Check separately whether the output for each count matches the contract. Pay particular attention to the boundary."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    const int limit = 8;\n    for (int count = 7; count <= 9; ++count) {\n        if (count >= limit) {\n            printf(\"%d: invalid\\n\", count);\n        } else {\n            printf(\"%d: accepted\\n\", count);\n        }\n    }\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "7: accepted\n8: invalid\n9: invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Start with seven and nine. Both rules accept seven and reject nine, so those controls cannot tell the rules apart.",
+        "At eight the current program prints invalid, while the contract requires accepted. The first disagreement is the comparison against limit.",
+        "In a separate copy replace >= with > and compare all three lines. Only the line for eight should change. Record instrumented execution separately when it actually runs."
+      ],
+      "trace": [
+        [
+          "7",
+          "7 >= 8 is false",
+          "accepted",
+          "Matches the contract"
+        ],
+        [
+          "8",
+          "8 >= 8 is true",
+          "invalid",
+          "The contract includes the limit"
+        ],
+        [
+          "9",
+          "9 >= 8 is true",
+          "invalid",
+          "Matches the contract"
+        ]
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Keep three separate log entries",
       "paragraphs": [
@@ -162,6 +203,13 @@
       "prompt": "What results would you log if a sanitizer run is unavailable in your environment?",
       "feedback": "Record the diagnostics build outcome and the exact inputs and results of the contract checks. Mark the instrumented run unavailable and keep the observed reason.",
       "recall": "transfer"
+    },
+    {
+      "id": "diagnose-clean-build",
+      "kind": "free",
+      "prompt": "A strict build passes, and trials at seven and nine give the right answers. Which input tests “up to eight inclusive”? What would you compare before and after repair?",
+      "feedback": "Test eight. Before repair, >= leads to invalid. The contract needs 8: accepted, so reject only count > limit. Rerun seven and nine with their original expectations. Record build and instrumentation results separately.",
+      "recall": "contract-vs-clean-build"
     }
   ],
   "diagnosticExercises": [

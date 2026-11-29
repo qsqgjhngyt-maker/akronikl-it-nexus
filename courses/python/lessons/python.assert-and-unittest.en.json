@@ -93,6 +93,26 @@
       ]
     },
     {
+      "id": "errors-vs-failures",
+      "title": "Distinguish a wrong answer from a test error",
+      "paragraphs": [
+        "The test suite runs. One check receives a value that disagrees with its expectation. Another check never reaches the comparison because looking up a missing key interrupts it. Predict how unittest records these events in the two lists.",
+        "When reading a report, first confirm that the intended tests ran. Then examine both categories: a mismatched expectation and an unexpected exception. Use result.wasSuccessful() to assess the full run, and define separately how a run with zero discovered tests should be handled."
+      ],
+      "code": {
+        "source": "import unittest\n\nclass Checks(unittest.TestCase):\n    def test_wrong_value(self):\n        self.assertEqual(4, 5)\n\n    def test_missing_setting(self):\n        settings = {}\n        self.assertEqual(settings[\"limit\"], 5)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)\nresult = suite.run(unittest.TestResult())\nprint(result.testsRun, len(result.failures), len(result.errors))\n",
+        "stdin": "",
+        "output": "2 1 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "test_wrong_value reached the comparison. It raised AssertionError, giving one entry in failures.",
+        "In test_missing_setting, settings[\"limit\"] raised KeyError before assertEqual could be called. That entry went into errors."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Transfer to exception testing",
       "paragraphs": [
@@ -132,6 +152,13 @@
       "prompt": "A test expects ValueError for “abc”. What if the function raises KeyError?",
       "feedback": "assertRaises(ValueError) will not pass, and the unexpected exception goes into errors.",
       "recall": "example"
+    },
+    {
+      "id": "unreported-test-errors",
+      "kind": "explain",
+      "prompt": "A report shows run 2 and failed 0. Checking a setting raised KeyError. Which count does the report still need, and where would you look for the cause?",
+      "feedback": "The report needs the errors count, which is 1 here. Open the setting test error and look for the missing-key lookup. Zero failures tells you only about checks that reached their assertions.",
+      "recall": "errors-vs-failures"
     }
   ],
   "skill": {

@@ -94,6 +94,49 @@
         "Which small test would catch a failure that did not increment the counter?",
         "Supply two failures then a success with a limit of two. Expect failure."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Give each attempt a reason",
+      "paragraphs": [
+        "The number of allowed attempts includes the initial call. After a failure, the policy has two important outcomes. A temporary failure may allow another call within the budget. An invalid response ends the request immediately.",
+        "An attempt budget limits the number of calls. A time limit separately needs a timeout per call or an overall deadline. The classroom trace needs no clock because it checks the count."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Preserve a timetable snapshot through failures",
+      "paragraphs": [
+        "Replay source responses in order. In all three scenarios, the previous snapshot contains 4 departures. Predict the policy outcome with a limit of 2 before running."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def refresh(replies, limit, previous):\n    attempts = 0\n    for status, count in replies[:limit]:\n        attempts += 1\n        if status == \"invalid\":\n            return \"invalid\", previous, attempts\n        if status == \"ok\":\n            return \"fresh\", count, attempts\n    return \"cached\", previous, attempts\n\n\ntemporary = (\"temporary\", None)\ninvalid = (\"invalid\", None)\nfresh = (\"ok\", 7)\nfor replay in [[temporary, fresh], [invalid, fresh], [temporary, temporary, fresh]]:\n    print(*refresh(replay, 2, 4))\n",
+        "stdin": "",
+        "output": "fresh 7 2\ninvalid 4 1\ncached 4 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "In the first run the second call is allowed and yields 7. Success at the boundary is within the budget.",
+        "In the second run, ‘invalid’ ends the request immediately. The next value 7 remains unread and the previous snapshot 4 is still available.",
+        "Both attempts in the third run fail temporarily. ‘cached’ reports that the old value is shown."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Diagnose an extra call",
+      "paragraphs": [
+        "If the system returns the new value 7 after the second temporary failure, it exceeded the budget. Record the number of calls beside the result when testing.",
+        "A cached snapshot is the last successful value. Label it as cached so users can distinguish it from fresh data."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Change one response at a time",
+      "paragraphs": [
+        "Move success to the first position in the third run. Predict ‘fresh 7 1’. Then leave one temporary failure followed by success and set a limit of 1. Check that the previous snapshot is shown and the call count falls."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +161,20 @@
         "If the counter advances only on success, repeated failures never exhaust the limit. Count each executed attempt.",
         "It reports failure after the second attempt. It never requests the third response."
       ]
+    },
+    {
+      "id": "gold-permanent-stop",
+      "kind": "explain",
+      "prompt": "The sequence is temporary failure, invalid format, then success. The limit is 3 and the previous value is 4. What count and value are returned?",
+      "feedback": "Two calls and the previous value 4. The second attempt stops with ‘invalid’ even though the overall budget would allow another call.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-limit-boundary",
+      "kind": "explain",
+      "prompt": "How can two closely related scenarios expose both an extra call and a skipped final allowed attempt?",
+      "feedback": "With a limit of 2, use a temporary failure followed by success, then two temporary failures followed by success. Expect fresh data in the first case and the cached snapshot in the second. Both use exactly two calls.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

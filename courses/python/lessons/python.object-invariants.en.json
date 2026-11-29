@@ -72,7 +72,8 @@
       },
       "steps": [
         "Candidate 3 is valid and becomes the new used value.",
-        "Candidate 7 fails before assignment, leaving used at 3."
+        "Candidate 7 fails before assignment, leaving used at 3.",
+        "Initially used is zero. Candidate three fits capacity five, so the object stores three and returns True. The next candidate seven exceeds the limit; reserve returns False before writing. The observed pair False 3 shows that the old state was retained."
       ],
       "trace": [
         [
@@ -105,7 +106,8 @@
       },
       "steps": [
         "An invalid amount is detected before any update.",
-        "The exact boundary of three frees all seats and leaves zero."
+        "The exact boundary of three frees all seats and leaves zero.",
+        "Releasing four when used is three fails and retains three. Releasing exactly three next is allowed and leaves zero. The lower guard retains 0 ≤ used; reserve also retains used ≤ capacity."
       ]
     },
     {
@@ -113,7 +115,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "A method that writes first and then returns False can leave an invalid field. Validate a temporary value before assigning it.",
-        "A capacity-only test can miss a negative booking. Validate the requested amount independently."
+        "A capacity-only test can miss a negative booking. Validate the requested amount independently.",
+        "If a method returns False but used already changed, locate a write before the check. Compute candidate first, reject invalid inputs, and assign only on the success path."
       ]
     },
     {
@@ -154,7 +157,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why does False alone fail to prove a proper rejection?",
-      "feedback": "Confirm that the stored fields remain unchanged after rejection.",
+      "feedback": "False reports rejection without describing used. Compare used immediately before and after rejection, then perform a valid operation. This distinguishes a genuine rejection from a state change followed by a refusal.",
       "recall": "diagnostics"
     }
   ],
@@ -213,7 +216,7 @@
       "Exact remaining capacity is enough."
     ],
     "criteria": [
-      "Results match all control cases."
+      "Filling exactly to capacity is allowed. Exceeding capacity and requesting zero return False."
     ],
     "steps": [],
     "input": "Capacity, booked seats and request are integers on separate lines.",
@@ -268,7 +271,7 @@
         "Exact remaining capacity is enough."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Filling exactly to capacity is allowed. Exceeding capacity and requesting zero return False."
       ],
       "steps": [],
       "input": "Capacity, booked seats and request are integers on separate lines.",
@@ -322,7 +325,7 @@
         "Preserve the previous used value when over capacity."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A request for too many seats or a negative amount must leave used unchanged."
       ],
       "steps": [],
       "input": "Capacity, booked count and new request on separate lines.",
@@ -376,7 +379,7 @@
         "Test a rejection followed by success."
       ],
       "criteria": [
-        "Results match all control cases."
+        "An excessive first release leaves state intact so the following allowed operation starts from that same value."
       ],
       "steps": [],
       "input": "Initial booked count and two integer releases, one per line.",
@@ -430,7 +433,7 @@
         "Check later operations after a rejection."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Check candidates before assigning. Starting at 98, then applying +2 and +1, gives 99 with one rejection."
       ],
       "steps": [],
       "input": "Initial quantity 0–99, operation count 0–20 and one integer change per line.",

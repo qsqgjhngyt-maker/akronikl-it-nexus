@@ -94,6 +94,46 @@
         "Keep the IDs and add an empty name. What does the empty field check independently of the key?",
         "It checks the value rule. Validate the key and the nonempty display name separately."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Tell a record from its label",
+      "paragraphs": [
+        "A record code identifies a particular object, even when two things have the same name. Choose a repeat policy ahead of time. The same code with the same contents can be a replay. The same code with different contents requires a conflict policy."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Two envelopes with the same label",
+      "paragraphs": [
+        "A stockkeeper records a label and part count under a string code. Before running, predict the number of records after four requests and the final count in the first envelope."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def put(store, code, label, quantity):\n    entry = (label, quantity)\n    if code in store:\n        return \"repeat\" if store[code] == entry else \"conflict\"\n    store[code] = entry\n    return \"added\"\n\n\nstore = {}\nrecords = [(\"A-007\", \"clips\", 3), (\"A-7\", \"clips\", 5),\n           (\"A-007\", \"clips\", 3), (\"A-007\", \"clips\", 8)]\nfor record in records:\n    print(record[0], put(store, *record), len(store))\nprint(store[\"A-007\"][1], store[\"A-7\"][1])\n",
+        "stdin": "",
+        "output": "A-007 added 1\nA-7 added 2\nA-007 repeat 2\nA-007 conflict 2\n3 5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first two lines create records with distinct codes. Both labels may legitimately be ‘clips’.",
+        "The third request repeats the entry. The fourth tries to change it under the same code without permission, so ‘conflict’ leaves the value 3 in place."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Minimal data for an identity test",
+      "paragraphs": [
+        "A single envelope will not expose a lookup by label. Use exactly two records with one label and distinct codes. In a conflict test, compare the previous value and the record count."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Vary one property",
+      "paragraphs": [
+        "Change only the label of the second envelope. The decision sequence stays the same because identity comes from the code. Then change just the count in the third request and predict which status changes."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +158,20 @@
         "Converting both labels with int erases the difference before the test. Find where the label becomes a number.",
         "Two, as long as they remain distinct strings."
       ]
+    },
+    {
+      "id": "gold-duplicate-key",
+      "kind": "explain",
+      "prompt": "‘A-007’ and ‘A-7’ share the label ‘clips’ and a count of 3. What differs, and what rule decides whether both are stored?",
+      "feedback": "As string keys the codes differ. The model identifies records by code, so it keeps both even though the other fields match.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-fixture-separation",
+      "kind": "explain",
+      "prompt": "With two records, how can you catch lookup by name instead of code even when an ordinary example passes?",
+      "feedback": "Give both the same name and distinct codes and counts. Looking up each code must return its own count. Equal results expose the lost distinction.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

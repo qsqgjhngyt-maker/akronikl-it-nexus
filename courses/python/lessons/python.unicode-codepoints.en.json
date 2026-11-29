@@ -73,7 +73,8 @@
       },
       "steps": [
         "Each ASCII letter takes one byte.",
-        "М, я and ч take two bytes each. 🧰 takes four."
+        "М, я and ч take two bytes each. 🧰 takes four.",
+        "Each loop leaves label as a string. The first len counts code points: «Мяч» has three. encode creates a separate byte sequence: each of those letters takes two UTF-8 bytes, so the second len returns six. 🧰 has one code point and four bytes."
       ],
       "trace": [
         [
@@ -105,7 +106,8 @@
         "language": "python"
       },
       "steps": [
-        "Equality compares the underlying sequences. The accent code point adds a separate position."
+        "Equality compares the underlying sequences. The accent code point adds a separate position.",
+        "Account for both pairs of numbers after False. The precomposed é is U+00E9. The other string contains U+0065 and the accent U+0301, so the code-point lengths are one and two, and the UTF-8 byte lengths are two and three. Equal appearance does not change either sequence."
       ]
     },
     {
@@ -113,7 +115,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "If a check allows “Мяч” in a four-byte field, print both lengths with their units.",
-        "Do not trim raw bytes blindly. A slice can split a multi-byte sequence and cause UnicodeDecodeError."
+        "Do not trim raw bytes blindly. A slice can split a multi-byte sequence and cause UnicodeDecodeError.",
+        "If 🧰 yields overflow at limit four, record both measurements. Its four bytes exercise the inclusive boundary. «Мяч» at limit three distinguishes byte count from code-point count."
       ]
     },
     {
@@ -154,7 +157,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why can visually identical letters fail an == comparison?",
-      "feedback": "The decomposed sequence contains an extra accent code point.",
+      "feedback": "Equality compares the sequence of code points. U+00E9 differs from the sequence U+0065 U+0301 even when the display looks identical. If the contract treats them as equivalent, first choose a normalization rule to apply to both inputs.",
       "recall": "composed"
     }
   ],
@@ -213,7 +216,7 @@
       "For “Я” the lengths are 1 and 2."
     ],
     "criteria": [
-      "Results match all control cases."
+      "For «Мяч» the separate counts are three code points and six bytes. Both counts are zero for an empty label."
     ],
     "steps": [],
     "input": "One possibly empty line.",
@@ -268,7 +271,7 @@
         "For “Я” the lengths are 1 and 2."
       ],
       "criteria": [
-        "Results match all control cases."
+        "For «Мяч» the separate counts are three code points and six bytes. Both counts are zero for an empty label."
       ],
       "steps": [],
       "input": "One possibly empty line.",
@@ -322,7 +325,7 @@
         "Apply <= to the byte size."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A label exactly at the byte limit fits; one that exceeds that byte limit overflows."
       ],
       "steps": [],
       "input": "An integer 0–40 followed by the label line.",
@@ -376,7 +379,7 @@
         "If both labels are empty, | remains."
       ],
       "criteria": [
-        "Results match all control cases."
+        "The single separator counts even when both labels are empty. For nonempty inputs, measure the complete joined text."
       ],
       "steps": [],
       "input": "Two lines, either may be empty.",
@@ -430,7 +433,7 @@
         "Compare é with e followed by a combining accent."
       ],
       "criteria": [
-        "Results match all control cases."
+        "The status describes the relation between the two counts. The second line reports the excess in bytes or 0."
       ],
       "steps": [],
       "input": "One line with letters, spaces or emoji.",

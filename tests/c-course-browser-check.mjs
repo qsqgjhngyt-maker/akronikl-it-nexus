@@ -362,18 +362,20 @@ try {
           const previous = lessons[locale][index - 1], next = lessons[locale][index + 1];
           await lessonReady(page, lesson, words[0]);
           await checkLayout(page, label + '/explanation');
-          const result = course(page).locator('[data-c-worked-result]');
-          assert.equal(await result.count(), Number(Boolean(lesson.teaching?.predict)), label + '/prediction review');
-          if (lesson.teaching?.predict) {
+          const workedExamples = lesson.sections.filter(section => section.code);
+          const results = course(page).locator('[data-c-worked-result]');
+          assert.equal(await results.count(), workedExamples.length, label + '/prediction review');
+          for (const [exampleIndex, section] of workedExamples.entries()) {
+            const panel = course(page).locator('[data-c-section="' + section.id + '"]');
+            const result = panel.locator('[data-c-worked-result]');
             assert.equal(await result.getAttribute('open'), null, label + '/answer revealed before prediction');
-            assert.equal(await result.locator('.c-trace').isVisible(), false, label + '/trace revealed before prediction');
-            if (index === 0 || lesson.id === 'c.read-input') {
+            assert.equal(await result.locator('pre code').first().isVisible(), false, label + '/output revealed before prediction');
+            if ((exampleIndex === 0 && (index === 0 || lesson.id === 'c.read-input')) || exampleIndex > 0) {
               const reveal = result.locator('summary');
               if (width < 400) await reveal.tap();
               else await reveal.press('Enter');
-              await result.locator('.c-trace').waitFor();
-              const expected = lesson.sections.find(section => section.code).code.output;
-              if (expected) assert.equal(await result.locator('pre code').first().textContent(), expected);
+              if (section.trace?.length) await result.locator('.c-trace').waitFor();
+              if (section.code.output) assert.equal(await result.locator('pre code').first().textContent(), section.code.output);
               await checkLayout(page, label + '/worked-example-result');
             }
           }

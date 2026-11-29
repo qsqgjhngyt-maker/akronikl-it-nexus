@@ -111,6 +111,28 @@
       ]
     },
     {
+      "id": "mutable-defaults",
+      "title": "When two queues turn out to share one list",
+      "paragraphs": [
+        "Two operators open separate trial queues. One adds red and the other blue. Before running, predict whether red will appear in the second report when both calls omit the queue argument.",
+        "Python evaluates [] when the def statement runs. Both calls with an omitted queue use the same list. append changes the list and tuple(queue) captures its current contents for the return value.",
+        "In collect_fresh, None is reserved: the function creates a new list both when the second argument is omitted and when None is passed explicitly. If a list is supplied, even an empty one, the function uses that object. The function contract determines whether the list can be modified."
+      ],
+      "code": {
+        "source": "def collect(name, queue=[]):\n    queue.append(name)\n    return tuple(queue)\n\ndef collect_fresh(name, queue=None):\n    if queue is None:\n        queue = []\n    queue.append(name)\n    return tuple(queue)\n\nprint(collect('red'))\nprint(collect('blue'))\nprint(collect_fresh('red'))\nprint(collect_fresh('blue'))\n",
+        "stdin": "",
+        "output": "('red',)\n('red', 'blue')\n('red',)\n('blue',)\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Compare the first two lines. The first contains red. The second keeps red and adds blue even though neither call supplied a queue.",
+        "After the switch to None, the trial queues are independent. Each line contains only its own operator’s label.",
+        "Create bag = [] and pass bag explicitly to collect_fresh twice. Predict the length of bag afterwards and compare with calls that omit the queue."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Why the result differs",
       "paragraphs": [
@@ -158,6 +180,20 @@
       "prompt": "Why does **options not guarantee an allowed name?",
       "feedback": "It captures additional keywords. The function body determines which keys are valid.",
       "recall": "diagnostics"
+    },
+    {
+      "id": "default-shared-state",
+      "kind": "explain",
+      "prompt": "Two calls to collect without a queue add red and blue. Where did the first label live until the second call?",
+      "feedback": "It remained in the list created by def and reused as the default argument. The tuple returned by the first call is a snapshot, so blue cannot appear in the first output line.",
+      "recall": "mutable-defaults"
+    },
+    {
+      "id": "explicit-empty-queue",
+      "kind": "explain",
+      "prompt": "An operator supplies an empty list and wants collect_fresh to append to that list. What would break if if not queue replaced if queue is None?",
+      "feedback": "An empty list is false in a condition. if not queue would replace even the explicitly supplied list, and the caller would miss the update. is None distinguishes an omitted argument from an empty queue.",
+      "recall": "mutable-defaults"
     }
   ],
   "skill": {
@@ -270,7 +306,8 @@
         "Test a blank line and zero separately."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Results match all control cases.",
+        "Check omission and an explicit zero separately. Each call must print its own result on the specified lines."
       ],
       "steps": [],
       "input": "A nonempty item line, followed by a blank line or an integer from 0 to 20.",

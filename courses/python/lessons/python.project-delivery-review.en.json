@@ -94,6 +94,47 @@
         "Your project's threshold increases by one. What short record would you add for the reviewer?",
         "Keep the original boundary input and expectation, update the expectation to match the new contract, then record a run at and around the new boundary."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Put observed output beside the expectation",
+      "paragraphs": [
+        "For a project handoff, record the input, expected response, and observation from a specific run. If the observation is missing, leave the case untested. After a fix, associate the new run with the version that produced it."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Review draft pickup-window checks",
+      "paragraphs": [
+        "The example shows three scenarios for a classroom machine. The final command has not been run yet. Predict the report rows by comparing expected and observed results before running."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def review(expected, observed):\n    if observed is None:\n        return \"pending\"\n    if observed == expected:\n        return \"pass\"\n    return \"fail\"\n\n\nchecks = [(\"ordinary\", \"ready\\n\", \"ready\\n\"),\n          (\"boundary\", \"closed\\n\", \"ready\\n\"),\n          (\"invalid\", \"invalid\\n\", None)]\nfor name, expected, observed in checks:\n    print(name, review(expected, observed))\n",
+        "stdin": "",
+        "output": "ordinary pass\nboundary fail\ninvalid pending\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The ordinary case has recorded output. It matches the expectation, including the newline.",
+        "The boundary case ran, but the machine showed ‘ready’ instead of ‘closed’. ‘boundary fail’ identifies which condition to investigate.",
+        "The invalid case has no observation (‘None’), so it is ‘pending’. An observed empty string ‘''’ would be a result and yield ‘fail’."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Include the data needed to reproduce a run",
+      "paragraphs": [
+        "In a project, include the command, input, version, observed stdout and stderr, and exit code when the contract specifies them. The example models stdout comparison only."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Rerun after the change",
+      "paragraphs": [
+        "Replace the boundary observation with ‘closed\\n’ to model a successful run of a new version. Check that ‘invalid pending’ remains until its own observation is recorded."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +159,20 @@
         "No. One required criterion lacks evidence without a boundary result.",
         "A recorded PASS is only a summary. Include actual output so the reviewer can compare it with the contract."
       ]
+    },
+    {
+      "id": "gold-pending-or-fail",
+      "kind": "explain",
+      "prompt": "An ‘invalid’ line was expected, but no observation was saved. Another run recorded empty stdout. How should these two cases be labelled?",
+      "feedback": "The first is ‘pending’ because there is no observation. The second has an observed empty output and can be compared with the expectation, so it is ‘fail’. Rerun the first case and record its result.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-contract-change",
+      "kind": "explain",
+      "prompt": "After checking the program, the contract changed to include the boundary. How should the report be updated so an old check does not create false confidence?",
+      "feedback": "Record the new expected answer from the clarified rule and run the same input against the new version. Keep the old and new observations separate and label their versions.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

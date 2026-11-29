@@ -25,6 +25,11 @@ assert.deepEqual(files.sort(), expectedFiles.sort(), 'Both editions are required
 
 const focusByLesson = new Map();
 const authored = new Set();
+const addressableAdditions = {
+  'c.formatted-output': ['format-value-contrast', 'interpret-format-precision'],
+  'c.arithmetic-and-conversions': ['division-conversion-contrast', 'choose-distinguishing-input'],
+  'c.warnings-and-sanitizers': ['contract-vs-clean-build', 'diagnose-clean-build'],
+};
 
 function addField(value, label) {
   assert.ok(typeof value === 'string' && value.trim().length >= 16, label);
@@ -54,7 +59,7 @@ function unchangedPractice(current, previous, path) {
 let retainedEditions = 0;
 for (const file of files) {
   const filePath = directory + file;
-  const {teaching,sections,practice,...current} = read(filePath);
+  const {teaching,sections,practice,selfcheck,...current} = read(filePath);
   assert.ok(teaching, filePath);
   for (const value of [teaching.scene, teaching.predict.prompt, teaching.predict.answer, teaching.apply.prompt,
     teaching.apply.answer, teaching.practice.strategy, teaching.practice.diagnosis,
@@ -67,15 +72,34 @@ for (const file of files) {
   else focusByLesson.set(current.id, teaching.focus);
 
   if (!previousIds.has(current.id)) continue;
-  const {teaching:previousTeaching,sections:previousSections,practice:previousPractice,...previous} = fromBase(filePath);
-  assert.deepEqual(current,previous,filePath + ' changed original metadata, self-check, or diagnostics');
+  const {teaching:previousTeaching,sections:previousSections,practice:previousPractice,
+    selfcheck:previousQuestions,...previous} = fromBase(filePath);
+  assert.deepEqual(current,previous,filePath + ' changed original metadata or diagnostics');
+  assert.deepEqual(selfcheck.slice(0,previousQuestions.length),previousQuestions,filePath + ' changed original self-check questions');
+  const [allowedSection, allowedQuestion] = addressableAdditions[current.id] ?? [];
+  const newQuestions = selfcheck.slice(previousQuestions.length);
+  const additionalQuestions = allowedQuestion && !previousQuestions.some(question=>question.id===allowedQuestion)
+    ? [allowedQuestion] : [];
+  assert.deepEqual(newQuestions.map(question=>question.id),additionalQuestions,filePath + ' new question IDs');
+  for (const question of newQuestions) {
+    assert.equal(question.recall,allowedSection,filePath + ' question must point to its explanation');
+    assert.equal(question.kind,'free',filePath + ' request an explanation for the new case');
+    assert.ok(question.prompt.trim() && question.feedback.trim(),filePath + ' no prompt or feedback');
+  }
+  assert.equal(new Set(selfcheck.map(question=>question.id)).size,selfcheck.length,filePath + ' repeated question ID');
   const originalSectionIds = new Set(previousSections.map(section => section.id));
   const originalSections = sections.filter(section => originalSectionIds.has(section.id));
   assert.deepEqual(originalSections.map(section => section.id),previousSections.map(section => section.id),filePath + ' reordered explanations');
+  if (allowedSection) assert.ok(sections.some(section=>section.id===allowedSection),filePath + ' missing new worked section');
   for (const section of sections.filter(section => !originalSectionIds.has(section.id))) {
-    assert.equal(section.id, 'execution-reasoning', filePath + ' unexpected additional section');
-    assert.ok(section.paragraphs?.length >= 4, filePath + ' additional section needs developed explanations');
-    assert.equal(section.code, undefined, filePath + ' changed the original executed sections');
+    if (section.id===allowedSection) {
+      assert.ok(section.paragraphs?.length>=2 && section.steps?.length>=2,filePath + ' explain both sides of the new example');
+      assert.ok(section.code?.source && typeof section.code.output==='string',filePath + ' missing executable example');
+    } else {
+      assert.equal(section.id,'execution-reasoning',filePath + ' unexpected additional section');
+      assert.ok(section.paragraphs?.length>=4,filePath + ' additional section needs developed explanations');
+      assert.equal(section.code,undefined,filePath + ' changed the original executed sections');
+    }
   }
   assert.deepEqual(originalSections.map((section,index) => restoredSection(section,previousSections[index],filePath)),previousSections,
     filePath + ' changed an original explanation or executable example');

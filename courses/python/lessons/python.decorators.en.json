@@ -77,7 +77,8 @@
       "steps": [
         "Calling crate_label enters wrapper.",
         "wrapper prints start and returns the original function’s string.",
-        "wraps preserves the name crate_label. The wrapper accumulates no state between calls."
+        "wraps preserves the name crate_label. The wrapper accumulates no state between calls.",
+        "@announce rebinds crate_label to the result of announce(crate_label) after definition. Calling it now reaches wrapper, which prints start, forwards seven to the original function and returns crate-7. @wraps copies the name, so the last line is crate_label even though the call passed through wrapper."
       ]
     },
     {
@@ -85,7 +86,8 @@
       "title": "Where arguments and results can be lost",
       "paragraphs": [
         "If a decorated call produces None, look for return before func(...). Also verify return wrapper returns the callable rather than calling it during setup.",
-        "Forwarding *args alone loses keywords. Test a named argument different from its default."
+        "Forwarding *args alone loses keywords. Test a named argument different from its default.",
+        "If the trace appears but normal output becomes None, look for a lost return. If the output is right but you see the name wrapper during diagnosis, inspect wraps separately. Metadata and forwarding require different checks."
       ]
     },
     {
@@ -118,8 +120,15 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
-      "feedback": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used.",
+      "feedback": "Compare `label('blue', prefix='rack')` directly and through wrapper. If the direct call gives RACK-BLUE, the wrapper likely dropped the keyword argument and fell back to the default prefix. Forward both *args and **kwargs.",
       "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "The wrapper prints start but has no return before calling the original function. What does print(crate_label(7)) show after start?",
+      "feedback": "It prints None: the original result was computed but the wrapper did not return it. Metadata copied by wraps may still be correct.",
+      "recall": "diagnostics"
     }
   ],
   "skill": {
@@ -147,11 +156,11 @@
     },
     "apply": {
       "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
-      "answer": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used."
+      "answer": "Compare `label('blue', prefix='rack')` directly and through wrapper. If the direct call gives RACK-BLUE, the wrapper likely dropped the keyword argument and fell back to the default prefix. Forward both *args and **kwargs."
     },
     "application": {
       "prompt": "label(\"blue\", prefix=\"rack\") prints ID-BLUE instead of RACK-BLUE. Where do you look first?",
-      "answer": "Inspect **kwargs forwarding. The wrapper lost prefix, so the original default was used.",
+      "answer": "Compare `label('blue', prefix='rack')` directly and through wrapper. If the direct call gives RACK-BLUE, the wrapper likely dropped the keyword argument and fell back to the default prefix. Forward both *args and **kwargs.",
       "sectionId": "transfer"
     },
     "recall": {
@@ -172,7 +181,8 @@
     ],
     "criteria": [
       "7 yields checked then 14.",
-      "Invalid input does not print checked."
+      "Invalid input does not print checked.",
+      "Valid input gives one checked line followed by the returned number. Invalid input gives only invalid."
     ],
     "steps": [
       {
@@ -248,7 +258,8 @@
       ],
       "criteria": [
         "7 yields checked then 14.",
-        "Invalid input does not print checked."
+        "Invalid input does not print checked.",
+        "Valid input gives one checked line followed by the returned number. Invalid input gives only invalid."
       ],
       "steps": [
         {
@@ -323,7 +334,8 @@
       ],
       "criteria": [
         "rack blue yields RACK-BLUE.",
-        "Invalid input produces no label."
+        "Invalid input produces no label.",
+        "Forward the named prefix to the original function. rack blue must produce RACK-BLUE."
       ],
       "steps": [
         {
@@ -398,7 +410,8 @@
       ],
       "criteria": [
         "Both calls are independent.",
-        "Name and docstring remain intact."
+        "Name and docstring remain intact.",
+        "Expose the name report and docstring items. Both calls return their own result independently."
       ],
       "steps": [
         {

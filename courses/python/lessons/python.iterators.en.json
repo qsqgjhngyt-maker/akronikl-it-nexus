@@ -72,7 +72,8 @@
       },
       "steps": [
         "A next call consumes one item and advances the cursor.",
-        "When exhausted, the supplied default replaces StopIteration."
+        "When exhausted, the supplied default replaces StopIteration.",
+        "iter(source) creates one pass. The first next yields east and advances, the second yields west, and the third reaches exhaustion and returns fallback end. The fallback does not become an item in the source."
       ]
     },
     {
@@ -91,7 +92,8 @@
       },
       "steps": [
         "list(stream) consumes only what remains and exhausts stream.",
-        "The original list can create a fresh independent pass."
+        "The original list can create a fresh independent pass.",
+        "After next(stream), five has already been taken. The first list(stream) consumes eight and three, and the second is empty. Only a new iter from the original list starts again at five."
       ]
     },
     {
@@ -99,7 +101,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "If a second loop yields nothing, check whether it reuses an exhausted iterator. Start a new pass over a retained source or recreate the source.",
-        "If next raises StopIteration on empty input, handle exhaustion. Pick a default distinguishable from input values."
+        "If next raises StopIteration on empty input, handle exhaustion. Pick a default distinguishable from input values.",
+        "If east prints twice, look for another iter(source) before the second next. If a later operation is unexpectedly empty, check whether list or sum has already exhausted the same pass."
       ]
     },
     {
@@ -116,7 +119,7 @@
       "id": "recall",
       "kind": "explain",
       "prompt": "What does for do at StopIteration?",
-      "feedback": "It stops iterating.",
+      "feedback": "for requests the next value. StopIteration signals exhaustion and ends the loop normally. It does not erase the original list.",
       "recall": "idea"
     },
     {
@@ -140,7 +143,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why does a fresh iter(source) yield five again?",
-      "feedback": "The list retains the values and starts a separate pass.",
+      "feedback": "source is a list that keeps every number. iter(source) creates a new iterator positioned at the start. It yields five again; the old stream remains exhausted and next has not changed the list.",
       "recall": "fresh"
     }
   ],
@@ -199,7 +202,7 @@
       "Two words still produce one answer."
     ],
     "criteria": [
-      "Results match all control cases."
+      "A nonempty input prints its first entry. An absent entry gives exactly empty."
     ],
     "steps": [],
     "input": "A line of space-separated words.",
@@ -254,7 +257,7 @@
         "Two words still produce one answer."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A nonempty input prints its first entry. An absent entry gives exactly empty."
       ],
       "steps": [],
       "input": "A line of space-separated words.",
@@ -308,7 +311,7 @@
         "Empty input prints end twice."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Both next calls use one iterator. One word gives that word and end; empty input gives two end lines."
       ],
       "steps": [],
       "input": "One line of words.",
@@ -362,7 +365,7 @@
         "Handle empty input."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Skip the first entry only, not all identical entries. An empty source is handled without error."
       ],
       "steps": [],
       "input": "A line of space-separated words.",
@@ -416,7 +419,7 @@
         "The second line always preserves the source order."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Skipping beyond exhaustion leaves an empty remainder and the full source on the second line."
       ],
       "steps": [],
       "input": "A nonnegative k in 0–20 followed by one line of words.",

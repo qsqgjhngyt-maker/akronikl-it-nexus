@@ -93,6 +93,26 @@
       ]
     },
     {
+      "id": "insertion-vs-membership",
+      "title": "Distinguish an insertion point from a match",
+      "paragraphs": [
+        "The standard-library bisect_left returns the same left boundary that we found manually. For the sequence 2, 6, 6, 8, predict the positions for a target at the beginning, among duplicates, between two numbers and past the final number.",
+        "The result has two separate uses. The position is always suitable for an insertion in sorted order. To look for an existing record, first check whether the position exists, then compare the value at that position with the target."
+      ],
+      "code": {
+        "source": "from bisect import bisect_left\n\nvalues = [2, 6, 6, 8]\nfor target in (1, 6, 7, 9):\n    position = bisect_left(values, target)\n    found = position < len(values) and values[position] == target\n    print(target, position, found)\n",
+        "stdin": "",
+        "output": "1 0 False\n6 1 True\n7 3 False\n9 4 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A target of 6 is found at the first six. A target of 7 gives position 3, which currently holds 8.",
+        "For a target of 9, the position equals the length. The first part of and is false, so the expression avoids reading a nonexistent element."
+      ]
+    },
+    {
       "id": "transfer",
       "title": "A miss between neighbors",
       "paragraphs": [
@@ -132,6 +152,13 @@
       "prompt": "Find left for 4 within 2 6 8 and decide if 4 is present.",
       "feedback": "left is 1, the slot between 2 and 6. Index 1 stores 6, so 4 is missing.",
       "recall": "example"
+    },
+    {
+      "id": "guard-the-tail",
+      "kind": "explain",
+      "prompt": "A search in an empty list returns position 0. What happens if values[position] == target runs before position < len(values), and why does the order matter?",
+      "feedback": "Reading values[0] raises IndexError. Check the boundary first: and then stops, so the search correctly returns False. Position 0 is still the right place to insert.",
+      "recall": "insertion-vs-membership"
     }
   ],
   "skill": {

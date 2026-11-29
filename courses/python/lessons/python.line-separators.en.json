@@ -71,7 +71,8 @@
       },
       "steps": [
         "The second line ending follows an empty record.",
-        "split('\\n') only matches LF, leaves \\r and adds an empty field after the final LF."
+        "split('\\n') only matches LF, leaves \\r and adds an empty field after the final LF.",
+        "Follow each boundary in order. The first LF or CRLF completes north, the next completes an empty record, and the final one completes south. splitlines recognizes CRLF as one separator. split('\\n') cuts at LF only: CR remains in the fields, and the final LF makes a trailing empty field."
       ],
       "trace": [
         [
@@ -103,7 +104,8 @@
         "language": "python"
       },
       "steps": [
-        "A blank record exists when the input includes its ending. A space stays as content."
+        "A blank record exists when the input includes its ending. A space stays as content.",
+        "An empty stream has no record or terminator. A lone LF is one empty record; a space before LF gives one entry of length one. In x followed by two LFs, the first closes x and the second closes a separate empty record."
       ]
     },
     {
@@ -111,7 +113,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "strip() before splitting removes outside spaces and blank lines. Inspect first and last records with repr.",
-        "split('\\n') differs at a final LF even without CRLF. Take one terminated record and count both results."
+        "split('\\n') differs at a final LF even without CRLF. Take one terminated record and count both results.",
+        "If the empty-record count is too high, compare 'x\\n' with 'x\\n\\n'. The first has just one nonempty record and the second adds one empty record. Testing `record == ''` keeps a space-only record distinct."
       ]
     },
     {
@@ -142,9 +145,9 @@
         "3"
       ],
       "feedback": [
-        "The second LF terminates a blank record.",
-        "The records are a and an empty line.",
-        "The final LF does not add an extra field."
+        "The first LF ends a, and the second ends a separate blank record.",
+        "Correct: the records are a and a blank. Each of the two LFs closes its own record.",
+        "The final LF ends the blank record without adding another field after itself."
       ],
       "recall": "lines"
     },
@@ -152,7 +155,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why does strip distort a log if a space in a measurement line matters?",
-      "feedback": "It removes whitespace at the ends of the full input, which can include meaningful content.",
+      "feedback": "strip removes whitespace from both ends of the entire stream. For example, a record containing one space at an edge may disappear or become empty. Split at record boundaries first, then apply rules about content to each resulting record.",
       "recall": "diagnostics"
     }
   ],
@@ -211,7 +214,7 @@
       "Compare an empty stream with '\\n'."
     ],
     "criteria": [
-      "Results match all control cases."
+      "Empty input yields 0, a single LF yields 1, and a nonempty final line without LF still counts."
     ],
     "steps": [],
     "input": "At most 20 lines. The last may be unterminated.",
@@ -273,7 +276,7 @@
         "Compare an empty stream with '\\n'."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Empty input yields 0, a single LF yields 1, and a nonempty final line without LF still counts."
       ],
       "steps": [],
       "input": "At most 20 lines. The last may be unterminated.",
@@ -334,7 +337,7 @@
         "Compare each line exactly with ''."
       ],
       "criteria": [
-        "Results match all control cases."
+        "The input containing x, a blank line and a space-only line has precisely one empty record."
       ],
       "steps": [],
       "input": "Text, at most 20 lines.",
@@ -395,7 +398,7 @@
         "A blank record has length zero and still has a number."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Numbering starts at one, an empty record has length zero, and spaces contribute to length."
       ],
       "steps": [],
       "input": "The full text, at most 20 lines.",
@@ -449,7 +452,7 @@
         "A record containing ' ' must keep its space and let the search continue."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Report the position of the first empty value. A one-space record does not stop the search."
       ],
       "steps": [],
       "input": "The full text, at most 20 lines.",

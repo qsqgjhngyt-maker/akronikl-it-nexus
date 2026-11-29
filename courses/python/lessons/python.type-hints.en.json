@@ -74,7 +74,8 @@
       },
       "steps": [
         "The first argument supplies zone B. The second is formatted as 07.",
-        "The __annotations__ dictionary separately records the return hint. Its name str does not prove what every execution returns."
+        "The __annotations__ dictionary separately records the return hint. Its name str does not prove what every execution returns.",
+        "At the call, zone receives 'B' and seat receives integer seven. `:02d` formats seven as 07, and the function returns B-07. The second line str comes from __annotations__: it checks the declared metadata, not any conversion of stdin."
       ]
     },
     {
@@ -83,7 +84,8 @@
       "paragraphs": [
         "Pass the seat number after validation. If text \"7\" reaches :02d formatting, inspect the call site rather than adding a more elaborate annotation.",
         "if result treats zero and None alike. Use result is None when zero is valid.",
-        "Range checks still matter. A value can already be int and still violate a task contract."
+        "Range checks still matter. A value can already be int and still violate a task contract.",
+        "If code with `list[int]` receives token x and fails in int, the annotation performed no validation. Convert and validate all tokens at the input boundary, then pass a prepared list to the function."
       ]
     },
     {
@@ -116,8 +118,15 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
-      "feedback": "It describes the list after conversion. The program still has to parse each field and reject x.",
+      "feedback": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation.",
       "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "Why might replacing `value is None` with `not value` break the parse_units task?",
+      "feedback": "Both are true for None, but `not 0` is also true. Zero is within the permitted range and must be printed rather than rejected.",
+      "recall": "diagnostics"
     }
   ],
   "skill": {
@@ -145,11 +154,11 @@
     },
     "apply": {
       "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
-      "answer": "It describes the list after conversion. The program still has to parse each field and reject x."
+      "answer": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation."
     },
     "application": {
       "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
-      "answer": "It describes the list after conversion. The program still has to parse each field and reject x.",
+      "answer": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation.",
       "sectionId": "transfer"
     },
     "recall": {
@@ -170,7 +179,8 @@
     ],
     "criteria": [
       "Input 7 gives 42 and int int.",
-      "Rejected input does not print annotations."
+      "Rejected input does not print annotations.",
+      "For 7 print 42 and int int from the actual annotations; reject 21 and 7x."
     ],
     "steps": [
       {
@@ -253,7 +263,8 @@
       ],
       "criteria": [
         "Input 7 gives 42 and int int.",
-        "Rejected input does not print annotations."
+        "Rejected input does not print annotations.",
+        "For 7 print 42 and int int from the actual annotations; reject 21 and 7x."
       ],
       "steps": [
         {
@@ -335,7 +346,8 @@
       ],
       "criteria": [
         "Zero is accepted; missing digits are rejected.",
-        "20 is rejected; 19 is accepted."
+        "20 is rejected; 19 is accepted.",
+        "Zero is an admitted integer, while None means rejection. An explicit None check preserves 0."
       ],
       "steps": [
         {
@@ -417,7 +429,8 @@
       ],
       "criteria": [
         "Empty input yields 0 empty.",
-        "A zero minimum remains zero."
+        "A zero minimum remains zero.",
+        "An empty list gives 0 empty. For [2, −2], the sum is also zero but the minimum exists and is −2."
       ],
       "steps": [
         {

@@ -145,10 +145,9 @@ function renderExecutionDetails(code, t) {
     (code.exitCode ? '<p>' + t('Код завершения ', 'Exit status ') + escape(code.exitCode) + '</p>' : '');
 }
 
-function renderCode(code, t, {showResult = true, focus} = {}) {
+function renderCode(code, t, {focus} = {}) {
   if (!code) return '';
   const input = code.stdin ? '<div><h4>' + t('Ввод', 'Input') + '</h4>' + codeBlock(code.stdin) + '</div>' : '';
-  const result = showResult ? renderOutput(code, t) : '';
   const diagnostic = code.diagnostic ? '<p><strong>' + t('Диагностика', 'Diagnostic') + '</strong> ' +
     escape(code.diagnostic) + '</p>' : '';
   const fullExample = '<div><h4>main.c</h4>' + codeBlock(code.source) + '</div>' +
@@ -158,8 +157,7 @@ function renderCode(code, t, {showResult = true, focus} = {}) {
       '<details class="c-full-example"><summary>' + t('Показать полную программу', 'Show the full program') +
       '</summary>' + fullExample + '</details>'
     : fullExample) + '</div>' +
-    (input || result ? '<div class="c-example-io">' + input + result + '</div>' : '') +
-    (showResult ? renderExecutionDetails(code, t) : '') +
+    (input ? '<div class="c-example-io">' + input + '</div>' : '') +
     diagnostic + '</div>';
 }
 
@@ -186,7 +184,7 @@ function explanation(lesson, t, readonly) {
     const trace = section.trace?.length ? '<ol class="c-trace">' + section.trace.map(row => '<li><dl>' +
       row.map((cell, index) => '<div>' + (traceLabels[index] ? '<dt>' + traceLabels[index] + '</dt>' : '') +
         '<dd>' + escape(cell) + '</dd></div>').join('') + '</dl></li>').join('') + '</ol>' : '';
-    const walkthrough = prediction ? '<details data-c-worked-result><summary>' +
+    const walkthrough = section.code ? '<details data-c-worked-result><summary>' +
       t('Сверить вывод и ход программы', 'Check the output and program trace') + '</summary>' +
       renderOutput(section.code, t) + renderExecutionDetails(section.code, t) + steps + trace + '</details>' : steps + trace;
     const runnable = section.code && !readonly ? '<div class="c-example-run"><button type="button" class="btn" data-c-run-example="' + index + '">' +
@@ -196,7 +194,7 @@ function explanation(lesson, t, readonly) {
       t('Шаг ', 'Step ') + (index+1) + ' / ' + lesson.sections.length + '</p><h2>' + escape(section.title) + '</h2>' +
       (section.paragraphs ?? []).map(paragraph => '<p>' + escape(paragraph) + '</p>').join('') +
       reasoning(prediction, t('Предскажите результат', 'Predict the result'), t) +
-      renderCode(section.code, t, {showResult:!prediction, focus:isWorkedExample ? teaching?.focus : undefined}) +
+      renderCode(section.code, t, {focus:isWorkedExample ? teaching?.focus : undefined}) +
       runnable + walkthrough + '</section>';
   }).join('');
   const prerequisites = lesson.prerequisites.map(item => item.text ?? item).filter(Boolean);
@@ -228,7 +226,7 @@ function selfcheck(lesson, t, responses) {
       '<details><summary>' + t('Сверить объяснение', 'Compare your explanation') + '</summary><p>' +
       escape(item.feedback) + '</p></details>';
     return '<section class="c-panel" data-c-question="' + index + '"><h2>' + escape(item.prompt) + '</h2>' +
-      renderCode(item.code, t, {showResult:false}) + (rule ? academyRecallMarkup({
+      renderCode(item.code, t) + (rule ? academyRecallMarkup({
         locale:lesson.locale, title:rule.title, rule:rule.paragraphs?.[0] ?? lesson.goal,
         explanationUrl:routeLink(lesson.locale, lesson.id) + '&at=' + encodeURIComponent(rule.id),
       }) : '') + answer + '</section>';

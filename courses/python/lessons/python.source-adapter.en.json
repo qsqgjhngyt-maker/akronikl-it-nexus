@@ -94,6 +94,49 @@
         "Suppose the source switches to JSON. Which part changes if the model still accepts the same numbers?",
         "Replace the source adapter. The sum and its tests keep accepting a list of numbers."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Agree on the data before connecting a source",
+      "paragraphs": [
+        "Here the calculation receives only a list of readings. A source may be unavailable. The adapter turns valid text into a list and reports damaged text separately. A list with zero items is still valid data.",
+        "State the boundary: the adapter returns a status and data, and the caller runs the calculation only after ready. A prepared fixture can replace the source under the same calculation contract."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Two equal reports and two different failures",
+      "paragraphs": [
+        "Predict the outcomes for an empty row, malformed text and an unavailable source. Mark which ones run summarize."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def summarize(readings):\n    return len(readings), sum(readings)\n\ndef from_text(text):\n    if text is None:\n        return 'unavailable', None\n    try:\n        return 'ready', [int(word) for word in text.split()]\n    except ValueError:\n        return 'invalid', None\n\ndef report(result):\n    status, readings = result\n    if status != 'ready':\n        print(status)\n        return\n    print(*summarize(readings))\n\nreport(('ready', [3, 0, 2]))\nfor text in ('3 0 2', '', '3 invalid 2', None):\n    report(from_text(text))\n",
+        "stdin": "",
+        "output": "3 5\n3 5\n0 0\ninvalid\nunavailable\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The fixture and text supply the same list to summarize. Zero contributes to the item count.",
+        "An empty line becomes []. The calculation runs and returns 0 0.",
+        "A damaged value stops at the adapter. An unavailable source gets a distinct label. Neither invokes the model."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Find where the status was lost",
+      "paragraphs": [
+        "If a conversion failure prints 0 0, compare from_text for '' and '3 invalid 2'. The malformed row needs invalid. Returning [] from except makes it look like a valid empty report.",
+        "If a total test depends on a file being present, locate the open call. Move reading to the adapter and pass prepared data to the calculation. Test the calculation independently with [2, 0]."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Replace one source representation",
+      "paragraphs": [
+        "Design another adapter for the text '3,0,2'. Choose inputs that prove agreement with the first adapter and prevent partial reporting. Keep one valid and one malformed case."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +161,20 @@
         "The report is identical. This shows that the calculation is independent of how records were obtained.",
         "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
       ]
+    },
+    {
+      "id": "adapter-decide-layer",
+      "kind": "explain",
+      "prompt": "The source returns '2,x,4'. Which layer should report invalid, and may the application sum 2 and 4?",
+      "feedback": "The adapter reports malformed input. Under this example's contract a bad field rejects the entire dataset, so summarize never runs and no partial sum is produced.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "adapter-same-model",
+      "kind": "explain",
+      "prompt": "Both adapters produce [4, 0]. Which outcomes agree, and which failure needs its own check?",
+      "feedback": "Both calls to the model report two readings and total 4. Check source absence separately as unavailable. A valid empty list goes through the model and produces 0 0.",
+      "recall": "gold-decision"
     }
   ],
   "skill": {

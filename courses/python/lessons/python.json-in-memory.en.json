@@ -72,7 +72,8 @@
       },
       "steps": [
         "Quotes around 4 denote a string.",
-        "JSON true becomes Python True of type bool."
+        "JSON true becomes Python True of type bool.",
+        "Follow each value after loads. An unquoted 4 becomes an int, \"4\" a str, and true a bool. Similar-looking output does not establish the required type. `type(value) is int` is true only for the first value."
       ]
     },
     {
@@ -91,7 +92,8 @@
       },
       "steps": [
         "A trailing comma before } breaks syntax.",
-        "[] gives a valid list, which fails the shape check."
+        "[] gives a valid list, which fails the shape check.",
+        "A trailing comma stops decoding, so the shape check never runs. `[]` decodes successfully as a list. Only the third input both parses and has the top-level object shape."
       ]
     },
     {
@@ -99,7 +101,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "JSONDecodeError indicates invalid syntax. Check quotes, commas and brackets first.",
-        "A KeyError or TypeError after successful decoding can indicate an unexpected shape. Check the top-level type before looking up fields."
+        "A KeyError or TypeError after successful decoding can indicate an unexpected shape. Check the top-level type before looking up fields.",
+        "If true is accepted as a quantity of one, inspect the exact type before arithmetic. If [] is called a syntax error, check whether the decode exception was merged with the shape decision."
       ]
     },
     {
@@ -140,7 +143,7 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "Why does isinstance(True, int) fail to exclude Booleans?",
-      "feedback": "bool subclasses int. An exact type check distinguishes them.",
+      "feedback": "Python bool subclasses int, so isinstance(True, int) returns True. This contract permits an exact integer only: check the top-level object before testing `type(qty) is int` and the allowed range.",
       "recall": "decode"
     }
   ],
@@ -199,7 +202,7 @@
       "An empty dictionary gives 0."
     ],
     "criteria": [
-      "Results match all control cases."
+      "Count top-level keys only; a nested stock object still occupies one key."
     ],
     "steps": [],
     "input": "One valid object with unique keys.",
@@ -254,7 +257,7 @@
         "An empty dictionary gives 0."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Count top-level keys only; a nested stock object still occupies one key."
       ],
       "steps": [],
       "input": "One valid object with unique keys.",
@@ -308,7 +311,7 @@
         "Use an exact type check."
       ],
       "criteria": [
-        "Results match all control cases."
+        "0 meets the range. true, string \"4\" and a list are rejected."
       ],
       "steps": [],
       "input": "One valid JSON line.",
@@ -376,7 +379,7 @@
         "A valid object gives shape."
       ],
       "criteria": [
-        "Results match all control cases."
+        "A trailing comma yields syntax, an object in place of an array yields shape, and an empty array yields 0."
       ],
       "steps": [],
       "input": "One possibly malformed JSON line.",
@@ -437,7 +440,7 @@
         "A nested array counts as one skipped value."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Keep negative and zero integers. Booleans, decimal numbers, strings and nested values do not contribute to the sum."
       ],
       "steps": [],
       "input": "A valid JSON line at most 500 characters long.",

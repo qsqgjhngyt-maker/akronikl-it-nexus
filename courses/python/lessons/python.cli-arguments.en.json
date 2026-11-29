@@ -72,7 +72,8 @@
       },
       "steps": [
         "argv[0] identifies the script in this command.",
-        "The argument 3 remains a string until int converts it."
+        "The argument 3 remains a string until int converts it.",
+        "argv[0] contains the launch name; argv[1:] keeps pen and the string '3'. Assignment unpacks the two items. int(count) converts text before adding one, so the second line displays pen 4."
       ]
     },
     {
@@ -91,7 +92,8 @@
       },
       "steps": [
         "item is positional. Its position identifies it; --units uses its option name.",
-        "The default of 1 is used when the option is omitted."
+        "The default of 1 is used when the option is omitted.",
+        "Both calls to parse_args receive a list without the script name. In ['pen'], item is known and units defaults to one. In the second list, --units consumes the next token '3' and type=int converts it to a number."
       ]
     },
     {
@@ -99,7 +101,8 @@
       "title": "Why the result differs",
       "paragraphs": [
         "Passing the script name to parse_args(words) fills the first positional slot incorrectly. Write out the argument list and verify it contains only the parameters.",
-        "input() reads stdin, so arguments after the file name do not appear in its input. In a local script use sys.argv or parse_args()."
+        "input() reads stdin, so arguments after the file name do not appear in its input. In a local script use sys.argv or parse_args().",
+        "If the parser rejects an extra positional argument before processing the number, check whether script.py is the first token. If display shows 3 but adding one raises TypeError, inspect the type of options.units."
       ]
     },
     {
@@ -116,7 +119,7 @@
       "id": "recall",
       "kind": "explain",
       "prompt": "Which operation reads one line from stdin?",
-      "feedback": "input().",
+      "feedback": "input() reads one line from stdin and returns it without its trailing newline. It does not retrieve launch arguments from sys.argv.",
       "recall": "idea"
     },
     {
@@ -140,8 +143,15 @@
       "id": "explain",
       "kind": "explain",
       "prompt": "What changes for input 3 if type=int is removed from add_argument('--units', ...)?",
-      "feedback": "The explicit value stays the string '3'. It prints the same but needs conversion for arithmetic.",
+      "feedback": "Without type=int, the explicit token '3' remains a string. print can hide that difference but adding integer 1 fails. Check both an explicit input and the default because they may then have different types.",
       "recall": "option"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "What arrives through sys.argv and stdin for `python labels.py pen --units 3` if the user then types a line containing 5?",
+      "feedback": "The launch name and argument tokens pen, --units, 3 arrive through sys.argv. The later line 5 is separate stdin data read by input(). The program must explicitly move data between channels.",
+      "recall": "diagnostics"
     }
   ],
   "skill": {
@@ -199,7 +209,7 @@
       "A filename alone gives 0."
     ],
     "criteria": [
-      "Results match all control cases."
+      "Exclude the launch name. A blank argument represented by its own input line still counts as one argument."
     ],
     "steps": [],
     "input": "The first line is the script name, followed by 0–10 arguments, one per line.",
@@ -254,7 +264,7 @@
         "A filename alone gives 0."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Exclude the launch name. A blank argument represented by its own input line still counts as one argument."
       ],
       "steps": [],
       "input": "The first line is the script name, followed by 0–10 arguments, one per line.",
@@ -308,7 +318,7 @@
         "The item output must never show the file name."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Pass only entries after argv[0] to parse_args. Output the item that remains."
       ],
       "steps": [],
       "input": "A script name and a one-word item on two lines.",
@@ -362,7 +372,7 @@
         "Explicit zero must remain zero."
       ],
       "criteria": [
-        "Results match all control cases."
+        "Check omitted --units, explicit 3, and explicit 0. The same numeric contract applies."
       ],
       "steps": [],
       "input": "One line of the form item or item --units n with 0–99 copies and a one-word item.",
@@ -416,7 +426,7 @@
         "An empty data line gives start for either mode."
       ],
       "criteria": [
-        "Results match all control cases."
+        "total sums the values and count counts them. Apply --start after selecting the mode, even for an empty list."
       ],
       "steps": [],
       "input": "First line: a mode and optional --start n. Second: 0–10 space-separated integers.",

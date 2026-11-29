@@ -94,6 +94,46 @@
         "Find an unordered example where multiplicity matters. How can you compare the count of each value?",
         "Compare ['A','A','B'] with ['A','B','B']. Sets are equal but frequencies differ. Use frequency dictionaries or Counter."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Compare against an independently known answer",
+      "paragraphs": [
+        "Comparing implementations shows agreement. Establish correctness separately with expected results derived from the specification. If both versions copied one formula, they can make the same boundary mistake."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Two formulas for container count",
+      "paragraphs": [
+        "A container holds four items. Record expected counts for 0, 4, 5, and 8 items and compare two approaches. Before running, identify the input on which rounding the quotient down loses an item."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def count_a(items):\n    return items // 4\n\n\ndef count_b(items):\n    return divmod(items, 4)[0]\n\n\nfor items, expected in [(0, 0), (4, 1), (5, 2), (8, 2)]:\n    actual_a = count_a(items)\n    actual_b = count_b(items)\n    print(items, actual_a == actual_b, actual_a == expected, actual_b == expected)\n",
+        "stdin": "",
+        "output": "0 True True True\n4 True True True\n5 True False False\n8 True True True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "For five items both approaches return one container. The second field shows agreement, while both comparisons against two expected containers yield ‘False’.",
+        "At 4 and 8 the error is hidden because the whole quotient is sufficient. A boundary input with a remainder exercises a different decision."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Compare the whole result",
+      "paragraphs": [
+        "When comparing lists of results with ‘zip’, first compare lengths or use list equality. Ordinary ‘zip’ does not check extra items on one side."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Change one implementation and retain the table",
+      "paragraphs": [
+        "In ‘count_b’, account for a nonzero remainder. Predict the row for 5 and rerun the same table. Explain why the second field shows disagreement specifically in the row for 5."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +158,20 @@
         "At position three. The first two match, but the shorter result has no third value.",
         "zip without a separate length check pairs only the common prefix. Compare result lengths as well."
       ]
+    },
+    {
+      "id": "gold-agreement-is-limited",
+      "kind": "explain",
+      "prompt": "Both versions report 1 for five items and capacity 4. Which check exposes the error, and where does its expected answer come from?",
+      "feedback": "Four items fill one container and the fifth needs another. The capacity determines the expected value 2, so both versions are wrong even though they agree.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-unseen-suffix",
+      "kind": "explain",
+      "prompt": "‘[2, 4]’ and ‘[2, 4, 0]’ match when compared pairwise using ‘zip’. What additional condition exposes the problem?",
+      "feedback": "Compare lengths or the complete lists. ‘zip’ ends with the shorter list, so 'every compared pair matches' misses the extra zero.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {

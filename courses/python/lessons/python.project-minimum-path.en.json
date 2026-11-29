@@ -94,6 +94,48 @@
         "Add reset. How do you show that the earlier path still works?",
         "Retain add 2, add 3, show expecting 5; add reset → show expecting 0 as a separate case."
       ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "One complete path",
+      "paragraphs": [
+        "For the first version choose an outcome a person can check end to end. Connect a small valid input, a calculation, and visible output. This establishes a working baseline before adding menus, files, or a second operation."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Estimate charging time",
+      "paragraphs": [
+        "A classroom planner knows the number of batteries and the capacity of one rack. Each round lasts 20 minutes. First implement a path from two numbers to the waiting time. Before running, count the rounds for seven batteries and three slots."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def estimate_minutes(batteries, slots):\n    whole, remainder = divmod(batteries, slots)\n    rounds = whole + (1 if remainder else 0)\n    return rounds * 20\n\n\ndef process(line):\n    batteries, slots = map(int, line.split())\n    return f\"minutes {estimate_minutes(batteries, slots)}\"\n\n\nprint(process(input()))\n",
+        "stdin": "7 3\n",
+        "output": "minutes 60\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "‘process’ extracts 7 and 3. The model receives the two numbers in the expected form.",
+        "‘divmod’ yields two full rounds and one remaining battery. A third round is needed, giving 60.",
+        "The line ‘minutes 60’ completes the path. Rerun this check after adding a menu or handling malformed input."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Preserve the first working check",
+      "paragraphs": [
+        "This example accepts two positive integers by contract. When extending it, test zero slots separately. Otherwise division by zero interrupts calculation.",
+        "If the calculation reports 40 for seven batteries, the model can already be checked without a settings screen. Compare exact division at 6 and a remainder at 7."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Prepare two short checks",
+      "paragraphs": [
+        "Run with ‘6 3’, then with ‘7 3’. Write down expected answers of 40 and 60 first. When adding validation, keep both alongside the new case ‘7 0’."
+      ]
     }
   ],
   "selfcheck": [
@@ -118,6 +160,20 @@
         "5 if every successful update feeds the next operation.",
         "If show prints 3, check whether the second request adds to the balance or starts a new model."
       ]
+    },
+    {
+      "id": "gold-small-path",
+      "kind": "explain",
+      "prompt": "The planner needs storage, settings, and a calculation. What minimum path establishes that the calculation can be used?",
+      "feedback": "Use a known valid input, pass the two numbers to the calculation, and display the result. For ‘7 3’ the observable response is ‘minutes 60’. A settings screen alone does not establish this path.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-protect-baseline",
+      "kind": "explain",
+      "prompt": "After adding error handling, ‘7 3’ yields ‘minutes 40’ while ‘6 3’ still yields ‘minutes 40’. What model value should you compare?",
+      "feedback": "Compare the remainders. There is none for 6 and one for 7. Ignoring a nonzero remainder explains the missing round.",
+      "recall": "gold-diagnosis"
     }
   ],
   "skill": {
