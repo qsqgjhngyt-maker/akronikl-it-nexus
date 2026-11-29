@@ -106,6 +106,13 @@ function explanation({lesson,t}) {
         </details>` : steps+trace}</section>`;
   }).join('');
   const prerequisites=lesson.prerequisites.map(value=>value.text??value);
+  const sources = new Map();
+  for (const term of lesson.terms ?? []) {
+    const {url, section} = term.source ?? {};
+    if (section && /^https:\/\//.test(url) && !sources.has(url)) sources.set(url, section);
+  }
+  const bibliography = [...sources].map(([url, section]) =>
+    `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(section)}</a></li>`).join('');
   return `<div class="c-reading">${contents}<div><header class="c-intro"><h2>${escape(lesson.title)}</h2>
     ${teaching.scene?`<p class="c-intro-scene">${escape(teaching.scene)}</p>`:''}<p>${escape(lesson.goal)}</p>
     ${prerequisites.length?`<h3>${t('Что пригодится','What you will use')}</h3>${bullets(prerequisites)}`:''}</header>${rendered}
@@ -114,7 +121,7 @@ function explanation({lesson,t}) {
       <details><summary>${t('Сверить диагностику','Compare the diagnostic')}</summary>
       ${code(Array.isArray(item.stderrIncludes)?item.stderrIncludes.join('\n'):item.stderrIncludes)}
       ${item.explanation?`<p>${escape(item.explanation)}</p>`:''}</details></section>`).join('')}
-    ${academyLessonResourcesMarkup(lesson.locale)}
+    ${academyLessonResourcesMarkup(lesson.locale,{sources:bibliography?`<ul>${bibliography}</ul>`:''})}
   </div></div>`;
 }
 

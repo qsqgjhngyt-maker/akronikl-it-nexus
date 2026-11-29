@@ -22,7 +22,7 @@ const dto = new Map([
 ]);
 const cases = [
   ['cpp','cpp.programming-process'],
-  ['c','c.first-program'],
+  ['c','c.header-guards'],
   ['onec','onec.p2.topic-1'],
   ['1c-enterprise','1c-enterprise.a2.topic-1'],
   ['python','python.first-program'],
@@ -113,6 +113,19 @@ try {
       const lessonResources = root.locator('[data-academy-lesson-resources]');
       assert.equal(await lessonResources.getByRole('heading').innerText(),locale==='en'?'Study resources':'Материалы по теме');
       assert.equal(await lessonResources.locator('[data-academy-resource-kind]').count(),2);
+      const sources = lessonResources.getByText(locale==='en'?'Sources used in the explanation':'Источники объяснения', {exact:true});
+      await sources.press('Enter');
+      const citations = lessonResources.locator('details[open] a');
+      await citations.first().waitFor();
+      assert.ok(await citations.evaluateAll(nodes=>nodes.every(node=>node.protocol==='https:' && node.target==='_blank')));
+      if (course === 'c') {
+        const draft = lessonResources.getByRole('link', {name:locale==='en'?'WG14 C17 draft (PDF, free)':'Проект C17 от WG14 (PDF, бесплатно)'});
+        const edition = lessonResources.getByRole('link', {name:locale==='en'?'2018 edition in the IEC catalogue (paid)':'Издание 2018 года в каталоге IEC (платно)'});
+        assert.equal(await draft.getAttribute('href'),'https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2176.pdf');
+        assert.equal(await edition.getAttribute('href'),'https://webstore.iec.ch/en/publication/63478');
+      }
+      if (width===390) await lessonResources.screenshot({path:path.join(out,course+'-'+locale+'-390-sources.png')});
+      await sources.press('Enter');
       assert.equal(await menu.getAttribute('aria-expanded'),'false');
       const menuLinks = new Map();
       for (const kind of ['reading','video']) {

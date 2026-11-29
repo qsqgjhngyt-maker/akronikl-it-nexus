@@ -20,6 +20,10 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
 const localized = (entry, locale) => entry?.[locale] ?? entry?.ru ?? '';
 const dataRoot = new URL('../courses/c/', import.meta.url);
+const c17Standard = {
+  draft:'https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2176.pdf',
+  published:'https://webstore.iec.ch/en/publication/63478',
+};
 
 let styleReady;
 function ensureCCourseStyle() {
@@ -201,8 +205,14 @@ function explanation(lesson, t, readonly) {
       runnable + walkthrough + '</section>';
   }).join('');
   const prerequisites = lesson.prerequisites.map(item => item.text ?? item).filter(Boolean);
-  const bibliography = (lesson.reading ?? []).map(item => '<li><strong>' + escape(item.title) + '</strong> ' +
-    escape([item.edition, item.section].filter(Boolean).join(' · ')) + '<p>' + escape(item.purpose) + '</p></li>').join('');
+  const bibliography = (lesson.reading ?? []).map(item => {
+    const links = item.id === 'c17' ? '<p><a href="' + c17Standard.draft + '" target="_blank" rel="noopener noreferrer">' +
+      t('Проект C17 от WG14 (PDF, бесплатно)', 'WG14 C17 draft (PDF, free)') + '</a> · <a href="' +
+      c17Standard.published + '" target="_blank" rel="noopener noreferrer">' +
+      t('Издание 2018 года в каталоге IEC (платно)', '2018 edition in the IEC catalogue (paid)') + '</a></p>' : '';
+    return '<li><strong>' + escape(item.title) + '</strong> ' +
+      escape([item.edition, item.section].filter(Boolean).join(' · ')) + '<p>' + escape(item.purpose) + '</p>' + links + '</li>';
+  }).join('');
   const diagnostics = (lesson.diagnosticExercises ?? []).map(item =>
     '<section class="c-panel"><h2>' + (item.phase === 'link' ? t('Разбор ошибки компоновки', 'Read a linker diagnostic') : t('Разбор ошибки компиляции', 'Read a compiler diagnostic')) + '</h2>' +
     '<p>' + t('Найдите место ошибки в программе и сравните его с сообщением компилятора.', 'Find the error in the program and compare its location with the compiler message.') +
