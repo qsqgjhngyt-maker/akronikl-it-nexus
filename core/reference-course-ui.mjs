@@ -6,6 +6,7 @@ export const referenceCourseStyles=`
  .r3-lesson .reference-help,.r3-lesson .reference-continuation{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
  .r3-lesson .reference-continuation{padding:16px 0;border-top:1px solid #607d98;background:#0b1929}
  .r3-lesson .reference-continuation p{font-size:.85rem;line-height:1.5;margin:0}
+ .r3-lesson .term-drawer.reference-dialog{line-height:inherit}
  .term-drawer.reference-dialog .reference-syntax{padding:0;margin:10px 0;border:0;font-size:13px}
  .term-drawer.reference-dialog .reference-syntax h4{font-size:13px;margin:12px 0 6px}
  .term-drawer.reference-dialog .reference-syntax pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;padding:12px;font-size:12px}
