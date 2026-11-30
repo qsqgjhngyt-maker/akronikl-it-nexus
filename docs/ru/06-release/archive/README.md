@@ -1,0 +1,103 @@
+# Архив документации Nexus
+
+Здесь собраны исторические документы о выпусках, изменениях и архитектуре. Версия указана в имени каждого файла.
+
+Для текущего состояния проекта используйте [актуальную сводку](../../00-project/AKRONIKL_IT_NEXUS_MASTER_HANDOFF_2026-12-01_RU.md) и [процесс выпуска](../RELEASE_PROCESS.md).
+
+Исторические пути доступны в [снимке до переноса](https://github.com/qsqgjhngyt-maker/akronikl-it-nexus/tree/ffaa88a2d75188c30a2a744e8fbdbecb4971718d).
+
+## Изменения архитектуры
+
+- [ARCHITECTURE_DELTA_v0.1.0-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.0-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.1-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.1-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.2-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.2-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.2-alpha.2.md](architecture/ARCHITECTURE_DELTA_v0.1.2-alpha.2.md)
+- [ARCHITECTURE_DELTA_v0.1.2-alpha.3.md](architecture/ARCHITECTURE_DELTA_v0.1.2-alpha.3.md)
+- [ARCHITECTURE_DELTA_v0.1.2-alpha.4.1.md](architecture/ARCHITECTURE_DELTA_v0.1.2-alpha.4.1.md)
+- [ARCHITECTURE_DELTA_v0.1.2-alpha.4.md](architecture/ARCHITECTURE_DELTA_v0.1.2-alpha.4.md)
+- [ARCHITECTURE_DELTA_v0.1.3-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.3-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.4-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.4-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.4-alpha.2.md](architecture/ARCHITECTURE_DELTA_v0.1.4-alpha.2.md)
+- [ARCHITECTURE_DELTA_v0.1.5-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.5-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.5-alpha.2.2.md](architecture/ARCHITECTURE_DELTA_v0.1.5-alpha.2.2.md)
+- [ARCHITECTURE_DELTA_v0.1.5-alpha.2.md](architecture/ARCHITECTURE_DELTA_v0.1.5-alpha.2.md)
+- [ARCHITECTURE_DELTA_v0.1.6-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.6-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.6-alpha.2.1.md](architecture/ARCHITECTURE_DELTA_v0.1.6-alpha.2.1.md)
+- [ARCHITECTURE_DELTA_v0.1.6-alpha.2.md](architecture/ARCHITECTURE_DELTA_v0.1.6-alpha.2.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.1.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.1.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.2.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.2.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.1.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.1.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.2.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.2.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.3.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.1.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.1.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.2.1.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.2.1.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.2.2.1.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.2.2.1.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.2.2.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.2.2.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.2.4.3.2.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.2.4.3.2.md)
+- [ARCHITECTURE_DELTA_v0.1.7-alpha.2.4.4.md](architecture/ARCHITECTURE_DELTA_v0.1.7-alpha.2.4.4.md)
+
+## Журналы изменений
+
+- [CHANGELOG_v0.1.1-alpha.1.md](changelogs/CHANGELOG_v0.1.1-alpha.1.md)
+- [CHANGELOG_v0.1.2-alpha.1.md](changelogs/CHANGELOG_v0.1.2-alpha.1.md)
+- [CHANGELOG_v0.1.2-alpha.2.md](changelogs/CHANGELOG_v0.1.2-alpha.2.md)
+- [CHANGELOG_v0.1.2-alpha.3.md](changelogs/CHANGELOG_v0.1.2-alpha.3.md)
+- [CHANGELOG_v0.1.2-alpha.4.1.md](changelogs/CHANGELOG_v0.1.2-alpha.4.1.md)
+- [CHANGELOG_v0.1.2-alpha.4.md](changelogs/CHANGELOG_v0.1.2-alpha.4.md)
+- [CHANGELOG_v0.1.3-alpha.1.md](changelogs/CHANGELOG_v0.1.3-alpha.1.md)
+- [CHANGELOG_v0.1.4-alpha.1.md](changelogs/CHANGELOG_v0.1.4-alpha.1.md)
+- [CHANGELOG_v0.1.4-alpha.2.1.md](changelogs/CHANGELOG_v0.1.4-alpha.2.1.md)
+- [CHANGELOG_v0.1.4-alpha.2.2.md](changelogs/CHANGELOG_v0.1.4-alpha.2.2.md)
+- [CHANGELOG_v0.1.4-alpha.2.md](changelogs/CHANGELOG_v0.1.4-alpha.2.md)
+- [CHANGELOG_v0.1.5-alpha.1.md](changelogs/CHANGELOG_v0.1.5-alpha.1.md)
+- [CHANGELOG_v0.1.5-alpha.2.1.md](changelogs/CHANGELOG_v0.1.5-alpha.2.1.md)
+- [CHANGELOG_v0.1.5-alpha.2.2.md](changelogs/CHANGELOG_v0.1.5-alpha.2.2.md)
+- [CHANGELOG_v0.1.5-alpha.2.md](changelogs/CHANGELOG_v0.1.5-alpha.2.md)
+- [CHANGELOG_v0.1.6-alpha.1.md](changelogs/CHANGELOG_v0.1.6-alpha.1.md)
+- [CHANGELOG_v0.1.6-alpha.2.1.md](changelogs/CHANGELOG_v0.1.6-alpha.2.1.md)
+- [CHANGELOG_v0.1.6-alpha.2.md](changelogs/CHANGELOG_v0.1.6-alpha.2.md)
+- [CHANGELOG_v0.1.7-alpha.1.1.md](changelogs/CHANGELOG_v0.1.7-alpha.1.1.md)
+- [CHANGELOG_v0.1.7-alpha.1.2.md](changelogs/CHANGELOG_v0.1.7-alpha.1.2.md)
+- [CHANGELOG_v0.1.7-alpha.1.3.1.md](changelogs/CHANGELOG_v0.1.7-alpha.1.3.1.md)
+- [CHANGELOG_v0.1.7-alpha.1.3.2.md](changelogs/CHANGELOG_v0.1.7-alpha.1.3.2.md)
+- [CHANGELOG_v0.1.7-alpha.1.3.md](changelogs/CHANGELOG_v0.1.7-alpha.1.3.md)
+- [CHANGELOG_v0.1.7-alpha.1.md](changelogs/CHANGELOG_v0.1.7-alpha.1.md)
+- [CHANGELOG_v0.1.7-alpha.2.1.md](changelogs/CHANGELOG_v0.1.7-alpha.2.1.md)
+- [CHANGELOG_v0.1.7-alpha.2.2.1.md](changelogs/CHANGELOG_v0.1.7-alpha.2.2.1.md)
+- [CHANGELOG_v0.1.7-alpha.2.2.md](changelogs/CHANGELOG_v0.1.7-alpha.2.2.md)
+- [CHANGELOG_v0.1.7-alpha.2.4.3.2.md](changelogs/CHANGELOG_v0.1.7-alpha.2.4.3.2.md)
+
+## Журналы проекта
+
+- [PROJECT_JOURNAL_v0.1.7-alpha.2.2.1.md](journals/PROJECT_JOURNAL_v0.1.7-alpha.2.2.1.md)
+- [PROJECT_JOURNAL_v0.1.7-alpha.2.4.3.2.md](journals/PROJECT_JOURNAL_v0.1.7-alpha.2.4.3.2.md)
+
+## Описания выпусков
+
+- [RELEASE_v0.1.1-alpha.1.md](releases/RELEASE_v0.1.1-alpha.1.md)
+- [RELEASE_v0.1.2-alpha.1.md](releases/RELEASE_v0.1.2-alpha.1.md)
+- [RELEASE_v0.1.2-alpha.2.md](releases/RELEASE_v0.1.2-alpha.2.md)
+- [RELEASE_v0.1.2-alpha.3.md](releases/RELEASE_v0.1.2-alpha.3.md)
+- [RELEASE_v0.1.2-alpha.4.1.md](releases/RELEASE_v0.1.2-alpha.4.1.md)
+- [RELEASE_v0.1.2-alpha.4.md](releases/RELEASE_v0.1.2-alpha.4.md)
+- [RELEASE_v0.1.3-alpha.1.md](releases/RELEASE_v0.1.3-alpha.1.md)
+- [RELEASE_v0.1.4-alpha.1.md](releases/RELEASE_v0.1.4-alpha.1.md)
+- [RELEASE_v0.1.4-alpha.2.1.md](releases/RELEASE_v0.1.4-alpha.2.1.md)
+- [RELEASE_v0.1.4-alpha.2.2.md](releases/RELEASE_v0.1.4-alpha.2.2.md)
+- [RELEASE_v0.1.4-alpha.2.md](releases/RELEASE_v0.1.4-alpha.2.md)
+- [RELEASE_v0.1.5-alpha.1.md](releases/RELEASE_v0.1.5-alpha.1.md)
+- [RELEASE_v0.1.5-alpha.2.1.md](releases/RELEASE_v0.1.5-alpha.2.1.md)
+- [RELEASE_v0.1.5-alpha.2.2.md](releases/RELEASE_v0.1.5-alpha.2.2.md)
+- [RELEASE_v0.1.5-alpha.2.md](releases/RELEASE_v0.1.5-alpha.2.md)
+- [RELEASE_v0.1.6-alpha.1.md](releases/RELEASE_v0.1.6-alpha.1.md)
+- [RELEASE_v0.1.6-alpha.2.1.md](releases/RELEASE_v0.1.6-alpha.2.1.md)
+- [RELEASE_v0.1.6-alpha.2.md](releases/RELEASE_v0.1.6-alpha.2.md)
+- [RELEASE_v0.1.7-alpha.1.1.md](releases/RELEASE_v0.1.7-alpha.1.1.md)
+- [RELEASE_v0.1.7-alpha.1.2.md](releases/RELEASE_v0.1.7-alpha.1.2.md)
+- [RELEASE_v0.1.7-alpha.1.3.1.md](releases/RELEASE_v0.1.7-alpha.1.3.1.md)
+- [RELEASE_v0.1.7-alpha.1.3.2.md](releases/RELEASE_v0.1.7-alpha.1.3.2.md)
+- [RELEASE_v0.1.7-alpha.1.3.md](releases/RELEASE_v0.1.7-alpha.1.3.md)
+- [RELEASE_v0.1.7-alpha.1.md](releases/RELEASE_v0.1.7-alpha.1.md)
+- [RELEASE_v0.1.7-alpha.2.1.md](releases/RELEASE_v0.1.7-alpha.2.1.md)
+- [RELEASE_v0.1.7-alpha.2.2.md](releases/RELEASE_v0.1.7-alpha.2.2.md)
+- [RELEASE_v0.1.7-alpha.2.4.3.2.md](releases/RELEASE_v0.1.7-alpha.2.4.3.2.md)
