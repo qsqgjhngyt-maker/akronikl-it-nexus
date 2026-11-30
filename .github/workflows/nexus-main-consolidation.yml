@@ -1,7 +1,13 @@
-name: Nexus — проверка кандидата консолидации
+name: Nexus — актуальная регрессия main
 
 on:
   workflow_call:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**/*.md']
 
 permissions:
   contents: read
@@ -12,8 +18,7 @@ env:
 
 jobs:
   scope:
-    if: github.head_ref == 'feature/nexus-main-consolidation-02-20261201'
-    name: Точное дерево будущего main и сохранность выпуска
+    name: Точный коммит и правила маршрутизации
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -24,9 +29,20 @@ jobs:
         with:
           node-version: '24'
       - name: Сверить коммиты, файлы, уроки и SHA инструментария
+        if: github.head_ref == 'feature/nexus-main-consolidation-02-20261201'
         env:
           NEXUS_CONSOLIDATION_EVIDENCE: ${{ runner.temp }}/consolidation-scope.json
         run: node tools/check-nexus-consolidation.mjs
+      - name: Сверить дерево текущей версии и выполнить проверки маршрутизации
+        if: github.head_ref != 'feature/nexus-main-consolidation-02-20261201'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$(git show -s --format=%P HEAD)" = "$NEXUS_CONSOLIDATION_BASE $NEXUS_CONSOLIDATION_HEAD"
+          fi
+          git show -s --format='{"commit":"%H","tree":"%T","parents":"%P"}' HEAD > "$RUNNER_TEMP/consolidation-scope.json"
+          node --test tests/content-publication-route.test.mjs tests/onec-historical-routing.test.mjs tests/onec-platform-ci-route.test.mjs tests/nexus-main-ci-routing.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -71,6 +87,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/academy-gold-content.test.mjs tests/academy-gold-module2-content.test.mjs tests/academy-gold-module6-content.test.mjs tests/content-contract.test.mjs tests/c-course-content.test.mjs tests/onec-content.test.mjs tests/python-foundation-brain.test.mjs tests/python-runtime-pack.test.mjs tests/python-nested-generation.test.mjs tests/akronikl-knowledge.test.mjs tests/akronikl-brain-guidance.test.mjs tests/akronikl-brain-learner.test.mjs tests/akronikl-brain-memory.test.mjs
+      - name: Проверить текущие правила итоговой работы C++
+        run: node --test tests/course-final-automatic.test.mjs tests/course-final-bff.test.mjs tests/course-final-service.test.mjs tests/course-final-contract.test.mjs tests/course-final-purge.test.mjs tests/course-final-client.test.mjs
 
   native:
     needs: scope

@@ -4,6 +4,39 @@ export const ROUTE_FILE='tools/content-publication-route.mjs',SCOPE_FILE='docs/r
 export const normalizeRouting=(file,bytes)=>file===WORKFLOW?bytes.toString().replace(/NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA: '[a-f0-9]{40}'/,"NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA: '"+'0'.repeat(40)+"'"):bytes;
 export const hashRouting=(file,bytes)=>createHash('sha256').update(normalizeRouting(file,bytes)).digest('hex');
 const protectedPath=p=>/^(?:release\/|releases\/|runtime-packs\/|course-final\/|entry-assets\/|core\/|pwa\/|sandbox\/|project-studio\/|cloudflare\/|server-access\/|sync\/|collaboration\/|content\/schemas\/|\.github\/)/.test(p)||/^courses\/(?:cpp|programming)\//.test(p)||/^courses\/[^/]+$/.test(p)||/^docs\/ru\/03-content\/CPP_.*(?:SCOPE|RECEIPT).*\.json$/.test(p)||/^(?:release-candidate\.json|version\.json|BUILD_MANIFEST\.json)$/.test(p);
+const archiveFolders = new Map([
+ ['ARCHITECTURE_DELTA', 'architecture'],
+ ['CHANGELOG', 'changelogs'],
+ ['PROJECT_JOURNAL', 'journals'],
+ ['RELEASE', 'releases'],
+]);
+
+function archiveDestination(file) {
+ const family = /^(ARCHITECTURE_DELTA|CHANGELOG|PROJECT_JOURNAL|RELEASE)_v\d[\w.-]*\.md$/.exec(file)?.[1];
+ return family ? `docs/ru/06-release/archive/${archiveFolders.get(family)}/${file}` : null;
+}
+
+export function classifyArchiveMaintenance(rows, readObject) {
+ const removed = rows.filter(row => row.status === 'D');
+ if (!removed.length) return null;
+ const changed = new Map(rows.map(row => [row.path, row]));
+ const markdownChange = ({ path: file, status, mode }) =>
+  ['A', 'M'].includes(status) && mode === '100644' && !protectedPath(file) &&
+  (file === 'README.md' || file === 'README.en.md' || /^docs\/.+\.md$/.test(file));
+ if (!rows.every(row => row.status === 'D' || markdownChange(row))) return null;
+
+ const archiveMoves = [];
+ for (const { path: from } of removed) {
+  const to = archiveDestination(from);
+  if (!to || changed.get(to)?.status !== 'A') return null;
+  const original = readObject('base', from);
+  const archived = readObject('head', to);
+  if (!original || original !== archived) return null;
+  archiveMoves.push({ from, to, blob: original });
+ }
+ return { kind: 'documentation-review', publicationRequested: false, releaseEligible: false, archiveMoves };
+}
+
 export function classifyContentChanges(rows,{bootstrapPaths=[]}={}){
  assert.ok(Array.isArray(rows)&&rows.length,'EMPTY_DIFF');const approved=new Set(bootstrapPaths),ids=new Set(rows.map(r=>/^courses\/([a-z0-9][a-z0-9-]*)\//.exec(r.path)?.[1]).filter(Boolean));
  const decisions=rows.map(row=>{
@@ -104,10 +137,17 @@ export function inspectRoute({base,head,trusted,branch,pr,event},git){
  const bootstrapPaths=hasBase?[]:verifyBootstrap(JSON.parse(bytes(trusted,SCOPE_FILE)),p=>({bytes:bytes(head,p),mode:mode(head,p)}));
  if(!hasBase)assert.ok(bytes(head,SCOPE_FILE).equals(bytes(trusted,SCOPE_FILE)),'IMMUTABLE_BOOTSTRAP_SCOPE');
  const parts=git('diff','--no-renames','--name-status','-z',base,head).toString().split('\0').filter(Boolean),rows=[];for(let i=0;i<parts.length;i+=2)rows.push({status:parts[i],path:parts[i+1],mode:mode(head,parts[i+1])});
- const result=classifyContentChanges(rows,{bootstrapPaths});
+ const content=classifyContentChanges(rows,{bootstrapPaths});
+ const readObject = (side, file) => {
+  const ref = side === 'base' ? base : head;
+  const entry = git('--literal-pathspecs', 'ls-tree', '-z', ref, '--', file).toString();
+  return /^100644 blob ([a-f0-9]{40})\t/.exec(entry)?.[1];
+ };
+ const documentation = hasBase ? classifyArchiveMaintenance(rows, readObject) : null;
+ const result = documentation ?? content;
  return{...result,base,head,trusted,bootstrap:!hasBase,scope:'candidate review only; historical release admission unchanged'};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const git=(...args)=>execFileSync('git',args,{maxBuffer:128e6,stdio:['ignore','pipe','pipe']});
- try{const result=inspectRoute({base:process.env.NEXUS_ROUTE_BASE,head:process.env.NEXUS_ROUTE_HEAD,trusted:process.env.NEXUS_ROUTE_TRUSTED,branch:process.env.NEXUS_ROUTE_BRANCH,pr:process.env.NEXUS_ROUTE_PR,event:process.env.GITHUB_EVENT_NAME},git);fs.writeFileSync('content-publication-scope.json',JSON.stringify(result,null,2)+'\n');if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'kind='+result.kind+'\n');console.log(result.kind==='content-review'?'CONTENT REVIEW: historical publication NOT REQUESTED; releaseEligible=false':'HISTORICAL RELEASE: exact receipt/security gates remain required');}catch(e){fs.writeFileSync('content-publication-scope.json',JSON.stringify({status:'FAIL',reason:e.message,releaseEligible:false},null,2)+'\n');throw e;}
+ try{const result=inspectRoute({base:process.env.NEXUS_ROUTE_BASE,head:process.env.NEXUS_ROUTE_HEAD,trusted:process.env.NEXUS_ROUTE_TRUSTED,branch:process.env.NEXUS_ROUTE_BRANCH,pr:process.env.NEXUS_ROUTE_PR,event:process.env.GITHUB_EVENT_NAME},git);fs.writeFileSync('content-publication-scope.json',JSON.stringify(result,null,2)+'\n');if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'kind='+result.kind+'\n');console.log(result.kind==='historical-release'?'HISTORICAL RELEASE: exact receipt/security gates remain required':result.kind+' / NO RELEASE ADMISSION');}catch(e){fs.writeFileSync('content-publication-scope.json',JSON.stringify({status:'FAIL',reason:e.message,releaseEligible:false},null,2)+'\n');throw e;}
 }
