@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {academyCourseCards,courseCardFacts,topicsCountLabel} from '../core/academy-course-cards.js';
+import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
 
-const catalog=JSON.parse(readFileSync(new URL('../courses/catalog.json',import.meta.url),'utf8'));
+const catalog=JSON.parse(readAcademyCardCatalog(fileURLToPath(new URL('../',import.meta.url))));
 const courses=academyCourseCards(catalog).filter(course=>course.status==='available-alpha'&&course.profile).map(course=>course.profile);
 const coursePlural={one:'курс',few:'курса',many:'курсов'};
 

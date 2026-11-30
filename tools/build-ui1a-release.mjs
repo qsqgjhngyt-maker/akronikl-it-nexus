@@ -7,6 +7,7 @@ import {withStartupCover} from '../core/startup-intro-cover.js';
 import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 import {staticMime} from '../pwa/static-mime.js';
 import {PIPER_PUBLIC_ASSETS} from '../akronikl/experience/piper-assets.js';
+import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
 const {build}=createRequire(new URL('../server-access/package.json',import.meta.url))('esbuild');
 const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i+1]:null},source=path.resolve(value('--source')||fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(value('--out')||path.join(source,'dist-ui1a'));
 if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя писать build поверх исходников');
@@ -37,7 +38,17 @@ if(value('--generation')){
  if(versionMetadata.releaseCandidate)Object.assign(versionMetadata.releaseCandidate,{version:config.version,assetGeneration:config.assetGeneration});
 }
 const versionBytes=value('--generation')?Buffer.from(JSON.stringify(versionMetadata,null,2)+'\n'):await readFile(path.join(source,'version.json'));
-for(const file of files){const b=file==='version.json'?versionBytes:file==='core/startup-intro.js'?(await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'})).outputFiles[0].contents:await readFile(path.join(source,file));await output(prefix+file,b,file);if(process.argv.includes('--startup-smooth')&&file.startsWith('intro-media/cinematic-v4/'))await output(file,b,'Публичный CDN: '+file)}
+for(const file of files){
+ let bytes;
+ if(file==='version.json')bytes=versionBytes;
+ else if(file==='courses/catalog.json')bytes=readAcademyCardCatalog(source);
+ else if(file==='core/startup-intro.js'){
+  const intro=await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'});
+  bytes=intro.outputFiles[0].contents;
+ }else bytes=await readFile(path.join(source,file));
+ await output(prefix+file,bytes,file);
+ if(process.argv.includes('--startup-smooth')&&file.startsWith('intro-media/cinematic-v4/'))await output(file,bytes,'Публичный CDN: '+file);
+}
 // Полный комплект курса сохраняет и стабильные CDN URL заставки. Эти медиа
 // по-прежнему исключаются из обязательного public graph Service Worker.
 if(config.publication?.module==='cpp-course-final')for(const file of files.filter(f=>f.startsWith('intro-media/'))){if(!records.some(r=>r.file===file))await output(file,await readFile(path.join(source,file)),'Стабильный публичный CDN: '+file)}

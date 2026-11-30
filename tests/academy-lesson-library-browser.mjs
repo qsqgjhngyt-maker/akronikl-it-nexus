@@ -4,6 +4,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {GATEWAY_ORIGIN as origin} from '../server-access/bff/account-read.mjs';
 import {staticMime} from '../pwa/static-mime.js';
+import {courseCardFacts} from '../core/academy-course-cards.js';
 import {decodeFixturePathname, resolveFixtureFile} from './helpers/public-fixture-path.mjs';
 
 const frontend = path.resolve(process.env.NEXUS_FRONTEND_DIR);
@@ -28,6 +29,9 @@ const cases = [
   ['python','python.first-program'],
 ].flatMap(([course,lesson]) => ['ru','en'].flatMap(locale =>
   [1440,390,320].map(width => [course,lesson,locale,width])));
+const publishedCounts = [
+  ['cpp',67,6],['c',65,12],['python',80,12],['onec',52,12],['1c-enterprise',32,8],
+];
 const routeRoot = (page,course,lesson) => course==='c' ? page.locator('[data-c-course][data-c-lesson]') :
   course==='python' ? page.locator('[data-python-course][data-python-lesson]') :
     page.locator('[data-r3-topic="'+lesson+'"][data-r3-ready="true"]');
@@ -262,6 +266,16 @@ try {
       }
       await page.locator('[data-academy-back="academy"]').click();
       await page.waitForURL(url=>new URLSearchParams(url.hash.slice(1)).get('view')==='academy');
+      if (course==='cpp') {
+        for(const [id,topics,modules] of publishedCounts){
+          const card=page.locator(`[data-academy-course="${id}"]`);
+          await card.waitFor();
+          assert.equal(await card.getAttribute('href'),'#course='+id);
+          assert.equal(await card.locator('p').first().innerText(),courseCardFacts({topics,modules},locale));
+          const box=await card.boundingBox();
+          assert.ok(box&&box.x>=0&&box.x+box.width<=width+1,`${id}/${locale}/${width}: карточка помещается в окне`);
+        }
+      }
       if (course==='cpp'&&locale==='ru'&&width===1440) {
         await page.evaluate(async release=>{
           const [{createProject},{withProjectWriter}]=await Promise.all([
@@ -285,7 +299,7 @@ try {
         await page.screenshot({path:path.join(out,'my-projects-online.png')});
       }
       assert.deepEqual(errors,[]);
-      checks.push({course,lesson,locale,width,catalogRequests:catalogRequests.length,externalRequests,noEmbed:true,programmeTiles:true,backRoutes:true,sharedHelp:true});
+      checks.push({course,lesson,locale,width,catalogRequests:catalogRequests.length,externalRequests,noEmbed:true,programmeTiles:true,backRoutes:true,sharedHelp:true,courseCounts:course==='cpp'?publishedCounts.length:0});
     } catch (error) {
       const page = context.pages()[0];
       if (page) await page.screenshot({path:path.join(out,course+'-'+locale+'-'+width+'-failure.png')}).catch(()=>{});
