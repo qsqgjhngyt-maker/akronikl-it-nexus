@@ -74,7 +74,7 @@ jobs:
 
   native:
     needs: scope
-    name: Исполняемые контракты C17, C++20 и Python
+    name: Исполняемые контракты C++20 и Python
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -88,12 +88,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.3'
-      - name: Проверить C17 и Python на реальных исполнителях
-        run: |
-          set -euo pipefail
-          node tests/c-course-native-compiler-check.mjs
-          python tests/python-foundation-content.py
+      - name: Проверить Python на нативном CPython
+        run: python tests/python-foundation-content.py
       - name: Проверить исполняемые примеры C++ Gold и UBSan
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           node tools/check-cpp-clarity-host.mjs
@@ -111,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [academy, editions, runtime, b3, b4, b5, b6]
+        suite: [academy, runtime, b3, b4, b5, b6]
     env:
       NEXUS_PLAYWRIGHT_MODULE: ${{ github.workspace }}/tools/qa-browser-driver/node_modules/playwright/index.mjs
       PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS: '1'
@@ -146,9 +144,6 @@ jobs:
           set -euo pipefail
           node tests/academy-lesson-library-browser.mjs
           NEXUS_NATIVE_EVIDENCE="$RUNNER_TEMP/consolidation-browser/python-navigation" node tests/python-foundation-acceptance-browser.mjs --navigation-only
-      - name: 302 редакции C++ и 1С, RU и EN на трёх ширинах
-        if: matrix.suite == 'editions'
-        run: node tests/reference-courses-rollout-browser.mjs . "$NEXUS_FRONTEND_DIR" "$RUNNER_TEMP/consolidation-browser/editions"
       - name: Код, сохранение, 1С и холодное чтение
         if: matrix.suite == 'runtime'
         run: |

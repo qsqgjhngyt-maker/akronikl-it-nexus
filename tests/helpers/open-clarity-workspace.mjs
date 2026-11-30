@@ -45,12 +45,11 @@ export async function checkOnecWorkSurfaces(root,page,out,filename,ownCode,repor
 
  const report=root.locator('[data-r3-report]');
  await report.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+ await report.click();
  const reportGeometry=await report.evaluate(node=>{
   const bounds=el=>{const box=el.getBoundingClientRect();return {x:box.x,y:box.y,right:box.right,bottom:box.bottom,width:box.width,height:box.height};};
   const rect=bounds(node),stage=node.getRootNode();
-  const x=(rect.x+rect.right)/2,y=(Math.max(rect.y,0)+Math.min(rect.bottom,innerHeight))/2;
-  const target=stage.elementFromPoint(x,y);
-  return {rect,save:bounds(stage.querySelector('[data-r3-record]')),value:node.value,reachable:target===node||node.contains(target),viewportWidth:innerWidth};
+  return {rect,save:bounds(stage.querySelector('[data-r3-record]')),value:node.value,reachable:stage.activeElement===node,viewportWidth:innerWidth};
  });
  assert.equal(reportGeometry.value,reportValue);
  assert.ok(reportGeometry.rect.width>0&&reportGeometry.rect.height>0&&reportGeometry.save.width>0);
