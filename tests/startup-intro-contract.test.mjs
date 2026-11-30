@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {ROOT,BASE,IMPLEMENTATION,GENERATION,WORKFLOWS,CI_PATHS,validateMetadata,assertPathAllowed,assertExpectedBytes,routeWorkflow} from '../tools/startup-intro-contract.mjs';
+import {historicalRouting} from './helpers/consolidation-route.mjs';
 const correct={schema:1,kind:'startup-intro-implementation-candidate',baseCommit:BASE,implementationCommit:IMPLEMENTATION,generation:GENERATION,productionPublication:false,officialRelease:false};
 test('Произвольная база, иной source, новая схема и разрешение production не расширяют контракт',()=>{
  validateMetadata(correct);
@@ -20,14 +21,15 @@ test('Маршрутизация оставляет оригинальные к�
  for(const [file,lanes]of Object.entries(WORKFLOWS)){
   const before=execFileSync('git',['show',BASE+':'+file],{cwd:ROOT,encoding:'utf8'}),after=routeWorkflow(before,lanes);
   const actual=await readFile(new URL('../'+file,import.meta.url),'utf8'),pin=/NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA: '([a-f0-9]{40})'/.exec(actual)?.[1];
-  let reviewedActual=actual.replaceAll('\r\n','\n');
   const contentLayer={'.github/workflows/academy-gold-cpp-module-1.yml':['gold-gate'],'.github/workflows/academy-gold-cpp-module-2-preflight.yml':['preflight','module2-gold','module1-regression']}[file];
+  const approvedRouting=contentLayer||file===WORKFLOW?historicalRouting(actual):actual;
+  let reviewedActual=approvedRouting.replaceAll('\r\n','\n');
   if(contentLayer){
    // Дополнительный exact-approved content слой не меняет Intro/legacy steps.
    // Его полный hash проверяется здесь, его trusted/tamper поведение — отдельным
    // onec-historical-routing suite; runtime CI сверяет scope из trusted commit.
    const scope=JSON.parse(await readFile(new URL('../'+SCOPE_FILE,import.meta.url),'utf8'));
-   assert.equal(hashRouting(file,Buffer.from(actual)),scope.files.find(p=>p.path===file)?.sha256,'Unapproved content layer');
+   assert.equal(hashRouting(file,Buffer.from(approvedRouting)),scope.files.find(p=>p.path===file)?.sha256,'Unapproved content layer');
    reviewedActual=reviewedActual.replace(', main, feature/onec-dual-gold-foundation-20261030]',', main]');
    reviewedActual=reviewedActual.slice(0,reviewedActual.indexOf('jobs:\n')+6)+reviewedActual.slice(reviewedActual.indexOf('  '+contentLayer[0]+':\n'));
    for(const name of contentLayer){const guard='  '+name+":\n    needs: content_scope\n    if: needs.content_scope.outputs.kind == 'historical-release'\n";assert.ok(reviewedActual.includes(guard));reviewedActual=reviewedActual.replace(guard,'  '+name+':\n');}
@@ -36,7 +38,7 @@ test('Маршрутизация оставляет оригинальные к�
    // Полный trusted CI loader сверяется content-publication-route suite.
    // Здесь остаётся дословная проверка всего Intro/publication job, не её копии.
    const scope=JSON.parse(await readFile(new URL('../'+SCOPE_FILE,import.meta.url),'utf8'));
-   assert.equal(hashRouting(file,Buffer.from(actual)),scope.files.find(p=>p.path===file)?.sha256,'Unapproved current CI layer');
+   assert.equal(hashRouting(file,Buffer.from(approvedRouting)),scope.files.find(p=>p.path===file)?.sha256,'Unapproved current CI layer');
    const gate="  publication:\n    needs: content_scope\n    if: needs.content_scope.outputs.kind == 'historical-release'\n";
    assert.ok(reviewedActual.includes(gate));
    assert.equal(reviewedActual.slice(reviewedActual.indexOf(gate)+gate.length),after.replaceAll('\r\n','\n').split('jobs:\n  publication:\n')[1]);
