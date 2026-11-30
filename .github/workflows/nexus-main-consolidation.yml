@@ -113,15 +113,8 @@ jobs:
       matrix:
         suite: [academy, editions, runtime, b3, b4, b5, b6]
     env:
-      NEXUS_FRONTEND_DIR: ${{ runner.temp }}/consolidation-frontend
       NEXUS_PLAYWRIGHT_MODULE: ${{ github.workspace }}/tools/qa-browser-driver/node_modules/playwright/index.mjs
-      NEXUS_ACADEMY_LIBRARY_EVIDENCE: ${{ runner.temp }}/consolidation-browser/academy
-      NEXUS_PINNED_RUNTIME_DIR: ${{ runner.temp }}/consolidation-runtime
-      NEXUS_JSCPP_FIXTURE: ${{ runner.temp }}/consolidation-runtime/jscpp.js
       PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS: '1'
-      NEXUS_GOLD_EVIDENCE: ${{ runner.temp }}/consolidation-browser/runtime-bytes
-      NEXUS_M6_EVIDENCE: ${{ runner.temp }}/consolidation-browser/qt-reading
-      NEXUS_STUDIO_TEST_STORE: ${{ runner.temp }}/consolidation-studio-store
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,6 +123,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Назначить временные каталоги браузерной проверки
+        run: |
+          printf '%s\n' \
+            "NEXUS_FRONTEND_DIR=$RUNNER_TEMP/consolidation-frontend" \
+            "NEXUS_ACADEMY_LIBRARY_EVIDENCE=$RUNNER_TEMP/consolidation-browser/academy" \
+            "NEXUS_PINNED_RUNTIME_DIR=$RUNNER_TEMP/consolidation-runtime" \
+            "NEXUS_JSCPP_FIXTURE=$RUNNER_TEMP/consolidation-runtime/jscpp.js" \
+            "NEXUS_GOLD_EVIDENCE=$RUNNER_TEMP/consolidation-browser/runtime-bytes" \
+            "NEXUS_M6_EVIDENCE=$RUNNER_TEMP/consolidation-browser/qt-reading" \
+            "NEXUS_STUDIO_TEST_STORE=$RUNNER_TEMP/consolidation-studio-store" >> "$GITHUB_ENV"
       - name: Собрать локальный пакет и проверить зависимости
         run: |
           set -euo pipefail
