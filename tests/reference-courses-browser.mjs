@@ -99,7 +99,9 @@ try{
   await p.locator('#editor').press('End');await p.locator('#editor').press('Space');await p.locator('[data-reference-assessment][data-state="stale"]').waitFor();
   await p.locator('#editor').fill('#include <iostream>\nint main(){std::cout<<"wrong\\n";return 0;}');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="failed"]').waitFor({timeout:120000});checks.push({id,status:'PASS',correctAndWrongSolutionsDiffer:true,editInvalidatesCheck:true});
  }
- await p.locator('#editor').fill('int main( {');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="failed"]').waitFor({timeout:120000});assert.ok((await p.locator('[data-reference-assessment]').textContent()).includes('компиляции'));checks.push({name:'Compilation failure is not a pass',status:'PASS'});
+  await p.locator('#editor').fill('int main( {');await p.locator('#runCode').click();await p.locator('[data-reference-assessment][data-state="failed"]').waitFor({timeout:120000});assert.ok((await p.locator('[data-reference-assessment]').textContent()).includes('компиляции'));checks.push({name:'Compilation failure is not a pass',status:'PASS'});
+  const currentLesson=p.locator('[data-r3-topic]');
+  await closeClarityWorkspace(currentLesson,currentLesson.locator('.gold-work-dialog[open]'));
  }
  await p.evaluate(()=>location.hash='#course=cpp&lesson=cpp.variables-scope&stage=practice&locale=ru');
  const geometryRoot=p.locator('[data-r3-topic="cpp.variables-scope"]');

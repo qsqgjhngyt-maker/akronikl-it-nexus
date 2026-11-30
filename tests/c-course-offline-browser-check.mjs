@@ -13,6 +13,11 @@ const curriculum = JSON.parse(await readFile(path.join(frontend, build.prefix, '
 const firstId = courseManifest.availableTopicIds[0];
 const firstEnglish = JSON.parse(await readFile(path.join(frontend, build.prefix, 'courses/c/lessons/' + firstId + '.en.json')));
 const fixture = await nativeOfflineFixture('c-course-read');
+const libraryLessons = [
+  ['cpp','cpp.programming-process','en'],
+  ['onec','onec.p2.topic-1','ru'],
+  ['1c-enterprise','1c-enterprise.a2.topic-1','en'],
+];
 let page;
 let cold = false;
 const observed = new Map();
@@ -29,6 +34,16 @@ async function check(name, fn) {
   console.log('PASS ' + name);
 }
 
+async function openReading(course, lesson, locale) {
+  await page.goto(fixture.origin + '/offline.html#' + new URLSearchParams({course,lesson,locale}));
+  const current = page.locator(course === 'c' ? '[data-c-course]' : '[data-r3-topic="'+lesson+'"]');
+  await current.locator(course === 'c' ? '[data-academy-menu-toggle]' : '[data-action="tools"]').click();
+  await current.locator('[data-academy-menu-item="reading"]').click();
+  const library = current.locator('.academy-library-dialog[open]');
+  await library.locator('.academy-library-source a').first().waitFor();
+  return {current,library};
+}
+
 try {
   page = await fixture.launch();
   await check('Подготовка подлинного публичного пакета', async () => {
@@ -38,6 +53,14 @@ try {
     assert.equal(ready.generation, build.assetGeneration);
     assert.equal(ready.publicReady, true);
     await page.locator('[data-academy-course="c"]').waitFor();
+    for(const [course,lesson,locale] of [...libraryLessons,['c',firstId,'en']]){
+      const asset='courses/academy-library/'+course+'.json';
+      assert.ok(build.lazyAssets.some(item=>item.url===build.prefix+asset));
+      const response=page.waitForResponse(item=>new URL(item.url()).pathname==='/'+build.prefix+asset);
+      await openReading(course,lesson,locale);
+      assert.equal((await response).ok(),true);
+      await page.keyboard.press('Escape');
+    }
   });
   await fixture.closeBrowser();
   fixture.networkDown();
@@ -76,17 +99,8 @@ try {
     await capture('cold-first-lesson-ru-390');
   });
   await check('Публичная библиотека и плитки программ C++ и 1С доступны без сети', async () => {
-    for (const [course,lesson,locale] of [
-      ['cpp','cpp.programming-process','en'],
-      ['onec','onec.p2.topic-1','ru'],
-      ['1c-enterprise','1c-enterprise.a2.topic-1','en'],
-    ]) {
-      await page.goto(fixture.origin + '/offline.html#' + new URLSearchParams({course,lesson,locale}));
-      const current = page.locator('[data-r3-topic="'+lesson+'"]');
-      await current.locator('[data-action="tools"]').click();
-      await current.locator('[data-academy-menu-item="reading"]').click();
-      const library = current.locator('.academy-library-dialog[open]');
-      await library.locator('.academy-library-source a').first().waitFor();
+    for (const [course,lesson,locale] of libraryLessons) {
+      const {current,library}=await openReading(course,lesson,locale);
       assert.match(await library.innerText(), /Opening sources requires an internet connection|Для открытия источников нужен интернет/);
       await capture('cold-library-'+course+'-'+locale+'-390');
       await page.keyboard.press('Escape');
@@ -103,12 +117,8 @@ try {
     }
   });
   await check('RU/EN открываются, справка и эталон читаются, запуска и личной записи нет', async () => {
-    await page.goto(fixture.origin + '/offline.html#course=c&lesson=' + firstId + '&locale=en');
+    const {library}=await openReading('c', firstId, 'en');
     await root.getByRole('heading', { level:1, name:firstEnglish.title, exact:true }).waitFor();
-    await root.locator('[data-academy-menu-toggle]').click();
-    await root.locator('[data-academy-menu-item="reading"]').click();
-    const library = root.locator('.academy-library-dialog[open]');
-    await library.locator('.academy-library-source a').first().waitFor();
     assert.match(await library.innerText(), /Opening sources requires an internet connection/);
     await page.keyboard.press('Escape');
     await library.waitFor({state:'hidden'});

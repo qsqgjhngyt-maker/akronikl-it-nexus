@@ -95,8 +95,10 @@ try{
   const hash=new URL(local.url()).hash;await local.locator('[data-open-file="src/main.cpp"]').first().click();
   for(const text of ['', 'int main(){ missing_symbol; }']){await local.locator('#editor').fill(text);await local.locator('#psSaveProject').click();await local.locator('#runCode').click();await local.waitForFunction(()=>/Код завершения:|проект пуст|error:|ошиб/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:180000});assert.match(await local.locator('#output').textContent(),/error|undefined|ошиб|пуст/i)}
   local.once('dialog',d=>d.accept());await local.locator('[data-ps-restore]').first().click();
-  await local.waitForFunction(()=>document.querySelector('#editor')?.value.includes('COLD_STANDALONE_SAVED'));
-  assert.match((await files(local))['src/main.cpp'],/COLD_STANDALONE_SAVED/);
+  await local.waitForFunction(()=>document.querySelector('#editor')?.__nexusCodeStudio?.getFiles()['src/main.cpp']?.includes('COLD_STANDALONE_SAVED'));
+  const restored=await files(local);
+  assert.match(restored['src/main.cpp'],/COLD_STANDALONE_SAVED/);
+  assert.match(restored['include/own.hpp'],/COLD_HEADER/);
   await local.evaluate(()=>{window.staleEditor=document.querySelector('#editor')});await local.locator('#lockLocal').click();await local.locator('#localPhrase').waitFor();await local.evaluate(()=>{staleEditor.value='// MUST_NOT_WRITE_AFTER_LOCK';staleEditor.dispatchEvent(new Event('input',{bubbles:true}))});await unlock();await route(local,hash);await local.locator('#editor').waitFor();assert.match((await files(local))['src/main.cpp'],/COLD_STANDALONE_SAVED/);
  });
  await check('English and day Glass theme retain actions and mobile editor without horizontal page overflow',async()=>{

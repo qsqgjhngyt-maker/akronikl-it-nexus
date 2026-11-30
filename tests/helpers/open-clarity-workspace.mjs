@@ -15,7 +15,7 @@ export async function openClarityWorkspace(root) {
 
 export async function closeClarityWorkspace(root, dialog) {
   await dialog.locator('[data-gold-work-close]').click();
-  await dialog.waitFor({state:'detached'});
+  await root.locator('.gold-work-dialog').waitFor({state:'detached'});
   assert.equal(await root.locator('#editor').isVisible(), false);
 }
 
