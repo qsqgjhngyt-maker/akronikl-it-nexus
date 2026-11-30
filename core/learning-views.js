@@ -4,7 +4,7 @@ import {brandMarkMarkup} from '../core/brand-mark.js';
 import {programmingHubMarkup} from './code-hub-presentation.js';
 import {textFor} from './i18n.js';
 import {glossaryItems,richText,benchmarkMarkup} from './lesson-presentation.js';
-import {codeStudioMarkup} from '../sandbox/code-studio.js';
+import {codeStudioMarkup} from '../sandbox/code-studio-presentation.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {continuationNote,recentProjectsMarkup,orderedCppLessons,learningLaboratory} from './nexus-learning-discovery.js';
 import {graphicsPromoMarkup} from '../effects/nexus-graphics-lab.js';
