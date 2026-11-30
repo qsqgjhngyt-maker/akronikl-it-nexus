@@ -6,7 +6,7 @@ import {nativeOfflineFixture} from './helpers/native-offline-fixture.mjs';
 const fixture = await nativeOfflineFixture('academy-work');
 const courses = [
   {id:'cpp', topics:67, practicums:6, projects:7},
-  {id:'c', topics:59, practicums:12, projects:5},
+  {id:'c', topics:65, labs:12, practicums:12, projects:9},
   {id:'onec', topics:52, practicums:12, projects:4},
   {id:'1c-enterprise', topics:32, practicums:8, projects:4},
 ];
@@ -74,7 +74,8 @@ try {
         await open();
         const cards=await filter(kind);
         await cards.first().waitFor();
-        assert.equal(await cards.count(),course.topics,course.id+' '+kind);
+        const expectedCount=kind==='labs' ? (course.labs??course.topics) : course.topics;
+        assert.equal(await cards.count(),expectedCount,course.id+' '+kind);
         await cards.first().locator('a.btn, a.learning-open-link').click();
         const practice=course.id==='c'?page.locator('[data-c-course] .c-stages [aria-current="step"]'):
           page.locator('[data-r3-ready="true"] [data-stage="practice"][aria-current="step"]');
@@ -96,7 +97,16 @@ try {
             assert.match(await laboratory.locator('.gold-case-body').first().innerText(), /350/);
             assert.ok(await laboratory.locator('details').count()>=3);
           } else {
-            await page.locator('#academy-lab').waitFor();
+            const labAnchor=course.id==='c'?'academy-module-lab':'academy-lab';
+            await page.locator('#'+labAnchor).waitFor();
+            assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('at'),labAnchor);
+            if(course.id==='c'){
+              const lab=page.locator('#academy-module-lab');
+              await lab.getByText(en?'View starter':'Посмотреть заготовку',{exact:true}).click();
+              await lab.locator('[data-c-starter-preview] pre code').first().waitFor();
+              await lab.getByRole('link',{name:en?'Back to lesson practice':'К обычной практике урока'}).click();
+              await page.locator('#academy-lab').waitFor();
+            }
             const lesson = course.id==='c'?page.locator('[data-c-course]'):
               page.locator('[data-r3-ready="true"] [data-r3-panel="practice"]');
             const help = lesson.locator('[data-academy-practice-help]');

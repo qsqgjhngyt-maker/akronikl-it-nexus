@@ -34,8 +34,26 @@ async function inspect(page,id,locale,{editable=false}={}){
  await root.locator('[data-r3-save][data-state="saved"]').waitFor();
  for(const width of [1366,390,320]){await page.setViewportSize({width,height:900});for(const stage of ['explanation','selfcheck','practice']){
    await root.locator('[data-stage="'+stage+'"]').click();await root.locator('[data-r3-panel="'+stage+'"]:visible').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' '+locale+' '+width+' '+stage+' overflow');
-   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await page.evaluate(()=>scrollTo({left:0,top:0,behavior:"instant"}));
-   const top=root.locator('.reference-lesson-neighbours');assert.equal(await top.isVisible(),true);for(const action of await top.locator('a,button').all()){const hit=await action.evaluate(a=>{const b=a.getBoundingClientRect(),hit=a.getRootNode().elementFromPoint(b.x+b.width/2,b.y+b.height/2);return b.top>=0&&b.bottom<=innerHeight&&a.contains(hit)});assert.equal(hit,true,id+' top navigation must actually be visible and unobscured');}if(nextId)assert.ok((await top.textContent()).includes(lessonRoute.topics[routeIndex+1][locale==='en'?2:1]));
+   await page.waitForFunction(expected=>{
+    const app=document.querySelector('#offlineApp')??document.querySelector('#app');
+    return app?.dataset.akroniklRoute===location.hash&&new URLSearchParams(location.hash.slice(1)).get('stage')===expected;
+   },stage);
+   await page.evaluate(async()=>{
+    const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await nextFrame();await nextFrame();
+    scrollTo({left:0,top:0,behavior:'instant'});
+    await nextFrame();
+   });
+   const top=root.locator('.reference-lesson-neighbours');
+   assert.equal(await top.isVisible(),true);
+   for(const action of await top.locator('a,button').all()){
+    const geometry=await action.evaluate(a=>{
+     const b=a.getBoundingClientRect(), hit=a.getRootNode().elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+     return {visible:b.top>=0&&b.bottom<=innerHeight&&a.contains(hit),top:b.top,bottom:b.bottom,scrollY,hit:hit?.tagName};
+    });
+    assert.equal(geometry.visible,true,id+' '+locale+' '+width+' '+stage+' top navigation must be unobscured: '+JSON.stringify(geometry));
+   }
+   if(nextId)assert.ok((await top.textContent()).includes(lessonRoute.topics[routeIndex+1][locale==='en'?2:1]));
    await snap(page,id,locale,width,stage+'-navigation-top');
    const continuation=root.locator('[data-reference-continuation="'+stage+'"] [data-reference-continue]');await continuation.scrollIntoViewIfNeeded();assert.equal(await continuation.isVisible(),true);
    const box=await continuation.boundingBox();assert.ok(box.height>=44&&box.x>=0&&box.x+box.width<=width+1,id+' continuation touch area');
