@@ -24,10 +24,12 @@ const permittedProductPaths = new Set([
   'core/academy-course-cards.js',
   'core/app.js',
   'core/learning-views.js',
+  'core/reference-course-ui.mjs',
   'courses/catalog.json',
   'sandbox/code-studio.js',
   'sandbox/code-studio-presentation.js',
   'tools/academy-card-catalog.mjs',
+  'tools/build-academy-gold-laboratories.mjs',
   'tools/build-reference-courses.mjs',
   'tools/build-ui1a-release.mjs',
   'tools/nexus-audit-guest.mjs',
@@ -97,11 +99,20 @@ const editions = await buildReferenceCourses(root,{check:true});
 assert.equal(editions,302);
 const lessonPaths = lines(git('ls-tree','-r','--name-only','-z',release,'--','courses/clarity/lessons','courses/cpp-clarity-r3/lessons'));
 assert.equal(lessonPaths.length,302);
+const laboratoryCatalogs = [
+  'courses/cpp/data/gold-laboratories.json',
+  'courses/cpp/data/gold-laboratories-m6.json',
+].map(file=>{
+  const sha256 = digest(git('show',merge+':'+file));
+  assert.equal(sha256,digest(git('show',release+':'+file)),file+' отличается от принятого каталога');
+  return {file,sha256};
+});
 const toolFiles = git('ls-tree','-r','-z','HEAD','--','tests','tools','.github/workflows');
 const report = {
   status:'PASS',kind:'consolidation-verified',publicationAuthorized:false,
   release,releaseTree,base:base??originalMain,head:head??merge,merge:head?merge:null,tree,
-  toolsSha256:digest(toolFiles),editions,changedAuthoring:changes.filter(isAuthoring).length,changedPaths:changes,
+  toolsSha256:digest(toolFiles),editions,laboratoryCatalogs,
+  changedAuthoring:changes.filter(isAuthoring).length,changedPaths:changes,
 };
 if(process.env.NEXUS_CONSOLIDATION_EVIDENCE){
   const path = process.env.NEXUS_CONSOLIDATION_EVIDENCE;
