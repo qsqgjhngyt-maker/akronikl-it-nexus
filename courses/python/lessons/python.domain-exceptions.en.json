@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.domain-exceptions",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "Custom exceptions",
+  "goal": "Describe two domain failures, implement an exception and verify that rejected work preserves state.",
+  "prerequisites": [
+    {
+      "lessonId": "python.narrow-exceptions",
+      "text": "You can narrow try and explain a specific except."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-domain-exceptions",
+      "term": "Domain exception",
+      "aliases": [
+        "raise",
+        "ValueError",
+        "StockError",
+        "class exception"
+      ],
+      "definition": "A domain exception says which operation rule failed. Its type and reason field let callers handle it without parsing a message.",
+      "simple": "raise interrupts the function’s normal path. The caller can catch a specific type and explain the right failure.",
+      "purpose": "Describe two domain failures, implement an exception and verify that rejected work preserves state.",
+      "conditions": "Check rejection before assigning state. Keep one source of truth for the reason.",
+      "form": "class StockError(ValueError): ...\nraise StockError(\"insufficient\")",
+      "example": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+      "breakdown": [
+        "Assignment evaluates its right-hand side first.",
+        "If reserve raises, balance is not assigned.",
+        "The final successful call changes 5 to 0."
+      ],
+      "observation": "nonpositive 5\ninsufficient 5\nleft 0\n",
+      "mistake": "A raised exception does not restore an earlier balance. Compute the candidate first and assign only after validation.",
+      "lessons": [
+        "python.domain-exceptions"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "User-defined exceptions",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#user-defined-exceptions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Name a failure that matters to the task",
+      "paragraphs": [
+        "raise interrupts the function’s normal path. The caller can catch a specific type and explain the right failure.",
+        "StockError carries reason here. Tests check the short reason code independently of traceback text.",
+        "StockError inherits from ValueError. Putting except ValueError first catches StockError as well."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Three requests against one balance",
+      "paragraphs": [
+        "Try -1, 8 and exactly 5 against a balance of 5."
+      ],
+      "code": {
+        "source": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+        "stdin": "",
+        "output": "nonpositive 5\ninsufficient 5\nleft 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Assignment evaluates its right-hand side first.",
+        "If reserve raises, balance is not assigned.",
+        "The final successful call changes 5 to 0."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Return value and exception",
+      "paragraphs": [
+        "If rejection is a routine outcome for many rows, a function can return a structured value such as (False, reason). Each caller must check it explicitly.",
+        "An exception suits an operation that cannot continue. Document the same meaning whichever representation you choose."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Rejection and state",
+      "paragraphs": [
+        "A raised exception does not restore an earlier balance. Compute the candidate first and assign only after validation.",
+        "Check rejection before assigning state. Keep one source of truth for the reason."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Beyond the warehouse",
+      "paragraphs": [
+        "A zero-minute room reservation and a conflicting slot both fail. What cause codes could the function return?",
+        "For example, nonpositive and conflict. Change booking state only after checking both."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Which comes first, StockError or ValueError, if they need different handling?",
+      "feedback": "The more specific StockError.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "When does balance = reserve(balance, request) update balance?",
+      "options": [
+        "Only when reserve returns",
+        "Before calling reserve",
+        "Both on raise and return"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Yes. The right-hand side finishes before assignment.",
+        "The right-hand side must be evaluated first.",
+        "raise interrupts evaluation."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A zero-minute room reservation and a conflicting slot both fail. What cause codes could the function return?",
+      "feedback": "For example, nonpositive and conflict. Change booking state only after checking both.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.domain-exceptions-skill",
+    "prerequisites": [
+      "python.narrow-exceptions"
+    ]
+  },
+  "teaching": {
+    "scene": "A warehouse checks stock before issuing items. One request asks for zero, another exceeds available stock. The operator needs distinct guidance and one preserved balance.",
+    "predict": {
+      "prompt": "Which two requests fail, and what is left after the third?",
+      "answer": "-1 gives nonpositive, 8 gives insufficient. Exactly 5 is accepted and leaves 0."
+    },
+    "syntax": {
+      "termId": "python-domain-exceptions",
+      "form": "class StockError(ValueError): ...\nraise StockError(\"insufficient\")",
+      "example": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    if requested <= 0:\n        raise StockError(\"nonpositive\")\n    if requested > available:\n        raise StockError(\"insufficient\")\n    return available - requested\n\nbalance = 5\nfor request in [-1, 8, 5]:\n    try:\n        balance = reserve(balance, request)\n    except StockError as error:\n        print(error.reason, balance)\n    else:\n        print(\"left\", balance)\n",
+      "explanation": "A domain exception says which operation rule failed. Its type and reason field let callers handle it without parsing a message.",
+      "mistake": "A raised exception does not restore an earlier balance. Compute the candidate first and assign only after validation."
+    },
+    "practice": {
+      "strategy": "Write the acceptance rule and reason table first. Then check the balance after rejection.",
+      "diagnosis": "A raised exception does not restore an earlier balance. Compute the candidate first and assign only after validation."
+    },
+    "apply": {
+      "prompt": "A zero-minute room reservation and a conflicting slot both fail. What cause codes could the function return?",
+      "answer": "For example, nonpositive and conflict. Change booking state only after checking both."
+    },
+    "application": {
+      "prompt": "A zero-minute room reservation and a conflicting slot both fail. What cause codes could the function return?",
+      "answer": "For example, nonpositive and conflict. Change booking state only after checking both.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.narrow-exceptions",
+      "prompt": "Which comes first, StockError or ValueError, if they need different handling?",
+      "answer": "The more specific StockError."
+    },
+    "bridge": {
+      "lessonId": "python.boundary-test-tables",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.domain-exceptions.task-1",
+    "title": "A reason for rejection",
+    "task": "Implement reserve with the same two rules in a standalone run.",
+    "input": "Two integers: balance and request.",
+    "output": "left N, nonpositive or insufficient.",
+    "constraints": "Balance 0–99. A nonpositive request is rejected first.",
+    "hint": "Use StockError with a reason field.",
+    "hints": [
+      "Use StockError with a reason field.",
+      "Check requested <= 0.",
+      "Change balance only when accepted."
+    ],
+    "criteria": [
+      "The exception carries a reason without parsing a traceback."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    # TODO: validate requested\n    return available\n\navailable, requested = map(int, input().split())\ntry:\n    print(\"left\", reserve(available, requested))\nexcept StockError as error:\n    print(error.reason)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "7 7\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "7 7\n",
+        "output": "left 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Exact balance"
+      },
+      {
+        "input": "7 0\n",
+        "output": "nonpositive\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Zero request"
+      },
+      {
+        "input": "7 8\n",
+        "output": "insufficient\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Insufficient"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.domain-exceptions.task-1",
+      "title": "A reason for rejection",
+      "task": "Implement reserve with the same two rules in a standalone run.",
+      "input": "Two integers: balance and request.",
+      "output": "left N, nonpositive or insufficient.",
+      "constraints": "Balance 0–99. A nonpositive request is rejected first.",
+      "hint": "Use StockError with a reason field.",
+      "hints": [
+        "Use StockError with a reason field.",
+        "Check requested <= 0.",
+        "Change balance only when accepted."
+      ],
+      "criteria": [
+        "The exception carries a reason without parsing a traceback."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\ndef reserve(available, requested):\n    # TODO: validate requested\n    return available\n\navailable, requested = map(int, input().split())\ntry:\n    print(\"left\", reserve(available, requested))\nexcept StockError as error:\n    print(error.reason)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7 7\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7 7\n",
+          "output": "left 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Exact balance"
+        },
+        {
+          "input": "7 0\n",
+          "output": "nonpositive\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Zero request"
+        },
+        {
+          "input": "7 8\n",
+          "output": "insufficient\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Insufficient"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-2",
+      "title": "Fix except ordering",
+      "task": "Keep issue and fix handler order so the failures have distinct outcomes.",
+      "input": "One line: fail, bad or ok.",
+      "output": "domain, value or issued.",
+      "constraints": "fail raises StockError, bad raises ValueError, ok succeeds.",
+      "hint": "Read the StockError declaration.",
+      "hints": [
+        "Read the StockError declaration.",
+        "ValueError matches all subclasses.",
+        "Put the narrower handler first."
+      ],
+      "criteria": [
+        "Each exception reaches its intended handler."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    pass\n\ndef issue(raw):\n    if raw == \"fail\":\n        raise StockError(\"stock\")\n    if raw == \"bad\":\n        raise ValueError(\"parse\")\n    return \"issued\"\n\ntry:\n    print(issue(input()))\nexcept ValueError:\n    print(\"value\")\nexcept StockError:\n    print(\"domain\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "fail\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "fail\n",
+          "output": "domain\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Domain rule"
+        },
+        {
+          "input": "bad\n",
+          "output": "value\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Conversion"
+        },
+        {
+          "input": "ok\n",
+          "output": "issued\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Accepted"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-3",
+      "title": "Unique seat code",
+      "task": "Reject duplicate reservations with your own exception while keeping other reservations.",
+      "input": "One line of whitespace-separated codes.",
+      "output": "Print added CODE or duplicate CODE for each request, in input order.",
+      "constraints": "0 to 12 requests, codes A, B or C.",
+      "hint": "Keep occupied seats in a set.",
+      "hints": [
+        "Keep occupied seats in a set.",
+        "Check duplicates before add.",
+        "Carry the code on the exception object."
+      ],
+      "criteria": [
+        "A duplicate does not block a later valid reservation."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "seats = set()\n# TODO: define DuplicateSeat and process each token\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A A C\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A A C\n",
+          "output": "added A\nduplicate A\nadded C\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeat and new code"
+        },
+        {
+          "input": "C B A\n",
+          "output": "added C\nadded B\nadded A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Distinct seats"
+        },
+        {
+          "input": "\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty requests"
+        }
+      ]
+    },
+    {
+      "id": "python.domain-exceptions.task-4",
+      "title": "Streaming reservations",
+      "task": "Compute a balance history across requests. A rejection must not stop later requests.",
+      "input": "First line: balance. Second line: up to 8 integer requests.",
+      "output": "One line each: left N, nonpositive N or insufficient N. N is the current balance.",
+      "constraints": "Initial balance 0–99. The second line can be empty.",
+      "hint": "Raise the exception inside reserve.",
+      "hints": [
+        "Raise the exception inside reserve.",
+        "Assign reserve’s result to balance in try.",
+        "Print the previous balance in except."
+      ],
+      "criteria": [
+        "Every rejected command preserves the last accepted state."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class StockError(ValueError):\n    def __init__(self, reason):\n        super().__init__(reason)\n        self.reason = reason\n\n# TODO: define reserve and loop over requests\nbalance = int(input())\nrequests = list(map(int, input().split()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7\n0 8 4 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7\n0 8 4 3\n",
+          "output": "nonpositive 7\ninsufficient 7\nleft 3\nleft 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Two failures then issue"
+        },
+        {
+          "input": "0\n1 0\n",
+          "output": "insufficient 0\nnonpositive 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty stock"
+        },
+        {
+          "input": "6\n\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No requests"
+        }
+      ]
+    }
+  ]
+}

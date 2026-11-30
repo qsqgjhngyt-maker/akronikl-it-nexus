@@ -44,14 +44,17 @@
       "paragraphs": [
         "The workshop stores tools under IDs 17, 23 and 42. The number 23 is not an index: it is the key on position 1.",
         "Search compares only the id of each record. The condition i < count keeps the index in bounds when count matches the number of accessible records. Compute the length where the array itself is visible. A parameter declared as tools[] receives a pointer, and sizeof on that parameter cannot give the element count.",
-        "The function returns the address of a matching element or NULL. The array in main stays alive until main ends. const makes the matching pointer suitable for reading the record."
+        "The function returns the address of a matching element or NULL. The array in main stays alive until main ends. const makes the matching pointer suitable for reading the record.",
+        "The returned pointer identifies the original record. It stays usable only while the referenced array is alive.",
+        "Try a search on a paper log with two active rows, 9:4 and 4:0. The key 4 appears in different columns. Look only in the id column first. When you find a match, read the quantity from that same row even if it is zero."
       ]
     },
     {
       "id": "example",
       "title": "One key is found and the other is absent",
       "paragraphs": [
-        "Before running, mark which element find checks first and how many it examines for 30."
+        "Before running, mark which element find checks first and how many it examines for 30.",
+        "Trace one pass to a matching row and one to the end of the array. In the first, the caller has an address for a record. In the second, it only has an absence marker and there are no fields to read."
       ],
       "code": {
         "language": "c",
@@ -82,6 +85,16 @@
           "no match",
           "return NULL"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "The identifier finds a record, the count describes it",
+      "paragraphs": [
+        "Each Tool has an id and a count. Searching for 23 compares IDs 17 and 23. The second comparison matches, so find returns the address of that record in the original array.",
+        "The pointer does not contain a second copy of the record. tool->id and tool->count read its members through the address. Without a match, find returns NULL, and print_tool prints missing before member access.",
+        "In the task, ID 54 has count 0. Zero is a valid quantity and does not mean the record is missing. Separately try search ID 0 to see invalid for the out-of-range key.",
+        "Test a key equal to another record’s quantity but not its ID. Record 77 has quantity 26. Query 26 must not return record 77 because lookup compares IDs."
       ]
     },
     {
@@ -258,6 +271,33 @@
     ],
     "exercises": [
       {
+        "title": "One zero and two failures",
+        "task": "Predict output for keys 54, 26, and 0. Which condition is checked first in each case?",
+        "hints": [
+          "54 is a valid existing ID.",
+          "26 exists as a quantity, not an ID."
+        ],
+        "answer": "54 gives 54 0; 26 gives missing; 0 gives invalid before lookup."
+      },
+      {
+        "title": "Repair the compared field",
+        "task": "Run the starter for keys 77 and 26. Replace the comparison of quantity with an ID comparison and rerun.",
+        "hints": [
+          "77 is the ID of the record with quantity 26.",
+          "The starter checks the quantity."
+        ],
+        "answer": "Before fixing: missing and 77 26. After fixing: 77 26 and missing."
+      },
+      {
+        "title": "Why lifetime matters",
+        "task": "A function returns &items[i]. Where must items live for the caller to print the result afterward?",
+        "hints": [
+          "The pointer refers to a particular array element.",
+          "A local array inside lookup expires at return."
+        ],
+        "answer": "Use caller-owned storage that remains live when printed. An array local to the lookup function would no longer be available."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Add delivery {80, 77} to your own list. Predict the results for 77 and 80 with the correct comparison and with the original mistake.",
         "criteria": [
@@ -273,5 +313,29 @@
       "c.array-length-contract",
       "c.borrowed-pointer-contract"
     ]
+  },
+  "teaching": {
+    "scene": "A tool room stores identifiers and quantities in the same records. Find a record by its identifier and report its stock, even when the quantity is zero.",
+    "predict": {
+      "prompt": "The array contains 17:2, 23:5 and 42:1. What does the program find for 23 and 30, and which lines does it print?",
+      "answer": "The second record's id matches 23. The search returns its address and prints 23 5. The search for 30 traverses the range with no match. NULL leads to missing."
+    },
+    "apply": {
+      "prompt": "The working range contains 9:4 and 4:0, with room for a third row beyond it. How do the results differ for key 4 at length 1, key 4 at length 2 and key 8 at length 2?",
+      "answer": "At length 1, key 4 is missing because the 4 in the first row is a quantity. At length 2, the second row matches and the output is 4 0. Neither active row has key 8, so its result is missing."
+    },
+    "practice": {
+      "strategy": "Check the search with a zero quantity, the last row and an absent key. Write down the index of the match. If there is no match, mark where the range ends.",
+      "diagnosis": "If key 77 yielded missing, trace the last loop check. Was that row in the range, and which of its fields took part in the comparison?"
+    },
+    "syntax": {
+      "termId": "lookup-key",
+      "form": "if (records[i].id == wanted_id) {\n    return &records[i];\n}",
+      "example": "const struct Tool *tool = find(tools, count, 23);\nif (tool != NULL) {\n    printf(\"%d %d\\n\", tool->id, tool->count);\n}",
+      "explanation": "Use a dot to read a member from an array record. Once the result pointer has been checked, tool->count reads through it. The result borrows its address from the live array.",
+      "mistake": "Comparing quantity searches for a matching number of items, even with a different id. Select the member that represents the search key.",
+      "application": "Use the identifier for lookup. Check absence via the returned pointer rather than by inspecting a payload field."
+    },
+    "focus": "    for (size_t i = 0; i < count; ++i) {\n        if (tools[i].id == id) {\n            return &tools[i];\n        }\n    }\n    return NULL;"
   }
 }

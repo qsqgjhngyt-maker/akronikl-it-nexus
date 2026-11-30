@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.assert-and-unittest",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "assert and unittest",
+  "goal": "Distinguish an invariant check from an automated test. Run a test suite and examine failures versus errors.",
+  "prerequisites": [
+    {
+      "lessonId": "python.boundary-test-tables",
+      "text": "You can derive an expected result for a boundary case."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-assert-and-unittest",
+      "term": "A test assertion",
+      "aliases": [
+        "assert",
+        "AssertionError",
+        "unittest",
+        "TestResult"
+      ],
+      "definition": "assert expresses a program assumption. unittest organizes independent test cases and separately counts assertion failures and unexpected errors.",
+      "simple": "Use assert for a developer assumption. Express user input rejection as a regular condition or a specified exception. Optimized Python can remove assert statements.",
+      "purpose": "Distinguish an invariant check from an automated test. Run a test suite and examine failures versus errors.",
+      "conditions": "Zero errors in an empty suite prove little. Check testsRun against the intended test count.",
+      "form": "self.assertEqual(actual, expected)\nself.assertRaises(ValueError, parse, raw)",
+      "example": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+      "breakdown": [
+        "Both test method names start with test_.",
+        "TestResult stores counters rather than printed diagnostic lines."
+      ],
+      "observation": "run 2\nfailed 0\n",
+      "mistake": "failures records failed assertions, and errors usually records unexpected exceptions. If zero tests ran, check method names and the loader first.",
+      "lessons": [
+        "python.assert-and-unittest"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "unittest TestCase and TestResult",
+        "url": "https://docs.python.org/3.12/library/unittest.html#unittest.TestResult"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Invariant, input rejection and test",
+      "paragraphs": [
+        "Use assert for a developer assumption. Express user input rejection as a regular condition or a specified exception. Optimized Python can remove assert statements.",
+        "unittest discovers methods named test_ through its loader. assertEqual compares an actual and expected value. assertRaises expects a specific exception type.",
+        "In these browser exercises, build a TestResult and display its fields. Output does not depend on elapsed timing."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two explicit cutoff tests",
+      "paragraphs": [
+        "The tests use 19 and 20. Find which catches an incorrect <= in classify."
+      ],
+      "code": {
+        "source": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+        "stdin": "",
+        "output": "run 2\nfailed 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Both test method names start with test_.",
+        "TestResult stores counters rather than printed diagnostic lines."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Why assert is unsuitable for input rejection",
+      "paragraphs": [
+        "If checkout must always reject a negative count, use if value < 0: raise ValueError(...). Verify that outcome separately.",
+        "Express a developer assumption like 0 <= count <= capacity with assert while debugging. The public input contract survives optimization."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Read the run summary",
+      "paragraphs": [
+        "failures records failed assertions, and errors usually records unexpected exceptions. If zero tests ran, check method names and the loader first.",
+        "Zero errors in an empty suite prove little. Check testsRun against the intended test count."
+      ]
+    },
+    {
+      "id": "errors-vs-failures",
+      "title": "Distinguish a wrong answer from a test error",
+      "paragraphs": [
+        "The test suite runs. One check receives a value that disagrees with its expectation. Another check never reaches the comparison because looking up a missing key interrupts it. Predict how unittest records these events in the two lists.",
+        "When reading a report, first confirm that the intended tests ran. Then examine both categories: a mismatched expectation and an unexpected exception. Use result.wasSuccessful() to assess the full run, and define separately how a run with zero discovered tests should be handled."
+      ],
+      "code": {
+        "source": "import unittest\n\nclass Checks(unittest.TestCase):\n    def test_wrong_value(self):\n        self.assertEqual(4, 5)\n\n    def test_missing_setting(self):\n        settings = {}\n        self.assertEqual(settings[\"limit\"], 5)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)\nresult = suite.run(unittest.TestResult())\nprint(result.testsRun, len(result.failures), len(result.errors))\n",
+        "stdin": "",
+        "output": "2 1 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "test_wrong_value reached the comparison. It raised AssertionError, giving one entry in failures.",
+        "In test_missing_setting, settings[\"limit\"] raised KeyError before assertEqual could be called. That entry went into errors."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to exception testing",
+      "paragraphs": [
+        "A test expects ValueError for “abc”. What if the function raises KeyError?",
+        "assertRaises(ValueError) will not pass, and the unexpected exception goes into errors."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How would you test inclusion of the lower bound at 20?",
+      "feedback": "Call the function with 20 and compare it against ready, derived from the contract.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "A result says run 0, failed 0. What should you check first?",
+      "options": [
+        "Elapsed time",
+        "The boundary was not reached",
+        "Discovery of test_ methods"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Time does not explain test discovery.",
+        "No test executed in the first place.",
+        "Yes. Confirm the method names and TestCase subclass."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A test expects ValueError for “abc”. What if the function raises KeyError?",
+      "feedback": "assertRaises(ValueError) will not pass, and the unexpected exception goes into errors.",
+      "recall": "example"
+    },
+    {
+      "id": "unreported-test-errors",
+      "kind": "explain",
+      "prompt": "A report shows run 2 and failed 0. Checking a setting raised KeyError. Which count does the report still need, and where would you look for the cause?",
+      "feedback": "The report needs the errors count, which is 1 here. Open the setting test error and look for the missing-key lookup. Zero failures tells you only about checks that reached their assertions.",
+      "recall": "errors-vs-failures"
+    }
+  ],
+  "skill": {
+    "id": "python.assert-and-unittest-skill",
+    "prerequisites": [
+      "python.boundary-test-tables"
+    ]
+  },
+  "teaching": {
+    "scene": "After changing a cutoff, the editor shows the right state for 42. The exact boundary at 20 still needs a test, reproducible after each change.",
+    "predict": {
+      "prompt": "How many tests run and how many fail with the correct cutoff?",
+      "answer": "Two tests run and neither fails. With <= 20, the exact cutoff test fails."
+    },
+    "syntax": {
+      "termId": "python-assert-and-unittest",
+      "form": "self.assertEqual(actual, expected)\nself.assertRaises(ValueError, parse, raw)",
+      "example": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+      "explanation": "assert expresses a program assumption. unittest organizes independent test cases and separately counts assertion failures and unexpected errors.",
+      "mistake": "failures records failed assertions, and errors usually records unexpected exceptions. If zero tests ran, check method names and the loader first."
+    },
+    "practice": {
+      "strategy": "Name each test after its condition. Keep exception handling in a separate test.",
+      "diagnosis": "failures records failed assertions, and errors usually records unexpected exceptions. If zero tests ran, check method names and the loader first."
+    },
+    "apply": {
+      "prompt": "A test expects ValueError for “abc”. What if the function raises KeyError?",
+      "answer": "assertRaises(ValueError) will not pass, and the unexpected exception goes into errors."
+    },
+    "application": {
+      "prompt": "A test expects ValueError for “abc”. What if the function raises KeyError?",
+      "answer": "assertRaises(ValueError) will not pass, and the unexpected exception goes into errors.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.boundary-test-tables",
+      "prompt": "How would you test inclusion of the lower bound at 20?",
+      "answer": "Call the function with 20 and compare it against ready, derived from the contract."
+    },
+    "bridge": {
+      "lessonId": "python.observable-behavior-tests",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.assert-and-unittest.task-1",
+    "title": "Check an invariant",
+    "task": "Guard the debugging invariant that a count fits capacity. An outer demo catches AssertionError and prints a status.",
+    "input": "Integers count capacity.",
+    "output": "within or broken.",
+    "constraints": "The invariant is 0 <= count <= capacity. Both integers are supplied.",
+    "hint": "Use a chained comparison.",
+    "hints": [
+      "Use a chained comparison.",
+      "Place assert inside the check.",
+      "Only print within after the check returns."
+    ],
+    "criteria": [
+      "Both ends of the range matter."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def check(count, capacity):\n    pass\n\ncount, capacity = map(int, input().split())\ntry:\n    check(count, capacity)\nexcept AssertionError:\n    print(\"broken\")\nelse:\n    print(\"within\")\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "3 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "3 3\n",
+        "output": "within\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "At capacity"
+      },
+      {
+        "input": "-1 5\n",
+        "output": "broken\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Negative count"
+      },
+      {
+        "input": "4 3\n",
+        "output": "broken\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Over capacity"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.assert-and-unittest.task-1",
+      "title": "Check an invariant",
+      "task": "Guard the debugging invariant that a count fits capacity. An outer demo catches AssertionError and prints a status.",
+      "input": "Integers count capacity.",
+      "output": "within or broken.",
+      "constraints": "The invariant is 0 <= count <= capacity. Both integers are supplied.",
+      "hint": "Use a chained comparison.",
+      "hints": [
+        "Use a chained comparison.",
+        "Place assert inside the check.",
+        "Only print within after the check returns."
+      ],
+      "criteria": [
+        "Both ends of the range matter."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def check(count, capacity):\n    pass\n\ncount, capacity = map(int, input().split())\ntry:\n    check(count, capacity)\nexcept AssertionError:\n    print(\"broken\")\nelse:\n    print(\"within\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 3\n",
+          "output": "within\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "At capacity"
+        },
+        {
+          "input": "-1 5\n",
+          "output": "broken\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Negative count"
+        },
+        {
+          "input": "4 3\n",
+          "output": "broken\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Over capacity"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-2",
+      "title": "Test method names",
+      "task": "Fix test method names. Run the suite against correct or buggy behavior and print counts.",
+      "input": "correct or buggy.",
+      "output": "run 2 and failed N on separate lines.",
+      "constraints": "The buggy candidate uses > 5 instead of >= 5.",
+      "hint": "Discovery uses test_.",
+      "hints": [
+        "Discovery uses test_.",
+        "A value of 4 remains below the cutoff.",
+        "Exactly 5 distinguishes these versions."
+      ],
+      "criteria": [
+        "Exactly two tests run in either mode."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\nmode = input()\ndef accepted(count):\n    return count > 5 if mode == \"buggy\" else count >= 5\n\nclass Tests(unittest.TestCase):\n    def checks_low(self):\n        self.assertFalse(accepted(4))\n\n    def checks_edge(self):\n        self.assertTrue(accepted(5))\n\nr = unittest.defaultTestLoader.loadTestsFromTestCase(Tests).run(unittest.TestResult())\nprint(\"run\", r.testsRun)\nprint(\"failed\", len(r.failures))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "correct\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "correct\n",
+          "output": "run 2\nfailed 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Correct candidate"
+        },
+        {
+          "input": "buggy\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Mutation"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-3",
+      "title": "Check the type of a rejection",
+      "task": "Use assertRaises in a single test of parse.",
+      "input": "Mode value, key or normal.",
+      "output": "failures N and errors N on separate lines.",
+      "constraints": "The value mode raises ValueError, key raises KeyError and normal returns 1.",
+      "hint": "Expect ValueError inside the test.",
+      "hints": [
+        "Expect ValueError inside the test.",
+        "No exception is an assertion failure.",
+        "An unexpected KeyError remains an error."
+      ],
+      "criteria": [
+        "Keep execution errors separate from assertion failures."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\nmode = input()\n\ndef parse():\n    if mode == \"value\":\n        raise ValueError(\"value\")\n    if mode == \"key\":\n        raise KeyError(\"key\")\n    return 1\n\n# TODO: add a test and report counts\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "value\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "value\n",
+          "output": "failures 0\nerrors 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Expected exception"
+        },
+        {
+          "input": "key\n",
+          "output": "failures 0\nerrors 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Unexpected class"
+        },
+        {
+          "input": "normal\n",
+          "output": "failures 1\nerrors 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No exception"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-4",
+      "title": "Separate state tests",
+      "task": "Test the discount for order counts 0 and 10 in separate methods.",
+      "input": "The candidate’s integer discount for 10 orders.",
+      "output": "run 2 and failed N.",
+      "constraints": "The contract gives 0 for no orders and 3 for 10. The candidate may violate the second boundary.",
+      "hint": "Keep expected values fixed.",
+      "hints": [
+        "Keep expected values fixed.",
+        "Check discount(0) and discount(10) separately.",
+        "Report counts from TestResult."
+      ],
+      "criteria": [
+        "The implementation does not define its own expected value."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\ncandidate = int(input())\n\ndef discount(count):\n    return 0 if count < 10 else candidate\n\n# TODO: create and run two tests\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\n",
+          "output": "run 2\nfailed 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Expected discount"
+        },
+        {
+          "input": "4\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Too high"
+        },
+        {
+          "input": "0\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing discount"
+        }
+      ]
+    }
+  ]
+}

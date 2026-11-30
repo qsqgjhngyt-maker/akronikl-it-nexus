@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url';
 import {GATEWAY_ORIGIN} from '../server-access/bff/account-read.mjs';
 import {bindRuntimeTransport} from './helpers/runtime-transport.mjs';
 import {QT_BROWSER_PROFILE} from '../sandbox/qt/profile.js';
+import {ANALYTICS_PATH,validAnalyticsRequest} from '../core/learning-analytics-contract.mjs';
 export async function module6ApplicationFixture({chromiumArgs=[]}={}){
  const frontend=path.resolve(process.env.NEXUS_FRONTEND_DIR),cache=process.env.NEXUS_PINNED_RUNTIME_DIR;
  const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
@@ -20,7 +21,20 @@ export async function module6ApplicationFixture({chromiumArgs=[]}={}){
  const tls={key:await readFile(path.join(cache,'qa-key.pem')),cert:await readFile(path.join(cache,'qa-cert.pem'))};const previewServer=https.createServer(tls,(req,res)=>void studio.previewHandler(req,res));await new Promise(resolve=>previewServer.listen(0,'127.0.0.1',resolve));
  const server=https.createServer(tls,async(req,res)=>{
   requests.push({path:new URL(req.url,GATEWAY_ORIGIN).pathname,method:req.method});
-  try{const actor=actorFor(req),u=new URL(req.url,GATEWAY_ORIGIN),pathname=decodeFixturePathname(u.pathname);if(await studio.handler(req,res))return;if(req.method!=='GET'){res.writeHead(403);return res.end('SYNTHETIC_WRITE_DENIED');}
+  try{const actor=actorFor(req),u=new URL(req.url,GATEWAY_ORIGIN),pathname=decodeFixturePathname(u.pathname);
+   if(req.method==='POST'&&u.pathname===ANALYTICS_PATH){
+    const chunks=[];let size=0;
+    for await(const chunk of req){size+=chunk.length;if(size<=256)chunks.push(chunk);}
+    let payload;
+    if(size<=256)try{payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{}
+    if(payload?.phase==='status'&&validAnalyticsRequest(payload)){
+     res.writeHead(200,{'content-type':'application/json','cache-control':'no-store',vary:'*'});
+     return res.end('{"enrollments":[]}');
+    }
+    res.writeHead(403);
+    return res.end('SYNTHETIC_WRITE_DENIED');
+   }
+   if(await studio.handler(req,res))return;if(req.method!=='GET'){res.writeHead(403);return res.end('SYNTHETIC_WRITE_DENIED');}
    if(u.pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
    if(u.pathname.startsWith('/api/')){let dto,status=200;
     if(u.pathname==='/api/akronikl/cloud/preferences')dto={revision:0,value:null};

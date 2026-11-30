@@ -15,8 +15,11 @@ export function academyCourseCards(catalog) {
   const byId = new Map(catalog.courses.map(course=>[course.id,course]));
   return learnerAcademyEntries(catalog).map(entry=>{
     const course=entry.id==='programming' ? byId.get('cpp')??entry : entry;
-    if (course.id==='c') return {...course,profile:{topics:59,modules:12,name:course.title,
-      outcome:{ru:'Писать и проверять программы на C17.',en:'Write and test C17 programs.'}}};
+    if (course.cardOutcome) {
+      const {topics,modules}=catalog.courseCardCounts?.[course.id]??{};
+      if (!(Number.isSafeInteger(topics)&&topics>0&&Number.isSafeInteger(modules)&&modules>0)) return course;
+      return {...course,profile:{topics,modules,name:course.title,outcome:course.cardOutcome}};
+    }
     const profile=availableCourseCards[course.id];
     if (!profile) return course;
     return {...course,profile,...(course.id==='cpp'?{}:{category:'one-c',categoryTitle:category1c})};

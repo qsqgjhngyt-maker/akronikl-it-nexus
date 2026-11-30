@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.observable-behavior-tests",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "Testing observable behavior",
+  "goal": "Check the result and state after a call. Show how different implementations can satisfy the same contract.",
+  "prerequisites": [
+    {
+      "lessonId": "python.assert-and-unittest",
+      "text": "You can test a value and a failure using unittest or a table."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-observable-behavior-tests",
+      "term": "Observable contract",
+      "aliases": [
+        "contract",
+        "behavior",
+        "black box",
+        "наблюдение"
+      ],
+      "definition": "A behavior test checks properties a caller can observe: return value, state change, failure and output format.",
+      "simple": "If the contract preserves a sequence, compare it before and after the call. Use a copy: a second name bound to the same list does not preserve its original values.",
+      "purpose": "Check the result and state after a call. Show how different implementations can satisfy the same contract.",
+      "conditions": "Give each implementation an independent input copy. Otherwise, the first can change the second test’s input.",
+      "form": "before = values.copy()\nanswer = operation(values)\nassert values == before",
+      "example": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+      "breakdown": [
+        "The sum checks one promise.",
+        "Comparison to a snapshot catches the first implementation changing the order."
+      ],
+      "observation": "6 False\n6 True\n",
+      "mistake": "before = values binds a second name to the same list. For a list of integers, before = values.copy() captures the visible state.",
+      "lessons": [
+        "python.observable-behavior-tests"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "TestCase assertions",
+        "url": "https://docs.python.org/3.12/library/unittest.html#assert-methods"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Result and side effect",
+      "paragraphs": [
+        "If the contract preserves a sequence, compare it before and after the call. Use a copy: a second name bound to the same list does not preserve its original values.",
+        "If output order matters, compare sequences. If the contract specifies only membership, say so explicitly.",
+        "Allow different internals unless the task requires a particular method. A loop and sum can provide the same observable behavior."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Equal totals, different state",
+      "paragraphs": [
+        "The contract requires the sum and preservation of input order. Compare two implementations on independent copies."
+      ],
+      "code": {
+        "source": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+        "stdin": "",
+        "output": "6 False\n6 True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The sum checks one promise.",
+        "Comparison to a snapshot catches the first implementation changing the order."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "When mutation is allowed",
+      "paragraphs": [
+        "A queue promises to remove the first item. Test both the returned item and remaining queue, such as 4 and [2] after next on [4, 2].",
+        "Define the empty-queue status and the state following rejection."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "A snapshot versus an alias",
+      "paragraphs": [
+        "before = values binds a second name to the same list. For a list of integers, before = values.copy() captures the visible state.",
+        "Give each implementation an independent input copy. Otherwise, the first can change the second test’s input."
+      ]
+    },
+    {
+      "id": "snapshot-nested-state",
+      "title": "Check whether nested records stayed the same",
+      "paragraphs": [
+        "Copying a list of numbers is sufficient for that list. With a list of dictionaries, this makes a new outer list that still holds the same dictionaries. Predict whether comparing the two lists will detect a change to the number in the first record.",
+        "Describe the observable promise in terms of simple fields. If quantities must stay the same, collect the numbers before the function call and compare them with the numbers afterwards. If the contract also protects names or order, record those along with the quantities."
+      ],
+      "code": {
+        "source": "rows = [{\"name\": \"bolts\", \"count\": 3}]\nshallow = rows.copy()\nobserved_counts = [row[\"count\"] for row in rows]\n\nrows[0][\"count\"] = 1\nprint(shallow == rows)\nprint(observed_counts == [row[\"count\"] for row in rows])\n",
+        "stdin": "",
+        "output": "True\nFalse\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "shallow and rows both refer to the same dictionary. Both sides of the comparison see count = 1.",
+        "observed_counts kept the number 3. Reading the quantities again yields 1, so the comparison detects the change."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Switch the implementation",
+      "paragraphs": [
+        "A lookup switches from a list to a dictionary without changing its call. Which tests should remain?",
+        "Keep tests for found and missing keys, duplicates under the contract, and observable changes."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Why write an expected answer before invoking the function?",
+      "feedback": "The expectation comes from the contract and is independent of an implementation defect.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What test detects sorting the input while keeping the same total?",
+      "options": [
+        "Check only the total",
+        "Compare the list to a pre-call copy",
+        "Compare the function name"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Permutation preserves the sum.",
+        "Correct. A copy retains the original order.",
+        "The name does not reveal behavior."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A lookup switches from a list to a dictionary without changing its call. Which tests should remain?",
+      "feedback": "Keep tests for found and missing keys, duplicates under the contract, and observable changes.",
+      "recall": "example"
+    },
+    {
+      "id": "choose-independent-observation",
+      "kind": "explain",
+      "prompt": "After a rejected request, the name and quantity in every row must stay the same, in the same row order. How would you take a snapshot that detects a change to any of them?",
+      "feedback": "Collect [(row[\"name\"], row[\"count\"]) for row in rows] before the call and again afterwards. Strings and numbers retain their old values, and the order of pairs is compared too. A shallow copy of the outer list would keep shared dictionaries.",
+      "recall": "snapshot-nested-state"
+    }
+  ],
+  "skill": {
+    "id": "python.observable-behavior-tests-skill",
+    "prerequisites": [
+      "python.assert-and-unittest"
+    ]
+  },
+  "teaching": {
+    "scene": "Two functions give the same sum. One silently sorts a list the next step needs unchanged. A result-only test misses the difference.",
+    "predict": {
+      "prompt": "Do both versions return the same total for 3 1 2? What list remains after each call?",
+      "answer": "Both return 6. total_sorting leaves [1, 2, 3]; total_untouched leaves [3, 1, 2]."
+    },
+    "syntax": {
+      "termId": "python-observable-behavior-tests",
+      "form": "before = values.copy()\nanswer = operation(values)\nassert values == before",
+      "example": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\nfor operation in (total_sorting, total_untouched):\n    values = [3, 1, 2]\n    before = values.copy()\n    print(operation(values), values == before)\n",
+      "explanation": "A behavior test checks properties a caller can observe: return value, state change, failure and output format.",
+      "mistake": "before = values binds a second name to the same list. For a list of integers, before = values.copy() captures the visible state."
+    },
+    "practice": {
+      "strategy": "List what a caller can see before and after the call. Test each promise separately.",
+      "diagnosis": "before = values binds a second name to the same list. For a list of integers, before = values.copy() captures the visible state."
+    },
+    "apply": {
+      "prompt": "A lookup switches from a list to a dictionary without changing its call. Which tests should remain?",
+      "answer": "Keep tests for found and missing keys, duplicates under the contract, and observable changes."
+    },
+    "application": {
+      "prompt": "A lookup switches from a list to a dictionary without changing its call. Which tests should remain?",
+      "answer": "Keep tests for found and missing keys, duplicates under the contract, and observable changes.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.assert-and-unittest",
+      "prompt": "Why write an expected answer before invoking the function?",
+      "answer": "The expectation comes from the contract and is independent of an implementation defect."
+    },
+    "bridge": {
+      "lessonId": "python.diagnostics-and-log-messages",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.observable-behavior-tests.task-1",
+    "title": "Detect input mutation",
+    "task": "Call both supplied functions and report whether each changes input order.",
+    "input": "One line of up to 10 integers.",
+    "output": "Two lines: total N unchanged True|False. Sorting implementation first.",
+    "constraints": "Each call gets the same initial data.",
+    "hint": "Make an independent list for each implementation.",
+    "hints": [
+      "Make an independent list for each implementation.",
+      "Capture a snapshot before each call.",
+      "Compare the lists after the call."
+    ],
+    "criteria": [
+      "Explain why already sorted inputs are weaker evidence."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\n# TODO: run both implementations\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "3 1 2\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "3 1 2\n",
+        "output": "total 6 unchanged False\ntotal 6 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Changed order"
+      },
+      {
+        "input": "1 2 2\n",
+        "output": "total 5 unchanged True\ntotal 5 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Already sorted"
+      },
+      {
+        "input": "\n",
+        "output": "total 0 unchanged True\ntotal 0 unchanged True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.observable-behavior-tests.task-1",
+      "title": "Detect input mutation",
+      "task": "Call both supplied functions and report whether each changes input order.",
+      "input": "One line of up to 10 integers.",
+      "output": "Two lines: total N unchanged True|False. Sorting implementation first.",
+      "constraints": "Each call gets the same initial data.",
+      "hint": "Make an independent list for each implementation.",
+      "hints": [
+        "Make an independent list for each implementation.",
+        "Capture a snapshot before each call.",
+        "Compare the lists after the call."
+      ],
+      "criteria": [
+        "Explain why already sorted inputs are weaker evidence."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total_sorting(values):\n    values.sort()\n    return sum(values)\n\ndef total_untouched(values):\n    return sum(values)\n\n# TODO: run both implementations\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 1 2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 1 2\n",
+          "output": "total 6 unchanged False\ntotal 6 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Changed order"
+        },
+        {
+          "input": "1 2 2\n",
+          "output": "total 5 unchanged True\ntotal 5 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Already sorted"
+        },
+        {
+          "input": "\n",
+          "output": "total 0 unchanged True\ntotal 0 unchanged True\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-2",
+      "title": "Repair the snapshot",
+      "task": "The starter uses before = values before an append. Fix the observation so it reports the original list.",
+      "input": "Space-separated integers on line one, appended item on line two.",
+      "output": "Print before and its values, then after and its values. An empty sequence prints just the label.",
+      "constraints": "At most 8 initial values.",
+      "hint": "Capture elements before append, independently of the variable name.",
+      "hints": [
+        "Capture elements before append, independently of the variable name.",
+        "copy suffices for a list of integers.",
+        "Unpacking into print handles an empty list."
+      ],
+      "criteria": [
+        "before remains stable after the append."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\nbefore = values\nvalues.append(int(input()))\nprint(\"before\", *before)\nprint(\"after\", *values)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 2\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 2\n3\n",
+          "output": "before 1 2\nafter 1 2 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Append"
+        },
+        {
+          "input": "\n5\n",
+          "output": "before\nafter 5\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty initial list"
+        },
+        {
+          "input": "7\n7\n",
+          "output": "before 7\nafter 7 7\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Duplicate"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-3",
+      "title": "Two filter implementations",
+      "task": "Compare a supplied loop and list comprehension. Test their shared contract on negatives, zero and duplicates.",
+      "input": "Whitespace-separated integers.",
+      "output": "values and retained entries, followed by same.",
+      "constraints": "Both functions keep >= 0 in input order.",
+      "hint": "Compare list results with ==.",
+      "hints": [
+        "Compare list results with ==.",
+        "Use one logical input for both functions.",
+        "Even an empty result has the values label."
+      ],
+      "criteria": [
+        "Duplicates and zero are retained."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def filter_loop(values):\n    kept = []\n    for value in values:\n        if value >= 0:\n            kept.append(value)\n    return kept\n\ndef filter_expression(values):\n    return [value for value in values if value >= 0]\n\n# TODO: compare implementations\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "2 -2 0 2 -1 1\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "2 -2 0 2 -1 1\n",
+          "output": "values 2 0 2 1\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Order preserved"
+        },
+        {
+          "input": "-5 -9\n",
+          "output": "values\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Everything filtered"
+        },
+        {
+          "input": "\n",
+          "output": "values\nsame\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty"
+        }
+      ]
+    },
+    {
+      "id": "python.observable-behavior-tests.task-4",
+      "title": "Checkout behavior",
+      "task": "Complete checkout and report its observable result and state. A rejection preserves the list.",
+      "input": "A whitespace-separated list of codes, followed by a request code.",
+      "output": "issued CODE or missing CODE, then remaining and the leftover codes.",
+      "constraints": "Remove only the first occurrence. At most 12 codes.",
+      "hint": "Find the first occurrence with index or a positional loop.",
+      "hints": [
+        "Find the first occurrence with index or a positional loop.",
+        "Delete only after the search succeeds.",
+        "Check remaining codes after a missing or repeated code."
+      ],
+      "criteria": [
+        "Check output and the state visible to the next operation."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "items = input().split()\nrequest = input()\n# TODO: return status and report remaining items\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B A\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B A\nA\n",
+          "output": "issued A\nremaining B A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Duplicate"
+        },
+        {
+          "input": "B A\nX\n",
+          "output": "missing X\nremaining B A\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Rejection preserves order"
+        },
+        {
+          "input": "B\nB\n",
+          "output": "issued B\nremaining\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Last item"
+        }
+      ]
+    }
+  ]
+}

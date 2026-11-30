@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.reproducible-checks",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "Reproducible runs and control tests",
+  "goal": "Record the run protocol. Test calculation with typical, boundary and invalid inputs.",
+  "prerequisites": [
+    {
+      "text": "Record required versions and verify the selected interpreter.",
+      "lessonId": "python.dependency-versions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-replay-case",
+      "term": "Reproducible test case",
+      "aliases": [
+        "test",
+        "case",
+        "expected",
+        "fixtures"
+      ],
+      "definition": "A test case records inputs and expectations before running.",
+      "simple": "A test case records inputs and expectations before running.",
+      "purpose": "Record the run protocol. Test calculation with typical, boundary and invalid inputs.",
+      "conditions": "A run contract includes the selected interpreter and dependencies.",
+      "form": "actual = function(input_value)\nprint(actual == expected)",
+      "example": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+      "breakdown": [
+        "9 is below the threshold for either comparison.",
+        "10 should count as full, so False reveals the boundary mistake."
+      ],
+      "observation": "9 True\n10 False",
+      "mistake": "If the direct function call works, check the real input and output with repr. Two strings can differ at the last line ending or space.",
+      "lessons": [
+        "python.reproducible-checks"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "unittest fundamentals",
+        "url": "https://docs.python.org/3.12/library/unittest.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A result needs to be reproducible",
+      "paragraphs": [
+        "A good record gives the Python version and packages, command, input and exact expected result. A reviewer reruns from that record.",
+        "A direct function check isolates the calculation rule. An end-to-end check adds input, arguments and output. Use both when a mismatch may be in the connection between parts."
+      ]
+    },
+    {
+      "id": "table",
+      "title": "Two tests distinguish similar rules",
+      "paragraphs": [
+        "Substitute 9 and then 10. See why only one case reveals the error."
+      ],
+      "code": {
+        "source": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+        "stdin": "",
+        "output": "9 True\n10 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "9 is below the threshold for either comparison.",
+        "10 should count as full, so False reveals the boundary mistake.",
+        "The table stores an independent expectation for every input. At nine the function returns open and comparison yields True. At ten, `> 10` is still false and the function returns open where full was expected. The first difference identifies the disputed boundary."
+      ]
+    },
+    {
+      "id": "replay",
+      "title": "Record an exact run contract",
+      "paragraphs": [
+        "Compare the fixed input, expected string and actual result. repr makes the final line break visible."
+      ],
+      "code": {
+        "source": "def result(data):\n    return f'total={sum(data)}\\n'\n\nvalues = [3, 4]\nexpected = 'total=7\\n'\nactual = result(values)\nprint(repr(actual))\nprint(actual == expected)\n",
+        "stdin": "",
+        "output": "'total=7\\n'\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Preserve spaces and line endings in the input and output records.",
+        "The exact comparison gives the check result.",
+        "repr exposes the trailing LF as '\\n'. Equality compares the entire string, including that character. Remove LF from either the output or expectation and the comparison becomes False even though the number and words look the same."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If the direct function call works, check the real input and output with repr. Two strings can differ at the last line ending or space.",
+        "If the same command differs on another machine, compare versions, input and working directory. Change one condition at a time.",
+        "Record the command, working directory, interpreter version, stdin and expected stdout. If a replay differs, check those inputs first; changing the expectation solely to make a check green loses evidence."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Choose the next control",
+      "paragraphs": [
+        "Replace threshold 10 with tariff threshold 50. Which three neighboring values should the test use?",
+        "49, 50 and 51. Predict each rate before running and compare the results."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What do you record alongside the input for a replay?",
+      "feedback": "The command and versions, exact expected output and required working directory.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "For which of 0, 10 and 100 do > 10 and >= 10 differ?",
+      "correct": 1,
+      "options": [
+        "0",
+        "10",
+        "100"
+      ],
+      "feedback": [
+        "Both comparisons are false.",
+        "Equality distinguishes >= from >.",
+        "Both comparisons are true."
+      ],
+      "recall": "table"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why record the expected result before execution?",
+      "feedback": "An expectation follows independently from the contract. Copying it from the observed output would pass the erroneous branch at ten. Write the expected value, compare the actual value and explain the first difference.",
+      "recall": "replay"
+    }
+  ],
+  "skill": {
+    "id": "python.reproducible-checks-skill",
+    "prerequisites": [
+      "python.dependency-versions"
+    ]
+  },
+  "teaching": {
+    "scene": "One student finds a report bug and another cannot see it. Reuse the same input, command, versions and expected data, then reduce the test to a single boundary.",
+    "predict": {
+      "prompt": "Which test catches > 10 in place of >= 10?",
+      "answer": "10. The expected result is full, but the program returns open."
+    },
+    "syntax": {
+      "termId": "python-replay-case",
+      "form": "actual = function(input_value)\nprint(actual == expected)",
+      "example": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+      "explanation": "A test case records inputs and expectations before running.",
+      "mistake": "If the direct function call works, check the real input and output with repr. Two strings can differ at the last line ending or space."
+    },
+    "practice": {
+      "strategy": "Test a typical case and the exact boundary with distinct inputs.",
+      "diagnosis": "If the function passes but the script fails, inspect the boundary between the parts."
+    },
+    "apply": {
+      "prompt": "Replace threshold 10 with tariff threshold 50. Which three neighboring values should the test use?",
+      "answer": "49, 50 and 51. Predict each rate before running and compare the results."
+    },
+    "application": {
+      "prompt": "Replace threshold 10 with tariff threshold 50. Which three neighboring values should the test use?",
+      "answer": "49, 50 and 51. Predict each rate before running and compare the results.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dependency-versions",
+      "prompt": "How do you identify the project's Python version?",
+      "answer": "Run the selected interpreter with --version."
+    }
+  },
+  "practice": {
+    "id": "python.reproducible-checks.task-1",
+    "title": "Check one expected result",
+    "task": "route returns slow below ten and fast from ten upward. Print pass if the result matches the expected label, otherwise fail.",
+    "hint": "Call route for the input number.",
+    "hints": [
+      "Call route for the input number.",
+      "Compare with the separate expectation.",
+      "10 with slow gives fail."
+    ],
+    "criteria": [
+      "At input ten the expected label fast yields pass; expected slow yields fail."
+    ],
+    "steps": [],
+    "input": "An integer and expected label on separate lines.",
+    "output": "pass or fail.",
+    "constraints": "Compare the labels exactly.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def route(value):\n    return 'slow' if value < 10 else 'fast'\n\nvalue = int(input())\nexpected = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "table",
+    "stdin": "12\nfast\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "12\nfast\n",
+        "output": "pass\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "10\nfast\n",
+        "output": "pass\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "10\nslow\n",
+        "output": "fail\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.reproducible-checks.task-1",
+      "title": "Check one expected result",
+      "task": "route returns slow below ten and fast from ten upward. Print pass if the result matches the expected label, otherwise fail.",
+      "hint": "Call route for the input number.",
+      "hints": [
+        "Call route for the input number.",
+        "Compare with the separate expectation.",
+        "10 with slow gives fail."
+      ],
+      "criteria": [
+        "At input ten the expected label fast yields pass; expected slow yields fail."
+      ],
+      "steps": [],
+      "input": "An integer and expected label on separate lines.",
+      "output": "pass or fail.",
+      "constraints": "Compare the labels exactly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def route(value):\n    return 'slow' if value < 10 else 'fast'\n\nvalue = int(input())\nexpected = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "table",
+      "stdin": "12\nfast\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "12\nfast\n",
+          "output": "pass\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "10\nfast\n",
+          "output": "pass\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "10\nslow\n",
+          "output": "fail\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-2",
+      "title": "Fix the exact boundary",
+      "task": "Repair the rule: the discount applies from 30 inclusive. Print discount or full.",
+      "hint": "Check three neighboring values.",
+      "hints": [
+        "Check three neighboring values.",
+        "Inspect the comparison.",
+        "Cases 29 and 31 alone cannot catch it."
+      ],
+      "criteria": [
+        "29, 30, and 31 distinguish full, discount, discount. Only checking the upper neighbour misses a strict > bug."
+      ],
+      "steps": [],
+      "input": "A nonnegative integer.",
+      "output": "The label discount or full.",
+      "constraints": "30 already qualifies.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "value = int(input())\nprint('discount' if value > 30 else 'full')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "29\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "29\n",
+          "output": "full\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "30\n",
+          "output": "discount\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "31\n",
+          "output": "discount\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-3",
+      "title": "Check output exactly",
+      "task": "Compare actual and expected lines including spaces. Print match for exact equality or differs otherwise.",
+      "hint": "input returns the text without its line ending.",
+      "hints": [
+        "input returns the text without its line ending.",
+        "Keep each value untrimmed.",
+        "A space and an empty string differ."
+      ],
+      "criteria": [
+        "Trailing spaces are significant. Two empty lines match, but a space and an empty string differ."
+      ],
+      "steps": [],
+      "input": "Two lines, either can be empty.",
+      "output": "match or differs.",
+      "constraints": "Exclude the input line terminators themselves.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "actual = input()\nexpected = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "replay",
+      "stdin": "total=5\ntotal=5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "total=5\ntotal=5\n",
+          "output": "match\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "total=5 \ntotal=5\n",
+          "output": "differs\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n\n",
+          "output": "match\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": " \n\n",
+          "output": "differs\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-4",
+      "title": "Summarize control cases",
+      "task": "Run the supplied cases through pack. For a quantity it returns the number of full boxes of capacity five. Print the count of matching and mismatching expectations.",
+      "hint": "Compute results independently of expectations.",
+      "hints": [
+        "Compute results independently of expectations.",
+        "Use the whole quotient after division by five.",
+        "A quantity of four gives zero and five gives one."
+      ],
+      "criteria": [
+        "Count matches and mismatches separately. Quantity nine with expectation two exposes a wrong expectation for capacity five."
+      ],
+      "steps": [],
+      "input": "n in 0–20, then n integer pairs: quantity and expected result, one space-separated pair per line.",
+      "output": "Two numbers on separate lines: matches and mismatches.",
+      "constraints": "Quantities are nonnegative.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: implement pack and count mismatches.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "3\n4 0\n5 1\n9 2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n4 0\n5 1\n9 2\n",
+          "output": "2\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "2\n0 0\n10 2\n",
+          "output": "2\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "1\n6 3\n",
+          "output": "0\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m6.lab",
+    "title": "Lab. A reproducible session report",
+    "task": "Read a report mode, minimum value and training-session durations. Reject values outside the allowed range. On valid input select durations at or above that threshold. Return their count or total.",
+    "hint": "Return mode and minimum separately from the option parser.",
+    "hints": [
+      "Return mode and minimum separately from the option parser.",
+      "Make validation and calculation a function of an already-read list, without input.",
+      "Include a duration equal to the threshold and one with 181 at the end."
+    ],
+    "criteria": [
+      "The boundary is included.",
+      "A late invalid duration still prints only invalid.",
+      "Results match all control cases."
+    ],
+    "steps": [
+      "Record the Python version and two runs by hand.",
+      "Test the computation with a direct summarize call.",
+      "Run the same check with full Code Studio input.",
+      "Add your own test at threshold zero."
+    ],
+    "input": "First line: count or total with optional --minimum n. Second line: up to 20 space-separated integers.",
+    "output": "One integer. Print invalid if a duration is out of bounds.",
+    "constraints": "The default minimum is 5. An explicit minimum is in 0–180. Durations must be in 0–180. Never emit a partial report on rejection.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import argparse\n\ndef summarize(mode, minimum, values):\n    # TODO: check duration range and summarize accepted sessions.\n    pass\n\n# TODO: parse options, read durations, print summarize(...).\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "count\n0 5 8\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "count\n0 5 8\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "total --minimum 8\n0 5 8 9\n",
+        "output": "17\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "total --minimum 0\n0 180\n",
+        "output": "180\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "count\n\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "count\n8 9 181\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "total\n-1 5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "count --minimum 180\n179 180\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.diagnostics-and-log-messages",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Диагностика и сообщения об ошибках",
+  "goal": "Добавьте устойчивые метки этапов и номера строк. Убедитесь, что отклонённые записи не изменяют отчёт.",
+  "prerequisites": [
+    {
+      "lessonId": "python.observable-behavior-tests",
+      "text": "Можете проверить ответ и отсутствие нежелательного изменения состояния."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-diagnostics-and-log-messages",
+      "term": "Диагностический код",
+      "aliases": [
+        "logging",
+        "error message",
+        "строка",
+        "код причины"
+      ],
+      "definition": "Код диагностики называет категорию отказа. Номер записи или этап помогает локализовать его без копирования входных данных в сообщения.",
+      "simple": "Сообщение подсказывает действие, когда содержит номер строки и устойчивую причину. В примере рассчитываем отдельный код, а затем сопоставляем его с номером записи.",
+      "purpose": "Добавьте устойчивые метки этапов и номера строк. Убедитесь, что отклонённые записи не изменяют отчёт.",
+      "conditions": "Утвердите строки сообщения до реализации. Для повторной проверки важны их порядок и причины.",
+      "form": "print(\"row\", index, reason)",
+      "example": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+      "breakdown": [
+        "enumerate(start=1) сохраняет номер физической строки.",
+        "classify выдаёт ровно одну причину. Поля исходной строки в журнал не копируются."
+      ],
+      "observation": "1 ok\n2 out-of-range\n3 not-int\n",
+      "mistake": "Если все ошибки называются invalid, проверьте отдельно неверный формат и число за пределами. Сохраняйте доступный оператору номер строки.",
+      "lessons": [
+        "python.diagnostics-and-log-messages"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Руководство по логированию",
+        "url": "https://docs.python.org/3.12/howto/logging.html#when-to-use-logging"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Укажите этап и причину",
+      "paragraphs": [
+        "Сообщение подсказывает действие, когда содержит номер строки и устойчивую причину. В примере рассчитываем отдельный код, а затем сопоставляем его с номером записи.",
+        "Не повторяйте целиком введённое значение при отказе. Лишние поля могут содержать личные данные, а разделители портят формат отчёта.",
+        "В учебной задаче диагностические записи печатаются в stdout по условию. В приложении отчёт и поток логирования обычно разделены. Стандартный logging поддерживает уровни и обработчики."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Три строки, три разных результата",
+      "paragraphs": [
+        "Договор допускает числа от 0 до 99. Подпишите, какой именно этап проходит каждая строка."
+      ],
+      "code": {
+        "source": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+        "stdin": "",
+        "output": "1 ok\n2 out-of-range\n3 not-int\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "enumerate(start=1) сохраняет номер физической строки.",
+        "classify выдаёт ровно одну причину. Поля исходной строки в журнал не копируются."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Сохраняйте полезный минимум",
+      "paragraphs": [
+        "При настройке логирования приложений отделяйте технический сигнал от пользовательского текста. Уровень WARNING подходит для отклонённой записи, если остальной отчёт можно обработать.",
+        "Тест полезно намеренно подать с повтором отказа. Проверяйте, что два независимых предупреждения остаются в порядке поступления."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Количество принято, причина потеряна",
+      "paragraphs": [
+        "Если все ошибки называются invalid, проверьте отдельно неверный формат и число за пределами. Сохраняйте доступный оператору номер строки.",
+        "Утвердите строки сообщения до реализации. Для повторной проверки важны их порядок и причины."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на импорт",
+      "paragraphs": [
+        "В журнале 102 строки. На 17-й нарушен разделитель, на 25-й количество выходит за допустимые пределы. Какие данные точно нужны оператору?",
+        "Номера 17 и 25, причины shape и amount, число отвергнутых строк и отдельный итог принятых данных."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Почему тест, который сверяет только сумму, может пропустить проблему?",
+      "feedback": "Отказ может иметь неправильную причину или повредить состояние, не изменив эту конкретную сумму.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что лучше фиксирует проверяемую причину без копирования ввода?",
+      "options": [
+        "Вся исходная строка",
+        "Строка 17: amount",
+        "Просто сообщение «ошибка»"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Лишние поля затрудняют чтение и могут попасть в журнал.",
+        "Да. Есть место и категория проблемы.",
+        "У сообщения нет адреса и причины."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "В журнале 102 строки. На 17-й нарушен разделитель, на 25-й количество выходит за допустимые пределы. Какие данные точно нужны оператору?",
+      "feedback": "Номера 17 и 25, причины shape и amount, число отвергнутых строк и отдельный итог принятых данных.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.diagnostics-and-log-messages-skill",
+    "prerequisites": [
+      "python.observable-behavior-tests"
+    ]
+  },
+  "teaching": {
+    "scene": "При загрузке небольшого учебного журнала статистика потеряла две записи. Надпись «ошибка» не показывает, где смотреть. Номер строки и причина дают короткий путь к исправлению.",
+    "predict": {
+      "prompt": "Что произойдёт с -3 и gap? Одинакова ли причина?",
+      "answer": "-3 — целое вне диапазона, gap — строка без целого. 5 принята."
+    },
+    "syntax": {
+      "termId": "python-diagnostics-and-log-messages",
+      "form": "print(\"row\", index, reason)",
+      "example": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\nfor index, raw in enumerate([\"5\", \"-3\", \"gap\"], start=1):\n    print(index, classify(raw))\n",
+      "explanation": "Код диагностики называет категорию отказа. Номер записи или этап помогает локализовать его без копирования входных данных в сообщения.",
+      "mistake": "Если все ошибки называются invalid, проверьте отдельно неверный формат и число за пределами. Сохраняйте доступный оператору номер строки."
+    },
+    "practice": {
+      "strategy": "Посчитайте отчёт по принятым данным отдельно. Затем добавьте одну неверную строку и сравните оба отчёта.",
+      "diagnosis": "Если все ошибки называются invalid, проверьте отдельно неверный формат и число за пределами. Сохраняйте доступный оператору номер строки."
+    },
+    "apply": {
+      "prompt": "В журнале 102 строки. На 17-й нарушен разделитель, на 25-й количество выходит за допустимые пределы. Какие данные точно нужны оператору?",
+      "answer": "Номера 17 и 25, причины shape и amount, число отвергнутых строк и отдельный итог принятых данных."
+    },
+    "application": {
+      "prompt": "В журнале 102 строки. На 17-й нарушен разделитель, на 25-й количество выходит за допустимые пределы. Какие данные точно нужны оператору?",
+      "answer": "Номера 17 и 25, причины shape и amount, число отвергнутых строк и отдельный итог принятых данных.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.observable-behavior-tests",
+      "prompt": "Почему тест, который сверяет только сумму, может пропустить проблему?",
+      "answer": "Отказ может иметь неправильную причину или повредить состояние, не изменив эту конкретную сумму."
+    },
+    "bridge": {
+      "lessonId": "python.linear-search",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.diagnostics-and-log-messages.task-1",
+    "title": "Дайте отказу устойчивый код",
+    "task": "Определите причину по правилу примера.",
+    "input": "Одна строка.",
+    "output": "ok, not-int или out-of-range.",
+    "constraints": "Для int допустимы ближайшие пробелы, диапазон 0–99.",
+    "hint": "Сначала преобразование.",
+    "hints": [
+      "Сначала преобразование.",
+      "Далее границы.",
+      "Одинаковый отказ имеет одинаковый код."
+    ],
+    "criteria": [
+      "Две независимые причины дают разные метки."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def classify(raw):\n    return \"ok\"\n\nprint(classify(input()))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "99\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "99\n",
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Верхняя граница"
+      },
+      {
+        "input": "100\n",
+        "output": "out-of-range\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "За пределом"
+      },
+      {
+        "input": "x\n",
+        "output": "not-int\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Неверная форма"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.diagnostics-and-log-messages.task-1",
+      "title": "Дайте отказу устойчивый код",
+      "task": "Определите причину по правилу примера.",
+      "input": "Одна строка.",
+      "output": "ok, not-int или out-of-range.",
+      "constraints": "Для int допустимы ближайшие пробелы, диапазон 0–99.",
+      "hint": "Сначала преобразование.",
+      "hints": [
+        "Сначала преобразование.",
+        "Далее границы.",
+        "Одинаковый отказ имеет одинаковый код."
+      ],
+      "criteria": [
+        "Две независимые причины дают разные метки."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    return \"ok\"\n\nprint(classify(input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "99\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "99\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Верхняя граница"
+        },
+        {
+          "input": "100\n",
+          "output": "out-of-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "За пределом"
+        },
+        {
+          "input": "x\n",
+          "output": "not-int\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Неверная форма"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-2",
+      "title": "Не теряйте номер строки",
+      "task": "Напечатайте только отказы с их исходными номерами.",
+      "input": "N от 0 до 10, далее N строк.",
+      "output": "row I REASON для каждой ошибочной строки.",
+      "constraints": "Используйте classify из примера. I начинается с 1.",
+      "hint": "Не считайте только ошибочные строки.",
+      "hints": [
+        "Не считайте только ошибочные строки.",
+        "Номер назначается до фильтра.",
+        "Нулевой журнал даёт пустой вывод."
+      ],
+      "criteria": [
+        "Не пропускайте номер принятой строки при подсчёте."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\n# TODO: read rows and print numbered rejections\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\n2\nx\n0\n-3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\n2\nx\n0\n-3\n",
+          "output": "row 2 not-int\nrow 4 out-of-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ошибка после успеха"
+        },
+        {
+          "input": "0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ничего нет"
+        },
+        {
+          "input": "2\n0\n99\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Все приняты"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-3",
+      "title": "Проверьте настройки уровня",
+      "task": "Настройте отдельный Logger для учебного потока. Распечатайте обработанные записи с достаточным уровнем.",
+      "input": "WARNING или ERROR.",
+      "output": "При WARNING — warning:row 2 и error:row 4. При ERROR — только error:row 4.",
+      "constraints": "Обработчик пишет в StringIO, итог переносится в stdout. Отметка info:accepted не проходит эти пороги.",
+      "hint": "Создайте logging.Logger с нужным порогом.",
+      "hints": [
+        "Создайте logging.Logger с нужным порогом.",
+        "Подключите StreamHandler к StringIO.",
+        "Формат сообщений — уже известные простые строки."
+      ],
+      "criteria": [
+        "Порог меняет выбранные записи, строки и порядок остаются стабильны."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import io\nimport logging\n\nthreshold = input()\nbuffer = io.StringIO()\n# TODO: create the logger, add a handler and write the three messages\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "WARNING\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "WARNING\n",
+          "output": "warning:row 2\nerror:row 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Два уровня"
+        },
+        {
+          "input": "ERROR\n",
+          "output": "error:row 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Только ошибка"
+        }
+      ]
+    },
+    {
+      "id": "python.diagnostics-and-log-messages.task-4",
+      "title": "Сверьте состояние после ошибки",
+      "task": "Печатайте короткие причины отказа и сумму по принятым записям.",
+      "input": "N от 0 до 10 и N строк.",
+      "output": "Сначала row I REASON для каждого отказа, затем total S.",
+      "constraints": "Допустимы целые 0–99. Любая отвергнутая строка не меняет сумму.",
+      "hint": "Переиспользуйте classify.",
+      "hints": [
+        "Переиспользуйте classify.",
+        "Преобразуйте в число только принятую строку.",
+        "Суммируйте после проверки."
+      ],
+      "criteria": [
+        "Итог можно вручную восстановить по принятым строкам."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(raw):\n    try:\n        reading = int(raw)\n    except ValueError:\n        return \"not-int\"\n    if not 0 <= reading <= 99:\n        return \"out-of-range\"\n    return \"ok\"\n\n# TODO: preserve the total and report rejections\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\nbad\n6\n2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\nbad\n6\n2\n",
+          "output": "row 1 not-int\ntotal 8\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ранний отказ"
+        },
+        {
+          "input": "2\n99\n100\n",
+          "output": "row 2 out-of-range\ntotal 99\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Граница"
+        },
+        {
+          "input": "0\n",
+          "output": "total 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m9.lab",
+    "title": "Лабораторная. Отчёт по журналу с отказами",
+    "task": "Постройте парсер заявок и отчёт для сверяющего. При каждой отвергнутой записи покажите номер строки и причину, затем продолжите. Принятые значения сверьте вручную.",
+    "input": "N от 0 до 12, затем N строк в форме code|amount. Допустимые коды A, B, C, значение int от 0 до 50.",
+    "output": "Сначала по каждой ошибке row I shape или row I amount в порядке ввода, затем total CODE S по принятым кодам в алфавитном порядке, последняя строка rejected N.",
+    "constraints": "I начинается с 1. Форма и код проверяются раньше количества. Нулевое количество создаёт группу. Текст отвергнутого поля не нужно печатать.",
+    "hint": "Возвращайте готовую пару только после всех проверок.",
+    "hints": [
+      "Возвращайте готовую пару только после всех проверок.",
+      "Поднимайте своё RecordError с кодом причины.",
+      "Обновляйте totals в else после удачи и печатайте причины по порядку."
+    ],
+    "criteria": [
+      "Все опубликованные сценарии совпали. Собственные проверки покажут, сохраняется ли итог после двух разных отказов."
+    ],
+    "steps": [
+      "Запишите формат результата и вручную пройдите первую пару сценариев.",
+      "Реализуйте строгую проверку разделителя и кода. Отдельно обработайте int и его границы.",
+      "Сохраните прежнюю сумму при любом RecordError. Печать причин и сводки выполняйте по правилам.",
+      "Добавьте два собственных случая и сохраните вход, ожидаемый и реально полученный вывод. Укажите, какой дефект ловит каждый."
+    ],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class RecordError(ValueError):\n    def __init__(self, code):\n        super().__init__(code)\n        self.code = code\n\ndef parse_record(raw):\n    # TODO: validate shape, code, and amount; return (code, amount)\n    raise RecordError(\"shape\")\n\ntotals = {}\nrejected = 0\nfor index in range(1, int(input()) + 1):\n    # TODO: handle one record, preserving accepted totals\n    input()\n\nprint(\"rejected\", rejected)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "5\nB|3\nA|bad\nC|0\nB|2\nD|7\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "5\nB|3\nA|bad\nC|0\nB|2\nD|7\n",
+        "output": "row 2 amount\nrow 5 shape\ntotal B 5\ntotal C 0\nrejected 2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Поздний ввод после отказа"
+      },
+      {
+        "input": "0\n",
+        "output": "rejected 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пустой журнал"
+      },
+      {
+        "input": "3\nC|3\nB|50\nA|1\n",
+        "output": "total A 1\ntotal B 50\ntotal C 3\nrejected 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Порядок результата"
+      },
+      {
+        "input": "3\nD|bad\nA|51\nB|1|2\n",
+        "output": "row 1 shape\nrow 2 amount\nrow 3 shape\nrejected 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Форма проверяется первой"
+      },
+      {
+        "input": "3\nA|2\nA|-4\nA|3\n",
+        "output": "row 2 amount\ntotal A 5\nrejected 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Отказ не увеличивает группу"
+      },
+      {
+        "input": "2\n\nA| 0 \n",
+        "output": "row 1 shape\ntotal A 0\nrejected 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пустая строка и пробелы количества"
+      }
+    ]
+  }
+}

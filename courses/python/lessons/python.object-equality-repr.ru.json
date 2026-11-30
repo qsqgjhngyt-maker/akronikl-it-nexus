@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-equality-repr",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Сравнение объектов, is и repr",
+  "goal": "Определите сравнение по выбранным полям и добавьте диагностическое представление объекта.",
+  "prerequisites": [
+    {
+      "text": "Различать объект и ссылку на вложенную часть.",
+      "lessonId": "python.object-composition"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-eq-repr",
+      "term": "Равенство и диагностическое представление",
+      "aliases": [
+        "__eq__",
+        "__repr__",
+        "repr",
+        "is",
+        "=="
+      ],
+      "definition": "__eq__ описывает сравнение по данным; __repr__ строит строку для просмотра состояния.",
+      "simple": "__eq__ описывает сравнение по данным; __repr__ строит строку для просмотра состояния.",
+      "purpose": "Определите сравнение по выбранным полям и добавьте диагностическое представление объекта.",
+      "conditions": "Выберите значимые поля и проверьте другой тип объекта.",
+      "form": "def __eq__(self, other):\n    if not isinstance(other, Seat):\n        return NotImplemented\n    return (self.row, self.number) == (other.row, other.number)",
+      "example": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+      "breakdown": [
+        "is спрашивает, один ли это экземпляр.",
+        "Выражение == вызывает правило сравнения Seat; ряд и номер совпали."
+      ],
+      "observation": "False\nTrue",
+      "mistake": "Если сравнивать только ряд, A7 и A8 ошибочно совпадут. Проверьте одинаковый ряд с соседним номером.",
+      "lessons": [
+        "python.object-equality-repr"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Настройка основных операций",
+        "url": "https://docs.python.org/3.12/reference/datamodel.html#basic-customization"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Равенство описывает смысл записи",
+      "paragraphs": [
+        "is сравнивает идентичность объектов. Для своего класса задайте __eq__, чтобы == сравнивал значимые поля. При неизвестном типе можно вернуть NotImplemented и предоставить Python выбрать продолжение сравнения.",
+        "repr показывает состояние для отладки. __repr__ должен вернуть строку. Вывод через !r полезен для полей с пробелами, кавычками и переводами строк."
+      ]
+    },
+    {
+      "id": "equality",
+      "title": "Два объекта, одна запись",
+      "paragraphs": [
+        "Предскажите оба сравнения после двух вызовов класса."
+      ],
+      "code": {
+        "source": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+        "stdin": "",
+        "output": "False\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "is спрашивает, один ли это экземпляр.",
+        "Выражение == вызывает правило сравнения Seat; ряд и номер совпали.",
+        "Два вызова Seat создали разные объекты, поэтому is даёт False. Оператор == вызывает правило __eq__ и сравнивает обе пары ('A', 7), получая True. Если другой объект не Seat, NotImplemented сообщает Python, что этот метод не определяет результат для такого типа."
+      ]
+    },
+    {
+      "id": "debug",
+      "title": "Покажите пробелы и поля",
+      "paragraphs": [
+        "Сверьте строку диагностики с сохранёнными данными."
+      ],
+      "code": {
+        "source": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __repr__(self):\n        return f'Seat(row={self.row!r}, number={self.number})'\n\nprint(repr(Seat(' A ', 7)))\n",
+        "stdin": "",
+        "output": "Seat(row=' A ', number=7)\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "!r вызывает repr у значения. Кавычки показывают внешние пробелы строки.",
+        "__repr__ возвращает строку. Действия вывода выбирает вызывающий код.",
+        "В repr формат !r вызывает представление строки. Кавычки окружают порядок символов с пробелами, поэтому в Seat(row=' A ', number=7) сразу видны пробелы до A и после неё. Само поле остаётся прежним."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если сравнивать только ряд, A7 и A8 ошибочно совпадут. Проверьте одинаковый ряд с соседним номером.",
+        "Если найден TypeError в repr, проверьте return. Сама функция repr требует строковый результат; print внутри метода его не заменяет.",
+        "Если визуально равные билеты не совпали, проверьте, используется ли is вместо ==, затем сравните оба поля по repr. Одинаковый вывод repr сам по себе не задаёт правило равенства."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте, какие поля определяют место",
+      "paragraphs": [
+        "Поменяйте номер right на 8. Что станет с is и ==?",
+        "Оба выражения дадут False. Объекты разные, и номера мест больше не совпадают."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Чем отличаются is и == для двух экземпляров?",
+      "feedback": "is проверяет идентичность; == использует правило равенства.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какие пары мест равны при сравнении ряда и номера?",
+      "correct": 2,
+      "options": [
+        "A7 и A8",
+        "A7 и B7",
+        "A7 и A7"
+      ],
+      "feedback": [
+        "Ряд совпал, номер отличается.",
+        "Номер совпал, ряд отличается.",
+        "Совпали оба поля."
+      ],
+      "recall": "equality"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Чем repr поля ' A ' помогает при диагностике?",
+      "feedback": "Кавычки в repr показывают, где начинается и заканчивается значение. В `' A '` виден пробел с обеих сторон, который обычный print легко скрывает на границе строки. Это помогает найти отличающийся вход, не удаляя пробелы.",
+      "recall": "debug"
+    }
+  ],
+  "skill": {
+    "id": "python.object-equality-repr-skill",
+    "prerequisites": [
+      "python.object-composition"
+    ]
+  },
+  "teaching": {
+    "scene": "На билетах сравнивают ряд и место. Два распечатанных экземпляра могут описывать одно место, а строка диагностики должна показывать реальные значения полей.",
+    "predict": {
+      "prompt": "После двух вызовов Seat('A', 7) какие результаты дают is и ==?",
+      "answer": "False для is, True для == в этом классе."
+    },
+    "syntax": {
+      "termId": "python-eq-repr",
+      "form": "def __eq__(self, other):\n    if not isinstance(other, Seat):\n        return NotImplemented\n    return (self.row, self.number) == (other.row, other.number)",
+      "example": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+      "explanation": "__eq__ описывает сравнение по данным; __repr__ строит строку для просмотра состояния.",
+      "mistake": "Если сравнивать только ряд, A7 и A8 ошибочно совпадут. Проверьте одинаковый ряд с соседним номером."
+    },
+    "practice": {
+      "strategy": "Определите, что делает записи равными, и запишите поля сравнения.",
+      "diagnosis": "Проверяйте совпадающий первый атрибут и отличающийся второй."
+    },
+    "apply": {
+      "prompt": "Поменяйте номер right на 8. Что станет с is и ==?",
+      "answer": "Оба выражения дадут False. Объекты разные, и номера мест больше не совпадают."
+    },
+    "application": {
+      "prompt": "Поменяйте номер right на 8. Что станет с is и ==?",
+      "answer": "Оба выражения дадут False. Объекты разные, и номера мест больше не совпадают.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-composition",
+      "prompt": "По какой операции узнать, что две заявки ссылаются на один Item?",
+      "answer": "left.item is right.item."
+    },
+    "bridge": {
+      "lessonId": "python.dataclass",
+      "prompt": "Следующая тема покажет, какие методы можно получить из списка полей.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-equality-repr.task-1",
+    "title": "Настройте сравнение мест",
+    "task": "Реализуйте сравнение по ряду и номеру. Напечатайте True или False для двух мест.",
+    "hint": "Оба поля участвуют в сравнении.",
+    "hints": [
+      "Оба поля участвуют в сравнении.",
+      "Сравните пары.",
+      "Проверьте одинаковый ряд при разных номерах."
+    ],
+    "criteria": [
+      "Оба поля участвуют в равенстве. Тесты меняют ряд и номер по отдельности."
+    ],
+    "steps": [],
+    "input": "Два ряда и два целых номера: ряд, номер, ряд, номер.",
+    "output": "Одно логическое значение.",
+    "constraints": "Экземпляры создаются отдельно.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        pass\n\nprint(Seat(input(), int(input())) == Seat(input(), int(input())))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "equality",
+    "stdin": "A\n7\nA\n7\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "A\n7\nA\n7\n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "A\n7\nA\n8\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "A\n7\nB\n7\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-equality-repr.task-1",
+      "title": "Настройте сравнение мест",
+      "task": "Реализуйте сравнение по ряду и номеру. Напечатайте True или False для двух мест.",
+      "hint": "Оба поля участвуют в сравнении.",
+      "hints": [
+        "Оба поля участвуют в сравнении.",
+        "Сравните пары.",
+        "Проверьте одинаковый ряд при разных номерах."
+      ],
+      "criteria": [
+        "Оба поля участвуют в равенстве. Тесты меняют ряд и номер по отдельности."
+      ],
+      "steps": [],
+      "input": "Два ряда и два целых номера: ряд, номер, ряд, номер.",
+      "output": "Одно логическое значение.",
+      "constraints": "Экземпляры создаются отдельно.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        pass\n\nprint(Seat(input(), int(input())) == Seat(input(), int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "equality",
+      "stdin": "A\n7\nA\n7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "A\n7\nA\n7\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "A\n7\nA\n8\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "A\n7\nB\n7\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-2",
+      "title": "Устраните путаницу is и ==",
+      "task": "Исправьте программу, чтобы она сравнивала значения двух кодов по правилу класса.",
+      "hint": "Класс уже описывает __eq__.",
+      "hints": [
+        "Класс уже описывает __eq__.",
+        "Выберите оператор, который использует это правило.",
+        "Создание двух объектов не мешает равенству."
+      ],
+      "criteria": [
+        "Одинаковые коды разных объектов равны по значению. A7 и a7 различаются, два пустых кода равны."
+      ],
+      "steps": [],
+      "input": "Две строки кодов.",
+      "output": "True при совпадении кодов, иначе False.",
+      "constraints": "Сравнение чувствительно к регистру.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Code:\n    def __init__(self, word):\n        self.word = word\n\n    def __eq__(self, other):\n        if not isinstance(other, Code):\n            return NotImplemented\n        return self.word == other.word\n\nprint(Code(input()) is Code(input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "A7\nA7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "A7\nA7\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "A7\na7\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-3",
+      "title": "Строка диагностики",
+      "task": "Реализуйте repr заявки в формате Tag(label='…', count=…). Сохраните пробелы внутри поля метки.",
+      "hint": "Метод возвращает строку.",
+      "hints": [
+        "Метод возвращает строку.",
+        "В f-строке !r показывает точное представление.",
+        "Для пустой метки получите две кавычки."
+      ],
+      "criteria": [
+        "Вывод содержит точный формат Tag(...). Кавычки сохраняют видимыми начальные и конечные пробелы."
+      ],
+      "steps": [],
+      "input": "Метка без кавычек и обратной косой черты на одной строке и неотрицательное целое на другой.",
+      "output": "Одна строка Tag(label=..., count=...).",
+      "constraints": "Для label используйте repr.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Tag:\n    def __init__(self, label, count):\n        self.label = label\n        self.count = count\n\n    def __repr__(self):\n        pass\n\nprint(repr(Tag(input(), int(input()))))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "debug",
+      "stdin": "Blue bay\n7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "Blue bay\n7\n",
+          "output": "Tag(label='Blue bay', count=7)\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n0\n",
+          "output": "Tag(label='', count=0)\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": " A \n2\n",
+          "output": "Tag(label=' A ', count=2)\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-4",
+      "title": "Сверьте участок и ячейку",
+      "task": "Два пропуска совпадают, если совпали участок и ячейка. Имя владельца хранится для показа. Напечатайте same или other.",
+      "hint": "Запишите три поля объекта.",
+      "hints": [
+        "Запишите три поля объекта.",
+        "Выберите два поля для сравнения.",
+        "Проверьте совпавшее место с разными владельцами."
+      ],
+      "criteria": [
+        "Разные держатели не меняют совпадение зоны и места. Смена зоны или места даёт other."
+      ],
+      "steps": [],
+      "input": "Две записи по трём строкам: участок, целая ячейка, владелец.",
+      "output": "same или other.",
+      "constraints": "Имя владельца не входит в равенство.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "X\n2\nSam\nX\n2\nLee\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "X\n2\nSam\nX\n2\nLee\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "X\n2\nSam\nY\n2\nSam\n",
+          "output": "other\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "X\n3\nSam\nX\n2\nSam\n",
+          "output": "other\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Адресный review MASTER: настоящая вёрстка, синтетический отказ среды, без рабочих данных.
 import assert from 'node:assert/strict';
+import {openClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -21,12 +22,19 @@ export async function runMasterReviewScenarios(frontend,out){
   }
   const relative=decodeURIComponent(u.pathname);if(relative.includes('..')||relative.includes('\\'))throw Error('PATH');
   const target=path.resolve(frontend,'.'+relative);if(!target.startsWith(frontend+path.sep))throw Error('PATH');
-  res.setHeader('content-type',staticMime(relative));res.end(await readFile(target));
+  res.setHeader('content-type',staticMime(relative));
+  if(relative.startsWith(prefix+'/'))res.setHeader('cache-control','public, max-age=31536000, immutable');
+  res.end(await readFile(target));
  }catch{res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
- const browser=await chromium.launch({headless:true,executablePath:process.env.NEXUS_CHROME_PATH});
- async function contextPage(){const context=await browser.newContext({serviceWorkers:'block'});await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());return{context,page:await context.newPage()};}
+ const browser=await chromium.launch({headless:true,executablePath:process.env.NEXUS_CHROME_PATH,
+  args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+ async function contextPage({cache=false}={}){
+  const context=await browser.newContext({serviceWorkers:'block'});
+  if(!cache)await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  return{context,page:await context.newPage()};
+ }
  async function mount(page,id,locale,editable=false){
   return page.evaluate(async({prefix,id,locale,editable})=>{
    const start=performance.now();
@@ -60,7 +68,9 @@ export async function runMasterReviewScenarios(frontend,out){
   // Три разных отрицательных пути; previous pass берётся из синтетического observer-контроля.
   for(const mode of ['unavailable','initialize','reject'])for(const locale of ['ru','en']){
    fault=mode;const {context,page}=await contextPage();await page.goto(origin+'/qa#course=cpp&lesson=cpp.data-types&stage=practice&locale='+locale);
-   await mount(page,'cpp.data-types',locale,true);const button=page.locator('#runCode'),assessment=page.locator('[data-reference-assessment]');
+   await mount(page,'cpp.data-types',locale,true);
+   const work=await openClarityWorkspace(page.locator('[data-r3-topic="cpp.data-types"]'));
+   const button=work.locator('#runCode'),assessment=work.locator('[data-reference-assessment]');
    if(mode==='reject'){await button.click();await page.locator('[data-reference-assessment][data-state="passed"]').waitFor();}
    const prior=await page.evaluate(()=>structuredClone(reviewController.session.draft.lastResult));
    const before=await page.locator('#editor').inputValue();await button.click();await page.waitForFunction(()=>!document.querySelector('#runCode').disabled);
@@ -73,7 +83,9 @@ export async function runMasterReviewScenarios(frontend,out){
   }
   fault='none';
   // Реальный mount и переключение без перезагрузки; никакого production benchmark.
-  {const {context,page}=await contextPage();await page.goto(origin+'/qa#stage=explanation');const profiler=await context.newCDPSession(page);await profiler.send('Profiler.enable');
+  {const {context,page}=await contextPage({cache:true}),external=[];
+   context.on('request',request=>{if(new URL(request.url()).origin!==origin)external.push(request.url());});
+   await page.goto(origin+'/qa#stage=explanation');const profiler=await context.newCDPSession(page);await profiler.send('Profiler.enable');
    for(let repeat=0;repeat<3;repeat++)for(const id of ['cpp.data-types','onec.p2.topic-1','1c-enterprise.a2.topic-1']){
     const before=await page.evaluate(()=>performance.getEntriesByType('resource').length);
     const profiling=repeat===0&&id==='onec.p2.topic-1';if(profiling)await profiler.send('Profiler.start');
@@ -83,11 +95,14 @@ export async function runMasterReviewScenarios(frontend,out){
      let totalMs=0,annotationMs=0;const leafMs=new Map();for(const [i,sample]of (profile.samples||[]).entries()){const ms=(profile.timeDeltas[i]||0)/1000;totalMs+=ms;const name=nodes.get(sample)?.callFrame.functionName||'(anonymous)';leafMs.set(name,(leafMs.get(name)||0)+ms);for(let at=sample;at;at=parents.get(at))if(nodes.get(at)?.callFrame.functionName==='annotateReferenceTerms'){annotationMs+=ms;break;}}
      profileSummary={id,totalSampledMs:totalMs,annotationInclusiveMs:annotationMs,topLeafFunctions:[...leafMs].sort((a,b)=>b[1]-a[1]).slice(0,8),method:'Chromium sampled CPU call stacks during first BSL mount in this context, including idle; approximate diagnostic attribution, not a production latency estimate'};
     }
-    const resources=await page.evaluate(before=>performance.getEntriesByType('resource').slice(before).map(r=>({path:new URL(r.name).pathname,bytes:r.encodedBodySize,duration:r.duration})),before);
+    const resources=await page.evaluate(before=>performance.getEntriesByType('resource').slice(before).map(r=>({path:new URL(r.name).pathname,bytes:r.encodedBodySize,transfer:r.transferSize,duration:r.duration})),before);
     performanceRecords.push({id,repeat,...timing,resources,cardsLoaded:resources.some(r=>/cards\.(ru|en)\.json$/.test(r.path))});
    }
    assert.equal(performanceRecords.some(r=>r.cardsLoaded),false,'Full syntax cards remain lazy');
-   assert.ok(performanceRecords.filter(r=>r.repeat>0).every(r=>r.resources.length===0),'Warm mounts must reuse module and JSON caches');
+   assert.deepEqual(external,[],'Warm mounts may only use the local fixture');
+   const cachedStyles=new Set(['academy-lesson-appearance.css','academy-workspace-action.css'].map(file=>prefix+'/styles/'+file));
+   const unexpected=performanceRecords.filter(r=>r.repeat>0).flatMap(r=>r.resources.filter(resource=>resource.transfer!==0||!cachedStyles.has(resource.path)));
+   assert.deepEqual(unexpected,[],'Warm mounts must reuse modules and JSON and transfer zero bytes for shared styles');
    checks.push({name:'Warm lesson switch reuses resources; syntax cards remain lazy',status:'PASS',samples:performanceRecords.length});await context.close();}
  }catch(error){failures.push({unexpectedError:error.message,stack:error.stack});throw error;}finally{
   await writeFile(path.join(out,'MASTER_REVIEW_RESULT.json'),JSON.stringify({status:failures.length?'FAIL':'PASS',checks,failures,screens,performanceRecords,profileSummary,method:'Actual renderer, isolated loopback contexts, in-memory synthetic work. Runtime faults and prior successful stdout are explicit doubles; real compiler/WASI is checked separately. Three repeats diagnose resource reuse, not production speed.',physicalDevices:false,realAccounts:false},null,2));

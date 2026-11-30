@@ -51,7 +51,9 @@
       "id": "example",
       "title": "Add the morning and evening counts",
       "paragraphs": [
-        "The project contains main.c, shift.h, and shift.c. Predict the output and identify the .c files that must be compiled."
+        "The project contains main.c, shift.h, and shift.c. Predict the output and identify the .c files that must be compiled.",
+        "A missing declaration affects checking the call within main.c. A missing definition shows up later, when the linker tries to join the separate parts.",
+        "Keep three kinds of evidence when investigating a failure. The header lets the compiler check the call. The implementation's object file gives the linker a definition. Running the program lets you compare the output with your calculation on paper. A successful build alone does not establish that the arithmetic is right."
       ],
       "steps": [
         "main.c includes shift.h and calls shift_total(4, 7).",
@@ -92,6 +94,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "From a declaration to a linked definition",
+      "paragraphs": [
+        "main.c gets the declaration of shift_total from shift.h. The compiler can check arguments and return type without reading the body in shift.c.",
+        "shift.c includes the same declaration before defining the function. Compiling that unit checks consistency. Linking both units resolves the reference from main to the actual definition.",
+        "In practice, tray.c computes the required tray count. 4 / 3 gives one with remainder one, requiring another tray. Three has zero remainder and zero items need no trays.",
+        "An unresolved definition and an incorrect output point to different stages. First check which sources reach the linker, then test the formula on a distinguishing input."
+      ]
     },
     {
       "id": "diagnostics",
@@ -243,7 +255,7 @@
       "Build main.c and tray.c with the declaration in tray.h. Inputs 0, 6, and 9 give trays=0 slots=0, trays=2 slots=6, and trays=3 slots=9 respectively.",
       "Count a partial tray. The letter n produces invalid and exit code 1. stderr is empty for run cases."
     ],
-    "hint": "For nonnegative n, (n + 2) / 3 gives the needed number of trays. Keep the definition in tray.c and use its return value in main.c.",
+    "hint": "Check the calculation for 0, exactly one full tray, and one item more. Compare those expectations with integer division. Keep the function body in tray.c.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdio.h>\n#include \"tray.h\"\n\nstatic int read_digit(void)\n{\n    int symbol = getchar();\n    if (symbol < '0' || symbol > '9') {\n        return -1;\n    }\n    int tail = getchar();\n    return tail == '\\n' || tail == EOF ? symbol - '0' : -1;\n}\n\nint main(void)\n{\n    int items = read_digit();\n    if (items < 0) {\n        puts(\"invalid\");\n        return 1;\n    }\n    int trays = trays_needed(items);\n    printf(\"trays=%d slots=%d\\n\", trays, trays * 3);\n    return 0;\n}\n",
@@ -279,6 +291,33 @@
     ],
     "exercises": [
       {
+        "title": "Three inputs for rounding up",
+        "task": "Predict the complete output lines for 0, 3, and 4. Which exposes plain integer division without a remainder check?",
+        "hints": [
+          "Three items fill one tray.",
+          "A fourth item starts a second tray."
+        ],
+        "answer": "trays=0 slots=0, trays=1 slots=3, and trays=2 slots=6. Four distinguishes the corrected rule from one tray and three slots."
+      },
+      {
+        "title": "Repair the computation in its own file",
+        "task": "Add the partial-tray rule in tray.c and check that main.c prints both fields. Test 4 and 9.",
+        "hints": [
+          "Add one only when the remainder is positive.",
+          "Multiply the computed tray count by three for slots."
+        ],
+        "answer": "items / 3 + (items % 3 != 0) gives two and three. Expect trays=2 slots=6 and trays=3 slots=9."
+      },
+      {
+        "title": "Locate the failing stage",
+        "task": "A source-copy build omits tray.c but retains the header and the call. Why can type checking pass while execution is unavailable?",
+        "hints": [
+          "The header supplies the declaration.",
+          "The omitted file contained the definition."
+        ],
+        "answer": "Compilation checks main.c against the header. Linking fails to find the definition. Add tray.c back to the build."
+      },
+      {
         "title": "Check the boundary of a full tray",
         "task": "Run with 6, then with 7, after predicting what changes. Repeat 7 in a copy with tray.c absent.",
         "criteria": [
@@ -293,5 +332,29 @@
       "c.guard-header-inclusion",
       "c.function-declaration-call"
     ]
+  },
+  "teaching": {
+    "scene": "Put a call and its implementation in separate files. Use the stage of a build failure to tell a missing declaration from a missing compiled definition.",
+    "predict": {
+      "prompt": "main.c calls shift_total(4, 7). Where does the compiler learn the function type, where is its body, and what line follows a full build?",
+      "answer": "The declaration in shift.h supplies the type, and shift.c provides the definition. Linking connects the call and definition. The function adds 4 and 7, producing shift=11."
+    },
+    "apply": {
+      "prompt": "In a copy of the shift example, change addition to subtraction in shift.c. Keep the names, declaration, and main.c the same. Predict which build stages succeed and how this differs from building without shift.c.",
+      "answer": "Both source files compile, and linking succeeds. For shift_total(4, 7), the body returns −3 and the program prints shift=-3. The declaration specifies the shape of the call. Without shift.c, the linker has no definition to use."
+    },
+    "practice": {
+      "strategy": "Check the declaration and that tray.c is a build input. Predict the tray count for 0, 4, and 6 items. Trace the return value to main and check how it determines the slot count.",
+      "diagnosis": "For undefined reference, check that tray.c was built and the definition has the correct name. If the build works but four items give one tray, trace the partial group."
+    },
+    "syntax": {
+      "termId": "translation-unit",
+      "form": "#include \"module.h\"\n/* A source file and its included headers form a translation unit. */",
+      "example": "#include <stdio.h>\n#include \"shift.h\"\n\nint main(void)\n{\n    printf(\"shift=%d\\n\", shift_total(4, 7));\n    return 0;\n}",
+      "explanation": "One source file and its inclusions become a translation unit after preprocessing. The definition in a separate .c file is brought into the program by linking.",
+      "mistake": "Adding #include \"shift.h\" does not bring in the body from shift.c. The header states the contract. The build needs the source containing the implementation.",
+      "application": "Keep the shared prototype in a header and a separate definition in a .c file. Verify linking and run-time behavior with different evidence."
+    },
+    "focus": "#include \"shift.h\"\n\nint main(void)\n{\n    printf(\"shift=%d\\n\", shift_total(4, 7));\n    return 0;\n}"
   }
 }

@@ -41,14 +41,17 @@
       "paragraphs": [
         "В журнал поступают сообщения. Сначала читатель решает, пригодна ли запись по длине и завершению. Затем фильтр сравнивает начало принятой строки. Эти решения удобно проверить разными входами.",
         "Запись CORRUPT может быть корректной строкой, которую фильтр пропустит. Запись, превысившая лимит, увеличит счётчик rejected независимо от её текста.",
-        "После пропуска слишком длинной записи дочитайте её до конца. Следующий вызов read_line тогда начнёт с первого байта нового сообщения."
+        "После пропуска слишком длинной записи дочитайте её до конца. Следующий вызов read_line тогда начнёт с первого байта нового сообщения.",
+        "Подсчёт испорченных записей и отбор корректных решают разные задачи. Корректная строка без нужного префикса не добавляет единицу к rejected.",
+        "Разберите журнал из трёх строк. У короткой строки INFO нет нужного начала, но сама запись пригодна. Длинной записи с нужной меткой нельзя доверять как целой строке. Короткая принятая строка с нужной меткой доходит до вывода. Сначала отнесите одну запись к одному из этих исходов, затем решайте, менять ли счётчик."
       ]
     },
     {
       "id": "example",
       "title": "Как фильтр выбирает строки с ID:",
       "paragraphs": [
-        "Сначала отработаем выбор по префиксу на трёх известных строках. Программа использует первые три байта каждой из них, а выводит всю совпавшую строку."
+        "Сначала отработаем выбор по префиксу на трёх известных строках. Программа использует первые три байта каждой из них, а выводит всю совпавшую строку.",
+        "В примере с ID: входной массив уже состоит из корректных строк. Это намеренно убирает работу читателя, чтобы увидеть только выбор. В проекте верните этот слой первым и оставьте сравнение префикса только в ветке принятой записи."
       ],
       "code": {
         "language": "c",
@@ -82,6 +85,16 @@
           "Совпадение",
           "Печатать ID:"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Фильтр: сначала целая запись, потом правило",
+      "paragraphs": [
+        "В примере ID:7 и ID: начинаются с ID:, поэтому обе строки проходят. У XID:7 префикс начинается со второй позиции, что не удовлетворяет договору о первых трёх байтах.",
+        "Проект сначала определяет статус физической строки. Если строка длиннее 12 байтов или содержит '\\0', дочитайте её до разделителя и увеличьте rejected один раз. Даже наличие ERR в сохранённом начале не разрешает печать обрезанного содержимого.",
+        "Для допустимого текста есть отдельное решение: strncmp(line, \"ERR\", 3) == 0. Оно удовлетворяет и записи ERR из трёх байтов, и ERR 42. Допустимый текст INFO или слово XERR пропускается без отрицательного статуса.",
+        "Чтобы увидеть сохранение границы, поставьте после длинной строки новый ERR. После неё читатель должен вывести полную новую запись. Последняя строка rejected сообщает число отвергнутых записей. Она не включает допустимые строки, не прошедшие фильтр."
       ]
     },
     {
@@ -307,6 +320,33 @@
     ],
     "exercises": [
       {
+        "title": "Левый край или любое место",
+        "task": "Предскажите вывод для трёх строк ERR, XERR и ERR 42, затем EOF. Какие строки допустимы, но не попадают в отчёт?",
+        "hints": [
+          "Префикс должен начинаться с позиции 0.",
+          "Пропуск допустимой строки не увеличивает rejected."
+        ],
+        "answer": "Печатаются ERR, ERR 42 и rejected 0. Строка XERR допустима, но не проходит фильтр."
+      },
+      {
+        "title": "Контроль после слишком длинной строки",
+        "task": "Подайте ERR 1234567890, затем ERR 2. У первого ряда длина больше 12. Какой вывод подтверждает, что читатель не пропустил второй ряд?",
+        "hints": [
+          "Длинный ряд чтение поглощает целиком.",
+          "Отброшенная строка меняет только счётчик rejected."
+        ],
+        "answer": "Вывод ERR 2 и rejected 1. Никакой сохранённый префикс первого ряда не выводится."
+      },
+      {
+        "title": "Исправьте условие отбора",
+        "task": "Сравните ERR и ERR 1 в заготовке. Найдите проверку на совпадение всей строки и замените её проверкой префикса. Дополните тест поздним EOF без LF.",
+        "hints": [
+          "Длина ERR равна трём байтам.",
+          "Чтение последней непустой строки не требует LF."
+        ],
+        "answer": "Сравнивайте strncmp(line, \"ERR\", 3) с нулём. Обе строки проходят, в том числе ERR 1 перед EOF. После них печатается rejected 0."
+      },
+      {
         "title": "Самостоятельный перенос",
         "task": "Сохраните копию исправленного main.c в отдельный текстовый файл. В редакторе урока установите префикс WARN, число сравниваемых байтов 4 и предел 8. Подайте WARN ok, XWARN и WARN too long. Затем добавьте корректную строку с тем же префиксом после длинной. Разберите отмеченные случаи WASI по подписи и ожидаемому выводу. В конце восстановите сохранённый main.c.",
         "criteria": [
@@ -317,6 +357,124 @@
     ],
     "referenceSolution": {
       "source": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nint main(void)\n{\n    char line[13];\n    size_t rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        if (status != LINE_OK) {\n            ++rejected;\n            continue;\n        }\n\n        if (strncmp(line, \"ERR\", 3) == 0) {\n            puts(line);\n        }\n    }\n    printf(\"rejected %zu\\n\", rejected);\n    return 0;\n}\n"
+    },
+    "lab": {
+      "title": "Лабораторная модуля · аудит журнала сообщений",
+      "goal": "Прочитайте целые записи, выведите сообщения с префиксом ERR и сформируйте проверяемую сводку по трём типам исходов.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. В этой работе итог состоит из трёх строк счётчиков. Обычное задание со своей заготовкой выводит только rejected.",
+        "До правок разметьте вход INFO, ERR 7, пустая строка, ERR 1234567890, ERR 2. Запишите для каждой физической строки действие: вывести строку, пропустить или отклонить.",
+        "Оставьте функцию чтения и обработку LINE_IO прежними. В функции classify сначала обработайте отказы чтения, затем отличите точный префикс ERR от других допустимых строк.",
+        "Запустите сценарий с длинной записью и ещё одним ERR после неё. Сверьте сохранность последующей строки. Затем отдельно выполните варианты с CRLF, EOF сразу после последнего значения и пустым потоком.",
+        "Сохраните три собственных теста в дополнение к предложенным. В копии программы временно замените условие префикса сравнением всей строки. Объясните, какой тест обнаруживает дефект, и восстановите правильное правило."
+      ],
+      "evidence": [
+        "Сохранённый исходник лабораторной и таблица обычных, пограничных и отклонённых записей.",
+        "Для двух различных входов сверены точный stdout и сумма трёх счётчиков.",
+        "Записано, почему полный вывод следующей строки после отказа подтверждает правильное чтение границы."
+      ],
+      "check": "Вход INFO, ERR 7, пустая строка, ERR 1234567890, ERR 2 даёт ERR 7 и ERR 2, затем matched 2, skipped 2 и rejected 1. Пустой поток печатает только matched 0, skipped 0 и rejected 0.",
+      "criteria": [
+        "Печатайте полные допустимые строки с префиксом ERR в порядке ввода. Остальные записи не печатайте.",
+        "После EOF всегда три строки в порядке matched, skipped, rejected. Между статусом и числом один пробел.",
+        "Длинная строка или строка с нулевым байтом увеличивает rejected ровно один раз; допустимая пустая строка увеличивает skipped.",
+        "При ошибке чтения LINE_IO печатает input error в stderr и завершает программу с кодом 1, без итоговых счётчиков."
+      ],
+      "hint": "Классифицируйте ошибки статуса до сравнения начальных байтов. Для разрешённой строки найдите равенство первых трёх байтов, затем обновите ровно один счётчик.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "stdin": "INFO\nERR 7\n\nERR 1234567890\nERR 2\n",
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nenum RecordClass { MATCH, SKIP, REJECT };\n\nstatic enum RecordClass classify(enum LineStatus status, const char text[])\n{\n    if (status != LINE_OK) {\n        return REJECT;\n    }\n    return strcmp(text, \"ERR\") == 0 ? MATCH : SKIP; /* TODO: compare the prefix. */\n}\n\nint main(void)\n{\n    char line[13];\n    size_t matched = 0, skipped = 0, rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        switch (classify(status, line)) {\n        case MATCH:\n            puts(line);\n            ++matched;\n            break;\n        case SKIP:\n            ++skipped;\n            break;\n        case REJECT:\n            ++rejected;\n            break;\n        }\n    }\n    printf(\"matched %zu\\nskipped %zu\\nrejected %zu\\n\", matched, skipped, rejected);\n    return 0;\n}\n"
+        }
+      ],
+      "cases": [
+        {
+          "label": "Смешанные записи со строкой после превышения",
+          "input": "INFO\nERR 7\n\nERR 1234567890\nERR 2\n",
+          "output": "ERR 7\nERR 2\nmatched 2\nskipped 2\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой поток",
+          "input": "",
+          "output": "matched 0\nskipped 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая строка",
+          "input": "\n",
+          "output": "matched 0\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Переводы CRLF",
+          "input": "ERR\r\nINFO\r\n",
+          "output": "ERR\nmatched 1\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Финальная строка завершается через EOF",
+          "input": "INFO\nERR 6",
+          "output": "ERR 6\nmatched 1\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ровно двенадцать байтов",
+          "input": "ERR 12345678\n",
+          "output": "ERR 12345678\nmatched 1\nskipped 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Тринадцать байтов",
+          "input": "ERR 123456789\n",
+          "output": "matched 0\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Встроенный нулевой байт",
+          "input": "ERR\u0000 1\nERR 2\n",
+          "output": "ERR 2\nmatched 1\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нулевой байт в слишком длинной строке",
+          "input": "ERR 123456789\u0000\n",
+          "output": "matched 0\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Похожий текст с другим началом",
+          "input": "XERR\nER\nERR\n",
+          "output": "ERR\nmatched 1\nskipped 2\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nenum RecordClass { MATCH, SKIP, REJECT };\n\nstatic enum RecordClass classify(enum LineStatus status, const char text[])\n{\n    if (status != LINE_OK) {\n        return REJECT;\n    }\n    return strncmp(text, \"ERR\", 3) == 0 ? MATCH : SKIP;\n}\n\nint main(void)\n{\n    char line[13];\n    size_t matched = 0, skipped = 0, rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        switch (classify(status, line)) {\n        case MATCH:\n            puts(line);\n            ++matched;\n            break;\n        case SKIP:\n            ++skipped;\n            break;\n        case REJECT:\n            ++rejected;\n            break;\n        }\n    }\n    printf(\"matched %zu\\nskipped %zu\\nrejected %zu\\n\", matched, skipped, rejected);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
     }
   },
   "skill": {
@@ -325,5 +483,29 @@
       "c.complete-line-input",
       "c.compare-bounded-strings"
     ]
+  },
+  "teaching": {
+    "scene": "В журнале метки стоят в начале записей. Соберите правило, которое пропускает ровно нужные строки целиком и позволяет сверить число испорченных записей.",
+    "predict": {
+      "prompt": "Листинг получает ID:7, XID:7 и ID:. Какие записи он напечатает и почему строка с похожей меткой внутри ведёт себя иначе?",
+      "answer": "Печатаются ID:7 и ID:. Их первые три байта равны ID:. У XID:7 первый байт X, поэтому сравнение с префиксом не проходит."
+    },
+    "apply": {
+      "prompt": "Для лимита 12 байтов и префикса ERR подайте три записи в порядке ERR long example, XERR, ERR z. У последней записи нет перевода строки. Спрогнозируйте две части отчёта и объясните, чем различаются первые два решения фильтра.",
+      "answer": "Напечатаются ERR z и rejected 1 на отдельных строках. Первая запись слишком длинная и увеличивает счётчик. XERR пригодна, но начинается с X и просто пропускается. Последнюю запись с данными обрабатывают при EOF."
+    },
+    "practice": {
+      "strategy": "Начните с короткой принятой записи и одной записи без совпадения. Когда отбор понятен, добавьте длинную запись перед подходящей строкой. Прогнозируйте stdout и rejected отдельно, чтобы увидеть, на каком этапе расходится результат.",
+      "diagnosis": "Если счётчик верен, а полная строка ERR fan пропала, читатель мог отработать правильно. На сколько байтов должна распространяться проверка совпадения и какой текст должен получить вывод?"
+    },
+    "syntax": {
+      "termId": "prefix",
+      "form": "if (strncmp(record, prefix, prefix_length) == 0) {\n    puts(record);\n}",
+      "example": "if (strncmp(\"ID:7\", \"ID:\", 3) == 0) {\n    puts(\"ID:7\");\n}",
+      "explanation": "strncmp из <string.h> ограничивает сравнение заданным числом байтов. Для префикса ID: нужны все три байта с двоеточием.",
+      "mistake": "Сравнение полной строки отвергает запись с нужным началом и продолжением. Сравнивайте именно длину префикса.",
+      "application": "В конвейере обработки журнала разделяйте проверку записи, решение о включении и финальный подсчёт. Проверка предшествует обработке текста."
+    },
+    "focus": "    const char *const records[] = {\"ID:7\", \"XID:7\", \"ID:\"};\n    for (size_t i = 0; i < sizeof records / sizeof records[0]; ++i) {\n        if (strncmp(records[i], \"ID:\", 3) == 0) {\n            puts(records[i]);"
   }
 }

@@ -35,14 +35,16 @@
       "paragraphs": [
         "Shelf 20 is empty during a stocktake, yet item 20 still exists in the log. Seven units arrive tomorrow. If a search returns only a quantity, zero cannot tell you whether the item exists. Find the record by ID first and then read its quantity.",
         "The module contract starts with a headerless records.tsv. Each row is an ID from 1 to 9999, one TAB and a quantity from 0 to 9999. A number has 1–4 decimal digits. Leading zeros are accepted, so 0010 and 10 identify the same record. An empty file is valid and there can be up to 64 records. LF separates lines. The final LF is optional.",
-        "Enter one command per line in stdin. The forms are find ID, set ID QTY and report, with one space between words. Extra characters and a blank command produce invalid and status 2. An unknown ID produces missing and processing continues. Report writes summary.tsv with a tab-separated id and quantity header, then rows in input order. Every report row ends with LF."
+        "Enter one command per line in stdin. The forms are find ID, set ID QTY and report, with one space between words. Extra characters and a blank command produce invalid and status 2. An unknown ID produces missing and processing continues. Report writes summary.tsv with a tab-separated id and quantity header, then rows in input order. Every report row ends with LF.",
+        "The project invariants are compact: the record count stays within capacity, IDs are unique, and set changes only the quantity of an existing item. The report exposes the state after the commands."
       ]
     },
     {
       "id": "example",
       "title": "Follow three commands and check the report",
       "paragraphs": [
-        "The file has two rows: item 10 has 5 units and item 20 has none. The three commands below change only record 20. The walkthrough writes example-summary.tsv, keeping summary.tsv for your own work."
+        "The file has two rows: item 10 has 5 units and item 20 has none. The three commands below change only record 20. The walkthrough writes example-summary.tsv, keeping summary.tsv for your own work.",
+        "Before looking at the code, sketch two rows for the stock state. After each command, mark only the changed field and record the visible message. For report, copy both rows to the file in their previous order. Then repeat with input records arriving in another order."
       ],
       "steps": [
         "find 10 finds the first record and prints 10 5.",
@@ -99,6 +101,16 @@
           }
         ]
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "The contract covers commands and file bytes",
+      "paragraphs": [
+        "The ordinary path separates reading a record, updating the in-memory model, and exporting it. find 10 returns 10 5. set 20 7 reports ok and changes only the second quantity.",
+        "report uses the state after previous commands. The report preserves load order, so changing a quantity does not move an ID. Its first line is always id TAB quantity LF.",
+        "Record four parts of the expected result: stdout, stderr, exit code, and a file-to-bytes map. On success stderr is empty and status is zero. The file has exactly the header and the requested rows.",
+        "Test a normal collection and an empty one. report still creates its header for an empty collection. A header alone is a valid empty report, distinct from a missing file."
+      ]
     },
     {
       "id": "diagnostics",
@@ -269,8 +281,35 @@
       "find 42, set 7 2 and report print 42 9, ok and reported. Stderr is empty and status is 0.",
       "summary.tsv has exactly three rows with TAB and LF. An empty inventory produces just the header."
     ],
-    "hint": "Use the id and quantity of the same Record while iterating over [0, count).",
+    "hint": "Make a two-row table in load order. Mark the start and end of the report body after the header. Check that the ID and quantity in each row come from the same record.",
     "exercises": [
+      {
+        "title": "Trace the contract to the artifact",
+        "task": "Given 42 TAB 9 LF and 7 TAB 0 LF, predict output for find 42, set 7 2, report, and the exact summary.tsv rows.",
+        "hints": [
+          "The lookup changes nothing.",
+          "The report sees the updated second quantity."
+        ],
+        "answer": "stdout contains 42 9, ok, and reported. The file has id TAB quantity LF, 42 TAB 9 LF, 7 TAB 2 LF. Status zero, empty stderr."
+      },
+      {
+        "title": "Restore missing report rows",
+        "task": "The starter writes the header but no body. Add a loop over the records and verify the last identifier separately.",
+        "hints": [
+          "Bound the loop by stock->count.",
+          "Use ID and quantity from the same record."
+        ],
+        "answer": "Iterate from zero to count minus one. Write each entry using %d\\t%d\\n and preserve write-error reporting before close."
+      },
+      {
+        "title": "Compare two empty outcomes",
+        "task": "What distinguishes a valid empty report from a run with no report command?",
+        "hints": [
+          "One path writes a header.",
+          "Check file presence in a fresh directory."
+        ],
+        "answer": "report over an empty collection gives reported and a header-only file. Without the command no new summary.tsv is created."
+      },
       {
         "title": "One more check",
         "task": "Check ID 9999 and quantity 0 separately. Confirm that the report keeps the record and adds the final LF.",
@@ -311,5 +350,29 @@
     "prerequisites": [
       "c.structure-contracts"
     ]
+  },
+  "teaching": {
+    "scene": "A stock operator needs to find items, update quantities, and produce a report. Write down what must remain true after every command and verify it with the output and file.",
+    "predict": {
+      "prompt": "records.tsv holds item 10 with quantity 5 and item 20 with quantity 0. What follows find 10, set 20 7, and report? Write the three console lines and the report row order.",
+      "answer": "stdout contains 10 5, ok, and reported on separate lines. In example-summary.tsv, the header id TAB quantity is followed by 10 TAB 5 and 20 TAB 7. The input row order is preserved. stderr is empty and exit status is 0."
+    },
+    "apply": {
+      "prompt": "In a clean copy, reverse the load order: 20 TAB 0 LF, then 10 TAB 5 LF. Run set 20 3, find 10, and report. Which lines appear on the screen, and which lines appear in the file and in what order?",
+      "answer": "Stdout shows ok, 10 5, and reported. After the id TAB quantity header, the file contains 20 TAB 3 and then 10 TAB 5. The report preserves load order. Looking up a record reads the state without changing that order."
+    },
+    "practice": {
+      "strategy": "Record the TSV format and the required row order first. Trace the three commands for IDs 42 and 7 against the inventory state. Write expectations for stdout, stderr, exit status, and the file separately.",
+      "diagnosis": "If reported appears but the file contains only the header, check whether the report visits any records. If values are correct but out of order, compare traversal order with load order."
+    },
+    "syntax": {
+      "termId": "invariant",
+      "form": "for (size_t i = 0; i < stock->count; ++i) {\n    const Record *record = &stock->records[i];\n    /* use one complete record */\n}",
+      "example": "const Record *record = &stock->records[i];\nif (fprintf(output, \"%d\\t%d\\n\", record->id, record->quantity) < 0) {\n    problem = \"write-report-error\";\n}",
+      "explanation": "The loop condition i < count visits only populated records. Both the ID and quantity on a report row come from the same Record.",
+      "mistake": "Do not replace the actual count with array capacity. Do not sort the report unless the contract calls for it.",
+      "application": "Before implementing, specify commands, exact fields, order, and failure behavior. Use those expectations when evaluating a run."
+    },
+    "focus": "    for (size_t i = 0; problem == NULL && i < stock->count; ++i) {\n        const Record *record = &stock->records[i];\n        if (fprintf(output, \"%d\\t%d\\n\", record->id, record->quantity) < 0) {\n            problem = \"write-report-error\";\n        }\n    }\n    if (fclose(output) != 0 && problem == NULL) {\n        problem = \"close-report-error\";"
   }
 }

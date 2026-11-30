@@ -40,14 +40,16 @@
       "title": "Ask three questions before an access",
       "paragraphs": [
         "A readings table contains 8 and 13. Find where the index is still signed, where it is checked and where the array is alive. Put all three checks before values[index] in the review checklist.",
-        "A negative input is rejected directly. Casting it to size_t first loses its sign. Converting a large positive number to a narrower size_t can also produce a small value. The comparison in uintmax_t retains the magnitude until the check."
+        "A negative input is rejected directly. Casting it to size_t first loses its sign. Converting a large positive number to a narrower size_t can also produce a small value. The comparison in uintmax_t retains the magnitude until the check.",
+        "The copied integer belongs to a separate object. A saved element address would still refer to the original object, whose lifetime ends with its block."
       ]
     },
     {
       "id": "example",
       "title": "Read 13 safely at index 1",
       "paragraphs": [
-        "copy_at is called while values and saved are alive. count is the element count calculated from the array in main. After checking index < count, the value fits in size_t and can be used for reading."
+        "copy_at is called while values and saved are alive. count is the element count calculated from the array in main. After checking index < count, the value fits in size_t and can be used for reading.",
+        "Mark the signed-value check, the comparison with the length, and the change to saved. The first two answer whether the element can be read now. The last explains why the result can still be printed after the inner block in practice."
       ],
       "steps": [
         "Supply 1. The input < 0 check lets it through, and uintmax_t stores 1 unchanged.",
@@ -108,6 +110,16 @@
           }
         ]
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Two guards before access, one copy after",
+      "paragraphs": [
+        "The parsed index has signed type long. Reject negative values first. Compare the nonnegative index against length without an unchecked narrowing conversion.",
+        "The worked example admits indices 0 and 1 in a two-value array. Index 1 is accessed only after both guards and stored in saved. Index 2 and minus one are rejected before any access.",
+        "The assignment has three values. An extra condition allowing only index zero conflicts with the contract. Keep negative and out-of-range rejection while removing the unintended restriction.",
+        "An address into a local array does not remain a valid access path after its block ends. Copy the selected number to the outer saved object before printing later."
+      ]
     },
     {
       "id": "diagnostics",
@@ -265,7 +277,7 @@
       "Check the sign before the unsigned conversion and check the length before accessing the element.",
       "After the inner block, read only the copied integer saved."
     ],
-    "hint": "The condition index >= count already rejects all values at or above the upper bound. Examine what index != 0 adds.",
+    "hint": "Write down the starter's condition for reaching an array element and its condition for rejection. Should all three indices 0–2 reach the read? Name one valid index where the starter breaks that rule.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdint.h>\n#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nstatic int copy_at(const int values[], size_t count, long input, int *out)\n{\n    if (input < 0) {\n        return 0;\n    }\n    uintmax_t index = (uintmax_t)input;\n    if (index >= count) {\n        return 0;\n    }\n    *out = values[(size_t)index];\n    return 1;\n}\n\nint main(void)\n{\n    long input;\n    if (!read_value(&input)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    int saved;\n    {\n        const int values[] = {21, 34, 55};\n        size_t count = sizeof values / sizeof values[0];\n        if (!copy_at(values, count, input, &saved)) {\n            puts(\"invalid\");\n            return 0;\n        }\n    }\n    printf(\"%d\\n\", saved);\n    return 0;\n}\n",
@@ -298,6 +310,33 @@
     ],
     "exercises": [
       {
+        "title": "Check three admitted accesses",
+        "task": "For 21, 34, and 55, give exact output for 0, 1, 2, and 3.",
+        "hints": [
+          "The three valid indices start at zero.",
+          "Three equals the length and cannot be read."
+        ],
+        "answer": "Expect 21, 34, 55, and invalid respectively."
+      },
+      {
+        "title": "Repair an overly restrictive guard",
+        "task": "The starter rejects 1 and 2 even though both are valid. Find the extra restriction and retain the two protective bounds checks.",
+        "hints": [
+          "Inspect the condition that allows only index zero.",
+          "The upper bound depends on count."
+        ],
+        "answer": "Remove the zero-only condition or its rejection for nonzero input. Keep input < 0 and the index >= count guard before access."
+      },
+      {
+        "title": "Save the number, not its address",
+        "task": "The second element must be printed after the block. Explain what survives and why retaining a pointer does not support that output.",
+        "hints": [
+          "The inner block contains the array’s lifetime.",
+          "saved lives in the outer scope."
+        ],
+        "answer": "Copy 34 to saved before leaving. The value remains available; accessing the former array slot through a pointer is no longer valid."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use {4, 7, 9, 12}; derive count with sizeof and choose three tests at the new boundary.",
         "criteria": [
@@ -313,5 +352,29 @@
       "c.copy-before-lifetime-ends",
       "c.checked-size-product"
     ]
+  },
+  "teaching": {
+    "scene": "A sensor selects a number from a short table. Trace the input into a checked index and keep the selected number available for printing after the inner block ends.",
+    "predict": {
+      "prompt": "The example array contains 8 and 13 and the input is 1. Which checks happen before the array read, and what is saved?",
+      "answer": "1 passes the negative check. After conversion, 1 is less than the length 2, so the code safely reads values[1], copies 13 into saved, and prints 13."
+    },
+    "apply": {
+      "prompt": "The example has an array of two elements. Predict the results for -0, -1, and 2. Which input has a minus sign without representing a negative number?",
+      "answer": "Parsing -0 yields the value 0, so the example prints 8. -1 is rejected before conversion. 2 is rejected after the length comparison but before reading an element. Both rejections print invalid."
+    },
+    "practice": {
+      "strategy": "Separate the index range from object lifetime. Test the first, middle, and final indices, then the length and a negative input. Copy the value for an accepted index while the array is live.",
+      "diagnosis": "If 0 gives 21 but 1 and 2 give invalid, find the extra restriction beyond the length check. If the array is read outside its block, move the value copy back inside."
+    },
+    "syntax": {
+      "termId": "array-bound",
+      "form": "if (index >= count) {\n    /* reject before indexing */\n}",
+      "example": "uintmax_t index = (uintmax_t)input;\nif (index >= count) {\n    return 0;\n}\n*out = values[(size_t)index];",
+      "explanation": "Reject negative inputs before the cast. uintmax_t lets you compare the nonnegative index with count before narrowing to size_t.",
+      "mistake": "Index count is beyond the last element. Even an in-range index does not make a read safe after the array elements cease to exist.",
+      "application": "Review negative inputs, array bounds, and lifetimes separately. Remove only the extra restriction that is not a memory-safety guard."
+    },
+    "focus": "    if (input < 0) {\n        return 0;\n    }\n    uintmax_t index = (uintmax_t)input;\n    if (index >= count) {\n        return 0;\n    }\n    *out = values[(size_t)index];\n    return 1;\n}"
   }
 }

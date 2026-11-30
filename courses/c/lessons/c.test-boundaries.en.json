@@ -134,6 +134,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Separate syntax and range tests",
+      "paragraphs": [
+        "The example parses the whole line 24 and accepts it. 25 parses successfully but fails the range test. 12x should never reach the range check at all.",
+        "The assignment includes both 10 and 18. Cover 9/10 and 18/19. These pairs verify that each boundary is distinguished from its adjacent rejected value.",
+        "The two defects need different inputs. A clean 18 exposes an exclusive upper bound. 12x exposes a missing suffix check. Rerun both after each change.",
+        "Add blank and overlong inputs, plus an allowed integer surrounded by spaces. These cases cover distinct input rules rather than repeating one test."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Identify the fault by its input",
       "paragraphs": [
@@ -145,7 +155,9 @@
       "id": "transfer",
       "title": "Try a different pair of thresholds",
       "paragraphs": [
-        "Practice accepts 10–18. List 9, 10, 17, 18, 19 and a valid-looking prefix with a suffix. Record the expected results before comparing them with the output."
+        "Practice accepts 10–18. List 9, 10, 17, 18, 19 and a valid-looking prefix with a suffix. Record the expected results before comparing them with the output.",
+        "Overflow and an unexpected suffix give the same invalid text but exercise separate checks. Keep both inputs in your table even though their results agree.",
+        "Design a second pair that changes only one property. Pick a new valid number and include an optional sign. Keep the number and add just one disallowed character. Record whether each version parses and whether it should reach the range check."
       ]
     }
   ],
@@ -314,7 +326,7 @@
       "10, 18 and a number with surrounding whitespace are accepted. 9 and 19 give invalid.",
       "12x, abc and an overflowing number give invalid. Label each distinct cause."
     ],
-    "hint": "18 and 12x expose two different faults. Find the *end check in the parser and the comparison with 18 in main.",
+    "hint": "Pick two lines: a number at the upper boundary, and an allowed number with extra text at the end. Which line reaches the boundary comparison? Test each prediction separately.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value) || value < 10 || value > 18) {\n        puts(\"invalid\");\n        return 0;\n    }\n    puts(\"valid\");\n    return 0;\n}\n",
@@ -341,6 +353,33 @@
     ],
     "exercises": [
       {
+        "title": "Find the boundary neighbors",
+        "task": "Write the expected results for 9, 10, 18, and 19.",
+        "hints": [
+          "Both 10 and 18 are admitted.",
+          "Their outside neighbors are rejected."
+        ],
+        "answer": "The results are invalid, valid, valid, and invalid respectively."
+      },
+      {
+        "title": "Isolate two defects",
+        "task": "Repair >= 18 and the empty suffix branch. What does 18 test separately from 12x?",
+        "hints": [
+          "18 parses cleanly as a number.",
+          "12x fails full parsing even though 12 is in range."
+        ],
+        "answer": "18 tests an inclusive upper bound, so use > 18. 12x tests *end, requiring return 0 when it is nonzero."
+      },
+      {
+        "title": "Choose a missing input test",
+        "task": "Given 9, 10, 18 and 19, add a valid line with spaces, a suffix case, and a line with no digits. State the results.",
+        "hints": [
+          "Choose a number inside the range.",
+          "Whitespace without digits is not a number."
+        ],
+        "answer": "For example, ' 12 ' gives valid, '12x' invalid, and a whitespace-only line invalid."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use 5–9 and choose six inputs before running: two boundaries, their two outer neighbours, one ordinary value and one with a suffix.",
         "criteria": [
@@ -354,5 +393,29 @@
     "prerequisites": [
       "c.locate-first-observed-difference"
     ]
+  },
+  "teaching": {
+    "scene": "You are testing an hour selector. A program can appear correct on one ordinary value. Choose numbers and text that exercise different reasons for rejection.",
+    "predict": {
+      "prompt": "The example allows values from 1 through 24 and stdin contains 24. What is the result? How would the nearest outside neighbour reveal an upper-bound error?",
+      "answer": "24 parses as a number and is no greater than 24, so it gives valid. For 25 the upper test is true, so the result is invalid. The pair checks acceptance at the boundary and rejection immediately beyond it."
+    },
+    "apply": {
+      "prompt": "Suppose a copy uses the inclusive range 6–8. Pick cases at and outside both ends, one inside, and a separate suffix check.",
+      "answer": "Five numeric cases: 5 → invalid, 6 → valid, 7 → valid, 8 → valid, and 9 → invalid. Add 7x → invalid because parsing rejects it before any range comparison."
+    },
+    "practice": {
+      "strategy": "Separate short numbers from strings with malformed suffixes. Predict the answers for 9, 10, 17, 18, 19, and 12x. Change the comparison and suffix check one at a time.",
+      "diagnosis": "If 18 is rejected and 17 is accepted, inspect the upper-bound comparison. If both 12x and 12 are accepted, inspect the end of the parsed string."
+    },
+    "syntax": {
+      "termId": "boundary-neighbor",
+      "form": "if (value < minimum || value > maximum) {\n    /* value is outside the inclusive range */\n}",
+      "example": "if (!read_value(&value) || value < 1 || value > 24) {\n    puts(\"invalid\");\n    return 0;\n}",
+      "explanation": "The tests < minimum and > maximum identify values outside an inclusive interval. When read_value fails, || short-circuits before the program evaluates value.",
+      "mistake": "A middle value alone cannot distinguish > maximum from >= maximum. Neighbours on the accepted and rejected sides make the difference observable.",
+      "application": "Select cases from distinct input classes and both sides of the range. State which failure each scenario can expose."
+    },
+    "focus": "int main(void)\n{\n    long value;\n    if (!read_value(&value) || value < 1 || value > 24) {\n        puts(\"invalid\");\n        return 0;\n    }\n    puts(\"valid\");\n    return 0;\n}"
   }
 }

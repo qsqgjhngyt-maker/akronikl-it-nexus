@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.record-fields",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Поля текстовой записи и split",
+  "goal": "Сформулируйте контракт записи, разделите её на поля и назовите причину отказа.",
+  "prerequisites": [
+    {
+      "text": "Получать целые записи из потока без потери пробелов.",
+      "lessonId": "python.line-separators"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-delimited-record",
+      "term": "Поля и разделитель",
+      "aliases": [
+        "split",
+        "maxsplit",
+        "field",
+        "разделитель"
+      ],
+      "definition": "split с указанным разделителем возвращает поля и сохраняет пустые значения.",
+      "simple": "split с указанным разделителем возвращает поля и сохраняет пустые значения.",
+      "purpose": "Сформулируйте контракт записи, разделите её на поля и назовите причину отказа.",
+      "conditions": "Сообщайте число полей до обращения по индексу или распаковки.",
+      "form": "parts = record.split('|')",
+      "example": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+      "breakdown": [
+        "Первая запись подходит по числу полей.",
+        "Во второй правильное число полей, но пустой артикул. Третья содержит лишнее поле."
+      ],
+      "observation": "2 ['bolt', '4']\n2 ['', '4']\n3 ['bolt', '', '4']",
+      "mistake": "ValueError при item, count = line.split('|') часто говорит о числе полей. Сохраните список и проверьте len до распаковки.",
+      "lessons": [
+        "python.record-fields"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Метод str.split",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#str.split"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Контракт появляется раньше split",
+      "paragraphs": [
+        "Сначала определите, сколько полей ждёте, какой используется разделитель и в каких полях допустима пустая строка. split('|') сохраняет пустые поля, даже если разделитель в начале или конце.",
+        "split('|', 1) делает не больше одного разреза. Применяйте его, когда второе поле — свободный текст, где | допустим. При строгой записи item|count разбивайте без лимита и отказывайте на трёх полях."
+      ]
+    },
+    {
+      "id": "fields",
+      "title": "Отметьте пустое поле",
+      "paragraphs": [
+        "Пройдите по трём строкам и обозначьте каждое поле скобками."
+      ],
+      "code": {
+        "source": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+        "stdin": "",
+        "output": "2 ['bolt', '4']\n2 ['', '4']\n3 ['bolt', '', '4']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первая запись подходит по числу полей.",
+        "Во второй правильное число полей, но пустой артикул. Третья содержит лишнее поле.",
+        "Разделите структуру и содержимое. В bolt|4 один разделитель создаёт два заполненных поля. В |4 полей по-прежнему два, но слева пустое значение. В bolt||4 разделителей два и поле посередине пустое, всего полей три."
+      ],
+      "trace": [
+        [
+          "1",
+          "bolt|4",
+          "['bolt', '4']",
+          "Два значения."
+        ],
+        [
+          "2",
+          "|4",
+          "['', '4']",
+          "Первое значение пустое."
+        ]
+      ]
+    },
+    {
+      "id": "maxsplit",
+      "title": "Когда разделитель является частью текста",
+      "paragraphs": [
+        "Сравните обычное разбиение с разрезом только по первому знаку."
+      ],
+      "code": {
+        "source": "line = 'memo|check left|right'\nprint(line.split('|'))\nprint(line.split('|', 1))\n",
+        "stdin": "",
+        "output": "['memo', 'check left', 'right']\n['memo', 'check left|right']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Для заметки тип расположен слева, а текст после первого знака может содержать |.",
+        "В memo|check left|right обычный split находит оба разделителя. При maxsplit=1 происходит один разрез после memo. Остаток `check left|right` попадает во второе поле целиком, с пробелом и вторым |."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "ValueError при item, count = line.split('|') часто говорит о числе полей. Сохраните список и проверьте len до распаковки.",
+        "Если строка содержит нужное число полей, проверяйте их значения отдельно. Пробельный артикул отклоняйте после strip, если контракт приравнивает его к пустому.",
+        "Если memo| даёт missing, проверьте две разные причины: отсутствует ли сам разделитель или после него находится пустой заголовок. Для этой задачи пустое второе поле законно и даёт пустую строку."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Измените контракт, затем код",
+      "paragraphs": [
+        "Для строки memo| | left решите, какие части сохранять в поле заметки. Где должен стоять единственный разрез?",
+        "После первого |. Поле заметки содержит пробел, | и пробел перед left."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Пустой артикул и недостающее поле дают одинаковый список?",
+      "feedback": "Нет: '|4' даёт два поля, а '4' даёт одно.",
+      "recall": "fields"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что остаётся во втором поле 'id|note|end'.split('|', 1)?",
+      "correct": 2,
+      "options": [
+        "'end'",
+        "'note'",
+        "'note|end'"
+      ],
+      "feedback": [
+        "Остановка после первого разреза оставляет note вместе с end, а не одну последнюю часть.",
+        "Поле note получилось бы только при втором разрезе. Здесь maxsplit=1 его запрещает.",
+        "Верно: единственный разрез после id сохраняет note|end как второй элемент."
+      ],
+      "recall": "maxsplit"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "У ' x | ' два поля. Почему запись всё равно может быть неверной?",
+      "feedback": "Два поля доказывают только форму записи. После strip второе поле в ' x | ' имеет длину 0, поэтому требуемое количество отсутствует. Раздельные проверки дают точный статус shape или blank.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.record-fields-skill",
+    "prerequisites": [
+      "python.line-separators"
+    ]
+  },
+  "teaching": {
+    "scene": "Приёмка склада записывает item|count. Пустой артикул нужно отклонить, а дополнительное поле иногда означает, что строка пришла из старой системы. Начнём с явной проверки числа полей.",
+    "predict": {
+      "prompt": "Подходит ли |4 под правило «ровно два поля и непустой артикул»?",
+      "answer": "Полей два, но первое пустое, поэтому запись отклоняется."
+    },
+    "syntax": {
+      "termId": "python-delimited-record",
+      "form": "parts = record.split('|')",
+      "example": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+      "explanation": "split с указанным разделителем возвращает поля и сохраняет пустые значения.",
+      "mistake": "ValueError при item, count = line.split('|') часто говорит о числе полей. Сохраните список и проверьте len до распаковки."
+    },
+    "practice": {
+      "strategy": "Назовите проверку структуры и проверки значений отдельно.",
+      "diagnosis": "Проверьте недостающее поле, лишнее поле и поле только из пробелов."
+    },
+    "apply": {
+      "prompt": "Для строки memo| | left решите, какие части сохранять в поле заметки. Где должен стоять единственный разрез?",
+      "answer": "После первого |. Поле заметки содержит пробел, | и пробел перед left."
+    },
+    "application": {
+      "prompt": "Для строки memo| | left решите, какие части сохранять в поле заметки. Где должен стоять единственный разрез?",
+      "answer": "После первого |. Поле заметки содержит пробел, | и пробел перед left.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.line-separators",
+      "prompt": "Как сохранить пустую запись между двумя строками?",
+      "answer": "Вызовите splitlines без предварительного strip."
+    },
+    "bridge": {
+      "lessonId": "python.report-formatting",
+      "prompt": "После разбора записи оформим значения как строку отчёта.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.record-fields.task-1",
+    "title": "Посчитайте поля",
+    "task": "Разбейте запись по | и напечатайте число полей.",
+    "hint": "Используйте явный разделитель.",
+    "hints": [
+      "Используйте явный разделитель.",
+      "Затем проверьте len списка.",
+      "Один | даёт два пустых поля."
+    ],
+    "criteria": [
+      "Явные разделители создают пустые поля, поэтому | даёт 2, а p||2| даёт 4."
+    ],
+    "steps": [],
+    "input": "Одна строка, возможно пустая.",
+    "output": "Одно целое.",
+    "constraints": "Пустые поля входят в число полей.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "record = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "fields",
+    "stdin": "door|4\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "door|4\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "|\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "p||2|\n",
+        "output": "4\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.record-fields.task-1",
+      "title": "Посчитайте поля",
+      "task": "Разбейте запись по | и напечатайте число полей.",
+      "hint": "Используйте явный разделитель.",
+      "hints": [
+        "Используйте явный разделитель.",
+        "Затем проверьте len списка.",
+        "Один | даёт два пустых поля."
+      ],
+      "criteria": [
+        "Явные разделители создают пустые поля, поэтому | даёт 2, а p||2| даёт 4."
+      ],
+      "steps": [],
+      "input": "Одна строка, возможно пустая.",
+      "output": "Одно целое.",
+      "constraints": "Пустые поля входят в число полей.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "record = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "door|4\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "door|4\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "|\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "p||2|\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-2",
+      "title": "Исправьте разбор заголовка",
+      "task": "Из строки типа category|title напечатайте всю часть после первого |. Если | отсутствует, напечатайте missing.",
+      "hint": "Заголовок может содержать второй |.",
+      "hints": [
+        "Заголовок может содержать второй |.",
+        "Добавьте ограничение числа разрезов.",
+        "Проверьте len до обращения к parts[1]."
+      ],
+      "criteria": [
+        "После первого | сохраняются и оставшиеся |, и пробелы. missing применяется к записи без |."
+      ],
+      "steps": [],
+      "input": "Одна строка.",
+      "output": "Точный заголовок, включая пробелы и |, либо missing.",
+      "constraints": "Пустой заголовок печатается пустой строкой.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "parts = input().split('|')\nprint(parts[1])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "maxsplit",
+      "stdin": "memo|note|tail\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "memo|note|tail\n",
+          "output": "note|tail\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "memo\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "memo|\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "tag|  a b  \n",
+          "output": "  a b  \n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-3",
+      "title": "Классифицируйте отказ",
+      "task": "Разберите item|count. Если число полей отлично от двух, выведите shape. Затем, если после strip хотя бы одно поле пустое, выведите blank. Иначе выведите ok.",
+      "hint": "Сначала проверяйте форму.",
+      "hints": [
+        "Сначала проверяйте форму.",
+        "Если длина равна двум, очистите каждое поле.",
+        "На '||' должен срабатывать только отказ shape."
+      ],
+      "criteria": [
+        "Для || приоритет имеет shape, поскольку полей три. Для двух пустых полей нужен blank."
+      ],
+      "steps": [],
+      "input": "Одна строка записи.",
+      "output": "Одна метка shape, blank или ok.",
+      "constraints": "Здесь проверяется присутствие количества, без преобразования в число.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "parts = input().split('|')\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "bolt| 4 \n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "bolt| 4 \n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "|   \n",
+          "output": "blank\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "||\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-4",
+      "title": "Сводка по журналу",
+      "task": "Прочитайте записи item|count. Сложите count для допустимых записей и посчитайте отклонённые.",
+      "hint": "Отделите разбор одной строки от цикла.",
+      "hints": [
+        "Отделите разбор одной строки от цикла.",
+        "Проверяйте число полей до int, а диапазон — после.",
+        "Для count=0 запись допустима. Отличайте её от отказа."
+      ],
+      "criteria": [
+        "В сумме участвуют только валидные количества. Запись с лишним разделителем увеличивает только счётчик отказов."
+      ],
+      "steps": [],
+      "input": "Первая строка n от 0 до 20, затем n записей.",
+      "output": "Сумма и число отказов на двух строках.",
+      "constraints": "Допустимы ровно два поля, непустой item после strip и count, преобразуемый int, от 0 до 99.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "3\ntool|7\npipe| 4\n|9\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3\ntool|7\npipe| 4\n|9\n",
+          "output": "11\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "2\na|0\nb|99\n",
+          "output": "99\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "4\ns|100\nk|no\nr|4|5\nw| -1\n",
+          "output": "0\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

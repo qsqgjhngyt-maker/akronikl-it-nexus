@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.generators-yield",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Generators and yield",
+  "goal": "Write a generator yielding one item per request and trace where execution resumes.",
+  "prerequisites": [
+    {
+      "text": "Use next and handle exhaustion.",
+      "lessonId": "python.iterators"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-generator-yield",
+      "term": "Generator with yield",
+      "aliases": [
+        "yield",
+        "generator",
+        "next",
+        "генератор"
+      ],
+      "definition": "yield supplies one item and pauses the function until the next request.",
+      "simple": "yield supplies one item and pauses the function until the next request.",
+      "purpose": "Write a generator yielding one item per request and trace where execution resumes.",
+      "conditions": "Values are prepared as requested.",
+      "form": "def positive(values):\n    for value in values:\n        if value > 0:\n            yield value",
+      "example": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+      "breakdown": [
+        "The body does not run when stream is created.",
+        "The next request resumes after the first yield."
+      ],
+      "observation": "ready\nstart\nA\ncontinue\nB",
+      "mistake": "If later values disappear, look for return in the loop. return ends the pass; yield pauses it.",
+      "lessons": [
+        "python.generators-yield"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Generators",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#generators"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "yield gives a value and remembers its place",
+      "paragraphs": [
+        "Calling a function that contains yield creates a generator. The first next executes the body to the first yield. Its position and local variables are preserved.",
+        "The next request resumes after yield. Once the body finishes, the iterator reports exhaustion. Calling the function again starts a fresh pass."
+      ]
+    },
+    {
+      "id": "pause",
+      "title": "Pause at yield and resume",
+      "paragraphs": [
+        "Predict the order of all five lines. Calling the function creates a generator."
+      ],
+      "code": {
+        "source": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+        "stdin": "",
+        "output": "ready\nstart\nA\ncontinue\nB\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The body does not run when stream is created.",
+        "The next request resumes after the first yield.",
+        "labels() creates a generator object, so ready prints first. The first next enters the body, prints start and pauses at yield 'A'. The next call resumes after that point, prints continue, and yields B."
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Yield accepted readings one by one",
+      "paragraphs": [
+        "The next call shows how far the generator has progressed."
+      ],
+      "code": {
+        "source": "def accepted(values):\n    for value in values:\n        if value >= 0:\n            yield value * 2\n\nstream = accepted([-1, 0, 4, -2, 3])\nprint(next(stream))\nprint(list(stream))\n",
+        "stdin": "",
+        "output": "0\n[8, 6]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first request skips -1 and pauses after yielding zero.",
+        "list consumes the accepted values that remain.",
+        "The first next skips −1 and reaches zero, which passes and doubles to zero. list(stream) resumes at the remaining position: four yields eight, −2 is skipped and three yields six. Zero has already been delivered and does not repeat."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If later values disappear, look for return in the loop. return ends the pass; yield pauses it.",
+        "If a debug action in the generator hasn't run, that part of the body may not be needed yet. Pull another item and check the order.",
+        "If `2 -5 3` gives only two, look for return after the first result: return terminates the generator. yield hands out the current value and allows the next iteration later."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Take only the first accepted value",
+      "paragraphs": [
+        "Print each inspected value before if in accepted and call next only once. Which values get inspected?",
+        "It inspects -1 and 0. yield pauses it at zero, so it does not inspect four."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Does calling labels() alone produce the first item?",
+      "feedback": "labels() creates the generator without executing its body. The first next runs it to the first yield; the example prints ready before start.",
+      "recall": "pause"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which statement pauses a generator and yields a value?",
+      "correct": 1,
+      "options": [
+        "return value",
+        "yield value",
+        "print(value)"
+      ],
+      "feedback": [
+        "return ends the body.",
+        "The next request resumes after yield.",
+        "print writes to output without yielding an item."
+      ],
+      "recall": "filter"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Can one generator replay the same values after exhaustion?",
+      "feedback": "An exhausted generator object does not replay values. Calling its generator function again creates a new object that starts on the next next call, provided the original data can be read again.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.generators-yield-skill",
+    "prerequisites": [
+      "python.iterators"
+    ]
+  },
+  "teaching": {
+    "scene": "A large batch has many labels, but only the first three are needed. A generator can produce them before processing the rest.",
+    "predict": {
+      "prompt": "Which appears first: ready or start?",
+      "answer": "ready. The generator has not started its body."
+    },
+    "syntax": {
+      "termId": "python-generator-yield",
+      "form": "def positive(values):\n    for value in values:\n        if value > 0:\n            yield value",
+      "example": "def labels():\n    print('start')\n    yield 'A'\n    print('continue')\n    yield 'B'\n\nstream = labels()\nprint('ready')\nprint(next(stream))\nprint(next(stream))\n",
+      "explanation": "yield supplies one item and pauses the function until the next request.",
+      "mistake": "If later values disappear, look for return in the loop. return ends the pass; yield pauses it."
+    },
+    "practice": {
+      "strategy": "Check the first request and resumption with the same local variables.",
+      "diagnosis": "Include a source where nothing is accepted."
+    },
+    "apply": {
+      "prompt": "Print each inspected value before if in accepted and call next only once. Which values get inspected?",
+      "answer": "It inspects -1 and 0. yield pauses it at zero, so it does not inspect four."
+    },
+    "application": {
+      "prompt": "Print each inspected value before if in accepted and call next only once. Which values get inspected?",
+      "answer": "It inspects -1 and 0. yield pauses it at zero, so it does not inspect four.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.iterators",
+      "prompt": "What does list(stream) show after partial consumption?",
+      "answer": "Only the remaining values."
+    },
+    "bridge": {
+      "lessonId": "python.list-or-stream",
+      "prompt": "Next choose between storing results and a single pass.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.generators-yield.task-1",
+    "title": "Generate squares",
+    "task": "Write a generator for squares from 1 through n. Print its results in order.",
+    "hint": "Iterate from one through n.",
+    "hints": [
+      "Iterate from one through n.",
+      "Yield each square.",
+      "Check n=1 and n=3."
+    ],
+    "criteria": [
+      "Include the upper limit n. n=0 gives no values and n=1 yields square one."
+    ],
+    "steps": [],
+    "input": "Integer n in 0–20.",
+    "output": "Squares separated by spaces.",
+    "constraints": "Print a blank line for n=0.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def squares(n):\n    # TODO\n    pass\n\nprint(*squares(int(input())))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "pause",
+    "stdin": "4\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "4\n",
+        "output": "1 4 9 16\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "1\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.generators-yield.task-1",
+      "title": "Generate squares",
+      "task": "Write a generator for squares from 1 through n. Print its results in order.",
+      "hint": "Iterate from one through n.",
+      "hints": [
+        "Iterate from one through n.",
+        "Yield each square.",
+        "Check n=1 and n=3."
+      ],
+      "criteria": [
+        "Include the upper limit n. n=0 gives no values and n=1 yields square one."
+      ],
+      "steps": [],
+      "input": "Integer n in 0–20.",
+      "output": "Squares separated by spaces.",
+      "constraints": "Print a blank line for n=0.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def squares(n):\n    # TODO\n    pass\n\nprint(*squares(int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "pause",
+      "stdin": "4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n",
+          "output": "1 4 9 16\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "1\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-2",
+      "title": "Repair premature termination",
+      "task": "Repair the generator so it produces every positive value.",
+      "hint": "The first match should not end iteration.",
+      "hints": [
+        "The first match should not end iteration.",
+        "Change how each item is returned.",
+        "Test two positives separated by a rejected value."
+      ],
+      "criteria": [
+        "Retain positive values on both sides of a negative. Zero is excluded."
+      ],
+      "steps": [],
+      "input": "A line of space-separated integers.",
+      "output": "All positives in source order.",
+      "constraints": "Exclude zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def positives(values):\n    for value in values:\n        if value > 0:\n            return value\n\nvalues = [int(word) for word in input().split()]\nprint(*positives(values))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "2 -5 3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "2 -5 3\n",
+          "output": "2 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0 -1\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "-3 8\n",
+          "output": "8\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-3",
+      "title": "Take the first two qualifying values",
+      "task": "Pull up to two numbers from a threshold generator. Use none for each missing value.",
+      "hint": "Put filtering in the generator.",
+      "hints": [
+        "Put filtering in the generator.",
+        "Create one iterator.",
+        "Make two next calls with a default."
+      ],
+      "criteria": [
+        "The threshold is inclusive. With only one match the second pull yields none."
+      ],
+      "steps": [],
+      "input": "An integer threshold and a line of integers.",
+      "output": "Two lines, each an integer or none.",
+      "constraints": "The exact threshold qualifies.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def selected(values, threshold):\n    # TODO\n    pass\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "filter",
+      "stdin": "5\n1 5 7 9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n1 5 7 9\n",
+          "output": "5\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "6\n1 6 2\n",
+          "output": "6\nnone\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "1\n\n",
+          "output": "none\nnone\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.generators-yield.task-4",
+      "title": "Preserve a running total between yields",
+      "task": "For each input integer print the prefix total. Use a running-total generator.",
+      "hint": "Initialize the total once before looping.",
+      "hints": [
+        "Initialize the total once before looping.",
+        "Add before yielding.",
+        "Check a decrease and empty input."
+      ],
+      "criteria": [
+        "The running total persists across yields. For 4, −2, 3 the sequence is 4 2 5."
+      ],
+      "steps": [],
+      "input": "One line of space-separated integers.",
+      "output": "Prefix sums separated by spaces.",
+      "constraints": "Negative inputs reduce the total.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "4 -2 3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4 -2 3\n",
+          "output": "4 2 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "0 0 -1\n",
+          "output": "0 0 -1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

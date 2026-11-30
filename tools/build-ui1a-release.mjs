@@ -1,12 +1,13 @@
 import {readFile,writeFile,mkdir,readdir,copyFile,stat} from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {withStartupCover} from '../core/startup-intro-cover.js';
 import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 import {staticMime} from '../pwa/static-mime.js';
 import {PIPER_PUBLIC_ASSETS} from '../akronikl/experience/piper-assets.js';
+import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
 const {build}=createRequire(new URL('../server-access/package.json',import.meta.url))('esbuild');
 const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i+1]:null},source=path.resolve(value('--source')||fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(value('--out')||path.join(source,'dist-ui1a'));
 if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя писать build поверх исходников');
@@ -37,7 +38,17 @@ if(value('--generation')){
  if(versionMetadata.releaseCandidate)Object.assign(versionMetadata.releaseCandidate,{version:config.version,assetGeneration:config.assetGeneration});
 }
 const versionBytes=value('--generation')?Buffer.from(JSON.stringify(versionMetadata,null,2)+'\n'):await readFile(path.join(source,'version.json'));
-for(const file of files){const b=file==='version.json'?versionBytes:file==='core/startup-intro.js'?(await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'})).outputFiles[0].contents:await readFile(path.join(source,file));await output(prefix+file,b,file);if(process.argv.includes('--startup-smooth')&&file.startsWith('intro-media/cinematic-v4/'))await output(file,b,'Публичный CDN: '+file)}
+for(const file of files){
+ let bytes;
+ if(file==='version.json')bytes=versionBytes;
+ else if(file==='courses/catalog.json')bytes=readAcademyCardCatalog(source);
+ else if(file==='core/startup-intro.js'){
+  const intro=await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'});
+  bytes=intro.outputFiles[0].contents;
+ }else bytes=await readFile(path.join(source,file));
+ await output(prefix+file,bytes,file);
+ if(process.argv.includes('--startup-smooth')&&file.startsWith('intro-media/cinematic-v4/'))await output(file,bytes,'Публичный CDN: '+file);
+}
 // Полный комплект курса сохраняет и стабильные CDN URL заставки. Эти медиа
 // по-прежнему исключаются из обязательного public graph Service Worker.
 if(config.publication?.module==='cpp-course-final')for(const file of files.filter(f=>f.startsWith('intro-media/'))){if(!records.some(r=>r.file===file))await output(file,await readFile(path.join(source,file)),'Стабильный публичный CDN: '+file)}
@@ -97,18 +108,29 @@ for(const generation of config.retainedPublicGenerations||[]){
 }
 // Stable manifest icon aliases содержат прежние bytes; не меняют id/start_url/scope.
 for(const file of ['assets/icons/icon-192.png','assets/icons/icon-512.png','assets/icons/apple-touch-icon.png'])await output(file,await readFile(path.join(source,file)),file);
-const offline=renderHTML(await readFile(path.join(source,'offline.html'),'utf8')).replaceAll('./pwa/','./'+prefix+'pwa/');
+let offline=renderHTML(await readFile(path.join(source,'offline.html'),'utf8')).replaceAll('./pwa/','./'+prefix+'pwa/');
+if(files.includes('sandbox/python/bootstrap.mjs')){
+ const {frameScript}=await import(pathToFileURL(path.join(source,'sandbox/python/bootstrap.mjs')));
+ const frameHash=createHash('sha256').update(frameScript).digest('base64');
+ const directive="script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'";
+ if(!offline.includes(directive))throw Error('Offline Python frame policy could not be pinned');
+ offline=offline.replace(directive,directive+" 'sha256-"+frameHash+"'");
+}
 await output('offline.html',Buffer.from(offline),'offline.html: independent public educational shell; local vault unlock required');
 const mime=staticMime;
 // Сохраняет правило также при будущем удержании прежнего intro-поколения.
 const optional=r=>/^(?:releases\/ui1a-[a-z0-9-]+\/)?intro-media\//.test(r.file);
+const pythonRuntimePack=r=>/^releases\/ui1a-[a-z0-9-]+\/sandbox\/python\/pyodide-[0-9.]+\/[a-z]+(?:-[0-9]+)?\.bin$/.test(r.file);
+const academyOnDemand=r=>/^releases\/ui1a-[a-z0-9-]+\/courses\/(?:academy-library\/[a-z0-9-]+\.json|python\/(?:project-solutions\.json|solutions\/python\.[a-z-]+\.json))$/.test(r.file);
 const optionalAssets=records.filter(optional).map(r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file)})).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
-const approved=records.filter(r=>!optional(r)&&!['index.html','nexus-shell.html','version.json','startup-intro.json'].includes(r.file)).map(r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file),...(r.version?{version:r.version}:{})})).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
+const recordFor=r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file),...(r.version?{version:r.version}:{})});
+const approved=records.filter(r=>!optional(r)&&!pythonRuntimePack(r)&&!academyOnDemand(r)&&!['index.html','nexus-shell.html','version.json','startup-intro.json'].includes(r.file)).map(recordFor).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
 const lazyAssets=Object.entries(PIPER_PUBLIC_ASSETS).flatMap(([file,r])=>(r.chunks??[{file,bytes:r.bytes,sha256:r.sha256}]).map(c=>({url:'akronikl/vendor/piper/'+c.file,bytes:c.bytes,sha256:c.sha256,mime:r.chunks?'application/octet-stream':r.mime})));
+lazyAssets.push(...records.filter(r=>pythonRuntimePack(r)||academyOnDemand(r)).map(recordFor));
 const pwaConfig={generation:config.assetGeneration,version:config.version,assets:approved,lazyAssets};
 const sw=(await build({absWorkingDir:source,entryPoints:[path.join(source,'pwa/service-worker.js')],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false,define:{__NEXUS_PWA_CONFIG__:JSON.stringify(pwaConfig)},logLevel:'warning'})).outputFiles[0].contents;
 await output('service-worker.js',Buffer.from(sw),'pwa/service-worker.js: exact public manifest bound');
 const bundle={version:config.version,assetGeneration:config.assetGeneration,prefix,files:records.sort((a,b)=>a.file<b.file?-1:a.file>b.file?1:0),publicAuthority:'EXACT PUBLIC STATIC FILES / CANDIDATE OWNER PUBLICATION APPROVAL REQUIRED',publicAssets:approved.length,legacyWorkerIncluded:false,verifiedWorkerIncluded:true,manifestIdentity:JSON.parse(manifest),rootHTMLURLReuse:'Network only; independent public offline shell grants no server proof; personal copies require local phrase'};
 if(optionalAssets.length)Object.assign(bundle,{optionalAssets,optionalMediaPolicy:'NETWORK ONLY / NO SW INSTALL / NO EXPLICIT OFFLINE DOWNLOAD'});
-Object.assign(bundle,{lazyAssets,lazyAssetPolicy:'Exact public Piper weights; verify and persist on demand, excluded from SW install readiness'});
+Object.assign(bundle,{lazyAssets,lazyAssetPolicy:'Exact public Piper, Python runtime, and Academy resources; verify and persist on demand, excluded from SW install readiness'});
 await writeFile(path.join(out,'BUILD_MANIFEST.json'),JSON.stringify(bundle,null,2)+'\n');console.log(JSON.stringify({out,files:records.length,version:config.version,prefix,serviceWorker:true,optionalAssets:optionalAssets.length}));

@@ -52,6 +52,11 @@ function checkEdition(lesson){
     assert.equal(check.result.status,0,edition+' / starter / '+check.result.stderr);
     rmSync(check.dir,{recursive:true});
   }
+  if (lesson.practice.lab?.files) {
+    const check = build(lesson.practice.lab,{},true,edition + ' / laboratory starter');
+    assert.equal(check.result.status,0,edition+' / laboratory starter / '+check.result.stderr);
+    rmSync(check.dir,{recursive:true});
+  }
   for(const {kind,id,program,fixture} of c17Vectors(lesson)){
     const label=edition+' / '+kind+' / '+id;
     const {dir,files,result}=build(program,fixture,true,label);

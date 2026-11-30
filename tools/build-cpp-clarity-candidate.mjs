@@ -16,9 +16,12 @@ for(const dir of dirs)await cp(dir,path.join(stage,dir),{recursive:true,filter:s
 for(const file of ['index.html','offline.html','nexus-shell.html','manifest.webmanifest','version.json','startup-intro.json'])await cp(file,path.join(stage,file));
 await mkdir(path.join(stage,'server-access'),{recursive:true});await cp('server-access/public',path.join(stage,'server-access/public'),{recursive:true});
 const config=JSON.parse(await readFile('release-candidate.json'));config.retainedPublicGenerations=[];config.publication={module:'cpp-clarity-01',production:false};config.ownerPublicationAuthorized=false;
+config.version=process.env.NEXUS_PREVIEW_VERSION??config.version;
+if(!/^[a-zA-Z0-9.-]+$/.test(config.version))throw Error('CANDIDATE_VERSION_INVALID');
 await writeFile(path.join(stage,'release-candidate.json'),JSON.stringify(config,null,2)+'\n');
 const sourceCommit=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim();if(!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('CANDIDATE_SHA_REQUIRED');
-const generation='ui1a-cpp-clarity-'+sourceCommit.slice(0,12),entryOptions={generation,version:config.version};
+const generation=process.env.NEXUS_PREVIEW_GENERATION??('ui1a-cpp-clarity-'+sourceCommit.slice(0,12)),entryOptions={generation,version:config.version};
+if(!/^ui1a-[a-z0-9-]+$/.test(generation))throw Error('CANDIDATE_GENERATION_INVALID');
 const rootEntry=path.join(stage,'index.html');
 await writeFile(rootEntry,auditGuestPresentation(await readFile(rootEntry,'utf8'),entryOptions));
 const r=spawnSync(process.execPath,['tools/build-ui1a-release.mjs','--source',stage,'--out',out,'--generation',generation,'--version',config.version],{encoding:'utf8',timeout:180000,maxBuffer:4e6});process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');if(r.status!==0)process.exit(r.status||1);

@@ -91,6 +91,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Read a format as a queue of values",
+      "paragraphs": [
+        "Split the format into literal characters and conversions. Shelf 5 begins with the literal Shelf followed by %d. The number conversion %.2f then consumes the next argument, 1.25, and emits two digits after the point. %c consumes the A character.",
+        "With several arguments, position determines correspondence: the number goes to the first conversion, mass to the second, and a mark to the third. In this call the floating value is supplied as double, and %c takes an int for the character. Writing a different conversion requests a different interpretation of the argument.",
+        "In the second line, read %d%% in sequence. %d consumes 75; %% emits one percent sign and consumes no argument. The actual newline comes from \\n, because printf does not add one automatically. These two lines come from the two explicit newline escapes, not from the number of calls.",
+        "Fix a type mismatch before running. A Clang warning about the conversion points to the argument contract; an accidentally plausible output proves nothing. Match the positions and types first, then check the number of digits and the literal percent sign."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "A wrong type is more serious than wrong text",
       "paragraphs": [
@@ -99,11 +109,47 @@
       ]
     },
     {
+      "id": "format-value-contrast",
+      "title": "Identical labels, different readings",
+      "paragraphs": [
+        "Two trays hold 2.500 and 2.504 litres. Labels have room for only two fractional digits, but the operator needs to compare close readings. Predict both output lines for precisions .2 and .3 before running.",
+        "Both calls take the same first and second values in the same order. Only the format precision changes. Compare the displayed labels with the original data."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    double first = 2.500;\n    double second = 2.504;\n    printf(\"%.2f %.2f\\n\", first, second);\n    printf(\"%.3f %.3f\\n\", first, second);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "2.50 2.50\n2.500 2.504\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "At two fractional digits both values appear as 2.50. Looking at the first line alone would miss the difference.",
+        "At three digits they appear as 2.500 and 2.504. There is no assignment between the calls, so only the presentation changed.",
+        "In a separate copy change the first call from precision .2 to .1. Predict 2.5 2.5 and check that the second line stays the same."
+      ],
+      "trace": [
+        [
+          "First printf",
+          "2.500 and 2.504",
+          "2.50 2.50",
+          "Both values are formatted to two fractional digits"
+        ],
+        [
+          "Second printf",
+          "The same values",
+          "2.500 2.504",
+          "The third fractional digit is now visible"
+        ]
+      ]
+    },
+    {
       "id": "transfer",
       "title": "Write a new format",
       "paragraphs": [
         "The independent task needs a line for volume in litres and a second line for fullness. Write the format yourself. The value 2.5 requires two decimal places: 2.50.",
-        "Underline the substitutions that consume arguments. Check their order and types. Then compare the result with the specified spacing and punctuation."
+        "Underline the substitutions that consume arguments. Check their order and types. Then compare the result with the specified spacing and punctuation.",
+        "Read the second line left to right: literal text, a slot for one integer, a printed percent sign, and a newline. Build the format from those parts before checking its output."
       ]
     }
   ],
@@ -165,6 +211,13 @@
       "prompt": "Why should %% not be matched to an argument?",
       "feedback": "A good explanation identifies %% as a way to print one percent sign. A number is matched to another conversion, such as %d.",
       "recall": "transfer"
+    },
+    {
+      "id": "interpret-format-precision",
+      "kind": "free",
+      "prompt": "Two labels show 2.50. The stored values are 2.500 and 2.504. Change only the format to distinguish them. What output confirms that the arguments stayed in the right order?",
+      "feedback": "Keep the original variables and their order. Use %.3f for both fields. The line must read 2.500 2.504, revealing the difference hidden by two digits and confirming the argument order.",
+      "recall": "format-value-contrast"
     }
   ],
   "practice": {
@@ -199,7 +252,7 @@
       "The numeric values are not written directly into the format text.",
       "You can point to the conversion that consumes each argument."
     ],
-    "hint": "Use %d after Tray. Volume is similar to the weight example, so use %.2f. Write %% for a printed percent sign.",
+    "hint": "The %.2f format gives two digits after the point, as the volume line requires. Use %d for the integer after Tray. To print a literal percent sign, use %%.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdio.h>\n\nint main(void)\n{\n    printf(\"Tray %d: %.2f L (%c)\\n\", 3, 2.5, 'B');\n    printf(\"Fill: %d%%\\n\", 80);\n    return 0;\n}\n",
@@ -232,6 +285,45 @@
     ],
     "exercises": [
       {
+        "title": "Values with the same layout",
+        "task": "Change only the mass from 1.25 to 0 and the fill from 75 to 100. Use a floating argument for mass and predict both lines.",
+        "criteria": [
+          "Output includes 0.00 kg and Loaded: 100%.",
+          "The mass type matches %.2f."
+        ],
+        "hints": [
+          "A zero value can have type double.",
+          "Leave the format unchanged."
+        ],
+        "answer": "Pass 0.0 and 100. The existing %.2f and %d%% produce 0.00 and 100%."
+      },
+      {
+        "title": "Two percent signs and two values",
+        "task": "In a separate copy print A 40%, B 60% on one line, then end the line. Keep the numeric values as arguments.",
+        "criteria": [
+          "Two visible percent signs and two integer arguments.",
+          "The layout ends with a single newline."
+        ],
+        "hints": [
+          "Each %d needs %% after it in the format, not another argument.",
+          "Check the queue of two values."
+        ],
+        "answer": "The format A %d%%, B %d%% followed by \\n takes two arguments: 40 and 60. Each %% writes one %."
+      },
+      {
+        "title": "Predict the format diagnostic",
+        "task": "On paper identify the mistake in a call that uses %.2f with argument 4 (type int). Repair the call and run only the corrected variant.",
+        "criteria": [
+          "Identifies that int does not match %.2f.",
+          "The corrected variant prints 4.00."
+        ],
+        "hints": [
+          "A literal with a point has a different type.",
+          "Match the type first, then inspect the rendered number."
+        ],
+        "answer": "Write 4.0, which is double. Format precision controls the two printed digits but does not convert a mismatched argument type."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Make a variant for tray 7 and section C, then change only the volume in a second run. Predict the differences before you run them.",
         "criteria": [
@@ -245,5 +337,29 @@
     "prerequisites": [
       "c.write-first-program"
     ]
+  },
+  "teaching": {
+    "scene": "A shelf label has three changing values: its number, mass and section letter. Assemble two lines with a fixed number of decimal places and one visible percent sign.",
+    "predict": {
+      "prompt": "Keep the types and order of the first printf arguments, but imagine replacing 1.25 with 3.5. How would the line change? What argument does %% need on the second line?",
+      "answer": "The first line becomes Shelf 5: 3.50 kg (A). The %.2f format prints two digits after the point even when the last one is zero. On the second line, %% consumes no argument, so 75 goes only into %d."
+    },
+    "apply": {
+      "prompt": "A new measurement tag should show 8 3.50 C and then 40%. Which values would you supply, and how would you check the trailing zero?",
+      "answer": "Supply 8, 3.5 and 'C' to the three conversions on the first line. %.2f produces 3.50. For the next line, give 40 to %d%% and check for 40%."
+    },
+    "practice": {
+      "strategy": "List the values with their types in output order. Select conversions in that same order, then check the number of decimal places and the percent sign.",
+      "diagnosis": "If 2.50 appears as 2.5, inspect the precision. If the number or letter is wrong, inspect the argument order and types first."
+    },
+    "syntax": {
+      "termId": "specifier",
+      "form": "printf(\"%d %.2f %c\\n\", whole, fraction, mark);\nprintf(\"%d%%\\n\", percent);",
+      "example": "printf(\"%d %.2f %c\\n\", 8, 3.5, 'C');\nprintf(\"%d%%\\n\", 40);",
+      "explanation": "Each %d, %.2f or %c uses the next argument of the matching type. %% emits a percent sign and leaves the argument sequence untouched.",
+      "mistake": "A single % starts a conversion directive. Use %% for a displayed percent sign.",
+      "application": "Use printf when output combines computed values or needs control over precision and newline placement."
+    },
+    "focus": "int main(void)\n{\n    printf(\"Shelf %d: %.2f kg (%c)\\n\", 5, 1.25, 'A');\n    printf(\"Loaded: %d%%\\n\", 75);\n    return 0;\n}"
   }
 }

@@ -41,14 +41,17 @@
       "paragraphs": [
         "To walk through readings, keep a pointer cursor to the current item and end at the position after the used items. Check cursor != end before reading through *cursor.",
         "In begin = readings the array name converts to a pointer to its first element. Adding 1 advances one element because the pointer type determines the stride.",
-        "When the working length equals capacity, end points one past the full array. Use this position as a boundary when comparing pointers within the same array. End the loop before reading through end. When length is zero, begin already equals end on the first check."
+        "When the working length equals capacity, end points one past the full array. Use this position as a boundary when comparing pointers within the same array. End the loop before reading through end. When length is zero, begin already equals end on the first check.",
+        "begin and end must belong to the same array. Numeric addresses alone do not establish that relationship, so validate the size against the actual buffer.",
+        "For a three-element array, mark offsets 0, 1, 2 and draw a separate mark at 3 to the right. The range from offset 1 to 3 contains elements 1 and 2. The right-hand mark is the stop signal. You can step by elements within this array and up to one past it. Only actual elements can be read."
       ]
     },
     {
       "id": "example",
       "title": "Sum three readings and an empty range",
       "paragraphs": [
-        "Picture offsets 0, 1, 2 and 3. Only the first three positions hold values. At position 3 the loop stops before reading."
+        "Picture offsets 0, 1, 2 and 3. Only the first three positions hold values. At position 3 the loop stops before reading.",
+        "On each loop iteration, compare cursor with end first, then record the value read and advance cursor. If they are equal there is no next read. The same order therefore works for an empty or nonempty range."
       ],
       "steps": [
         "The assignments in main give begin offset 0 and end offset 3.",
@@ -95,6 +98,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Mark the range end without reading it",
+      "paragraphs": [
+        "In the example begin points to the first element and end denotes the position after 2, 8, and 5. Write the range as [begin, end): the start is included and the end is excluded.",
+        "Moving from begin, the cursor reads 2, then 8, then 5. After the third increment it equals end. The loop condition is false, so *cursor is not evaluated again.",
+        "In an empty range begin and end are equal. The initial condition immediately ends traversal. The sum is 0 without any element access.",
+        "Range pointers must belong to the same array, including its permitted one-past position for end. In the assignment main first checks length 0 through 4 and only then uses begin + length for the active range."
+      ]
     },
     {
       "id": "diagnostics",
@@ -305,6 +318,33 @@
     ],
     "exercises": [
       {
+        "title": "Mark the range",
+        "task": "For 2, 8, 5, list the values visited from begin + 1 to begin + 3 and give their sum.",
+        "hints": [
+          "The start is the second element.",
+          "Do not dereference the final position."
+        ],
+        "answer": "The traversal reads 8 and 5, so the sum is 13."
+      },
+      {
+        "title": "Restore the skipped last element",
+        "task": "The starter decrements end once for a nonempty range. For length 1 with reading 8, compare the result before and after removing that block.",
+        "hints": [
+          "The extra decrement makes end equal to begin.",
+          "A value of exactly 8 qualifies."
+        ],
+        "answer": "The starter prints 0. Leave end = begin + length without decrementing it. The correct result is 1."
+      },
+      {
+        "title": "Empty traversal after validation",
+        "task": "What happens at length 0? Why must an array of capacity 4 reject length 5 before forming begin + length?",
+        "hints": [
+          "At zero the end equals the beginning.",
+          "The allowed one-past pointer is formed by adding 4."
+        ],
+        "answer": "Zero reads no items and gives 0. Reject 5 before pointer arithmetic because that addition would go beyond the permitted one-past position."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. In the editor, change the threshold to 4. Try length 3 followed by 3, 4 and 5 on separate lines. Restore your saved version afterward.",
         "criteria": [
@@ -320,5 +360,29 @@
       "c.read-write-through-pointer",
       "c.array-length-contract"
     ]
+  },
+  "teaching": {
+    "scene": "A sensor buffer has space for more readings than the current session collected. Count only the active items and explain why no read happens at the boundary.",
+    "predict": {
+      "prompt": "The readings are 2, 8 and 5. The first call receives begin and begin + 3, and the second receives begin twice. Which offsets are read in each call and what sums result?",
+      "answer": "The first call reads offsets 0, 1 and 2. The condition is false at offset 3, leaving 15. In the second call begin already equals end, so no reads occur and the sum is 0."
+    },
+    "apply": {
+      "prompt": "An array contains 12, 3, 8 and 10. Take the range from the second element inclusive to the fourth exclusive. Which values does the loop visit, how many are at least 8, and at which offset does it stop?",
+      "answer": "The loop visits offsets 1 and 2, the values 3 and 8. One value meets the threshold. The stop is at offset 3, so the value 10 is outside the range."
+    },
+    "practice": {
+      "strategy": "Mark the beginning and the right boundary on paper, then run with zero and with one reading. With a single value at the threshold, check the visit and the comparison separately.",
+      "diagnosis": "If length 0 should produce 0 but the code tries to read a value, locate the first read relative to the comparison with end. For length 1, separately mark when the condition stops the loop."
+    },
+    "syntax": {
+      "termId": "end",
+      "form": "const int *end = begin + length;\nfor (const int *cursor = begin; cursor != end; ++cursor) {\n    total += *cursor;\n}",
+      "example": "const int readings[] = {2, 8, 5};\nconst int *begin = readings;\nconst int *end = begin + 3;",
+      "explanation": "end is an exclusive boundary in the same array. Add length after validating the range. A pointer one past the full array may be formed and compared, but cannot be read through.",
+      "mistake": "A <= test may let cursor reach end in the body. Form end - 1 only after establishing that the working range is nonempty.",
+      "application": "Use a pair of pointers from the same array to express traversal once length is valid. Check for equality with the exclusive end before reading."
+    },
+    "focus": "    int total = 0;\n    for (const int *cursor = begin; cursor != end; ++cursor) {\n        total += *cursor;\n    }\n    return total;"
   }
 }

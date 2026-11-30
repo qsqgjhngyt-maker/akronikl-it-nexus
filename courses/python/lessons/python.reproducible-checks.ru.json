@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.reproducible-checks",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Модули и инструменты",
+  "locale": "ru",
+  "title": "Воспроизводимый запуск и контрольные тесты",
+  "goal": "Зафиксируйте условия запуска. Проверьте расчёт по обычному, пограничному и неверному входу.",
+  "prerequisites": [
+    {
+      "text": "Записывать требуемые версии и проверять выбранный интерпретатор.",
+      "lessonId": "python.dependency-versions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-replay-case",
+      "term": "Воспроизводимый проверочный случай",
+      "aliases": [
+        "test",
+        "case",
+        "expected",
+        "fixtures"
+      ],
+      "definition": "Случай фиксирует вход и ожидание до запуска.",
+      "simple": "Случай фиксирует вход и ожидание до запуска.",
+      "purpose": "Зафиксируйте условия запуска. Проверьте расчёт по обычному, пограничному и неверному входу.",
+      "conditions": "Контракт запуска включает известный интерпретатор и зависимости.",
+      "form": "actual = function(input_value)\nprint(actual == expected)",
+      "example": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+      "breakdown": [
+        "9 меньше порога у обоих вариантов сравнения.",
+        "10 должно считаться заполненным, поэтому False показывает ошибку на границе."
+      ],
+      "observation": "9 True\n10 False",
+      "mistake": "Если одиночный вызов даёт правильный результат, проверьте реальное чтение и печать через repr. Два текста могут различаться последним переводом строки или пробелом.",
+      "lessons": [
+        "python.reproducible-checks"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Основы unittest",
+        "url": "https://docs.python.org/3.12/library/unittest.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Результат надо воспроизвести",
+      "paragraphs": [
+        "Хороший протокол указывает версию Python и используемые пакеты, вызываемую команду, данные и точный ожидаемый результат. Проверяющий повторяет запуск по этому описанию.",
+        "Проверка функции изолирует правило расчёта. Полная проверка добавляет чтение, аргументы и печать. Используйте обе, если ошибка могла возникнуть на стыке частей."
+      ]
+    },
+    {
+      "id": "table",
+      "title": "Два теста отличают похожие правила",
+      "paragraphs": [
+        "Подставьте 9, затем 10. Проверьте, почему только один случай выявляет ошибку."
+      ],
+      "code": {
+        "source": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+        "stdin": "",
+        "output": "9 True\n10 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "9 меньше порога у обоих вариантов сравнения.",
+        "10 должно считаться заполненным, поэтому False показывает ошибку на границе.",
+        "Таблица хранит независимое ожидание для каждого входа. При 9 функция возвращает open и сравнение даёт True. При 10 условие `> 10` ещё ложно, поэтому получается open, хотя ожидали full. Первая точка расхождения показывает спорную границу."
+      ]
+    },
+    {
+      "id": "replay",
+      "title": "Запишите точный контракт запуска",
+      "paragraphs": [
+        "Сверьте заданный ввод, ожидаемую строку и реальный результат. repr делает видимым добавленный перевод строки."
+      ],
+      "code": {
+        "source": "def result(data):\n    return f'total={sum(data)}\\n'\n\nvalues = [3, 4]\nexpected = 'total=7\\n'\nactual = result(values)\nprint(repr(actual))\nprint(actual == expected)\n",
+        "stdin": "",
+        "output": "'total=7\\n'\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Сохраняйте вход и вывод с пробелами и переводами строк.",
+        "Ключевой результат проверки — точное сравнение.",
+        "repr делает завершающий LF видимым как '\\n'. Равенство сравнивает всю строку, включая этот символ. Если заменить вывод или эталон на вариант без LF, итог сравнения станет False даже при тех же числах и словах."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если одиночный вызов даёт правильный результат, проверьте реальное чтение и печать через repr. Два текста могут различаться последним переводом строки или пробелом.",
+        "Если та же команда даёт иной результат на другой машине, сверяйте версии, вход и рабочую папку. Меняйте по одному условию, чтобы найти причину.",
+        "Запишите команду, рабочую папку, версию интерпретатора, stdin и ожидаемый stdout. Если повторный запуск отличается, сначала сопоставьте эти входы; не редактируйте ожидание только ради зелёного статуса."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Выберите следующий контроль",
+      "paragraphs": [
+        "Вместо порога 10 проверьте тариф с границей 50. Какие три соседних значения дадите функции?",
+        "49, 50 и 51. Предскажите тариф для каждого до запуска, затем сравните результаты."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что, кроме ввода, нужно записать для повторения?",
+      "feedback": "Команду и версии, точный ожидаемый вывод и нужную рабочую папку.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "С каким из чисел 0, 10, 100 различаются > 10 и >= 10?",
+      "correct": 1,
+      "options": [
+        "0",
+        "10",
+        "100"
+      ],
+      "feedback": [
+        "Оба сравнения ложны.",
+        "Равенство отличает >= от >.",
+        "Оба сравнения истинны."
+      ],
+      "recall": "table"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Зачем записать ожидаемое перед запуском?",
+      "feedback": "Ожидание — независимое следствие договора. Если переписать его из фактического вывода, ошибочная ветка на 10 пройдёт тест. Запишите эталон заранее, затем сравните и объясните первое расхождение.",
+      "recall": "replay"
+    }
+  ],
+  "skill": {
+    "id": "python.reproducible-checks-skill",
+    "prerequisites": [
+      "python.dependency-versions"
+    ]
+  },
+  "teaching": {
+    "scene": "Один ученик нашёл ошибку в отчёте, второй её не видит. Сравним одинаковый вход, команду, версии и ожидаемые данные. Затем уменьшим тест до одного порога.",
+    "predict": {
+      "prompt": "Какой тест поймает ошибку > 10 вместо >= 10?",
+      "answer": "10. На ней ожидается full, а программа выдаёт open."
+    },
+    "syntax": {
+      "termId": "python-replay-case",
+      "form": "actual = function(input_value)\nprint(actual == expected)",
+      "example": "def label(count):\n    return 'full' if count > 10 else 'open'\n\ncases = [(9, 'open'), (10, 'full')]\nfor count, expected in cases:\n    actual = label(count)\n    print(count, actual == expected)\n",
+      "explanation": "Случай фиксирует вход и ожидание до запуска.",
+      "mistake": "Если одиночный вызов даёт правильный результат, проверьте реальное чтение и печать через repr. Два текста могут различаться последним переводом строки или пробелом."
+    },
+    "practice": {
+      "strategy": "Проверьте обычный сценарий и точную границу отдельными входами.",
+      "diagnosis": "Если функция проходит, но скрипт ошибается, изучите переход между частями."
+    },
+    "apply": {
+      "prompt": "Вместо порога 10 проверьте тариф с границей 50. Какие три соседних значения дадите функции?",
+      "answer": "49, 50 и 51. Предскажите тариф для каждого до запуска, затем сравните результаты."
+    },
+    "application": {
+      "prompt": "Вместо порога 10 проверьте тариф с границей 50. Какие три соседних значения дадите функции?",
+      "answer": "49, 50 и 51. Предскажите тариф для каждого до запуска, затем сравните результаты.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dependency-versions",
+      "prompt": "Как узнать версию Python, выбранного для проекта?",
+      "answer": "Вызовите нужный интерпретатор с --version."
+    }
+  },
+  "practice": {
+    "id": "python.reproducible-checks.task-1",
+    "title": "Проверьте одно ожидание",
+    "task": "Функция route возвращает slow ниже 10 и fast начиная с 10. Выведите pass, если полученная метка совпала с ожидаемой, иначе fail.",
+    "hint": "Вызовите route для входного числа.",
+    "hints": [
+      "Вызовите route для входного числа.",
+      "Потом сравните с независимым ожиданием.",
+      "При 10 и slow будет fail."
+    ],
+    "criteria": [
+      "Один и тот же ввод 10 даёт pass с ожидаемым fast и fail с ожидаемым slow."
+    ],
+    "steps": [],
+    "input": "Целое значение и ожидаемая метка на двух строках.",
+    "output": "pass или fail.",
+    "constraints": "Проверяйте точное совпадение метки.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def route(value):\n    return 'slow' if value < 10 else 'fast'\n\nvalue = int(input())\nexpected = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "table",
+    "stdin": "12\nfast\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "12\nfast\n",
+        "output": "pass\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "10\nfast\n",
+        "output": "pass\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "10\nslow\n",
+        "output": "fail\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.reproducible-checks.task-1",
+      "title": "Проверьте одно ожидание",
+      "task": "Функция route возвращает slow ниже 10 и fast начиная с 10. Выведите pass, если полученная метка совпала с ожидаемой, иначе fail.",
+      "hint": "Вызовите route для входного числа.",
+      "hints": [
+        "Вызовите route для входного числа.",
+        "Потом сравните с независимым ожиданием.",
+        "При 10 и slow будет fail."
+      ],
+      "criteria": [
+        "Один и тот же ввод 10 даёт pass с ожидаемым fast и fail с ожидаемым slow."
+      ],
+      "steps": [],
+      "input": "Целое значение и ожидаемая метка на двух строках.",
+      "output": "pass или fail.",
+      "constraints": "Проверяйте точное совпадение метки.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def route(value):\n    return 'slow' if value < 10 else 'fast'\n\nvalue = int(input())\nexpected = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "table",
+      "stdin": "12\nfast\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "12\nfast\n",
+          "output": "pass\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "10\nfast\n",
+          "output": "pass\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "10\nslow\n",
+          "output": "fail\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-2",
+      "title": "Исправьте точную границу",
+      "task": "Почините правило: скидка действует с 30 включительно. Напечатайте discount или full.",
+      "hint": "Проверьте три соседних значения.",
+      "hints": [
+        "Проверьте три соседних значения.",
+        "Ищите различие в условии сравнения.",
+        "29 и 31 сами по себе не находят ошибку."
+      ],
+      "criteria": [
+        "Границы 29/30/31 разделяют full, discount, discount; только верхний сосед не ловит ошибку >."
+      ],
+      "steps": [],
+      "input": "Неотрицательное целое.",
+      "output": "Метка discount или full.",
+      "constraints": "При 30 скидка уже действует.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "value = int(input())\nprint('discount' if value > 30 else 'full')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "29\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "29\n",
+          "output": "full\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "30\n",
+          "output": "discount\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "31\n",
+          "output": "discount\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-3",
+      "title": "Проверьте вывод посимвольно",
+      "task": "Сравните две строки факта и ожидания с пробелами. Напечатайте match при полном совпадении, иначе differs.",
+      "hint": "input возвращает строку без окончания.",
+      "hints": [
+        "input возвращает строку без окончания.",
+        "Не применяйте strip к значениям.",
+        "Пробел и пустая строка различаются."
+      ],
+      "criteria": [
+        "Хвостовой пробел значим. Две пустые строки равны, пробел и пустая строка — нет."
+      ],
+      "steps": [],
+      "input": "Две строки, каждая может быть пустой.",
+      "output": "match или differs.",
+      "constraints": "Разделители строк stdin сами в сравнение не входят.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "actual = input()\nexpected = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "replay",
+      "stdin": "total=5\ntotal=5\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "total=5\ntotal=5\n",
+          "output": "match\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "total=5 \ntotal=5\n",
+          "output": "differs\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n\n",
+          "output": "match\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": " \n\n",
+          "output": "differs\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.reproducible-checks.task-4",
+      "title": "Отчёт по контрольным случаям",
+      "task": "Прогоните входные случаи через функцию pack. Для количества верните число полных коробок ёмкостью 5. Напечатайте число совпавших и несовпавших ожиданий.",
+      "hint": "Рассчитайте результат отдельно от ожидания.",
+      "hints": [
+        "Рассчитайте результат отдельно от ожидания.",
+        "Возьмите целую часть от деления на 5.",
+        "У числа предметов 4 результат 0, у 5 результат 1."
+      ],
+      "criteria": [
+        "Считайте успехи и ошибки раздельно. Случай 9 с ожидаемыми 2 выявляет неверное ожидание для вместимости 5."
+      ],
+      "steps": [],
+      "input": "n от 0 до 20, затем n пар целых: количество и ожидаемый результат. Пара на одной строке через пробел.",
+      "output": "Два числа на отдельных строках: совпадения, расхождения.",
+      "constraints": "Число предметов неотрицательно.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: implement pack and count mismatches.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "3\n4 0\n5 1\n9 2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3\n4 0\n5 1\n9 2\n",
+          "output": "2\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "2\n0 0\n10 2\n",
+          "output": "2\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "1\n6 3\n",
+          "output": "0\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m6.lab",
+    "title": "Лабораторная. Проверяемый отчёт о сессиях",
+    "task": "Прочитайте режим, нижний порог и длительности учебных сессий. Отклоните значения вне допустимого диапазона. Для верных данных выберите длительности от порога включительно. Выпустите количество или сумму.",
+    "hint": "Пусть парсер опций отдаёт mode и minimum отдельно.",
+    "hints": [
+      "Пусть парсер опций отдаёт mode и minimum отдельно.",
+      "Сделайте проверку и расчёт функцией над готовым списком, без input.",
+      "Добавьте проверку точного порога n и случая с длительностью 181 в конце списка."
+    ],
+    "criteria": [
+      "Граница включается.",
+      "При ошибке поздней строки печатается только invalid.",
+      "Результаты совпадают со всеми контрольными случаями."
+    ],
+    "steps": [
+      "Запишите версию Python и два запуска вручную.",
+      "Проверьте расчёт отдельным вызовом summarize.",
+      "Запустите ту же проверку на полном вводе Code Studio.",
+      "Придумайте отдельный тест с порогом 0."
+    ],
+    "input": "Первая строка count или total с необязательной опцией --minimum n. Вторая содержит до 20 целых через пробел.",
+    "output": "Одно целое. При недопустимой длительности — invalid.",
+    "constraints": "Минимум по умолчанию 5. Явный минимум 0–180. Допустимы длительности от 0 до 180. После отказа частичный итог не выводите.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import argparse\n\ndef summarize(mode, minimum, values):\n    # TODO: check duration range and summarize accepted sessions.\n    pass\n\n# TODO: parse options, read durations, print summarize(...).\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "count\n0 5 8\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "count\n0 5 8\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "total --minimum 8\n0 5 8 9\n",
+        "output": "17\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "total --minimum 0\n0 180\n",
+        "output": "180\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "count\n\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "count\n8 9 181\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка отказа",
+        "input": "total\n-1 5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Дополнительная проверка",
+        "input": "count --minimum 180\n179 180\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  }
+}

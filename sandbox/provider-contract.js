@@ -28,7 +28,7 @@ export function normalizeRuntimeRequest(input={},stdin=''){
   }
   const request=input&&typeof input==='object'?input:{};
   const languageId=String(request.languageId||request.language||'cpp').toLowerCase();
-  const fallbackEntry=languageId==='c'?'main.c':'main.cpp';
+  const fallbackEntry=languageId==='c'?'main.c':languageId==='python'?'main.py':'main.cpp';
   const metadata=request.metadata&&typeof request.metadata==='object'?request.metadata:{};
   return{
     languageId,

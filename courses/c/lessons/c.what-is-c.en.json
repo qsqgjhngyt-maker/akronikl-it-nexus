@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "What actually changes a line on the display",
+      "paragraphs": [
+        "Separate the file, execution, and observation. main.c is an editable description. The build prepares an executable program. During a run the first call to puts writes Workshop open and a newline, then the second appends Desk 2 and another newline. The source does not hold the output queue from a previous run.",
+        "In this environment int main(void) declares the entry point with no arguments. stdio.h describes the interface of puts: the header supplies the declaration, and the C library supplies the implementation. At the end, return 0 returns a status to the environment. Standard output and exit status are separate observations even when Code Studio shows them together.",
+        "Try a controlled prediction: change only Desk 2 to Desk 7 and leave the calls in order. Exactly one line changes. If you instead exchange the two calls, both labels are still present and their positions switch. This check separates a change to the data from a change to the actions.",
+        "This is C17. It uses a C standard library function to write output and the file is main.c. In C++ you may have met std::cout from <iostream>. This lesson needs neither the name std nor the stream operator <<: compare languages by the source and the observed result rather than by the similar shape of main."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Where to look when the result differs",
       "paragraphs": [
@@ -97,7 +107,8 @@
       "title": "Use the same idea for a different sign",
       "paragraphs": [
         "Your independent task is a sign for a loading dock. Retain the two-line structure, then decide on the new texts and where to put the additional action.",
-        "Compare standard output separately from exit status. Explaining which action printed each line is evidence of understanding in addition to matching the output."
+        "Compare standard output separately from exit status. Explaining which action printed each line is evidence of understanding in addition to matching the output.",
+        "Before editing your copy, write down two expectations: what the first and second lines should say, and how many lines there should be in total. This makes an extra call easy to spot even if its text is correct."
       ]
     }
   ],
@@ -226,6 +237,45 @@
     ],
     "exercises": [
       {
+        "title": "Move the actions",
+        "task": "In a copy of the example, exchange only the two calls. Write both predicted lines first.",
+        "criteria": [
+          "Desk 2 appears above Workshop open.",
+          "The exit status remains 0."
+        ],
+        "hints": [
+          "Move complete source lines.",
+          "Distinguish a stdout line from the separate status."
+        ],
+        "answer": "The first call now receives Desk 2 and the second receives Workshop open. Returning 0 adds no line."
+      },
+      {
+        "title": "Change just one label",
+        "task": "Make the display show Bay 7 and Loading on separate lines. In a separate run change only 7 to 8.",
+        "criteria": [
+          "Only the first line changes in the second run.",
+          "Both runs still have two lines."
+        ],
+        "hints": [
+          "Decide which line goes at the top before editing.",
+          "Keep the two calls in their original positions."
+        ],
+        "answer": "First Bay 7 / Loading, then Bay 8 / Loading. The first puts argument changes; the number of calls remains constant."
+      },
+      {
+        "title": "Blank line or extra zero",
+        "task": "In a separate copy insert puts(\"\") between the two example calls. Predict the number of lines and explain why 0 is still absent.",
+        "criteria": [
+          "There is one blank line between the labels.",
+          "Output contains three newlines and no printed 0."
+        ],
+        "hints": [
+          "The argument can be empty.",
+          "Every puts call adds a newline."
+        ],
+        "answer": "The empty argument supplies no visible characters, but the call ends a blank line. The status 0 from return is not output."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Use a separate copy. Keep Dock open, change the bay to 9, then swap the two commands. Predict the order before running.",
         "criteria": [
@@ -237,5 +287,29 @@
   "skill": {
     "id": "c.read-exact-output",
     "prerequisites": []
+  },
+  "teaching": {
+    "scene": "A workshop display takes plain text. A visitor should see two lines and know which desk is free. Trace the two commands and reconstruct their full output.",
+    "predict": {
+      "prompt": "Imagine moving the entire Desk 2 call above the Workshop open call. What two lines would the visitor see? Why would there still be no 0 in the output?",
+      "answer": "Output follows the order of the calls. Desk 2 comes first and Workshop open comes second. return 0 reports a successful exit to the environment and prints nothing."
+    },
+    "apply": {
+      "prompt": "A different sign needs Stop 2 and Board now on separate lines. In which order would you issue the calls, and how would you check the result?",
+      "answer": "Write Stop 2 with the first call and Board now with the second. Expect exactly two lines with that case and the space between Stop and 2."
+    },
+    "practice": {
+      "strategy": "Write the expected lines in order. Change one message at a time and compare each run with the corresponding expected line.",
+      "diagnosis": "If both messages are correct and Bay 4 comes first, inspect the call order. A merged line is a reason to check that both puts calls remain."
+    },
+    "syntax": {
+      "termId": "stdout",
+      "form": "puts(\"text\");\nputs(\"next line\");",
+      "example": "puts(\"Stop 2\");\nputs(\"Board now\");",
+      "explanation": "Standard output, stdout, receives program text. Each puts call writes the content inside the quotes followed by a line break.",
+      "mistake": "Swapping the calls reverses the order of the displayed lines.",
+      "application": "Use puts for a complete string with no numeric substitution when you want a newline after it."
+    },
+    "focus": "int main(void)\n{\n    puts(\"Workshop open\");\n    puts(\"Desk 2\");\n    return 0;\n}"
   }
 }

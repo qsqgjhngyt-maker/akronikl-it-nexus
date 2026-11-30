@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.boundary-test-tables",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "Boundary cases and test tables",
+  "goal": "Build tests on both sides of a boundary, then find the first case where another implementation breaks the contract.",
+  "prerequisites": [
+    {
+      "lessonId": "python.domain-exceptions",
+      "text": "You can state an acceptance rule and give its failure reasons."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-boundary-test-tables",
+      "term": "Input and expectation table",
+      "aliases": [
+        "boundary",
+        "cases",
+        "граница",
+        "table-driven"
+      ],
+      "definition": "A test table pairs a specific input with a result derived independently from the requirements. Comparing every row gives repeatable evidence.",
+      "simple": "Write the previous value, the cutoff itself and the next value for each boundary. Mark where the outcome should change.",
+      "purpose": "Build tests on both sides of a boundary, then find the first case where another implementation breaks the contract.",
+      "conditions": "Test row numbers start at 1. Order affects the first reported discrepancy, while each individual test keeps its result.",
+      "form": "for value, expected in cases:\n    actual = calculate(value)",
+      "example": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+      "breakdown": [
+        "9 is below the cutoff; 10 is the first value in the included range.",
+        "61 checks a different boundary: valid input at all."
+      ],
+      "observation": "9 short True\n10 ready True\n60 ready True\n61 invalid True\n",
+      "mistake": "If two versions agree on typical input, add the exact value for which > and >= differ.",
+      "lessons": [
+        "python.boundary-test-tables"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Test cases and subtests",
+        "url": "https://docs.python.org/3.12/library/unittest.html#distinguishing-test-iterations-using-subtests"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Place adjacent inputs next to each other",
+      "paragraphs": [
+        "Write the previous value, the cutoff itself and the next value for each boundary. Mark where the outcome should change.",
+        "Fill expected answers from the written rule first. Calculating them with the same function can reproduce its defect.",
+        "The first differing row gives a short debugging lead. All mismatches show the shape of the defect."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "A cutoff from the specification",
+      "paragraphs": [
+        "Valid durations are 0–60. Short is 0–9 and ready starts at 10. Compare your prediction with the table."
+      ],
+      "code": {
+        "source": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+        "stdin": "",
+        "output": "9 short True\n10 ready True\n60 ready True\n61 invalid True\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "9 is below the cutoff; 10 is the first value in the included range.",
+        "61 checks a different boundary: valid input at all."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "A test for extra output",
+      "paragraphs": [
+        "A correct ready result can still violate the contract if an extra line is printed. Test the observable behavior the caller was promised.",
+        "Include an empty test table if your tool accepts zero rows. Decide what its summary means."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Keep expectations independent",
+      "paragraphs": [
+        "If two versions agree on typical input, add the exact value for which > and >= differ.",
+        "Test row numbers start at 1. Order affects the first reported discrepancy, while each individual test keeps its result."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to a different boundary",
+      "paragraphs": [
+        "Valid temperature runs from −20 to +20. What three values distinguish > −20 and >= −20?",
+        "−21, −20, −19. Only −20 differs between the two rules. The upper limit needs its own triple."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "If 10 minutes meets the minimum, which comparison includes it?",
+      "feedback": "minutes >= 10. The value 9 falls outside that rule.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which input distinguishes short under < 10 from short under <= 10?",
+      "options": [
+        "9",
+        "10",
+        "11"
+      ],
+      "correct": 1,
+      "feedback": [
+        "9 is below 10 in both versions.",
+        "Correct. This case checks inclusion.",
+        "11 is above 10 in both versions."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Valid temperature runs from −20 to +20. What three values distinguish > −20 and >= −20?",
+      "feedback": "−21, −20, −19. Only −20 differs between the two rules. The upper limit needs its own triple.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.boundary-test-tables-skill",
+    "prerequisites": [
+      "python.domain-exceptions"
+    ]
+  },
+  "teaching": {
+    "scene": "A shift accepts at most 60 minutes, and requests are ready from 10 minutes onward. Testing only 15 misses wrong rules at both cutoffs.",
+    "predict": {
+      "prompt": "Which row disagrees if short changes from < 10 to <= 10?",
+      "answer": "Exactly 10. Results at 9, 60 and 61 stay the same."
+    },
+    "syntax": {
+      "termId": "python-boundary-test-tables",
+      "form": "for value, expected in cases:\n    actual = calculate(value)",
+      "example": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\ncases = [(9, \"short\"), (10, \"ready\"), (60, \"ready\"), (61, \"invalid\")]\nfor minutes, expected in cases:\n    print(minutes, expected, status(minutes) == expected)\n",
+      "explanation": "A test table pairs a specific input with a result derived independently from the requirements. Comparing every row gives repeatable evidence.",
+      "mistake": "If two versions agree on typical input, add the exact value for which > and >= differ."
+    },
+    "practice": {
+      "strategy": "Write the expected table before running the other implementation.",
+      "diagnosis": "If two versions agree on typical input, add the exact value for which > and >= differ."
+    },
+    "apply": {
+      "prompt": "Valid temperature runs from −20 to +20. What three values distinguish > −20 and >= −20?",
+      "answer": "−21, −20, −19. Only −20 differs between the two rules. The upper limit needs its own triple."
+    },
+    "application": {
+      "prompt": "Valid temperature runs from −20 to +20. What three values distinguish > −20 and >= −20?",
+      "answer": "−21, −20, −19. Only −20 differs between the two rules. The upper limit needs its own triple.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.domain-exceptions",
+      "prompt": "If 10 minutes meets the minimum, which comparison includes it?",
+      "answer": "minutes >= 10. The value 9 falls outside that rule."
+    },
+    "bridge": {
+      "lessonId": "python.assert-and-unittest",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.boundary-test-tables.task-1",
+    "title": "Test the readiness boundary",
+    "task": "Complete status from the example’s rules and apply it to a list.",
+    "input": "One line of integer durations.",
+    "output": "One status line per number.",
+    "constraints": "0 to 12 numbers. Values outside 0–60 give invalid.",
+    "hint": "Check the valid range.",
+    "hints": [
+      "Check the valid range.",
+      "Compare with 10.",
+      "Each duration has exactly one status."
+    ],
+    "criteria": [
+      "Exactly 10 is ready."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def status(minutes):\n    return \"short\"\n\nfor minutes in map(int, input().split()):\n    print(status(minutes))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "9 10 11\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "9 10 11\n",
+        "output": "short\nready\nready\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Cutoff at 10"
+      },
+      {
+        "input": "-1 0 60 61\n",
+        "output": "invalid\nshort\nready\ninvalid\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Range limits"
+      },
+      {
+        "input": "\n",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty row"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.boundary-test-tables.task-1",
+      "title": "Test the readiness boundary",
+      "task": "Complete status from the example’s rules and apply it to a list.",
+      "input": "One line of integer durations.",
+      "output": "One status line per number.",
+      "constraints": "0 to 12 numbers. Values outside 0–60 give invalid.",
+      "hint": "Check the valid range.",
+      "hints": [
+        "Check the valid range.",
+        "Compare with 10.",
+        "Each duration has exactly one status."
+      ],
+      "criteria": [
+        "Exactly 10 is ready."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def status(minutes):\n    return \"short\"\n\nfor minutes in map(int, input().split()):\n    print(status(minutes))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "9 10 11\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "9 10 11\n",
+          "output": "short\nready\nready\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Cutoff at 10"
+        },
+        {
+          "input": "-1 0 60 61\n",
+          "output": "invalid\nshort\nready\ninvalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Range limits"
+        },
+        {
+          "input": "\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty row"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-2",
+      "title": "Find the first mismatch",
+      "task": "Read expected results from the caller and report the first distinct outcome.",
+      "input": "An integer N and N rows minutes expected.",
+      "output": "first I ACTUAL or all-ok.",
+      "constraints": "N is 0 to 20. Use the example policy and start I at 1.",
+      "hint": "Use enumerate or an explicit row number.",
+      "hints": [
+        "Use enumerate or an explicit row number.",
+        "Consume the rows or stop at the first mismatch.",
+        "Only absence of a mismatch produces all-ok."
+      ],
+      "criteria": [
+        "Report the first mismatching row number, independent of duration."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def status(minutes):\n    if minutes < 0 or minutes > 60:\n        return \"invalid\"\n    return \"short\" if minutes < 10 else \"ready\"\n\n# TODO: find first row with a mismatch\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\n0 short\n10 short\n61 ready\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\n0 short\n10 short\n61 ready\n",
+          "output": "first 2 ready\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Second row"
+        },
+        {
+          "input": "2\n60 ready\n-1 invalid\n",
+          "output": "all-ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "All matched"
+        },
+        {
+          "input": "0\n",
+          "output": "all-ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No rows"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-3",
+      "title": "A tariff test table",
+      "task": "Compare your computed tariff with the expected tariff for each weight. Count discrepancies.",
+      "input": "N (0–20), followed by N weight tariff pairs.",
+      "output": "mismatches N.",
+      "constraints": "Weight 0–100. Tariff 4 up to and including 5, 9 from 6 through 10, and 15 above 10.",
+      "hint": "Write the tariff rule separately.",
+      "hints": [
+        "Write the tariff rule separately.",
+        "Include both 5 and 10 correctly.",
+        "One wrong or several wrong rows distinguish a count from a flag."
+      ],
+      "criteria": [
+        "Count every discrepancy, including repeats of the same error."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def tariff(weight):\n    return 4\n\n# TODO: compare all tariff cases\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\n5 4\n6 9\n10 9\n11 15\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\n5 4\n6 9\n10 9\n11 15\n",
+          "output": "mismatches 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Adjacent boundaries"
+        },
+        {
+          "input": "3\n5 9\n10 15\n11 15\n",
+          "output": "mismatches 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Two mismatches"
+        },
+        {
+          "input": "0\n",
+          "output": "mismatches 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No tests"
+        }
+      ]
+    },
+    {
+      "id": "python.boundary-test-tables.task-4",
+      "title": "Catch a wrong boundary",
+      "task": "Both implementations agree on usual values. Find where the mutation changes behavior on the supplied list.",
+      "input": "One line of integers 0–30.",
+      "output": "Print diff N for each difference in input order, or same if none.",
+      "constraints": "The original accepts >= 10; the mutation accepts > 10. Preserve repeated test inputs.",
+      "hint": "Write the two comparisons separately.",
+      "hints": [
+        "Write the two comparisons separately.",
+        "Compare the booleans for each input.",
+        "A repeated 10 is a separate row."
+      ],
+      "criteria": [
+        "The test actually distinguishes the correct rule from a mutated one."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def approved(minutes):\n    return minutes >= 10\n\ndef candidate(minutes):\n    return minutes > 10\n\n# TODO: compare the outcomes\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "9 10 12\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "9 10 12\n",
+          "output": "diff 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "At cutoff"
+        },
+        {
+          "input": "0 9 11 30\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Away from cutoff"
+        },
+        {
+          "input": "10 10\n",
+          "output": "diff 10\ndiff 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeated cutoff"
+        }
+      ]
+    }
+  ]
+}

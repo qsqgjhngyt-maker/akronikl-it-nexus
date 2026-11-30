@@ -9,9 +9,12 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {fixture} from './auth-fixture.mjs';
 import {GATEWAY_ORIGIN} from '../../server-access/bff/account-read.mjs';
-export async function authenticatedFixture(frontend){
+import {staticMime} from '../../pwa/static-mime.js';
+export async function authenticatedFixture(frontend,{alternateFrontend,assistant=false}={}){
  const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
  const build=JSON.parse(await readFile(path.join(frontend,'BUILD_MANIFEST.json'))),prefix='/releases/'+build.assetGeneration+'/';
+ const alternate=alternateFrontend?JSON.parse(await readFile(path.join(alternateFrontend,'BUILD_MANIFEST.json'))):null;
+ let activeFrontend=frontend,activeBuild=build;
  const temp=await mkdtemp(path.join(tmpdir(),'ak02-auth-')),key=path.join(temp,'key.pem'),cert=path.join(temp,'cert.pem');
  const hostname=new URL(GATEWAY_ORIGIN).hostname;
  const generated=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=Disposable Akronikl QA','-addext','subjectAltName=DNS:'+hostname],{stdio:'ignore'});
@@ -19,10 +22,10 @@ export async function authenticatedFixture(frontend){
  const pub=spawnSync('openssl',['x509','-in',cert,'-pubkey','-noout']);
  const der=spawnSync('openssl',['pkey','-pubin','-outform','DER'],{input:pub.stdout});
  assert.equal(der.status,0);const spki=createHash('sha256').update(der.stdout).digest('base64');
- const backend=await fixture(pathToFileURL(frontend+path.sep),{control:true});
- for(const name of ['0015_blog_media','0016_blog_media_parts'])backend.db.exec(await readFile(new URL('../../server-access/migrations/'+name+'.sql',import.meta.url),'utf8'));
+ const backend=await fixture(pathToFileURL(frontend+path.sep),{control:true,productionSchema:assistant,assistant,
+   readFrontend:()=>pathToFileURL(activeFrontend+path.sep)});
+ if(!assistant)for(const name of ['0015_blog_media','0016_blog_media_parts'])backend.db.exec(await readFile(new URL('../../server-access/migrations/'+name+'.sql',import.meta.url),'utf8'));
  const network=[],errors=[];let offline=false,held=null,armHold=false,context=null;
- const mime=f=>({'.js':'text/javascript','.json':'application/json','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.md':'text/markdown'}[path.extname(f)]||'text/html');
  const server=https.createServer({key:await readFile(key),cert:await readFile(cert)},async(req,res)=>{
   const u=new URL(req.url,GATEWAY_ORIGIN),row={path:u.pathname,method:req.method,status:null,offline};network.push(row);
   if(offline){req.socket.destroy();return;}
@@ -44,13 +47,17 @@ export async function authenticatedFixture(frontend){
     const leaf=name.slice('account/access/'.length)||'index.html';
     if(!['index.html','page.js','passkey-client.js'].includes(leaf))throw Error('ACCESS_ASSET_DENIED');
     file=new URL('../../server-access/image/public/'+leaf,import.meta.url);
+    name=leaf;
    }else{
     if(name==='account/entry/'||name==='account/entry/index.html')name='index.html';
-    else if(name.startsWith('account/entry/'))name='entry-assets/'+build.assetGeneration+'/'+name.split('/').at(-1);
-    file=path.resolve(frontend,name);if(!file.startsWith(frontend+path.sep))throw Error('PATH_DENIED');
+    else if(name.startsWith('account/entry/')){
+     const asset=name.slice('account/entry/'.length);
+     name=asset.startsWith('releases/')||asset.startsWith('entry-assets/')?asset:'entry-assets/'+activeBuild.assetGeneration+'/'+asset;
+    }
+    file=path.resolve(activeFrontend,name);if(!file.startsWith(activeFrontend+path.sep))throw Error('PATH_DENIED');
    }
    const body=await readFile(file);row.status=200;
-   res.writeHead(200,{'content-type':mime(name),'cache-control':name==='service-worker.js'?'no-store':'public,max-age=3600',...(name==='service-worker.js'?{'service-worker-allowed':'/'}:{})});res.end(body);
+   res.writeHead(200,{'content-type':staticMime(name),'cache-control':['service-worker.js','version.json'].includes(name)?'no-store':'public,max-age=3600',...(name==='service-worker.js'?{'service-worker-allowed':'/'}:{})});res.end(body);
   }catch(error){row.status=500;errors.push({kind:'server',code:error.code||error.name,path:u.pathname});if(!res.headersSent)res.writeHead(500,{'cache-control':'no-store'});res.end('QA_REQUEST_FAILED');}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
@@ -63,13 +70,20 @@ export async function authenticatedFixture(frontend){
  }
  async function virtualKey(page){const cdp=await context.newCDPSession(page);await cdp.send('WebAuthn.enable');const key=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});return{cdp,...key};}
  async function enrollOwner(page){
-  await virtualKey(page);await page.goto(GATEWAY_ORIGIN+'/account/access/');
+  const key=await virtualKey(page);await page.goto(GATEWAY_ORIGIN+'/account/access/');
   await page.locator('details').evaluate(n=>n.open=true);await page.locator('#invitation').fill(backend.invitation);await page.locator('#register').click();
   await page.locator('.visual-home').waitFor();backend.enableControl();
   // Для обычного участника включается лишь публичная регистрация в тестовой БД.
   backend.enablePublicRegistration();backend.db.exec("UPDATE nexus_alpha_settings SET registration_mode='open' WHERE id=1");
+  return key;
  }
  return{backend,build,prefix,origin:GATEWAY_ORIGIN,network,errors,launch,virtualKey,enrollOwner,
+  activateBuild(useAlternate){
+   if(useAlternate&&!alternate)throw Error('ALTERNATE_BUILD_REQUIRED');
+   activeFrontend=useAlternate?alternateFrontend:frontend;
+   activeBuild=useAlternate?alternate:build;
+   return activeBuild;
+  },
   get context(){return context},holdNextAccount(){armHold=true},get held(){return held},release(){held?.release()},
   async disconnect(){offline=true;await context.setOffline(true)},async reconnect(){offline=false;await context.setOffline(false)},
   async stopBrowser(){held?.release();await context?.close();context=null},

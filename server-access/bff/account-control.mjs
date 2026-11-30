@@ -12,6 +12,8 @@ import {readV2CookieContext} from './gateway-cookie-context.mjs';
 import {configuredOAuthProviders,oauthCallbackURL} from './oauth-providers.mjs';
 import {assessmentBridge,disabledAssessment,AssessmentBridgeError} from './assessment.mjs';
 import {ASSESSMENT_PATH,ASSESSMENT_ERROR_CODES,validateAssessmentRequest} from '../../course-final/transport-contract.js';
+import {ANALYTICS_PATH,ANALYTICS_ERRORS,validAnalyticsRequest} from '../../core/learning-analytics-contract.mjs';
+import {validAnalyticsResponse} from './learning-analytics-dto.mjs';
 const INTERNAL='/api/v2/account/internal/control',BASE='/api/v2/account/control';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const count=(req,name)=>{
@@ -25,6 +27,7 @@ const id=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.t
 const safeText=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\u0000-\u001f\u007f]/.test(value);
 const safeCodes=new Set(['SESSION_REQUIRED','ACCOUNT_SESSION_CHANGED','ADMIN_REQUIRED','ADMIN_FRESH_PASSKEY_REQUIRED','ADMIN_ACCOUNT_PROTECTED','INVALID_INPUT','INVALID_STATE','RESTORE_WITHOUT_LOGIN_METHOD','NOT_FOUND','CONTROL_CONFLICT','CONTROL_WRITE_UNCONFIRMED','CONTROL_UNAVAILABLE','ALPHA_CONTROL_UNAVAILABLE','ALPHA_ACCESS_CLOSED','ALPHA_CAPACITY_REACHED','ALPHA_LIMIT_BELOW_OCCUPIED','REMOVE_BEFORE_PURGE','PURGE_NOT_ENABLED','PURGE_SCHEMA_REVIEW_REQUIRED','SHARED_PROJECT_TRANSFER_REQUIRED','PURGE_EXTERNAL_STORAGE_REVIEW_REQUIRED','PURGE_APPROVAL_REJECTED','PURGE_CONFIRMATION_REQUIRED','AVATAR_INVALID','AVATAR_DIMENSIONS','AVATAR_TOO_LARGE','USERNAME_UNAVAILABLE','RATE_LIMITED','BLOG_IMAGE_INVALID','CONTENT_MEDIA_UNAVAILABLE','CONTENT_MEDIA_QUOTA','CONTENT_EDITOR_UPDATE_REQUIRED','CONTENT_MEDIA_PARTS_UNAVAILABLE','CONTENT_MEDIA_PARTS_REQUIRED','CONTENT_MEDIA_PARTS_CONFLICT','CONTENT_MEDIA_PARTS_INCOMPLETE']);
 for(const code of ASSESSMENT_ERROR_CODES)safeCodes.add(code);
+for(const code of Object.keys(ANALYTICS_ERRORS))safeCodes.add(code);
 for(const code of ['SELF_DELETE_UNAVAILABLE','SELF_DELETE_FRESH_LOGIN_REQUIRED'])safeCodes.add(code);
 const reply=(res,status,body,extra={})=>{const data=JSON.stringify(body);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(data),'cache-control':'no-store','vary':'*','x-content-type-options':'nosniff','referrer-policy':'no-referrer',...extra});res.end(data);return true};
 async function bounded(stream){
@@ -76,8 +79,9 @@ function validateDTO(data,path,expected){
   if(!exact(data,['ok','accountId','invitationToken','expiresAt'])||data.ok!==true||!id(data.accountId)||!/^npi_[A-Za-z0-9_-]{43}$/.test(data.invitationToken)||!safeText(data.expiresAt,64))valid();
  }else if(path.endsWith('/purge-preview')||path===BASE+'/self-delete-preview'){
   const base=['projects','workspaces','feedback','keys','providers'],course=['courseFinalAttempts','courseFinalBytes'],assistant=['assistantRecords','assistantConnections'];
+  const analytics=['learningParticipants','learningEvents','learningPresentations','learningReviews'];
   const shapes=[base,[...base,...course],[...base,...assistant],[...base,...course,...assistant],[...base,...assistant,'assistantApiKeys'],[...base,...course,...assistant,'assistantApiKeys']];
-  if(!exact(data,['approvalToken','expiresAt','counts','confirmation','serverDataOnly'])||!(path===BASE+'/self-delete-preview'?/^nps_[A-Za-z0-9_-]{43}$/:/^npa_[A-Za-z0-9_-]{43}$/).test(data.approvalToken)||!safeText(data.expiresAt,64)||!safeText(data.confirmation,180)||data.serverDataOnly!==true||!shapes.some(keys=>exact(data.counts,keys))||Object.values(data.counts).some(v=>!Number.isSafeInteger(v)||v<0))valid();
+  if(!exact(data,['approvalToken','expiresAt','counts','confirmation','serverDataOnly'])||!(path===BASE+'/self-delete-preview'?/^nps_[A-Za-z0-9_-]{43}$/:/^npa_[A-Za-z0-9_-]{43}$/).test(data.approvalToken)||!safeText(data.expiresAt,64)||!safeText(data.confirmation,180)||data.serverDataOnly!==true||!shapes.some(keys=>exact(data.counts,keys)||exact(data.counts,[...keys,...analytics]))||Object.values(data.counts).some(v=>!Number.isSafeInteger(v)||v<0))valid();
  }else if(path.endsWith('/purge')||path===BASE+'/self-delete'){
   if(!exact(data,['ok','deletedServerData','localCopiesRemotelyErased'])||data.ok!==true||data.deletedServerData!==true||data.localCopiesRemotelyErased!==false)valid();
  }else if(path===BASE+'/providers'){
@@ -103,7 +107,7 @@ function mediaTransportCode(error,signal,phase){
 }
 export async function controlService(env,fetchImpl,envelope,{mediaDiagnostics=false,mediaFetchImpl=fetchImpl,captureWire=false,signal:sharedSignal,limit=262144}={}){
  const failWire=(code,status,meta)=>{const error=new Rejected(code,status);if(captureWire)error.nexusWire=wireHeaders(meta);throw error};
- const modern=/^\/api\/v2\/account\/control\/(?:users(?:\?|$)|settings$|invites$|users\/[^/]+\/(?:trial|invitation)$)/.test(envelope.path);
+ const modern=/^\/api\/v2\/account\/control\/(?:users(?:\?|$)|settings$|invites$|self-delete-preview$|users\/[^/]+\/(?:trial|invitation|purge-preview)$)/.test(envelope.path);
  const body=JSON.stringify(modern?{...envelope,dtoVersion:2}:envelope),timestamp=String(Date.now()),nonce=randomBytes(16).toString('hex');
    const signature=createHmac('sha256',env.ADMIN_SERVICE_KEY).update(['v1','POST',INTERNAL,timestamp,nonce,sha(body)].join('\n')).digest('hex');
    if(Buffer.byteLength(body)>limit)fail('INPUT_TOO_LARGE',413);
@@ -142,6 +146,13 @@ export function createAccountControlHandler({env={},fetchImpl=fetch,mediaFetchIm
    if(!/^nxs_[A-Za-z0-9_-]{24,256}$/.test(session))fail('INGRESS_REJECTED',401);
    const partsSignal=env.BFF_CONTENT_MEDIA_PARTS_ENABLED==='true'?AbortSignal.timeout(12000):undefined;
    const payload=req.method==='POST'?await bounded(req):null;
+   if(path===ANALYTICS_PATH){
+    if(req.method!=='POST'||url.search||!validAnalyticsRequest(payload))fail('INVALID_INPUT');
+    if(env.BFF_LEARNING_ANALYTICS_ENABLED!=='true')fail('ANALYTICS_UNAVAILABLE',503);
+    const data=await service(env,fetchImpl,{path:ANALYTICS_PATH,method:'POST',payload,sessionHash:sha(session),expectedAccountId:expected});
+    if(!validAnalyticsResponse(data,payload))fail('CONTROL_UNAVAILABLE',502);
+    return reply(res,200,data);
+   }
    if(path===ASSESSMENT_PATH){
     if(req.method!=='POST'||url.search)fail('ASSESSMENT_INPUT_INVALID');
     try{validateAssessmentRequest(payload)}catch{fail('ASSESSMENT_INPUT_INVALID')}

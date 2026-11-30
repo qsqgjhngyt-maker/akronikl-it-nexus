@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m3-callback-v1",
+  "id": "c.function-pointers",
+  "locale": "ru",
+  "courseId": "c",
+  "moduleId": "c.m3",
+  "course": "Программирование на C",
+  "module": "Функции и декомпозиция",
+  "title": "Указатель на функцию и выбор операции",
+  "goal": "Связать правило с сигнатурой, передать функцию для отложенного вызова и проверить, что режимы выбирают разные операции.",
+  "prerequisites": [
+    {
+      "text": "Отличать объявление функции, имя и выражение вызова."
+    },
+    {
+      "text": "Проверять числовые аргументы и сквозной результат по отдельности."
+    }
+  ],
+  "terms": [
+    {
+      "id": "callback-signature",
+      "term": "Указатель на функцию",
+      "title": "Указатель на функцию",
+      "definition": "Значение с типом вызова, определённым параметрами и возвращаемым типом функции. Можно передать другому вычислению."
+    },
+    {
+      "id": "callback",
+      "term": "Функция обратного вызова",
+      "title": "Функция обратного вызова",
+      "definition": "Функция, которую получает и вызывает другая часть программы."
+    },
+    {
+      "id": "dispatch",
+      "term": "Выбор операции",
+      "title": "Выбор операции",
+      "definition": "Связь входного режима с функцией, отвечающей за предусмотренное действие."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Одни данные, разные правила обработки",
+      "paragraphs": [
+        "Станция принимает длительность в секундах. Для ускоренной проверки удваивают значение, для обслуживания добавляют фиксированное время. Считывание, печать и вызов общие, меняется правило расчёта.",
+        "Объявление typedef int (*DurationRule)(int) вводит имя типа для указателя на функцию, которая принимает один int и возвращает int. Скобки вокруг *DurationRule относятся к объявлению указателя.",
+        "Имя double_seconds в инициализации обозначает функцию, выражение double_seconds(7) сразу запускает её и возвращает число. Передавая имя в обработчик, вы сохраняете возможность вызвать функцию позже."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Два вызова через общий обработчик",
+      "paragraphs": [
+        "Предскажите две строки для входа 4. Вычисление зависит от второго аргумента apply."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\ntypedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}\n\nstatic int triple(int value)\n{\n    return value * 3;\n}\n\nstatic int apply(int value, Adjustment adjustment)\n{\n    return adjustment(value);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", apply(4, add_two));\n    printf(\"%d\\n\", apply(4, triple));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "6\n12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "В первом вызове apply получает 4 и указатель на add_two.",
+        "В самой apply выражение adjustment(value) вызывает выбранную функцию. Первая строка равна 6.",
+        "Во втором вызове apply получает указатель на triple. Значение 4 обрабатывается заново, результат 12."
+      ],
+      "trace": [
+        [
+          "apply(4, add_two)",
+          "add_two(4)",
+          "6"
+        ],
+        [
+          "apply(4, triple)",
+          "triple(4)",
+          "12"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "От выбранной функции к фактическому вызову",
+      "paragraphs": [
+        "Тип Adjustment определяет договор: один int входит, один int выходит. Поэтому apply принимает add_two и triple с той же сигнатурой и вызывает их одним выражением.",
+        "Имя указателя не означает определённую операцию. В первом вызове adjustment означает add_two, во втором — triple. Место вызова внутри apply остаётся одинаковым.",
+        "В задании отделите выбор режима от вызова. Сначала подтвердите, что режим 1 или 2 и секунды в допустимом диапазоне. После этого сохраните указатель на одну из двух функций, затем вызовите её.",
+        "Один вход иногда даёт совпавшие результаты даже при ошибке выбора. Для 4 удвоение и прибавление 4 дают 8. Поэтому проверяйте связь режима с операцией на 7, где ответы 14 и 11."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Ошибки типа и ошибки таблицы режимов",
+      "paragraphs": [
+        "Не присваивайте int-результат выражения add_two(4) указателю. Передайте имя add_two без скобок вызова.",
+        "Не приводите функцию с несовместимой сигнатурой к нужному типу ради вызова. Вызов через несовместимый тип имеет неопределённое поведение.",
+        "Зелёная сборка оставляет возможность перепутать две функции одинакового типа. Проверьте каждый режим на одном и том же значении с различимыми ответами."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Добавьте функцию без изменения вызова",
+      "paragraphs": [
+        "Если появится режим «оставить как есть», дайте identity(int) ту же сигнатуру и задайте его отдельным вариантом выбора.",
+        "Для трёх режимов явный switch помогает проверить, что значение разрешено перед установкой указателя.",
+        "Договор допустимого диапазона входит в проверку метода. Выбор правильной сигнатуры не подтверждает, что удвоение безопасно для произвольного int."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.3.2.1, §6.3.2.3, §6.5.2.2, §6.7.6.3",
+      "language": "English",
+      "purpose": "Преобразование имени функции в указатель, совместимые сигнатуры и вызовы функций."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что выводят два вызова apply для 4?",
+      "options": [
+        "6 и 12",
+        "4 и 4",
+        "6 и 6"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Сначала прибавляются 2, затем отдельный вызов утраивает 4.",
+        "Обработчик запускает выбранную функцию.",
+        "Во втором вызове выбор меняется."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\ntypedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}\n\nstatic int triple(int value)\n{\n    return value * 3;\n}\n\nstatic int apply(int value, Adjustment adjustment)\n{\n    return adjustment(value);\n}\n\nint main(void)\n{\n    printf(\"%d\\n\", apply(4, add_two));\n    printf(\"%d\\n\", apply(4, triple));\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "name",
+      "kind": "choice",
+      "prompt": "Что нужно передать как второй аргумент apply, чтобы удвоить число своей функцией double_value?",
+      "options": [
+        "double_value",
+        "double_value(4)",
+        "int"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Имя обозначает функцию, подходящую по сигнатуре.",
+        "Вызов уже возвращает int.",
+        "Тип int не задаёт функцию."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "test",
+      "kind": "choice",
+      "prompt": "Какой ввод различает удвоение и прибавление 4?",
+      "options": [
+        "4",
+        "7",
+        "Оба всегда совпадают"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Для 4 оба результата равны 8.",
+        "Для 7 ожидаются 14 и 11.",
+        "Совпадение ограничено отдельным аргументом."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "В проект добавляют mode 3 с прежним числом. Какие изменения нужны до adjusted_duration и почему тело этой функции сохранится?",
+      "feedback": "Добавьте identity(int), разрешите режим 3 при чтении и сопоставьте его новой функции. adjusted_duration уже принимает совместимый указатель и вызывает переданное правило.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Разные режимы для измеренного времени",
+    "task": "На первой строке введите режим 1 или 2. На второй — длительность от 0 до 90 секунд. Режим 1 удваивает длительность, режим 2 добавляет 4 секунды. В режиме с подходящим вводом печатайте seconds, один пробел и число. При неверной или отсутствующей строке печатайте только invalid. Последующие строки игнорируйте. В заготовке исправьте строку выбора указателя DurationRule, не изменяя функции расчёта.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\ntypedef int (*DurationRule)(int);\n\nstatic int double_seconds(int value)\n{\n    return value * 2;\n}\n\nstatic int add_service_time(int value)\n{\n    return value + 4;\n}\n\nstatic int adjusted_duration(int seconds, DurationRule rule)\n{\n    return rule(seconds);\n}\n\nint main(void)\n{\n    int mode, seconds;\n    if (read_integer(1, 2, &mode) != READ_OK ||\n        read_integer(0, 90, &seconds) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    DurationRule rule = mode == 1 ? add_service_time : double_seconds /* TODO: match mode to rule. */;\n    printf(\"seconds %d\\n\", adjusted_duration(seconds, rule));\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "1\n7\n",
+    "returnAnchor": "example",
+    "hint": "Для режима 1 нужен double_seconds, для 2 — add_service_time. Передайте саму функцию, а не результат вызова.",
+    "criteria": [
+      "7 секунд дают seconds 14 в режиме 1 и seconds 11 в режиме 2.",
+      "Нулевой ввод даёт seconds 0 или seconds 4 соответственно.",
+      "Неверный режим и длительность выше 90 отклоняются до вызова."
+    ],
+    "cases": [
+      {
+        "label": "Удвоение",
+        "input": "1\n7\n",
+        "output": "seconds 14\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Добавка",
+        "input": "2\n7\n",
+        "output": "seconds 11\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ноль в первом режиме",
+        "input": "1\n0\n",
+        "output": "seconds 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ноль во втором режиме",
+        "input": "2\n0\n",
+        "output": "seconds 4\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ровно верхняя граница",
+        "input": "1\n90\n",
+        "output": "seconds 180\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Неверный режим",
+        "input": "3\n7\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "За границей времени",
+        "input": "2\n91\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Нет второй строки",
+        "input": "2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Нечисловой символ",
+        "input": "1\n1x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Лишний ввод после двух строк",
+        "input": "2\n5\nextra\n",
+        "output": "seconds 9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\ntypedef int (*DurationRule)(int);\n\nstatic int double_seconds(int value)\n{\n    return value * 2;\n}\n\nstatic int add_service_time(int value)\n{\n    return value + 4;\n}\n\nstatic int adjusted_duration(int seconds, DurationRule rule)\n{\n    return rule(seconds);\n}\n\nint main(void)\n{\n    int mode, seconds;\n    if (read_integer(1, 2, &mode) != READ_OK ||\n        read_integer(0, 90, &seconds) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    DurationRule rule = mode == 1 ? double_seconds : add_service_time;\n    printf(\"seconds %d\\n\", adjusted_duration(seconds, rule));\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Рассчитайте результаты для длительности 7 в обоих режимах.",
+        "why": "Значения различимы.",
+        "expected": "Ожидаются 14 и 11."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Исправьте выбор DurationRule. Запустите режимы с 7 и 0.",
+        "why": "Ноль проверяет постоянную добавку.",
+        "expected": "Для нуля ожидаются 0 и 4."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Проверьте режим 3, затем длительность 91.",
+        "why": "Функция расчёта не нужна при ошибочном вводе.",
+        "expected": "В обоих случаях invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Распознайте выражение вызова",
+        "task": "Объясните типы add_two и add_two(4) там, где второй аргумент apply ожидает Adjustment.",
+        "hints": [
+          "Указатель передаётся без скобок вызова.",
+          "Скобки запускают расчёт."
+        ],
+        "answer": "Имя add_two преобразуется в указатель на подходящую функцию. add_two(4) имеет тип int и число 6."
+      },
+      {
+        "title": "Обнаружьте перестановку режимов",
+        "task": "Проверьте текущую заготовку с 7 секундами в режимах 1 и 2, затем исправьте привязку.",
+        "hints": [
+          "В текущей строке режима 1 первым записан add_service_time.",
+          "Одинаковые сигнатуры разрешают собрать оба варианта."
+        ],
+        "answer": "Заготовка выдаёт 11 и 14. Сопоставьте 1 с double_seconds, 2 с add_service_time, получатся 14 и 11."
+      },
+      {
+        "title": "Тест одинаковых ответов",
+        "task": "Почему две проверки для длительности 4 недостаточны для выбора операции? Укажите подходящую пару с другим значением.",
+        "hints": [
+          "Обе операции с 4 дают 8.",
+          "Нулевой ввод различается постоянным слагаемым."
+        ],
+        "answer": "Проверки на 4 не выявят перестановку. На 0 ожидаются seconds 0 и seconds 4 для режимов 1 и 2."
+      },
+      {
+        "title": "Третий режим",
+        "task": "В отдельной копии добавьте режим 3, который сохраняет аргумент. Не изменяйте adjusted_duration и первые два режима.",
+        "criteria": [
+          "Для режима 3 и значения 7 вывод seconds 7.",
+          "Режимы 1 и 2 с числом 7 по-прежнему дают 14 и 11.",
+          "Режим 4 отклоняется."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.checked-callback-dispatch",
+    "prerequisites": [
+      "c.function-boundary-driver"
+    ]
+  },
+  "teaching": {
+    "scene": "Два режима измерителя требуют разных формул, а оставшаяся программа одинакова. Отделите выбор функции от её вызова.",
+    "focus": "return adjustment(value);",
+    "predict": {
+      "prompt": "Какой указатель получает второй вызов apply из примера и что он возвращает?",
+      "answer": "Получает указатель на triple и возвращает 12 для входа 4."
+    },
+    "apply": {
+      "prompt": "Подберите один аргумент, на котором новое правило value + 4 отличается от value * 2.",
+      "answer": "Подходит 7. Правила возвращают 11 и 14."
+    },
+    "practice": {
+      "strategy": "Сформулируйте один тип для операций. Запишите правило выбора и проверьте оба пути на одном значении с разными результатами.",
+      "diagnosis": "Если два сквозных вывода поменялись местами, проверьте выбор указателя до вызова. Формулы могут быть верными."
+    },
+    "syntax": {
+      "termId": "callback-signature",
+      "form": "typedef int (*Adjustment)(int);\nAdjustment rule = add_two;\nint result = rule(4);",
+      "example": "typedef int (*Adjustment)(int);\n\nstatic int add_two(int value)\n{\n    return value + 2;\n}",
+      "explanation": "Скобки вокруг *Adjustment показывают, что это указатель на функцию. Вызов rule(4) запускает выбранную функцию.",
+      "mistake": "Не присваивайте результат вызова вместо указателя и не вызывайте через несовместимый тип.",
+      "application": "Используйте один тип для нескольких совместимых функций, если одинаковый обработчик выбирает действие во время работы."
+    }
+  }
+}

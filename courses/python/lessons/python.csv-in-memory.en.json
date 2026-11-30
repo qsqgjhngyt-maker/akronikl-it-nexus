@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.csv-in-memory",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "CSV tables in memory",
+  "goal": "Parse a table with csv, preserving commas inside fields, and validate its header.",
+  "prerequisites": [
+    {
+      "text": "Keep numeric values separate from their report rendering.",
+      "lessonId": "python.report-formatting"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-csv-reader",
+      "term": "Reading CSV with a header",
+      "aliases": [
+        "csv",
+        "DictReader",
+        "reader",
+        "StringIO"
+      ],
+      "definition": "DictReader maps row fields to the header names.",
+      "simple": "DictReader maps row fields to the header names.",
+      "purpose": "Parse a table with csv, preserving commas inside fields, and validate its header.",
+      "conditions": "Validate the header names and the values in each row.",
+      "form": "csv.DictReader(io.StringIO(text, newline=''))",
+      "example": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+      "breakdown": [
+        "The outer quotes guide parsing and disappear from the value.",
+        "qty still needs conversion to an integer."
+      ],
+      "observation": "2\nbolts, small\nstr",
+      "mistake": "Check fieldnames before using row['qty'] or a different header may cause KeyError. fieldnames is None on empty input.",
+      "lessons": [
+        "python.csv-in-memory"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "DictReader",
+        "url": "https://docs.python.org/3.12/library/csv.html#csv.DictReader"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "CSV can store a delimiter in a field",
+      "paragraphs": [
+        "Commas outside quotes separate fields. Quoted fields can contain a comma. csv.reader returns each record as a list.",
+        "Browser input comes from stdin. io.StringIO supplies an in-memory stream. DictReader uses the first record for column names. Numeric values arrive as strings and still need validation."
+      ]
+    },
+    {
+      "id": "read-csv",
+      "title": "A comma in a name",
+      "paragraphs": [
+        "Predict the field count and type of qty."
+      ],
+      "code": {
+        "source": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+        "stdin": "",
+        "output": "2\nbolts, small\nstr\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The outer quotes guide parsing and disappear from the value.",
+        "qty still needs conversion to an integer.",
+        "DictReader takes item and qty from the first row as field names, so next(reader) yields the first data row. A comma inside the surrounding quotes remains part of bolts, small. The reported 2 is a field count, not a comma or row count."
+      ]
+    },
+    {
+      "id": "shape",
+      "title": "Missing and extra fields",
+      "paragraphs": [
+        "See what DictReader does with short and long records."
+      ],
+      "code": {
+        "source": "import csv\nimport io\n\ntext = 'item,qty\\npaper\\npen,2,extra\\n'\nfor row in csv.DictReader(io.StringIO(text, newline='')):\n    print(row.get('qty'), row.get(None))\n",
+        "stdin": "",
+        "output": "None None\n2 ['extra']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A missing qty is None. Extra fields appear under the key None.",
+        "The paper row has no qty field at all, so the reader assigns None. pen,2,extra fills both header fields and collects the extra value under key None. By contrast paper, supplies a present but empty field ''."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "Check fieldnames before using row['qty'] or a different header may cause KeyError. fieldnames is None on empty input.",
+        "The CSV parser identifies fields. Your program must check the quantity, missing values and valid range.",
+        "If the row count is correct but `pen, blue` is split, the parser is the issue. Use csv for quoted data, then separately reject missing, empty or extra values according to the task contract."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Compare missing and blank fields",
+      "paragraphs": [
+        "Replace paper with paper, in the shape example and inspect qty. How do they differ?",
+        "paper gives None and paper, gives ''. The second record has the field, but its value is empty."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Can you add '4' from row['qty'] to integer 2?",
+      "feedback": "Validate the string and convert it to a number first.",
+      "recall": "read-csv"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What is qty for paper under the item,qty header?",
+      "correct": 0,
+      "options": [
+        "None",
+        "'paper'",
+        "''"
+      ],
+      "feedback": [
+        "None marks a field that is missing.",
+        "paper belongs to item.",
+        "paper, with a comma would produce an empty string."
+      ],
+      "recall": "shape"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does a quoted name with a comma test more than two plain records?",
+      "feedback": "A plain comma split can happen to work for two unquoted records. A quoted comma must remain within the name. That case checks the actual format rule.",
+      "recall": "read-csv"
+    }
+  ],
+  "skill": {
+    "id": "python.csv-in-memory-skill",
+    "prerequisites": [
+      "python.report-formatting"
+    ]
+  },
+  "teaching": {
+    "scene": "A stockroom receives a table where “bolts, small” contains a comma. A plain split creates an extra column. Parse CSV using its quoting rules.",
+    "predict": {
+      "prompt": "How many columns and which item does '\"bolts, small\",4' produce?",
+      "answer": "Two columns, with item equal to bolts, small. Quotes preserve the comma inside the field."
+    },
+    "syntax": {
+      "termId": "python-csv-reader",
+      "form": "csv.DictReader(io.StringIO(text, newline=''))",
+      "example": "import csv\nimport io\n\ntext = 'item,qty\\n\"bolts, small\",4\\n'\nreader = csv.DictReader(io.StringIO(text, newline=''))\nrow = next(reader)\nprint(len(row))\nprint(row['item'])\nprint(type(row['qty']).__name__)\n",
+      "explanation": "DictReader maps row fields to the header names.",
+      "mistake": "Check fieldnames before using row['qty'] or a different header may cause KeyError. fieldnames is None on empty input."
+    },
+    "practice": {
+      "strategy": "Validate the header, then the shape and meaning of each value.",
+      "diagnosis": "Include a quoted comma in your control cases."
+    },
+    "apply": {
+      "prompt": "Replace paper with paper, in the shape example and inspect qty. How do they differ?",
+      "answer": "paper gives None and paper, gives ''. The second record has the field, but its value is empty."
+    },
+    "application": {
+      "prompt": "Replace paper with paper, in the shape example and inspect qty. How do they differ?",
+      "answer": "paper gives None and paper, gives ''. The second record has the field, but its value is empty.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.report-formatting",
+      "prompt": "What happens to '\"bolts, small\",4' with split(',')?",
+      "answer": "You get three fields because split does not implement quoting."
+    },
+    "bridge": {
+      "lessonId": "python.json-in-memory",
+      "prompt": "Next parse a format for nested data.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.csv-in-memory.task-1",
+    "title": "Count data records",
+    "task": "Print the number of data records under the item,qty header.",
+    "hint": "Create a DictReader.",
+    "hints": [
+      "Create a DictReader.",
+      "Count the records it yields.",
+      "A header by itself gives 0."
+    ],
+    "criteria": [
+      "The header contributes no data row. Quoting a comma within one row does not add another row."
+    ],
+    "steps": [],
+    "input": "Valid CSV with this header and up to 15 records without embedded line breaks.",
+    "output": "One integer.",
+    "constraints": "Exclude the header.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import csv\nimport io\nimport sys\nreader = csv.DictReader(io.StringIO(sys.stdin.read(), newline=''))\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "read-csv",
+    "stdin": "item,qty\npen,2\nbook,3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "item,qty\npen,2\nbook,3\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "item,qty\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "item,qty\n\"pen, blue\",7\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.csv-in-memory.task-1",
+      "title": "Count data records",
+      "task": "Print the number of data records under the item,qty header.",
+      "hint": "Create a DictReader.",
+      "hints": [
+        "Create a DictReader.",
+        "Count the records it yields.",
+        "A header by itself gives 0."
+      ],
+      "criteria": [
+        "The header contributes no data row. Quoting a comma within one row does not add another row."
+      ],
+      "steps": [],
+      "input": "Valid CSV with this header and up to 15 records without embedded line breaks.",
+      "output": "One integer.",
+      "constraints": "Exclude the header.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\nreader = csv.DictReader(io.StringIO(sys.stdin.read(), newline=''))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "read-csv",
+      "stdin": "item,qty\npen,2\nbook,3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "item,qty\npen,2\nbook,3\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "item,qty\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "item,qty\n\"pen, blue\",7\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-2",
+      "title": "Repair name parsing",
+      "task": "Repair the starter to print the first field of a CSV row with no header.",
+      "hint": "Compare a plain field and a quoted comma.",
+      "hints": [
+        "Compare a plain field and a quoted comma.",
+        "Use csv.reader without a header.",
+        "Print the parsed value."
+      ],
+      "criteria": [
+        "A quoted comma stays in the name and a doubled quote becomes one literal quote."
+      ],
+      "steps": [],
+      "input": "One valid CSV record with two fields.",
+      "output": "The full value of the first field.",
+      "constraints": "Handle commas inside quotes and doubled quote characters inside a field.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "row = input()\nprint(row.split(',')[0])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "read-csv",
+      "stdin": "nails,3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "nails,3\n",
+          "output": "nails\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "\"blue, small\",4\n",
+          "output": "blue, small\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "\"a\"\"b\",2\n",
+          "output": "a\"b\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-3",
+      "title": "Validate a header",
+      "task": "Print ok only for the header item,qty in that order, otherwise invalid.",
+      "hint": "Inspect fieldnames.",
+      "hints": [
+        "Inspect fieldnames.",
+        "Compare with the exact name list.",
+        "There is no header list on empty input."
+      ],
+      "criteria": [
+        "Column order item,qty is required. Missing input or an extra header column yields invalid."
+      ],
+      "steps": [],
+      "input": "Empty input or valid CSV of up to 15 lines.",
+      "output": "ok or invalid.",
+      "constraints": "Check only the case-sensitive header.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "item,qty\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "item,qty\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "qty,item\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "item,qty,unit\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.csv-in-memory.task-4",
+      "title": "Sum accepted quantities",
+      "task": "With header item,qty, print the accepted quantity total and number of rejected rows. Otherwise print only invalid-header.",
+      "hint": "Validate the header before iterating.",
+      "hints": [
+        "Validate the header before iterating.",
+        "Detect missing or extra fields first.",
+        "A zero quantity may be valid."
+      ],
+      "criteria": [
+        "A wrong header gives only invalid-header. Under a valid header zero is a valid quantity, and each invalid row adds one rejection."
+      ],
+      "steps": [],
+      "input": "Valid CSV with a header and up to 15 records.",
+      "output": "Two integers on separate lines, or invalid-header.",
+      "constraints": "Require two columns, a nonblank item after strip and integer qty in 0–99. Skip completely blank physical lines.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import csv\nimport io\nimport sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "shape",
+      "stdin": "item,qty\n\"pen, blue\",7\nbook,2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "item,qty\n\"pen, blue\",7\nbook,2\n",
+          "output": "9\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "item,qty\npaper\npen,5,extra\n,4\nbook,no\nok,0\n",
+          "output": "0\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "item,qty\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "qty,item\n4,desk\n",
+          "output": "invalid-header\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

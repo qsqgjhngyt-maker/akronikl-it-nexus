@@ -1,0 +1,548 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.list-or-stream",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "List or stream: choose by operation",
+  "goal": "Explain when one pass suffices and when values must be retained for sorting or replay.",
+  "prerequisites": [
+    {
+      "text": "Build a generator and understand partial consumption.",
+      "lessonId": "python.generators-yield"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-stream-vs-list",
+      "term": "One pass or materialization",
+      "aliases": [
+        "stream",
+        "list",
+        "materialize",
+        "generator"
+      ],
+      "definition": "A stream yields individual items, while a list retains values for replay and positional access.",
+      "simple": "A stream yields individual items, while a list retains values for replay and positional access.",
+      "purpose": "Explain when one pass suffices and when values must be retained for sorting or replay.",
+      "conditions": "A one-pass count uses minimal state. Sorting or replay can require retaining values.",
+      "form": "for value in source:\n    total += value\nsaved = list(source)  # only remaining items",
+      "example": "def readings():\n    for value in (4, 8, 2):\n        yield value\n\ncount = total = 0\nfor value in readings():\n    count += 1\n    total += value\nprint(count, total)\n",
+      "breakdown": [
+        "Each step keeps just the count and total.",
+        "The summary does not need to retain individual readings."
+      ],
+      "observation": "3 14",
+      "mistake": "If you call sum(stream) and then len(list(stream)), nothing remains. Compute both measures in one pass.",
+      "lessons": [
+        "python.list-or-stream"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Generator expressions",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#generator-expressions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "The output determines what to keep",
+      "paragraphs": [
+        "For count and total, update two accumulators per item. The number of stored values stays fixed as more records arrive. The source must also yield values progressively to avoid buffering the input up front.",
+        "To revisit data, retain values in a list. sorted consumes the incoming stream and returns a list, costing storage for all accepted records."
+      ]
+    },
+    {
+      "id": "one-pass",
+      "title": "One summary in one pass",
+      "paragraphs": [
+        "Track how many values remain stored after each step."
+      ],
+      "code": {
+        "source": "def readings():\n    for value in (4, 8, 2):\n        yield value\n\ncount = total = 0\nfor value in readings():\n    count += 1\n    total += value\nprint(count, total)\n",
+        "stdin": "",
+        "output": "3 14\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each step keeps just the count and total.",
+        "The summary does not need to retain individual readings.",
+        "The first pass stores only count and total. After four the state is (1, 4), after eight (2, 12), and after two (3, 14). This report does not need to retain each reading."
+      ]
+    },
+    {
+      "id": "save",
+      "title": "Save data when it must be revisited",
+      "paragraphs": [
+        "Compare initial and repeated operations on a retained list."
+      ],
+      "code": {
+        "source": "def readings():\n    for value in (4, 8, 2):\n        yield value\n\nsaved = list(readings())\nprint(sum(saved))\nprint(sorted(saved))\nprint(saved)\n",
+        "stdin": "",
+        "output": "14\n[2, 4, 8]\n[4, 8, 2]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "list consumes the generator once.",
+        "The list supports summing, sorting and viewing original order.",
+        "The second example collects 4, 8, 2 into a reusable list. sum reads it without changing it. sorted creates [2, 4, 8], while the saved source remains [4, 8, 2]. Retaining observations allows both representations."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If you call sum(stream) and then len(list(stream)), nothing remains. Compute both measures in one pass.",
+        "If detail expects the first sorted value before EOF, the smallest reading may be the final input.",
+        "If the total is right but a later count is zero, inspect whether the same iterator is read twice. Two aggregates can share a single pass. The original and sorted orders require a retained sequence."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Compare the first value with the minimum",
+      "paragraphs": [
+        "For [4, 8, 2], identify the first item and the minimum. How much input does each answer need?",
+        "The first value, 4, is immediate. The minimum, 2, requires all three but only one accumulator."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How can you obtain a minimum without retaining every value?",
+      "feedback": "Keep the smallest value seen so far and replace it on a lower reading.",
+      "recall": "transfer"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which mode can report its result using only count and total?",
+      "correct": 0,
+      "options": [
+        "summary",
+        "detail",
+        "Both modes"
+      ],
+      "feedback": [
+        "Yes, those are the two summary fields.",
+        "detail needs the actual rows sorted.",
+        "The table needs individual accepted records."
+      ],
+      "recall": "one-pass"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why can't sorted after sum on the same generator produce the full report?",
+      "feedback": "sum consumes every value of the generator. When sorted asks for another value the generator is already exhausted, giving an empty list. Retain observations before applying the two operations or use a source that really can replay the same data.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.list-or-stream-skill",
+    "prerequisites": [
+      "python.generators-yield"
+    ]
+  },
+  "teaching": {
+    "scene": "A technician asks for either a brief sensor summary or a table ordered by reading. The summary needs two counters; the table can depend on late arrivals.",
+    "predict": {
+      "prompt": "Must you retain 4, 8 and 2 to print 3 14?",
+      "answer": "No. Process each value once and keep the two accumulators."
+    },
+    "syntax": {
+      "termId": "python-stream-vs-list",
+      "form": "for value in source:\n    total += value\nsaved = list(source)  # only remaining items",
+      "example": "def readings():\n    for value in (4, 8, 2):\n        yield value\n\ncount = total = 0\nfor value in readings():\n    count += 1\n    total += value\nprint(count, total)\n",
+      "explanation": "A stream yields individual items, while a list retains values for replay and positional access.",
+      "mistake": "If you call sum(stream) and then len(list(stream)), nothing remains. Compute both measures in one pass."
+    },
+    "practice": {
+      "strategy": "List what must remain after processing.",
+      "diagnosis": "If the result uses a few accumulators, update them in one loop."
+    },
+    "apply": {
+      "prompt": "For [4, 8, 2], identify the first item and the minimum. How much input does each answer need?",
+      "answer": "The first value, 4, is immediate. The minimum, 2, requires all three but only one accumulator."
+    },
+    "application": {
+      "prompt": "For [4, 8, 2], identify the first item and the minimum. How much input does each answer need?",
+      "answer": "The first value, 4, is immediate. The minimum, 2, requires all three but only one accumulator.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.generators-yield",
+      "prompt": "Why can't the same generator be replayed after sum?",
+      "answer": "sum consumes the generator. Create a new pass or retain the values."
+    }
+  },
+  "practice": {
+    "id": "python.list-or-stream.task-1",
+    "title": "Count and add in one pass",
+    "task": "Count and sum positive values among n integers.",
+    "hint": "Read one value per step.",
+    "hints": [
+      "Read one value per step.",
+      "Update both accumulators together.",
+      "Empty input gives 0 0."
+    ],
+    "criteria": [
+      "Zero and negative readings contribute to neither count nor total. An empty input gives 0 0."
+    ],
+    "steps": [],
+    "input": "n in 0–20, then n integers on separate lines.",
+    "output": "Two integers separated by a space: positive count and sum.",
+    "constraints": "Omit zero.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "count = total = 0\nfor _ in range(int(input())):\n    value = int(input())\n    # TODO\nprint(count, total)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "one-pass",
+    "stdin": "4\n3\n0\n-1\n8\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "4\n3\n0\n-1\n8\n",
+        "output": "2 11\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "0 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "3\n-1\n0\n-3\n",
+        "output": "0 0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.list-or-stream.task-1",
+      "title": "Count and add in one pass",
+      "task": "Count and sum positive values among n integers.",
+      "hint": "Read one value per step.",
+      "hints": [
+        "Read one value per step.",
+        "Update both accumulators together.",
+        "Empty input gives 0 0."
+      ],
+      "criteria": [
+        "Zero and negative readings contribute to neither count nor total. An empty input gives 0 0."
+      ],
+      "steps": [],
+      "input": "n in 0–20, then n integers on separate lines.",
+      "output": "Two integers separated by a space: positive count and sum.",
+      "constraints": "Omit zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "count = total = 0\nfor _ in range(int(input())):\n    value = int(input())\n    # TODO\nprint(count, total)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "one-pass",
+      "stdin": "4\n3\n0\n-1\n8\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n3\n0\n-1\n8\n",
+          "output": "2 11\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "3\n-1\n0\n-3\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-or-stream.task-2",
+      "title": "Fix a consumed summary",
+      "task": "Fix the program to report both total and number of values.",
+      "hint": "sum already consumes values.",
+      "hints": [
+        "sum already consumes values.",
+        "Update both measures in one loop.",
+        "Zero is an item too."
+      ],
+      "criteria": [
+        "Both aggregates use the same values in one pass or from one retained collection."
+      ],
+      "steps": [],
+      "input": "One line of space-separated integers.",
+      "output": "Total and count separated by a space.",
+      "constraints": "Use a single pass over the iterator.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "stream = (int(word) for word in input().split())\nprint(sum(stream), len(list(stream)))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "3 7 0\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3 7 0\n",
+          "output": "10 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "-8 -7\n",
+          "output": "-15 2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-or-stream.task-3",
+      "title": "Retain readings for two reports",
+      "task": "Print the original numbers first and ascending order second.",
+      "hint": "Retain values during input.",
+      "hints": [
+        "Retain values during input.",
+        "Produce sorted output separately.",
+        "Test repeated values."
+      ],
+      "criteria": [
+        "The first line retains arrival order and the second gives every value in ascending order, with duplicates."
+      ],
+      "steps": [],
+      "input": "n in 0–20 and n integers, one per line.",
+      "output": "Two lines of space-separated integers.",
+      "constraints": "n=0 prints two blank lines.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def readings(count):\n    for _ in range(count):\n        yield int(input())\n\nstream = readings(int(input()))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "save",
+      "stdin": "3\n8\n2\n4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n8\n2\n4\n",
+          "output": "8 2 4\n2 4 8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "4\n5\n0\n-2\n0\n",
+          "output": "5 0 -2 0\n-2 0 0 5\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-or-stream.task-4",
+      "title": "Find a maximum and its multiplicity",
+      "task": "In one pass find the maximum value and the number of occurrences. Print empty when there are no values.",
+      "hint": "Use None while no maximum exists.",
+      "hints": [
+        "Use None while no maximum exists.",
+        "Increment the counter on equality.",
+        "An all-negative input may have a negative maximum."
+      ],
+      "criteria": [
+        "A new maximum resets the count to one. Repeated zeros and all-negative streams work, and no values gives empty."
+      ],
+      "steps": [],
+      "input": "n in 0–20, followed by n integers on separate lines.",
+      "output": "Maximum and occurrence count separated by a space, or empty.",
+      "constraints": "Reset the counter to one on a new maximum.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "5\n3\n5\n3\n5\n5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n3\n5\n3\n5\n5\n",
+          "output": "5 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "4\n-2\n-2\n-1\n-4\n",
+          "output": "-1 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "2\n0\n0\n",
+          "output": "0 2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m8.lab",
+    "title": "Lab. Sensor readings across a shift",
+    "task": "In summary mode collect accepted readings in one pass. In detail mode retain accepted records, sort by value and print the table.",
+    "hint": "Write a generator that reads one record and yields it only if it meets the threshold.",
+    "hints": [
+      "Write a generator that reads one record and yields it only if it meets the threshold.",
+      "In summary update count and total in the same loop.",
+      "For detail, sorted consumes exactly the records the generator yields. Check tied values."
+    ],
+    "criteria": [
+      "Rejected readings appear in neither output.",
+      "Summary accumulates count and total; detail prints every accepted record.",
+      "Results match all control cases."
+    ],
+    "steps": [
+      "Record which rows qualify by hand.",
+      "Separate producing accepted readings from consuming them in two modes.",
+      "Test a zero reading and a pair with tied values."
+    ],
+    "input": "First three lines: mode summary or detail, an integer threshold and n in 0–20. Then n lines of a label and integer separated by a space.",
+    "output": "summary prints count=N total=S. detail prints label value on its own line per record, or empty when no records qualify.",
+    "constraints": "Accept readings at or above the threshold. detail sorts ascending, preserving source order within ties. summary retains only accumulators. Labels can repeat.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def accepted(count, threshold):\n    # TODO: read and yield qualifying records.\n    pass\n\nmode = input()\nthreshold = int(input())\ncount = int(input())\n# TODO: consume in one pass or sort the selected records for display.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "one-pass",
+    "stdin": "summary\n5\n4\nnorth 6\nsouth 5\nnorth 4\nwest 8\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "summary\n5\n4\nnorth 6\nsouth 5\nnorth 4\nwest 8\n",
+        "output": "count=3 total=19\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "detail\n5\n4\nnorth 6\nsouth 5\nnorth 4\nwest 5\n",
+        "output": "south 5\nwest 5\nnorth 6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "summary\n0\n0\n",
+        "output": "count=0 total=0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "detail\n10\n2\nx 9\ny 8\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "summary\n0\n2\nzero 0\nminus -1\n",
+        "output": "count=1 total=0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "detail\n-2\n3\na 7\nb -2\nc 0\n",
+        "output": "b -2\nc 0\na 7\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  }
+}

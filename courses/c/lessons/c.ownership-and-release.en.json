@@ -44,14 +44,17 @@
       "paragraphs": [
         "In the teaching program owner is responsible for the allocation. view_total gets temporary access for reading, with no responsibility or permission to release the block.",
         "The call release_values(&owner, &releases) passes the addresses of two live variables. Inside the function, the parameter owner has type int **, and *owner is the pointer value held by main. If *owner is NULL, there is no block to release. Otherwise the function calls free, sets the variable in main to NULL, and counts one release.",
-        "After free, do not evaluate old pointer copies. Storing NULL updates only the owner variable. In this example, temporary access ends when view_total returns."
+        "After free, do not evaluate old pointer copies. Storing NULL updates only the owner variable. In this example, temporary access ends when view_total returns.",
+        "releases counts block releases, not calls to the function. That is an observable check of the shared cleanup path.",
+        "Draw one block and two arrows to it: owner and the reader's temporary parameter. The arrows do not create a second block or split the duty to release it. After the reader returns, the owner has one duty, whether processing succeeds or rejects."
       ]
     },
     {
       "id": "example",
       "title": "Check the cleanup twice safely",
       "paragraphs": [
-        "Predict when free is called and what view_total reads."
+        "Predict when free is called and what view_total reads.",
+        "In the full listing, count calls to release_values and released blocks separately. On the second call, the owner's state is different, so a rise in one count does not imply a rise in the other."
       ],
       "code": {
         "language": "c",
@@ -79,6 +82,16 @@
           "release #2",
           "releases remains 1"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Who releases the block and when",
+      "paragraphs": [
+        "owner holds the block containing 4 and 5. view_total borrows its address for the duration of the call and reads the sum 9. It does not take ownership.",
+        "release_values receives the address of the owner variable. For a live block it frees *owner, sets the caller’s variable to NULL, and increments the release count once.",
+        "A repeated call sees the empty owner and skips the branch. NULL indicates that no block is owned. Copies of the previous pointer are not automatically set to NULL and must not be used after the release.",
+        "In practice rejected still comes after allocation and initialization. A successful sum and a skipped calculation therefore both need to reach the common release path."
       ]
     },
     {
@@ -262,6 +275,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace two cleanup calls",
+        "task": "For [4, 5], track owner and released after each release_values call.",
+        "hints": [
+          "The first call releases a live block.",
+          "The second sees NULL."
+        ],
+        "answer": "After the first, owner is NULL and released equals 1. Both remain so after the second."
+      },
+      {
+        "title": "Repair the starter count",
+        "task": "For 4 1 the starter prints a sum but the released line is wrong. Repair only the counter and check both 4 1 and 4 0.",
+        "hints": [
+          "The live-owner branch performs one free.",
+          "Add one inside that branch only."
+        ],
+        "answer": "Replace *released += 0 with ++*released. 4 1 yields sum 10 and released 1; 4 0 yields rejected and released 1."
+      },
+      {
+        "title": "Distinguish invalid input from a refused calculation",
+        "task": "Compare inputs 0 1 and 3 0. Why are the release totals different even though neither prints a sum?",
+        "hints": [
+          "The valid count starts at one.",
+          "Flag zero controls the post-allocation action."
+        ],
+        "answer": "0 1 yields invalid and released 0 before allocating. 3 0 allocates and then skips calculation, so rejected is followed by released 1."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate copy, also reject the calculation when count is even. Keep the shared release path.",
         "criteria": [
@@ -275,5 +315,29 @@
     "prerequisites": [
       "c.checked-allocation"
     ]
+  },
+  "teaching": {
+    "scene": "A report handles measurements on both success and rejection paths. Use the release count to verify that either path leaves the owner with no allocated block.",
+    "predict": {
+      "prompt": "owner holds 4 and 5. After view_total, release_values runs twice. What do the two printf calls print, and when does the owner's pointer become NULL?",
+      "answer": "It prints total 9 and releases 1. The first call releases the live block, resets the owner's pointer and increments the count. The second sees NULL and changes nothing."
+    },
+    "apply": {
+      "prompt": "Suppose processing declines to compute after obtaining a block. It calls release_values, then the shared cleanup code calls it again. When does ownership end and by how much should the count increase?",
+      "answer": "The first call releases the block and sets owner to NULL. Ownership ends there and the count increases by one. The shared cleanup sees an empty state and does not release anything again."
+    },
+    "practice": {
+      "strategy": "Name where the duty to release begins. Trace both processing branches from there to and through shared cleanup. Record the owner's state and the count after the first and second calls.",
+      "diagnosis": "If the sum is right but the program returns released 0, inspect only the path where the owner was nonempty. Which event actually happened, and which action should be reflected in the count?"
+    },
+    "syntax": {
+      "termId": "cleanup",
+      "form": "if (*owner != NULL) {\n    free(*owner);\n    *owner = NULL;\n    ++*releases;\n}",
+      "example": "unsigned releases = 0;\nrelease_values(&owner, &releases);\nrelease_values(&owner, &releases);",
+      "explanation": "Pass &owner and the address of the counter as valid parameters. Resetting through int ** updates the caller's variable, so the next cleanup sees NULL.",
+      "mistake": "Resetting the owner does not update other pointers to the same block. Borrowed pointers must no longer be used after free.",
+      "application": "Assign one owner that releases the object and clears its reference. Finish any borrowed use before release."
+    },
+    "focus": "    if (*owner != NULL) {\n        free(*owner);\n        *owner = NULL;\n        ++*releases;"
   }
 }

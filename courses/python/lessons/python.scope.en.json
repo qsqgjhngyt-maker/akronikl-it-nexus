@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m4-v1",
+  "id": "python.scope",
+  "courseId": "python",
+  "moduleId": "python.m4",
+  "course": "Python",
+  "module": "Structure of a standalone program",
+  "locale": "en",
+  "title": "Variable scope",
+  "goal": "Trace local names across calls and distinguish rebinding a local name from mutating a passed object.",
+  "prerequisites": [
+    {
+      "text": "Understand values passed as arguments and returned to callers.",
+      "lessonId": "python.functions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "scope",
+      "term": "Local name",
+      "aliases": [],
+      "definition": "Parameters and names assigned in a function are usually local to that call. Rebinding a local name leaves an outer name unchanged. If a parameter refers to a list, append mutates the same object the caller holds.",
+      "simple": "Parameters and names assigned in a function are usually local to that call. Rebinding a local name leaves an outer name unchanged. If a parameter refers to a list, append mutates the same object the caller holds.",
+      "form": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
+      "example": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
+      "breakdown": "Each call receives the outer value 10. Its own price becomes 12, and in the other call 15. The outer name stays at 10.",
+      "purpose": "Trace local names across calls and distinguish rebinding a local name from mutating a passed object.",
+      "observation": "12\n15\n10\n",
+      "mistake": "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return.",
+      "lessons": [
+        "python.scope"
+      ],
+      "category": "Python"
+    },
+    {
+      "id": "python-scope-binding",
+      "term": "Local bindings and shared objects",
+      "aliases": [
+        "local",
+        "scope",
+        "mutation",
+        "область видимости"
+      ],
+      "definition": "Assigning to a parameter changes its local binding. Mutating the object with a method may be visible to the caller.",
+      "simple": "Assigning to a parameter changes its local binding. Mutating the object with a method may be visible to the caller.",
+      "purpose": "Work out whether a call leaves the original state unchanged.",
+      "conditions": "Trace whether both names still refer to the same collection.",
+      "form": "def update(items):\n    items.append(value)",
+      "example": "def add(items):\n    items.append(\"x\")\n\nrows = []\nadd(rows)\nprint(len(rows))\n",
+      "breakdown": [
+        "Trace whether both names still refer to the same collection.",
+        "1: the function appended to the supplied list."
+      ],
+      "observation": "1: the function appended to the supplied list.",
+      "mistake": "copy = items gives a second name, so append still changes the shared object.",
+      "lessons": [
+        "python.scope",
+        "python.variables-types",
+        "python.lists"
+      ],
+      "source": {
+        "section": "Naming and binding",
+        "url": "https://docs.python.org/3.12/reference/executionmodel.html#naming-and-binding"
+      },
+      "category": "Python"
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Local name",
+      "paragraphs": [
+        "Parameters and names assigned in a function are usually local to that call. Rebinding a local name leaves an outer name unchanged. If a parameter refers to a list, append mutates the same object the caller holds.",
+        "A parameter is a local name. Two calls have their own parameter bindings. If both receive the same list, both can see changes to that shared object."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two independent price calculations",
+      "paragraphs": [
+        "Trace local names across calls and distinguish rebinding a local name from mutating a passed object."
+      ],
+      "code": {
+        "source": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
+        "stdin": "",
+        "output": "12\n15\n10\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Each call receives the outer value 10. Its own price becomes 12, and in the other call 15. The outer name stays at 10.",
+        "Each with_fee call starts at the original 10. Assignment in the function updates only that call’s parameter."
+      ]
+    },
+    {
+      "id": "share-or-rebind",
+      "title": "Mutating a list and rebinding a parameter",
+      "paragraphs": [
+        "One call appends to the supplied list. The other assigns a new list to the parameter. Predict what the caller sees."
+      ],
+      "code": {
+        "source": "def append_tag(names):\n    names.append(\"blue\")\n\ndef replace_local(names):\n    names = [\"green\"]\n    return names\n\noriginal = [\"red\"]\nappend_tag(original)\ntrial = replace_local(original)\nprint(len(original))\nprint(original[1])\nprint(trial[0])\n",
+        "stdin": "",
+        "output": "2\nblue\ngreen\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first call changes the original object. In the second, names is bound to a new list which returns as trial."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where to look when something goes wrong",
+      "paragraphs": [
+        "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return."
+      ]
+    },
+    {
+      "id": "copy-state",
+      "title": "One shared list or two separate lists?",
+      "paragraphs": [
+        "Inside a function, its parameter refers to the list supplied by the caller. Assigning copy = items gives the same list a second name. Before running, predict the original list length and whether the call changes it."
+      ],
+      "code": {
+        "language": "python",
+        "stdin": "",
+        "stderr": "",
+        "exitCode": 0,
+        "source": "def extended(items):\n    copy = []\n    for item in items:\n        copy.append(item)\n    copy.append(\"blue\")\n    return copy\n\noriginal = [\"red\"]\ntrial = extended(original)\nprint(len(original))\nprint(len(trial))\n",
+        "output": "1\n2\n"
+      },
+      "steps": [
+        "copy = [] creates a new empty list. After copying, both lists contain red, but they are still separate objects.",
+        "append changes only the new list. The caller’s original still contains one item and trial contains two.",
+        "Try replacing the creation and copying lines with copy = items. Compare the lengths and explain why they now match."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Change one step",
+      "paragraphs": [
+        "In the first example change the first fee to 9 and leave the next at 5. Then in the list example replace the copying steps with copy = items.",
+        "The first numeric result becomes 19, the second stays 15, and the outer value stays 10. With a shared list binding, append also increases the original list’s length."
+      ]
+    },
+    {
+      "id": "state-contract",
+      "title": "State whether the function may mutate an argument",
+      "paragraphs": [
+        "When the contract needs an independent result, create a separate list. When the goal is to update a shared list, make that clear in the function name and check the change."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "The first argument to cost(price, count) is 4 and the second is 3. How are the values bound in cost(4, 3)?",
+      "feedback": "For that call, price receives 4, and count receives 3. The argument positions determine the corresponding parameters."
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What happens to an outer total if a function assigns to a parameter called total?",
+      "options": [
+        "The outer name gets the local value.",
+        "Python always raises NameError.",
+        "The outer name remains unchanged."
+      ],
+      "correct": 2,
+      "feedback": [
+        "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return.",
+        "Each call receives the outer value 10. Its own price becomes 12, and in the other call 15. The outer name stays at 10.",
+        "The parameter binds a separate local name."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A function receives [\"red\"], assigns copy = items, and calls copy.append(\"blue\"). Why are two items now visible to the caller? How do you leave the original unchanged?",
+      "feedback": "Both names refer to the same mutable list. Start a new empty list, add the old items to it, and append \"blue\" to the new list.",
+      "recall": "copy-state"
+    },
+    {
+      "id": "rebound-list",
+      "kind": "explain",
+      "prompt": "If a function executes items = [] and does not call any method on the original list, what does the caller see?",
+      "feedback": "The original list. Assignment changed the local binding, not the original object.",
+      "recall": "share-or-rebind"
+    },
+    {
+      "id": "reason-shared-change",
+      "kind": "explain",
+      "prompt": "When should an append inside a function become visible to the caller?",
+      "feedback": "When the parameter still refers to the supplied list, append changes the same object.",
+      "recall": "state-contract"
+    }
+  ],
+  "skill": {
+    "id": "python.scope-skill",
+    "prerequisites": [
+      "python.functions"
+    ]
+  },
+  "teaching": {
+    "scene": "A cashier tests two fees using the same base price. Each trial needs its own local price. In a different task an employee intentionally adds an entry to a shared list.",
+    "predict": {
+      "prompt": "What do the second call and the last print display? Does the second call start from 12?",
+      "answer": "Each call receives the outer value 10. Its own price becomes 12, and in the other call 15. The outer name stays at 10."
+    },
+    "syntax": {
+      "termId": "scope",
+      "form": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
+      "example": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
+      "explanation": "Local assignment changes a name’s binding inside a call. append on a list argument changes the object itself.",
+      "mistake": "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return."
+    },
+    "practice": {
+      "strategy": "Mark the local name and the object it refers to. Trace what the caller sees before and after the call.",
+      "diagnosis": "If the original list unexpectedly changed, check whether a separate list was created before append."
+    },
+    "apply": {
+      "prompt": "In the first example change the first fee to 9 and leave the next at 5. Then in the list example replace the copying steps with copy = items.",
+      "answer": "The first numeric result becomes 19, the second stays 15, and the outer value stays 10. With a shared list binding, append also increases the original list’s length."
+    },
+    "application": {
+      "prompt": "In the first example change the first fee to 9 and leave the next at 5. Then in the list example replace the copying steps with copy = items.",
+      "answer": "The first numeric result becomes 19, the second stays 15, and the outer value stays 10. With a shared list binding, append also increases the original list’s length.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.functions",
+      "prompt": "What sends a calculated number back to the caller?",
+      "answer": "return with the result expression."
+    },
+    "bridge": {
+      "lessonId": "python.exceptions",
+      "prompt": "You can now see where a name or object changes. Next trace exactly where an execution error originated."
+    }
+  },
+  "practice": {
+    "id": "python.scope.task-1",
+    "title": "Two trial fees",
+    "task": "Read a base price and two fees. Call one function twice with the same base. Print the two results and the original price on three lines.",
+    "hint": "Keep each result separate from the base.",
+    "hints": [
+      "Keep each result separate from the base.",
+      "The two calls do not need to know about each other.",
+      "Check that the second call uses the base price rather than the first result."
+    ],
+    "criteria": [
+      "The third line preserves the original price after two calls."
+    ],
+    "steps": [],
+    "input": "Three integers, one per line: base price and two fees.",
+    "output": "Three lines: price with first fee, price with second fee, and the original price.",
+    "constraints": "Calculate each fee from the original price.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "10\n2\n5\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "10\n2\n5\n",
+        "output": "12\n15\n10\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Boundary case",
+        "input": "0\n0\n5\n",
+        "output": "0\n5\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.scope.task-1",
+      "title": "Two trial fees",
+      "task": "Read a base price and two fees. Call one function twice with the same base. Print the two results and the original price on three lines.",
+      "hint": "Keep each result separate from the base.",
+      "hints": [
+        "Keep each result separate from the base.",
+        "The two calls do not need to know about each other.",
+        "Check that the second call uses the base price rather than the first result."
+      ],
+      "criteria": [
+        "The third line preserves the original price after two calls."
+      ],
+      "steps": [],
+      "input": "Three integers, one per line: base price and two fees.",
+      "output": "Three lines: price with first fee, price with second fee, and the original price.",
+      "constraints": "Calculate each fee from the original price.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "10\n2\n5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "10\n2\n5\n",
+          "output": "12\n15\n10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n0\n5\n",
+          "output": "0\n5\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.scope.task-2",
+      "title": "Trial list",
+      "task": "Write a function that builds a separate list containing the same items and appends a new line to it. Check the state of both lists after the call.",
+      "hint": "Check which list the new name refers to after assignment. copy = items keeps a single shared collection.",
+      "hints": [
+        "Check which list the new name refers to after assignment. copy = items keeps a single shared collection.",
+        "Start the function with an empty list, add each original item in order, then append the new line.",
+        "With an empty original list the result should contain only the appended line."
+      ],
+      "criteria": [
+        "The original keeps its length and the new list holds the existing contents plus the new item."
+      ],
+      "steps": [],
+      "input": "The first line is an integer n from 0 to 10. The next n lines are list items. The final line is the item to append.",
+      "output": "Print the original length, then the new length, then every item of the new list. Use one value per line.",
+      "constraints": "Leave the original list unchanged. Preserve order, repeated items, and empty lines.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "copy-state",
+      "stdin": "2\nred\nblue\ngreen\n",
+      "cases": [
+        {
+          "label": "Two original items",
+          "input": "2\nred\nblue\ngreen\n",
+          "output": "2\n3\nred\nblue\ngreen\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty original list",
+          "input": "0\ntea\n",
+          "output": "0\n1\ntea\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Duplicate and empty line",
+          "input": "3\nA\nA\n\nЯблоко\n",
+          "output": "3\n4\nA\nA\n\nЯблоко\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "One original item",
+          "input": "1\nfirst\nsecond\n",
+          "output": "1\n2\nfirst\nsecond\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.scope.task-3",
+      "title": "Independent volume trials",
+      "task": "trial(volume, step) adds step twice to a local volume and returns the result. Print the trial result, the original volume, then the result of the same trial from the same base.",
+      "hint": "Each trial begins at the original value.",
+      "hints": [
+        "Each trial begins at the original value.",
+        "Add to the local parameter inside the function.",
+        "If the first and third lines differ, check the argument of the second call."
+      ],
+      "criteria": [
+        "Both trials agree. The middle line shows the unchanged starting value."
+      ],
+      "steps": [],
+      "input": "Two integer lines from 0 to 100: initial volume and portion.",
+      "output": "Three numbers on separate lines in the required order.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def trial(volume, step):\n    pass\n\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "example",
+      "stdin": "7\n3\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "7\n3\n",
+          "output": "13\n7\n13\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n0\n",
+          "output": "0\n0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "5\n0\n",
+          "output": "5\n5\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n100\n",
+          "output": "200\n0\n200\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.scope.task-4",
+      "title": "Append to a shared log",
+      "task": "Build a list of initial records. If the flag is 1, call add_log(log, text), which appends the new entry to the supplied list itself. Print the length and the complete log in order.",
+      "hint": "Read the full initial log first.",
+      "hints": [
+        "Read the full initial log first.",
+        "At flag 1 the function changes the supplied list without rebinding log.",
+        "At flag 0 still read the final line, but keep it out of the output."
+      ],
+      "criteria": [
+        "Flag 1 preserves prior records and adds the new one. Flag 0 preserves the original state."
+      ],
+      "steps": [],
+      "input": "n from 0 to 8, then n lines, a flag of 0 or 1, and a new entry. The final line is present even when the flag is 0.",
+      "output": "The length on the first line, followed by one line per record.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "share-or-rebind",
+      "stdin": "2\nA\nB\n1\nC\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "2\nA\nB\n1\nC\n",
+          "output": "3\nA\nB\nC\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n0\nskip\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "0\n1\nЯ\n",
+          "output": "1\nЯ\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "1\nKeep\n0\nOther\n",
+          "output": "1\nKeep\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

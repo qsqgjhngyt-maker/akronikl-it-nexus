@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GATEWAY_ORIGIN } from '../server-access/bff/account-read.mjs';
+import { ANALYTICS_PATH, validAnalyticsRequest } from '../core/learning-analytics-contract.mjs';
 import { staticMime } from '../pwa/static-mime.js';
 import { decodeFixturePathname, resolveFixtureFile } from './helpers/public-fixture-path.mjs';
 
@@ -21,7 +22,11 @@ const manifest = await json('courses/c/manifest.json');
 const curriculum = await json('courses/c/curriculum.json');
 const topicIds = manifest.availableTopicIds;
 const lessonCount = topicIds.length;
-assert.equal(lessonCount, 59);
+assert.equal(lessonCount, curriculum.availableTopicCount);
+assert.deepEqual(topicIds, curriculum.modules.flatMap(module => module.topics
+  .filter(topic => topic.status === 'implemented').map(topic => topic.id)));
+assert.ok(lessonCount >= 59);
+assert.equal(topicIds.at(-1), 'c.capstone-delivery');
 const lessons = {};
 for (const locale of ['ru', 'en']) {
   lessons[locale] = await Promise.all(manifest.availableTopicIds.map(id => json('courses/c/lessons/' + id + '.' + locale + '.json')));
@@ -43,8 +48,8 @@ const publicResponses = new Map([
   ['/api/akronikl/cloud/preferences', { revision:0, value:null }],
 ]);
 const stageText = {
-  ru:['Объяснение','Самопроверка','Практика','Дальше: самопроверка →','Перейти к практике →','Следующий урок: ','Вернуться к программе →','Эталонное решение','Справочник','Отметить изученным','Продолжить: '],
-  en:['Explanation','Self-check','Practice','Next: self-check →','Go to practice →','Next lesson: ','Back to the course outline →','Reference solution','Reference','Mark as studied','Resume: '],
+  ru:['Объяснение','Самопроверка','Практика','Дальше: самопроверка →','Перейти к практике →','Следующий урок: ','Вернуться к программе →','Посмотреть эталонное решение','Справочник терминов','Отметить изученным','Продолжить: '],
+  en:['Explanation','Self-check','Practice','Next: self-check →','Go to practice →','Next lesson: ','Back to the course outline →','View reference solution','Terminology reference','Mark as studied','Resume: '],
 };
 const results = [];
 const pageErrors = [];
@@ -74,8 +79,18 @@ async function openContext(width) {
     if (url.origin !== GATEWAY_ORIGIN) return route.abort();
     const pathname = decodeFixturePathname(url.pathname);
     if (pathname.startsWith('/api/')) {
-      requests.push({ pathname, method:req.method() });
-      const body = req.method() === 'GET' ? publicResponses.get(pathname) : null;
+      const method = req.method();
+      let consentStatus = false;
+      if (method === 'POST' && pathname === ANALYTICS_PATH) {
+        try {
+          const payload = req.postDataJSON();
+          consentStatus = payload?.phase === 'status' && validAnalyticsRequest(payload);
+        } catch {
+          // Malformed requests remain denied and count against the no-write gate.
+        }
+      }
+      requests.push({ pathname, method, consentStatus });
+      const body = consentStatus ? {enrollments:[]} : method === 'GET' ? publicResponses.get(pathname) : null;
       return route.fulfill({
         status:body ? 200 : 403, contentType:'application/json',
         headers:{ 'cache-control':'no-store', vary:'*' },
@@ -111,7 +126,7 @@ async function lessonReady(page, lesson, stage) {
   const root = course(page);
   await root.getByRole('heading', { level:1, name:lesson.title, exact:true }).waitFor();
   await root.locator('.c-stages [aria-current="step"]').filter({ hasText:stage }).waitFor();
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-c-course] link')?.sheet));
+  await page.waitForFunction(() => Boolean(document.querySelector('link[data-c-course-style]')?.sheet));
   assert.equal(await root.getAttribute('lang'), lesson.locale);
 }
 
@@ -129,6 +144,7 @@ async function checkLayout(page, label) {
     }).map(link => link.textContent);
     return {
       width:innerWidth,
+      courseStylesReady:Boolean(document.querySelector('link[data-c-course-style]')?.sheet),
       viewportOverflow:document.documentElement.scrollWidth > innerWidth + 1,
       outsideLink:links.some(link => {
         const box = link.getBoundingClientRect();
@@ -139,6 +155,7 @@ async function checkLayout(page, label) {
       wrappedStages,
     };
   });
+  assert.equal(metrics.courseStylesReady, true, label + ' course rendered before its scoped styles');
   assert.equal(metrics.viewportOverflow, false, label + ' page has horizontal overflow');
   assert.equal(metrics.outsideLink, false, label + ' route controls exceed the viewport');
   assert.ok(metrics.smallestTarget >= 43, label + ' route target is below 44 CSS px');
@@ -150,6 +167,74 @@ async function selectCourseLocale(page, locale) {
   await page.locator('#visualSettings summary').click();
   await page.locator('#courseLocale').click();
   await page.locator('#courseLocaleMenu [data-value="' + locale + '"]').click();
+}
+
+const moduleCards = page => course(page).locator('[data-academy-course-navigation="modules"] [data-academy-module]');
+const topicCards = page => course(page).locator('[data-academy-course-navigation="topics"] [data-academy-topic]');
+
+async function openModuleFor(page, topicId) {
+  const module = curriculum.modules.find(item => item.topics.some(topic => topic.id === topicId));
+  await course(page).locator('[data-academy-module="' + module.id + '"] [data-academy-open-module]').click();
+  await topicCards(page).first().waitFor();
+}
+
+async function openTopicFromOutline(page, topicId) {
+  await openModuleFor(page, topicId);
+  await course(page).locator('[data-academy-topic="' + topicId + '"] a').click();
+}
+
+async function returnToOutline(page) {
+  await course(page).locator('[data-academy-menu-toggle]').click();
+  await course(page).locator('[data-academy-menu-item="program"]').click();
+  await moduleCards(page).first().waitFor();
+}
+
+const workDialog = page => course(page).locator('dialog.gold-work-dialog[open]');
+const workOpener = page => course(page).locator('[data-c-open-work-window]');
+
+async function openWorkWindow(page) {
+  await workOpener(page).click();
+  const dialog = workDialog(page);
+  await dialog.waitFor();
+  return dialog;
+}
+
+async function closeWorkWindow(page) {
+  await workDialog(page).locator('[data-gold-work-close]').click();
+  await course(page).locator('dialog.gold-work-dialog').waitFor({state:'detached'});
+}
+
+async function checkWorkWindow(page, width) {
+  const root = course(page);
+  const editor = root.locator('[data-c-workspace] #editor');
+  const opener = workOpener(page);
+  assert.equal(await opener.count(), 1);
+  assert.equal(await editor.isVisible(), false);
+  const original = await editor.elementHandle();
+  const text = await editor.inputValue();
+  const dialog = await openWorkWindow(page);
+  assert.equal(await dialog.locator('[data-c-open-work-window]').count(), 0);
+  assert.equal(await editor.count(), 1);
+  assert.equal(await dialog.locator('#editor').evaluate((current, initial) => current === initial, original), true);
+  const task = dialog.locator('[data-gold-work-panel="task"]');
+  assert.equal(await task.locator('[data-c-work-task]').isVisible(), true);
+  assert.equal(await task.locator('[data-c-reference-solution] summary').isVisible(), true);
+  const editorTab = dialog.locator('[data-gold-work-tab="editor"]');
+  if (width < 760) {
+    assert.equal(await editor.isVisible(), false);
+    await editorTab.click();
+    assert.equal(await editor.isVisible(), true);
+    await dialog.locator('[data-gold-work-tab="task"]').click();
+    assert.equal(await dialog.locator('[data-gold-work-panel="task"]').isVisible(), true);
+  } else {
+    assert.equal(await editor.isVisible(), true);
+  }
+  await closeWorkWindow(page);
+  assert.equal(await opener.count(), 1);
+  assert.equal(await editor.isVisible(), false);
+  assert.equal(await editor.inputValue(), text);
+  assert.equal(await opener.evaluate(button => button === document.activeElement), true);
+  await original.dispose();
 }
 
 async function openCourse(page, locale, width) {
@@ -164,13 +249,25 @@ async function openCourse(page, locale, width) {
     await selectCourseLocale(page, 'en');
     await course(page).getByRole('heading', { level:1, name:manifest.title.en }).waitFor();
   }
-  assert.equal(await course(page).locator('.c-outline a').count(), manifest.availableTopicIds.length);
-  const tiles = course(page).locator('.c-module-grid [data-c-module]');
-  assert.deepEqual(await tiles.evaluateAll(cards => cards.map(card => card.dataset.cModule)), manifest.availableModuleIds);
-  const columns = await course(page).locator('.c-module-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-  assert.equal(columns, width > 760 ? 2 : 1);
-  assert.equal(await course(page).locator('details.c-panel').count(), curriculum.modules.filter(module=>module.status==='planned').length);
-  assert.equal(await course(page).locator('details.c-panel a').count(), 0, 'Planned topics must not link to unavailable lessons');
+  assert.equal(await topicCards(page).count(), 0);
+  assert.deepEqual(await moduleCards(page).evaluateAll(cards => cards.map(card => card.dataset.academyModule)),
+    curriculum.modules.map(module => module.id));
+  for (const module of curriculum.modules) {
+    const availableTopics = module.topics.filter(topic => manifest.availableTopicIds.includes(topic.id));
+    await course(page).locator('[data-academy-module="' + module.id + '"] [data-academy-open-module]').click();
+    await topicCards(page).first().waitFor();
+    assert.deepEqual(await topicCards(page).evaluateAll(cards => cards.map(card => card.dataset.academyTopic)),
+      module.topics.map(topic => topic.id));
+    assert.equal(await topicCards(page).locator('a').count(), availableTopics.length);
+    assert.equal(await moduleCards(page).count(), 0);
+    if (module.id === curriculum.modules[0].id) {
+      await page.reload();
+      await topicCards(page).first().waitFor();
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('module'), module.id);
+    }
+    await course(page).locator('[data-academy-course-navigation="topics"] [data-academy-back="course"]').click();
+    await moduleCards(page).first().waitFor();
+  }
 }
 
 async function rejectWrites(page, keyPart) {
@@ -189,33 +286,61 @@ async function checkDraft(page, first, next, words, {studied = 0, complete = tru
   const stdin = course(page).locator('[data-c-stdin]');
   const source = '#include <stdio.h>\nint main(void) { puts("UX_SYNTHETIC"); }\n';
   const input = 'mock stdin';
+  await openWorkWindow(page);
   await editor.fill(source);
   await stdin.fill(input);
+  const help = workDialog(page).locator('[data-academy-practice-help]');
+  await help.locator('[data-academy-recall] > summary').press('Enter');
+  for (const step of await help.locator('[data-academy-hint] > summary').all()) await step.click();
+  assert.equal(await editor.inputValue(), source);
+  assert.equal(await stdin.inputValue(), input);
+  const practiceHash = new URL(page.url()).hash;
+  const explanation = help.locator('[data-academy-recall] a');
+  const anchor = new URLSearchParams((await explanation.getAttribute('href')).slice(1)).get('at');
+  await explanation.click();
+  await lessonReady(page, first, words[0]);
+  await course(page).locator('[data-c-section="'+anchor+'"]').waitFor();
+  await page.goBack();
+  await lessonReady(page, first, words[2]);
+  assert.equal(new URL(page.url()).hash, practiceHash);
+  assert.equal(await editor.inputValue(), source);
+  assert.equal(await stdin.inputValue(), input);
   const reference = course(page).getByText(words[7], { exact:true });
   await reference.click();
   await checkLayout(page, 'Visible reference');
   assert.equal(await editor.inputValue(), source);
   assert.equal(await stdin.inputValue(), input);
   if (first.id === lessons.en[0].id) {
+    await openWorkWindow(page);
     await editor.evaluate(node => node.setSelectionRange(4, 8));
-    await course(page).locator('[data-c-reference="syntax"]').click();
-    await course(page).locator('dialog[open] [data-c-syntax-list]').waitFor();
+    await closeWorkWindow(page);
+    await course(page).locator('[data-reference-editor-help]').click();
+    await course(page).locator('dialog[open] [data-reference-details][open]').waitFor();
     await page.keyboard.press('Escape');
     assert.deepEqual(await editor.evaluate(node => [node.value, node.selectionStart, node.selectionEnd]), [source, 4, 8]);
     assert.equal(await stdin.inputValue(), input);
   }
   const originalHash = new URL(page.url()).hash;
+  const nextLesson = bottom(page, words[5] + next.title + ' →');
+  const nextHash = await nextLesson.getAttribute('href');
+  const dialog = await openWorkWindow(page);
   await rejectWrites(page, 'c-course:v1:draft:');
   const changed = source + '// unsaved\n';
   await editor.fill(changed);
-  await bottom(page, words[5] + next.title + ' →').click();
+  await dialog.locator('[data-gold-work-close]').click();
+  await dialog.getByText('Save your draft to close the window.', {exact:true}).waitFor();
+  await dialog.locator('[data-c-save]').filter({hasText:/draft could not be saved/}).waitFor();
+  // The open modal makes the background link inert, but history can still request the route.
+  await page.evaluate(hash => { location.hash = hash; }, nextHash);
   await course(page).locator('[data-c-status]').filter({ hasText:/Navigation stopped|Переход остановлен/ }).waitFor();
   assert.equal(new URL(page.url()).hash, originalHash);
+  assert.equal(await dialog.isVisible(), true);
   assert.equal(await editor.inputValue(), changed);
   assert.equal(await stdin.inputValue(), input);
   await screenshot(page, 'desktop-save-failure-' + first.id);
   await page.evaluate(() => window.restoreSyntheticWrite());
-  await bottom(page, words[5] + next.title + ' →').click();
+  await closeWorkWindow(page);
+  await nextLesson.click();
   await lessonReady(page, next, words[0]);
   await page.goBack();
   await lessonReady(page, first, words[2]);
@@ -232,10 +357,12 @@ async function checkDraft(page, first, next, words, {studied = 0, complete = tru
   await lessonReady(page, first, words[2]);
   assert.equal(await editor.inputValue(), changed);
   assert.equal(await stdin.inputValue(), input);
-  await course(page).locator('.c-lesson-header .back-link').click();
+  await returnToOutline(page);
   await course(page).getByRole('heading', { level:1, name:manifest.title[first.locale] }).waitFor();
-  assert.match(await course(page).locator('header.c-panel').innerText(), new RegExp('Studied ' + studied + ' / ' + lessonCount));
-  await course(page).getByRole('link', { name:words[10] + first.title, exact:true }).click();
+  assert.equal(await course(page).locator('[data-academy-course-hero] [data-progress]').innerText(), studied + '/' + lessonCount);
+  const resume = course(page).locator('[data-academy-course-continue]');
+  assert.equal(await resume.locator('[data-academy-continue-title]').innerText(), first.title);
+  await resume.locator('[data-learning-continue]').click();
   await lessonReady(page, first, words[2]);
   assert.equal(await editor.inputValue(), changed);
   assert.equal(await course(page).locator('[data-c-complete]').getAttribute('aria-pressed'), 'false');
@@ -274,12 +401,29 @@ try {
         const words = stageText[locale];
         await openCourse(page, locale, width);
         if (width !== 390) await screenshot(page, 'academy-c-' + locale + '-' + width);
-        await course(page).locator('.c-outline a').first().click();
+        await openTopicFromOutline(page, lessons[locale][0].id);
         for (const [index, lesson] of lessons[locale].entries()) {
           const label = locale + '/' + width + '/' + lesson.id;
           const previous = lessons[locale][index - 1], next = lessons[locale][index + 1];
           await lessonReady(page, lesson, words[0]);
           await checkLayout(page, label + '/explanation');
+          const workedExamples = lesson.sections.filter(section => section.code);
+          const results = course(page).locator('[data-c-worked-result]');
+          assert.equal(await results.count(), workedExamples.length, label + '/prediction review');
+          for (const [exampleIndex, section] of workedExamples.entries()) {
+            const panel = course(page).locator('[data-c-section="' + section.id + '"]');
+            const result = panel.locator('[data-c-worked-result]');
+            assert.equal(await result.getAttribute('open'), null, label + '/answer revealed before prediction');
+            assert.equal(await result.locator('pre code').first().isVisible(), false, label + '/output revealed before prediction');
+            if ((exampleIndex === 0 && (index === 0 || lesson.id === 'c.read-input')) || exampleIndex > 0) {
+              const reveal = result.locator('summary');
+              if (width < 400) await reveal.tap();
+              else await reveal.press('Enter');
+              if (section.trace?.length) await result.locator('.c-trace').waitFor();
+              if (section.code.output) assert.equal(await result.locator('pre code').first().textContent(), section.code.output);
+              await checkLayout(page, label + '/worked-example-result');
+            }
+          }
           assert.equal(await course(page).locator('.c-neighbors a').count(), Number(Boolean(previous)) + Number(Boolean(next)));
           if (next) assert.equal(await course(page).locator('.c-neighbors a').last().innerText(), words[5] + next.title + ' →');
           if (index === 0) {
@@ -288,7 +432,7 @@ try {
             assert.equal(await presence.isVisible(), width > 390, 'Mobile C controls need a clear tap area');
             await page.locator('.nexus-footer-actions [data-akronikl-open]').waitFor();
             const reference = course(page).getByRole('button', {name:words[8], exact:true});
-            const syntax = course(page).locator('[data-c-reference="syntax"]');
+            const syntax = course(page).locator('[data-reference-editor-help]');
             const drawer = course(page).locator('#termDrawer');
             const hash = new URL(page.url()).hash;
             for (const trigger of [reference, syntax]) {
@@ -304,9 +448,9 @@ try {
             await page.keyboard.press('Escape');
             assert.equal(await reference.evaluate(button => document.activeElement === button), true);
             await syntax.click();
-            const example = drawer.locator('[data-c-syntax-list] pre code').first();
+            const example = drawer.locator('[data-reference-details] pre code').first();
             await example.waitFor();
-            assert.equal(await example.textContent(), lesson.sections.find(section => section.code).code.source);
+            assert.equal(await example.textContent(), lesson.teaching.syntax.form);
             await checkLayout(page, label + '/syntax');
             await page.keyboard.press('Escape');
             assert.equal(await syntax.evaluate(button => document.activeElement === button), true);
@@ -328,7 +472,11 @@ try {
           await bottom(page, words[4]).click();
           await lessonReady(page, lesson, words[2]);
           await checkLayout(page, label + '/practice');
-          assert.ok(await course(page).locator('[data-c-workspace] #editor').count());
+          const editor = course(page).locator('[data-c-workspace] #editor');
+          assert.equal(await editor.count(), 1);
+          assert.equal(await editor.isVisible(), false);
+          assert.equal(await workOpener(page).count(), 1);
+          if (index === 0) await checkWorkWindow(page, width);
           const reference = course(page).getByText(words[7], { exact:true });
           await reference.click();
           await checkLayout(page, label + '/reference-solution');
@@ -346,7 +494,7 @@ try {
           }
         }
         if (width === 1366 && locale === 'en') {
-          await course(page).locator('.c-outline a').first().click();
+          await openTopicFromOutline(page, lessons.en[0].id);
           await lessonReady(page, lessons.en[0], words[0]);
           const practice = course(page).locator('.c-stages').getByRole('link', { name:words[2], exact:true });
           await practice.focus();
@@ -356,15 +504,16 @@ try {
           await checkSelfcheckWriteFailure(page, lessons.en[0], words);
           for (const id of ['c.m1-project', 'c.read-input', 'c.guard-boundaries', 'c.functions', 'c.function-project', 'c.array-bounds', 'c.array-sort', 'c.null-terminated-strings', 'c.text-project', 'c.addresses-and-pointers', 'c.pointer-lifetime-errors', 'c.structures', 'c.structure-contracts', 'c.allocation']) {
             const index = lessons.en.findIndex(lesson => lesson.id === id);
-            await course(page).locator('.c-lesson-header .back-link').click();
-            await course(page).locator('.c-outline').getByRole('link', {name:lessons.en[index].title, exact:true}).click();
+            await returnToOutline(page);
+            await openTopicFromOutline(page, lessons.en[index].id);
             await lessonReady(page, lessons.en[index], words[0]);
             await course(page).locator('.c-stages').getByRole('link', {name:words[2], exact:true}).click();
             await lessonReady(page, lessons.en[index], words[2]);
             await checkDraft(page, lessons.en[index], lessons.en[index + 1], words, {studied:1, complete:false});
           }
         }
-        assert.ok(!requests.some(request => request.pathname.startsWith('/api/') && request.method !== 'GET'),
+        assert.deepEqual(requests.filter(request => request.pathname.startsWith('/api/') &&
+          request.method !== 'GET' && !request.consentStatus), [],
           'C practice and progress must cause no API mutation');
         const observed = [...new Set(requests.filter(request => request.pathname.startsWith(prefix)).map(request => request.pathname.slice(prefix.length)))];
         const lessonFiles = observed.filter(file => file.startsWith('courses/c/lessons/'));

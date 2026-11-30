@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.sorting-keys",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Сортировка по ключу и порядок равных записей",
+  "goal": "Выберите ключ для сортировки и проверьте порядок записей с равными значениями.",
+  "prerequisites": [
+    {
+      "text": "Создавать новый список, сохраняя источник.",
+      "lessonId": "python.list-comprehensions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-sort-key-stability",
+      "term": "Ключ и устойчивость сортировки",
+      "aliases": [
+        "sorted",
+        "key",
+        "stable",
+        "sort",
+        "lambda"
+      ],
+      "definition": "key рассчитывает значение для сравнения; равные ключи сохраняют относительный порядок.",
+      "simple": "key рассчитывает значение для сравнения; равные ключи сохраняют относительный порядок.",
+      "purpose": "Выберите ключ для сортировки и проверьте порядок записей с равными значениями.",
+      "conditions": "sorted возвращает новый список, list.sort меняет сам список и возвращает None.",
+      "form": "sorted(records, key=lambda record: record[1])",
+      "example": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+      "breakdown": [
+        "Функция key возвращает число приоритета записи.",
+        "У order-b и order-c одинаковый ключ. Стабильность сохраняет их порядок."
+      ],
+      "observation": "['order-b', 'order-c', 'order-a']\n['order-a', 'order-b', 'order-c']",
+      "mistake": "Если запись сортируется по имени вместо числа, проверьте индекс в key. Для пары (имя, число) ключ item[1] выбирает число.",
+      "lessons": [
+        "python.sorting-keys"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Техники сортировки",
+        "url": "https://docs.python.org/3.12/howto/sorting.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Ключ выбирается по смыслу данных",
+      "paragraphs": [
+        "sorted(records, key=...) строит новый отсортированный список. key получает одну запись и возвращает значение для сравнения. Без ключа Python сравнивает сами записи.",
+        "Сортировка Python стабильна: равные ключи оставляют записи в исходном относительном порядке. Кортеж (priority, name) добавляет явным правилом второй ключ."
+      ]
+    },
+    {
+      "id": "stable",
+      "title": "Равные ключи сохраняют порядок",
+      "paragraphs": [
+        "Назовите ключ каждой записи и положение order-b после сортировки."
+      ],
+      "code": {
+        "source": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+        "stdin": "",
+        "output": "['order-b', 'order-c', 'order-a']\n['order-a', 'order-b', 'order-c']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Функция key возвращает число приоритета записи.",
+        "У order-b и order-c одинаковый ключ. Стабильность сохраняет их порядок.",
+        "Для order-a ключ 5, для order-b и order-c — 2. Сортировка выносит меньшие ключи вперёд и сохраняет порядок b перед c, поскольку равные ключи сохраняют исходный порядок. sorted создаёт новый список; второй print подтверждает последовательность a, b, c в исходном."
+      ]
+    },
+    {
+      "id": "two-keys",
+      "title": "Второй ключ разрешает совпадения",
+      "paragraphs": [
+        "Сравните сортировку только по приоритету и по паре приоритет, имя."
+      ],
+      "code": {
+        "source": "records = [('z', 2), ('a', 2), ('m', 1)]\nprint(sorted(records, key=lambda item: item[1]))\nprint(sorted(records, key=lambda item: (item[1], item[0])))\n",
+        "stdin": "",
+        "output": "[('m', 1), ('z', 2), ('a', 2)]\n[('m', 1), ('a', 2), ('z', 2)]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "По одному ключу z и a сохраняют исходный порядок.",
+        "Имена вступают в сравнение при одинаковых приоритетах.",
+        "Числовой ключ для z и a одинаков, поэтому первый вариант оставляет их в порядке z, a. Кортежи (2, 'z') и (2, 'a') дают разные вторичные ключи, и второй вариант ставит a перед z. Элемент m с ключом 1 остаётся первым в обоих случаях."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если запись сортируется по имени вместо числа, проверьте индекс в key. Для пары (имя, число) ключ item[1] выбирает число.",
+        "Если результат `records.sort()` равен None, метод уже изменил records. Возьмите sorted для отдельной копии в новом порядке.",
+        "Если 10 неожиданно идёт раньше 2, вы сравнили строки. Если числовые места верны, но равные элементы перестроились, проверьте, добавился ли вторичный ключ или исходный список был заранее изменён."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Сверьте очередность при двух полях",
+      "paragraphs": [
+        "Для [('b', 3), ('a', 3)] запишите результат при ключе 3 и при паре (3, имя).",
+        "При одном числе остаётся b, a. При ключе с именем выходит a, b."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что возвращает key для пары ('x', 5), если key=lambda row: row[1]?",
+      "feedback": "Ключ равен 5: индексы начинаются с 0, имя 'x' стоит на позиции 0, число — на позиции 1. Сортировка сравнивает ключи, а возвращает исходные записи.",
+      "recall": "stable"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Чем отличается list.sort от sorted?",
+      "correct": 2,
+      "options": [
+        "Оба возвращают новый список.",
+        "sorted всегда сохраняет текущий порядок.",
+        "list.sort изменяет исходный список."
+      ],
+      "feedback": [
+        "Новый список возвращает sorted.",
+        "Он сохраняет список, но меняет порядок в результате.",
+        "Порядок меняется в самом списке."
+      ],
+      "recall": "diagnostics"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Когда второй ключ нарушит порядок поступления?",
+      "feedback": "Вторичный ключ сравнивается только когда совпадает первичный. При равных числах имена 'a' и 'z' переставятся в порядке имён; при разных числах имя не меняет основную последовательность. При равенстве обоих ключей сохранится исходная последовательность.",
+      "recall": "two-keys"
+    }
+  ],
+  "skill": {
+    "id": "python.sorting-keys-skill",
+    "prerequisites": [
+      "python.list-comprehensions"
+    ]
+  },
+  "teaching": {
+    "scene": "Очередь заказов сортируют по срочности. У одинаково срочных заказов важен порядок поступления. Изменить этот порядок можно только если правило требует второй ключ.",
+    "predict": {
+      "prompt": "Что произойдёт с order-b и order-c при одинаковом приоритете?",
+      "answer": "Они сохранят порядок b перед c."
+    },
+    "syntax": {
+      "termId": "python-sort-key-stability",
+      "form": "sorted(records, key=lambda record: record[1])",
+      "example": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+      "explanation": "key рассчитывает значение для сравнения; равные ключи сохраняют относительный порядок.",
+      "mistake": "Если запись сортируется по имени вместо числа, проверьте индекс в key. Для пары (имя, число) ключ item[1] выбирает число."
+    },
+    "practice": {
+      "strategy": "Запишите значение ключа для каждой записи.",
+      "diagnosis": "Возьмите две записи с одним ключом и двумя разными именами."
+    },
+    "apply": {
+      "prompt": "Для [('b', 3), ('a', 3)] запишите результат при ключе 3 и при паре (3, имя).",
+      "answer": "При одном числе остаётся b, a. При ключе с именем выходит a, b."
+    },
+    "application": {
+      "prompt": "Для [('b', 3), ('a', 3)] запишите результат при ключе 3 и при паре (3, имя).",
+      "answer": "При одном числе остаётся b, a. При ключе с именем выходит a, b.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.list-comprehensions",
+      "prompt": "Как сохранить исходный порядок для сверки?",
+      "answer": "Постройте отдельный список, не меняя источник."
+    },
+    "bridge": {
+      "lessonId": "python.iterators",
+      "prompt": "Дальше посмотрим, как Python получает элементы по одному.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.sorting-keys.task-1",
+    "title": "Покажите порядок по числу",
+    "task": "Отсортируйте названия по числу и напечатайте их в новом порядке.",
+    "hint": "Преобразуйте числовое поле в int.",
+    "hints": [
+      "Преобразуйте числовое поле в int.",
+      "Укажите второе поле как key.",
+      "Проверьте ключи 2 и 10."
+    ],
+    "criteria": [
+      "Числа сортируются как целые, а порядок c, b сохраняется при одинаковом числовом ключе."
+    ],
+    "steps": [],
+    "input": "Число n, затем n строк имя число через пробел.",
+    "output": "Названия через пробел.",
+    "constraints": "Равные числа сохраняют порядок. n от 0 до 15.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "records = []\nfor _ in range(int(input())):\n    name, raw = input().split()\n    records.append((name, int(raw)))\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "stable",
+    "stdin": "3\na 10\nc 2\nb 2\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "3\na 10\nc 2\nb 2\n",
+        "output": "c b a\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Дополнительная проверка",
+        "input": "2\na -1\nb -2\n",
+        "output": "b a\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.sorting-keys.task-1",
+      "title": "Покажите порядок по числу",
+      "task": "Отсортируйте названия по числу и напечатайте их в новом порядке.",
+      "hint": "Преобразуйте числовое поле в int.",
+      "hints": [
+        "Преобразуйте числовое поле в int.",
+        "Укажите второе поле как key.",
+        "Проверьте ключи 2 и 10."
+      ],
+      "criteria": [
+        "Числа сортируются как целые, а порядок c, b сохраняется при одинаковом числовом ключе."
+      ],
+      "steps": [],
+      "input": "Число n, затем n строк имя число через пробел.",
+      "output": "Названия через пробел.",
+      "constraints": "Равные числа сохраняют порядок. n от 0 до 15.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "records = []\nfor _ in range(int(input())):\n    name, raw = input().split()\n    records.append((name, int(raw)))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stable",
+      "stdin": "3\na 10\nc 2\nb 2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3\na 10\nc 2\nb 2\n",
+          "output": "c b a\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "2\na -1\nb -2\n",
+          "output": "b a\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-2",
+      "title": "Почините изменение списка",
+      "task": "Напечатайте числа по возрастанию, затем исходную последовательность.",
+      "hint": "list.sort меняет список.",
+      "hints": [
+        "list.sort меняет список.",
+        "Получите новый список через sorted.",
+        "На пустом входе выводятся две пустые строки."
+      ],
+      "criteria": [
+        "Первая строка отсортирована, вторая повторяет исходный ввод, включая повторы и отрицательные числа."
+      ],
+      "steps": [],
+      "input": "Строка целых через пробел.",
+      "output": "Две строки.",
+      "constraints": "Сохраняйте источник и повторы.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = [int(word) for word in input().split()]\nvalues.sort()\nprint(*values)\nprint(*values)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "3 1 2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3 1 2\n",
+          "output": "1 2 3\n3 1 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "4 1 4 -1\n",
+          "output": "-1 1 4 4\n4 1 4 -1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-3",
+      "title": "Сортируйте по паре полей",
+      "task": "Отсортируйте названия по числу, при равенстве по названию.",
+      "hint": "Постройте пару из числа и имени.",
+      "hints": [
+        "Постройте пару из числа и имени.",
+        "Число должно идти первым.",
+        "Сравните с одноуровневой сортировкой на разных именах."
+      ],
+      "criteria": [
+        "Имя разрешает ничью только у одинаковых чисел. В примере B 1 идёт перед обоими элементами с 2."
+      ],
+      "steps": [],
+      "input": "n от 0 до 15, затем n пар имя число на строках.",
+      "output": "Названия через пробел.",
+      "constraints": "Сравнивайте имена точно по правилам строк Python.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: collect tuple records and use a tuple key.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "two-keys",
+      "stdin": "3\nZ 2\nB 1\nA 2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3\nZ 2\nB 1\nA 2\n",
+          "output": "B A Z\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "3\nred 0\nblue 0\namber 1\n",
+          "output": "blue red amber\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-4",
+      "title": "Подготовьте очередь с порогом",
+      "task": "Оставьте записи с числом не ниже порога и расположите их по убыванию числа. Напечатайте имена или empty.",
+      "hint": "Отбор и порядок решайте отдельно.",
+      "hints": [
+        "Отбор и порядок решайте отдельно.",
+        "Убывание задаёт reverse=True.",
+        "Начальный порядок равных ключей сохраняется."
+      ],
+      "criteria": [
+        "Сначала оставить допустимые записи. При равной величине в убывающем отчёте сохраняется порядок прибытия."
+      ],
+      "steps": [],
+      "input": "Целый порог, n от 0 до 15, затем пары метка число.",
+      "output": "Метки через пробел или empty.",
+      "constraints": "При равных значениях сохраняйте порядок ввода.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "5\n4\nb 5\nx 9\na 5\nz 2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n4\nb 5\nx 9\na 5\nz 2\n",
+          "output": "x b a\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "4\n0\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "9\n2\nfirst 9\nother 8\n",
+          "output": "first\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

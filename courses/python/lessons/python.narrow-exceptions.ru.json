@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.narrow-exceptions",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "Узкие обработчики исключений",
+  "goal": "Сузьте try до одной операции и проверьте, что одноимённый сбой следующего шага остаётся заметным.",
+  "prerequisites": [
+    {
+      "lessonId": "python.data-errors-vs-bugs",
+      "text": "Понимаете разницу между неверным вводом и дефектом после проверки."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-narrow-exceptions",
+      "term": "Узкий обработчик",
+      "aliases": [
+        "try",
+        "except",
+        "else"
+      ],
+      "definition": "except обрабатывает исключения из тела try. else выполняется после успешного try. Ошибка внутри else не попадает в тот же except.",
+      "simple": "Сообщение «не число» верно для int(raw), но не для каждого ValueError. Отведите преобразованию отдельный try.",
+      "purpose": "Сузьте try до одной операции и проверьте, что одноимённый сбой следующего шага остаётся заметным.",
+      "conditions": "У try должна быть понятная причина перехвата. Если в блоке остаются разные операции, проверьте отказ каждой.",
+      "form": "try:\n    count = int(raw)\nexcept ValueError:\n    reject()\nelse:\n    process(count)",
+      "example": "def price(units):\n    if units == 7:\n        raise ValueError(\"missing rate\")\n    return units * 2\n\ndef handle(raw):\n    try:\n        units = int(raw)\n    except ValueError:\n        print(\"bad-input\")\n    else:\n        print(price(units))\n\nfor _ in range(2):\n    try:\n        handle(input())\n    except ValueError:\n        print(\"price-error\")\n",
+      "breakdown": [
+        "Первый ValueError появляется внутри try функции handle.",
+        "Второй выходит из else. Смена сообщения показывает иную границу."
+      ],
+      "observation": "bad-input\nprice-error\n",
+      "mistake": "Если корректное число получает bad-input, найдите действие после int, которое попало внутрь широкого try.",
+      "lessons": [
+        "python.narrow-exceptions"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Конструкция try",
+        "url": "https://docs.python.org/3.12/reference/compound_stmts.html#the-try-statement"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Одно имя исключения, разные причины",
+      "paragraphs": [
+        "Сообщение «не число» верно для int(raw), но не для каждого ValueError. Отведите преобразованию отдельный try.",
+        "После успешного int используйте else. Ошибка расчёта из else не подпадает под except конвертации.",
+        "Ошибка до try тоже не обрабатывается этим except. Включайте чтение только если EOF входит в объявленный отказ."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Два запуска одного обработчика",
+      "paragraphs": [
+        "Внешняя демонстрационная обвязка показывает price-error отдельно. Сначала проследите управление вручную."
+      ],
+      "code": {
+        "source": "def price(units):\n    if units == 7:\n        raise ValueError(\"missing rate\")\n    return units * 2\n\ndef handle(raw):\n    try:\n        units = int(raw)\n    except ValueError:\n        print(\"bad-input\")\n    else:\n        print(price(units))\n\nfor _ in range(2):\n    try:\n        handle(input())\n    except ValueError:\n        print(\"price-error\")\n",
+        "stdin": "wrong\n7\n",
+        "output": "bad-input\nprice-error\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первый ValueError появляется внутри try функции handle.",
+        "Второй выходит из else. Смена сообщения показывает иную границу."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Переместите одну строку",
+      "paragraphs": [
+        "Переместите print(price(units)) сразу после int в try. Предскажите, как изменится второй результат до запуска.",
+        "Широкий try ошибочно выдаст bad-input даже для 7. Отличие заметно только на сценарии, где ввод принят, а расчёт сломан."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Проверьте область try",
+      "paragraphs": [
+        "Если корректное число получает bad-input, найдите действие после int, которое попало внутрь широкого try.",
+        "У try должна быть понятная причина перехвата. Если в блоке остаются разные операции, проверьте отказ каждой."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на формат отчёта",
+      "paragraphs": [
+        "Куда поместить форматирование с собственным возможным ValueError?",
+        "После try преобразования или в else. Сообщение о формате отчёта не следует объявлять ошибкой числа."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Доказывает ли поздний ValueError, что «12» не число?",
+      "feedback": "Нет. Уточните, какая операция вызвала исключение.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что произойдёт, если price поднимает ValueError в else?",
+      "options": [
+        "Его поймает except после int",
+        "Оно выйдет из handle",
+        "else запустится повторно"
+      ],
+      "correct": 1,
+      "feedback": [
+        "except связан с телом try.",
+        "Верно. Далее решение принимает внешняя обвязка.",
+        "Повторного выполнения else нет."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Куда поместить форматирование с собственным возможным ValueError?",
+      "feedback": "После try преобразования или в else. Сообщение о формате отчёта не следует объявлять ошибкой числа.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.narrow-exceptions-skill",
+    "prerequisites": [
+      "python.data-errors-vs-bugs"
+    ]
+  },
+  "teaching": {
+    "scene": "Терминал пишет «введите целое» даже при внутреннем сбое расчёта. И конвертация, и расчёт могут вызвать ValueError, но исправлять нужно разные вещи.",
+    "predict": {
+      "prompt": "Ввод wrong и 7 идёт двумя строками. На каком вызове сработает except внутри handle?",
+      "answer": "wrong приводит к ошибке int. Для 7 int успешен, и исключение из price в else перехватывает внешняя обвязка."
+    },
+    "syntax": {
+      "termId": "python-narrow-exceptions",
+      "form": "try:\n    count = int(raw)\nexcept ValueError:\n    reject()\nelse:\n    process(count)",
+      "example": "def price(units):\n    if units == 7:\n        raise ValueError(\"missing rate\")\n    return units * 2\n\ndef handle(raw):\n    try:\n        units = int(raw)\n    except ValueError:\n        print(\"bad-input\")\n    else:\n        print(price(units))\n\nfor _ in range(2):\n    try:\n        handle(input())\n    except ValueError:\n        print(\"price-error\")\n",
+      "explanation": "except обрабатывает исключения из тела try. else выполняется после успешного try. Ошибка внутри else не попадает в тот же except.",
+      "mistake": "Если корректное число получает bad-input, найдите действие после int, которое попало внутрь широкого try."
+    },
+    "practice": {
+      "strategy": "Проверьте ошибку преобразования отдельно от сбоя расчёта.",
+      "diagnosis": "Если корректное число получает bad-input, найдите действие после int, которое попало внутрь широкого try."
+    },
+    "apply": {
+      "prompt": "Куда поместить форматирование с собственным возможным ValueError?",
+      "answer": "После try преобразования или в else. Сообщение о формате отчёта не следует объявлять ошибкой числа."
+    },
+    "application": {
+      "prompt": "Куда поместить форматирование с собственным возможным ValueError?",
+      "answer": "После try преобразования или в else. Сообщение о формате отчёта не следует объявлять ошибкой числа.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.data-errors-vs-bugs",
+      "prompt": "Доказывает ли поздний ValueError, что «12» не число?",
+      "answer": "Нет. Уточните, какая операция вызвала исключение."
+    },
+    "bridge": {
+      "lessonId": "python.domain-exceptions",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.narrow-exceptions.task-1",
+    "title": "Квадрат после чтения",
+    "task": "Посчитайте квадрат только после успешного преобразования.",
+    "input": "Одна строка.",
+    "output": "square N или invalid.",
+    "constraints": "Допустима отрицательная целая запись.",
+    "hint": "Поместите int в try.",
+    "hints": [
+      "Поместите int в try.",
+      "Перехватите ValueError.",
+      "Печатайте квадрат в else."
+    ],
+    "criteria": [
+      "Вывод квадрата не входит в обработчик преобразования."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "raw = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "-7\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "-7\n",
+        "output": "square 49\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Отрицательное"
+      },
+      {
+        "input": "0\n",
+        "output": "square 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Ноль"
+      },
+      {
+        "input": "3.5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Дробная запись"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.narrow-exceptions.task-1",
+      "title": "Квадрат после чтения",
+      "task": "Посчитайте квадрат только после успешного преобразования.",
+      "input": "Одна строка.",
+      "output": "square N или invalid.",
+      "constraints": "Допустима отрицательная целая запись.",
+      "hint": "Поместите int в try.",
+      "hints": [
+        "Поместите int в try.",
+        "Перехватите ValueError.",
+        "Печатайте квадрат в else."
+      ],
+      "criteria": [
+        "Вывод квадрата не входит в обработчик преобразования."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "raw = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "-7\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "-7\n",
+          "output": "square 49\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отрицательное"
+        },
+        {
+          "input": "0\n",
+          "output": "square 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ноль"
+        },
+        {
+          "input": "3.5\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Дробная запись"
+        }
+      ]
+    },
+    {
+      "id": "python.narrow-exceptions.task-2",
+      "title": "Исправьте тариф",
+      "task": "Сохраните price и внешнюю обвязку. Исправьте ошибочную ширину try в handle.",
+      "input": "Одна строка для int.",
+      "output": "Стоимость целым, bad-input или price-error.",
+      "constraints": "Ставка 2. Для 7 price вызывает ValueError.",
+      "hint": "Найдите оба потенциальных ValueError.",
+      "hints": [
+        "Найдите оба потенциальных ValueError.",
+        "Только int остаётся в try.",
+        "Вызов price переносится в else."
+      ],
+      "criteria": [
+        "Две ошибки дают разные сообщения."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def price(units):\n    if units == 7:\n        raise ValueError(\"missing rate\")\n    return units * 2\n\ndef handle(raw):\n    try:\n        print(price(int(raw)))\n    except ValueError:\n        print(\"bad-input\")\n\ntry:\n    handle(input())\nexcept ValueError:\n    print(\"price-error\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7\n",
+          "output": "price-error\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Сбой тарифа"
+        },
+        {
+          "input": "oops\n",
+          "output": "bad-input\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Неверная строка"
+        },
+        {
+          "input": "6\n",
+          "output": "12\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Рабочий тариф"
+        }
+      ]
+    },
+    {
+      "id": "python.narrow-exceptions.task-3",
+      "title": "EOF и пустая строка",
+      "task": "Различите отсутствие линии и реально полученную пустую строку.",
+      "input": "Ноль или одна строка.",
+      "output": "missing при EOF, invalid при неудачном int, иначе value N.",
+      "constraints": "Ноль допустим.",
+      "hint": "input может вызвать EOFError.",
+      "hints": [
+        "input может вызвать EOFError.",
+        "Ошибка int имеет другой тип.",
+        "Пустая строка сама по себе была прочитана."
+      ],
+      "criteria": [
+        "Пустой stdin и пустая первая строка различаются."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: read and convert separately\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ничего нет"
+        },
+        {
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустая строка"
+        },
+        {
+          "input": "0\n",
+          "output": "value 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Корректный ноль"
+        }
+      ]
+    },
+    {
+      "id": "python.narrow-exceptions.task-4",
+      "title": "Три результата деления",
+      "task": "Проверьте форму и числа раньше деления. Нулевому делителю дайте отдельный ответ.",
+      "input": "Одна строка с двумя полями.",
+      "output": "quotient N, invalid или zero-divisor.",
+      "constraints": "Оба числа 0–100, поля разделены пробелом.",
+      "hint": "Распаковка двух результатов тоже может вызвать ValueError.",
+      "hints": [
+        "Распаковка двух результатов тоже может вызвать ValueError.",
+        "Проверка диапазона идёт после целых.",
+        "Отклоняйте ноль до //."
+      ],
+      "criteria": [
+        "Нулевая вместимость не смешивается с ошибкой преобразования."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "fields = input().split()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "7 2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "7 2\n",
+          "output": "quotient 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Целые группы"
+        },
+        {
+          "input": "9 0\n",
+          "output": "zero-divisor\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нулевой делитель"
+        },
+        {
+          "input": "9 box\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Неверное поле"
+        },
+        {
+          "input": "9 2 1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Лишнее поле"
+        }
+      ]
+    }
+  ]
+}

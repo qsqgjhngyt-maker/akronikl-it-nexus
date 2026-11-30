@@ -92,6 +92,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Проверяйте контракт по независимым инвариантам",
+      "paragraphs": [
+        "Разбейте решение на три части: принять поля, вычислить данные, оформить вывод. Готовая read_numbers задаёт границу допустимого ввода. Пока она вернула отказ или вместимость равна нулю, ни деление, ни вычисление цены не нужны. Отдельная строка invalid позволяет отличить отказ от допустимого пустого заказа.",
+        "Проверьте коробки обратным счётом: boxes × capacity + loose = quantity, причём loose строго меньше capacity. Цена проверяется независимо: quantity × unit_cost. При вводе 7 125 3 упаковка учитывает 6 и 1, цена учитывает все 7. Если получено 750, в формулу попали только упакованные детали.",
+        "Преобразуйте quantity к long до умножения. Тогда оба операнда участвуют в вычислении с диапазоном long. На границе 500 × 1000 нужно получить 500000, а printf принимает long по %ld. Приведение уже рассчитанного произведения не увеличивает диапазон, в котором вычислялась сама операция.",
+        "Выберите тесты с разной целью. Заказ 0 350 4 проверяет допустимые нули. Ввод 12 0 4 проверяет полные коробки и нулевую цену. Верхняя граница проверяет тип. Лишнее поле проверяет, что принята ровно договорённая структура. После чисел сравните порядок, подписи, пробелы и перевод каждой строки."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Случаи, которые легко пропустить",
       "paragraphs": [
@@ -104,7 +114,8 @@
       "title": "От компактной записи к карточке",
       "paragraphs": [
         "У кладовщика две строки, а следующий экран ждёт три с фиксированными подписями. Вычисления и формат ответа проверяются отдельно.",
-        "Запишите ожидания для обычного, граничного и неверного ввода. Вместимость 0 нужно отвергнуть до вычисления, а заказ из 0 деталей поддержать."
+        "Запишите ожидания для обычного, граничного и неверного ввода. Вместимость 0 нужно отвергнуть до вычисления, а заказ из 0 деталей поддержать.",
+        "Самостоятельный проверочный заказ: 3 детали по 40 центов, коробка на 8. Сначала решите, можно ли выполнить заказ без полной коробки, затем запишите три строки и сравните с запуском. Такой тест ловит завышенное число коробок и оплату только упакованных деталей."
       ]
     }
   ],
@@ -296,6 +307,45 @@
     ],
     "exercises": [
       {
+        "title": "Расчёт для неполной коробки",
+        "task": "Предскажите и проверьте карточку при вводе 10 35 4. Подтвердите обе величины упаковки обратным подсчётом, затем посчитайте оплату.",
+        "criteria": [
+          "Получаются boxes: 2, loose: 2, total: 350 cents.",
+          "Оплата включает и две неупакованные детали."
+        ],
+        "hints": [
+          "Две полные коробки учитывают восемь деталей.",
+          "Цену умножайте на исходное количество, а не на число в коробках."
+        ],
+        "answer": "2 × 4 + 2 = 10. Цена 10 × 35 = 350 центов. 280 означало бы, что оплата остатка забыта."
+      },
+      {
+        "title": "Допустимые нули и отказ",
+        "task": "Проверьте 0 125 3, затем 7 0 3, затем 7 125 0. В журнале укажите, почему ноль имеет разный смысл в каждом поле.",
+        "criteria": [
+          "Первый ввод даёт нулевые поля, второй — 2 коробки, 1 остаток и цену 0.",
+          "Третий печатает только invalid."
+        ],
+        "hints": [
+          "Нулевое количество или цена согласуются с договором.",
+          "Вместимость должна оставаться положительной до деления."
+        ],
+        "answer": "Первые два случая разрешены: в них остаётся единица группировки 3. В последнем делить недопустимо, поэтому программа останавливается на проверке."
+      },
+      {
+        "title": "Лишнее поле и предел типа",
+        "task": "Сравните строки 500 1000 100 и 500 1000 100 1. В первой назовите место преобразования типа, во второй — почему нет частичного результата.",
+        "criteria": [
+          "Первый результат: boxes: 5, loose: 0, total: 500000 cents.",
+          "Во втором stdout содержит только invalid."
+        ],
+        "hints": [
+          "Приведение влияет на операнд до умножения.",
+          "После ожидаемых полей не должно оставаться ещё одного числа."
+        ],
+        "answer": "Произведение в long даёт 500000; вывод использует %ld. Лишнее поле нарушает договор до выполнения любой части карточки."
+      },
+      {
         "title": "Перенесите правило",
         "task": "Подберите две допустимые строки с одинаковым количеством и ценой, но разной вместимостью. Добейтесь разной упаковки и объясните, почему стоимость сохранилась.",
         "criteria": [
@@ -304,7 +354,116 @@
           "Указана связь суммы с количеством и ценой."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · карточка комплектации заказа",
+      "goal": "Рассчитайте полные коробки, остаток, стоимость и число отправляемых коробок. Подтвердите расчёты на неполном и пустом заказе.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. Введите на первой строке до 79 байтов: количество 0…500, цену в центах 0…1000 и вместимость коробки 1…100, разделяя числа пробелами. Поздние строки не используются.",
+        "Сначала рассчитайте целое частное и остаток. В карточке эти числа остаются отдельными. Затем определите число отправляемых коробок: к полным прибавляется одна только при ненулевом остатке.",
+        "Запустите заготовку для 7 125 3 и 4 125 2. У первой строки есть остаток. Исправьте вычисление ship, сохранив арифметику стоимости в long.",
+        "Проверьте ноль, цену на верхней границе и неверную вместимость 0. Для каждого входа сравните все строки, а при отказе убедитесь, что карточка не печатается.",
+        "Подберите собственную пару заказов одной стоимости: один с остатком и один без. Объясните, какая строка помогает различить упаковку."
+      ],
+      "evidence": [
+        "Исходник отдельной лабораторной и таблица ожидаемого и полученного вывода.",
+        "Для каждой проверки выписаны заполненные коробки, остаток, стоимость и отправка.",
+        "Есть пример с ошибочным форматом, который закончился до расчёта."
+      ],
+      "check": "7 125 3 даёт boxes: 2, loose: 1, total: 875 cents, ship: 3. 4 125 2 даёт boxes: 2, loose: 0, total: 500 cents, ship: 2.",
+      "hint": "При остатке 0 не добавляйте контейнер, иначе прибавьте один. Удобно записать bundles + (loose != 0).",
+      "criteria": [
+        "Выводите четыре строки в точном порядке boxes, loose, total, ship. Между названием и числом двоеточие и пробел. В третьей строке за числом следует пробел и cents.",
+        "На неверном входе вывод только invalid. На корректном нуле число коробок, остаток, цена и отправка равны нулю."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdlib.h>\n\nstatic int read_numbers(int values[], const int maxima[], int count);\n\nint main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"boxes: %d\\n\", bundles);\n    printf(\"loose: %d\\n\", loose);\n    printf(\"total: %ld cents\\n\", cents);\n    int shipped = bundles /* TODO: include a partial box. */;\n    printf(\"ship: %d\\n\", shipped);\n    return 0;\n}\n\nstatic int read_numbers(int values[], const int maxima[], int count)\n{\n    char line[80];\n    int length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == (int)sizeof line - 1) { return 0; }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) { return 0; }\n    line[length] = '\\0';\n    char *cursor = line;\n    for (int i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < 0 || value > maxima[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) { return 0; }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) { ++cursor; }\n    return *cursor == '\\0';\n}\n"
+        }
+      ],
+      "stdin": "7 125 3\n",
+      "cases": [
+        {
+          "label": "Неполная последняя коробка",
+          "input": "7 125 3\n",
+          "output": "boxes: 2\nloose: 1\ntotal: 875 cents\nship: 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Все коробки полны",
+          "input": "4 125 2\n",
+          "output": "boxes: 2\nloose: 0\ntotal: 500 cents\nship: 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой заказ",
+          "input": "0 999 8\n",
+          "output": "boxes: 0\nloose: 0\ntotal: 0 cents\nship: 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Максимальные количество и цена",
+          "input": "500 1000 100\n",
+          "output": "boxes: 5\nloose: 0\ntotal: 500000 cents\nship: 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Одно бесплатное изделие",
+          "input": "1 0 100\n",
+          "output": "boxes: 0\nloose: 1\ntotal: 0 cents\nship: 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нулевая вместимость",
+          "input": "7 125 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Лишнее поле",
+          "input": "7 125 3 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Превышен предел цены",
+          "input": "7 1001 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Следующая строка игнорируется",
+          "input": "5 2 2\nextra\n",
+          "output": "boxes: 2\nloose: 1\ntotal: 10 cents\nship: 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdlib.h>\n\nstatic int read_numbers(int values[], const int maxima[], int count);\n\nint main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"boxes: %d\\n\", bundles);\n    printf(\"loose: %d\\n\", loose);\n    printf(\"total: %ld cents\\n\", cents);\n    int shipped = bundles + (loose != 0);\n    printf(\"ship: %d\\n\", shipped);\n    return 0;\n}\n\nstatic int read_numbers(int values[], const int maxima[], int count)\n{\n    char line[80];\n    int length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == (int)sizeof line - 1) { return 0; }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) { return 0; }\n    line[length] = '\\0';\n    char *cursor = line;\n    for (int i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < 0 || value > maxima[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) { return 0; }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) { ++cursor; }\n    return *cursor == '\\0';\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.first-console-project",
@@ -313,5 +472,29 @@
       "c.read-compiler-diagnostics",
       "c.output-formatting"
     ]
+  },
+  "teaching": {
+    "scene": "Склад должен упаковать весь заказ и выставить счёт за каждую деталь. По одной входной строке получите упаковку и общую цену в центах, затем проверьте их независимо.",
+    "predict": {
+      "prompt": "Во входе примера 5, 80 и 2. Сколько полных упаковок и свободных деталей попадёт в первую строку? Какая цена должна появиться во второй?",
+      "answer": "При вместимости 2 в две упаковки уходят 4 детали, остаётся 1. Заплатить нужно за 5 × 80 = 400 центов. Вывод состоит из 2 bundles, 1 loose и 400 cents."
+    },
+    "apply": {
+      "prompt": "При количестве 8, цене 45 и вместимости 3 предскажите две величины упаковки и сумму. Какой тест отдельно проверит запрет нулевой вместимости?",
+      "answer": "Две упаковки содержат 6 деталей, остаётся 2, стоимость равна 360 центам. Повторите ввод с вместимостью 0 и ожидайте только invalid."
+    },
+    "practice": {
+      "strategy": "Заполните две колонки на бумаге: вычисленные числа и подписи для трёх строк. Начните с одного допустимого заказа, в котором остаётся неполная коробка. Затем проверьте заказ без деталей и недопустимую вместимость.",
+      "diagnosis": "Если итог для семи деталей считается только по шести упакованным, проверьте, участвует ли полное количество в умножении. Если появляется вывод при вместимости 0, проверьте ветку отказа перед делением."
+    },
+    "syntax": {
+      "termId": "contract",
+      "form": "int full = quantity / capacity;\nint loose = quantity % capacity;\nlong cents = (long)quantity * price;",
+      "example": "int quantity = 8, capacity = 3, price = 45;\nlong cents = (long)quantity * price;",
+      "explanation": "Допустимый вход задаёт три числа в указанном порядке. Операции разбиения работают с вместимостью, а умножение считает стоимость всех деталей. Преобразование до `*` выполняет произведение в long.",
+      "mistake": "Умножение только числа коробок или упакованных деталей даёт другую стоимость. В формулу входит исходное количество.",
+      "application": "Составляйте явный входной и выходной договор для программы с несколькими результатами и отдельно доказывайте корректность каждого расчёта."
+    },
+    "focus": "int main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"%d bundles, %d loose\\n\", bundles, loose);\n    printf(\"%ld cents\\n\", cents);\n    return 0;\n}"
   }
 }

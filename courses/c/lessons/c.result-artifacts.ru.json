@@ -50,7 +50,8 @@
     {
       "title": "Сводка по двум измерениям",
       "paragraphs": [
-        "В reading.tsv две строки: 7, TAB, 3, LF и 8, TAB, 0, LF. В таблице отчёта должны появиться заголовок и одна строка данных. Предскажите количество и сумму."
+        "В reading.tsv две строки: 7, TAB, 3, LF и 8, TAB, 0, LF. В таблице отчёта должны появиться заголовок и одна строка данных. Предскажите количество и сумму.",
+        "Проверьте сводку как получатель. Сначала назовите смысл двух колонок, затем предскажите точные разделители. Одно совпавшее число ещё не доказывает, что получена таблица с заголовком и отдельной строкой данных."
       ],
       "steps": [
         "Проверьте две записи. Получите count 2 и total 3. Закройте вход.",
@@ -103,6 +104,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Проверяйте stdout и файл как разные результаты",
+      "paragraphs": [
+        "В разобранном примере две записи дают количество 2 и сумму 3. В totals.tsv попадает records TAB total LF, затем 2 TAB 3 LF. Наблюдайте количество байтов отдельно от количества учётных строк.",
+        "В задании имя результата stock-totals.tsv. Заголовок обязателен, между колонками ровно один TAB. Похожий вывод на экране ничего не доказывает о существовании этого файла и о байтах разделителей.",
+        "Подготовьте итог полностью после принятия входа и закрытия источника, прежде чем открывать результат на запись. Неверная строка даст invalid line N и не должна создавать новый отчёт.",
+        "fprintf и fclose могут выявить разные сбои. Даже запись в буфер ещё не означает, что файл успешно принят. Успешный статус выводится после обеих проверок, а сохранение результата в учебном проекте остаётся отдельным действием."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Убедиться, что ok соответствует файлу",
       "paragraphs": [
@@ -114,7 +125,8 @@
       "id": "transfer",
       "title": "Сравнить отчёты из двух независимых запусков",
       "paragraphs": [
-        "Не сохраняйте первый отчёт в редактор до сравнения. В отдельной копии замените значение второй записи на некорректное и запустите снова. Предскажите, почему окно нового запуска не может предлагать отчёт старого, даже если ранее он был скачан."
+        "Не сохраняйте первый отчёт в редактор до сравнения. В отдельной копии замените значение второй записи на некорректное и запустите снова. Предскажите, почему окно нового запуска не может предлагать отчёт старого, даже если ранее он был скачан.",
+        "Для проверки отчёта полезны два результата: утверждение о вычисленной сумме и отдельно сравнение фактических TAB и LF. Начните с подтверждения пути и самого файла."
       ]
     }
   ],
@@ -295,8 +307,35 @@
       "При неверной второй строке — invalid line 2, код 1, дельта пуста и действий со старым результатом нет.",
       "До явного сохранения нового отчёта нет в файлах чистой учебной копии. После подтверждения сохранения проверьте, что в рабочей области открываются обе строки."
     ],
-    "hint": "Используйте fprintf(report, \"records\\ttotal\\n%zu\\t%ld\\n\", summary.count, summary.total). Отрицательный результат означает отказ записи.",
+    "hint": "На бумаге разделите отчёт на две строки. Заголовок содержит постоянные подписи, вторая строка берёт два числа из сводки. В разобранном примере сравните проверку записи с отдельной проверкой закрытия.",
     "exercises": [
+      {
+        "title": "Выпишите байты результата",
+        "task": "Для двух рядов 12 TAB 8 LF и 26 TAB 3 LF выпишите обе строки stock-totals.tsv с явными обозначениями TAB и LF.",
+        "hints": [
+          "Сумма равна 8 + 3.",
+          "Заголовок не зависит от содержимого входа."
+        ],
+        "answer": "Файл содержит records TAB total LF затем 2 TAB 11 LF. stdout ровно ok с LF при успешном закрытии."
+      },
+      {
+        "title": "Почините запись перед закрытием",
+        "task": "В заготовке failed равен 0, но записей в report нет. Заполните fprintf и проверьте статус закрытия после неё.",
+        "hints": [
+          "Для count нужен %zu, для total — %ld.",
+          "Код fprintf меньше 0 означает ошибку."
+        ],
+        "answer": "Запишите заголовок и числа в одном fprintf(report, ...) и установите failed из сравнения < 0. fclose выполняется отдельно перед ok."
+      },
+      {
+        "title": "Доказательство отсутствующего файла",
+        "task": "Подайте вторую строку с ID, повторяющим первый. Почему тест надо выполнять в чистой копии, где файла отчёта ещё нет?",
+        "hints": [
+          "Дубликат выявляется до открытия назначения.",
+          "Старый файл мог остаться от предыдущего успешного запуска."
+        ],
+        "answer": "Ожидается invalid line 2, код 1 и ни одного нового отчёта. Чистая копия позволяет доказать, что ошибка не создала файл."
+      },
       {
         "title": "Отказ после удачного отчёта",
         "task": "Скачайте удачный результат, сохраните его в учебный проект и убедитесь, что файл виден в редакторе. Затем замените количество второй записи на 3junk и запустите снова. Сравните список результатов этого запуска и ранее сохранённый файл.",
@@ -314,6 +353,198 @@
         "languageId": "c",
         "standard": "C17"
       }
+    },
+    "lab": {
+      "title": "Лабораторная модуля · проверяемый файл сводки склада",
+      "goal": "Проверьте входной файл, добавьте максимальное количество к сводке и подтвердите точные байты полученного TSV.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. Используйте input/stock.tsv из списка файлов. Стандартный ввод пуст. У этой работы свой отчёт stock-audit.tsv.",
+        "Запишите правила входа: до 64 уникальных строк, каждая содержит ID 1…9999, один TAB, количество 0…999 и завершающий LF. До LF допускается не больше 24 байтов. Все числовые поля состоят только из цифр.",
+        "В заготовке обновляйте greatest только после принятия строки и только для большего количества. Пустой файл имеет количество записей, сумму и максимум 0. Перед открытием отчёта проверьте завершение чтения и закрытие источника.",
+        "Для 12 TAB 8 LF, 26 TAB 3 LF выпишите заголовок records TAB total TAB max-quantity LF и вторую строку 2 TAB 11 TAB 8 LF. Сравните stdout, код завершения и байты stock-audit.tsv.",
+        "Подайте пустой файл, строку с CRLF и дубликат. Используйте новую копию без ранее созданного stock-audit.tsv. Подтвердите, что ошибка не создала выходной файл, а нулевая корректная сводка создала.",
+        "Сохраните успешный результат в проекте после сравнения. Откройте его отдельно и сверяйте с исходником, который не должен измениться."
+      ],
+      "evidence": [
+        "Сохранённые исходный TSV, итоговый TSV, код и таблица входов и выходов.",
+        "Для успеха проверены TAB, LF и отсутствие дополнительных байтов. Для отказа проверено отсутствие нового отчёта.",
+        "Все проверки содержат код завершения и содержимое исходного файла до и после."
+      ],
+      "check": "Два ряда 12 TAB 8 LF и 26 TAB 3 LF дают ok, код 0 и отчёт с данными 2 TAB 11 TAB 8 LF. Дубликат во второй строке даёт invalid line 2, код 1 и не создаёт отчёт.",
+      "hint": "После увеличения total сравните принятое количество с summary->greatest. Используйте %d для наибольшего количества.",
+      "criteria": [
+        "На valid-файле выводите ok только после успешной записи и закрытия. Точный заголовок records TAB total TAB max-quantity LF, затем числа count, total, greatest с TAB и LF.",
+        "Первый неверный ряд даёт invalid line N и код 1 до создания результата. Файл источника не меняется.",
+        "Пропущенный вход даёт open-input-error. Ошибки чтения и закрытия источника сохраняют свои статусы, как в задании урока. Чистый вход с нулём рядов создаёт сводку из трёх нулей."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { MAX_RECORDS = 64, MAX_LINE = 24 };\nenum LineStatus { LINE_OK, LINE_END, LINE_INVALID, LINE_IO_ERROR };\nenum SummaryStatus { SUMMARY_OK, SUMMARY_INVALID, SUMMARY_IO_ERROR };\n\nstruct Summary {\n    size_t count;\n    long total;\n    int greatest;\n};\n\nstatic enum LineStatus read_line(FILE *stream, char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    for (;;) {\n        int ch = fgetc(stream);\n        if (ch == EOF) {\n            if (ferror(stream)) {\n                return LINE_IO_ERROR;\n            }\n            return length == 0 ? LINE_END : LINE_INVALID;\n        }\n        if (ch == '\\n') {\n            line[length] = '\\0';\n            return LINE_OK;\n        }\n        if (ch == '\\0' || ch > 127 || length == MAX_LINE) {\n            return LINE_INVALID;\n        }\n        line[length++] = (char)ch;\n    }\n}\n\nstatic int read_number(const char *text, char **end, int maximum)\n{\n    if (*text < '0' || *text > '9') {\n        return -1;\n    }\n    errno = 0;\n    long value = strtol(text, end, 10);\n    if (errno == ERANGE || value > maximum) {\n        return -1;\n    }\n    return (int)value;\n}\n\nstatic int read_record(const char *line, int *id, int *value)\n{\n    char *end;\n    *id = read_number(line, &end, 9999);\n    if (*id < 1 || *end != '\\t') {\n        return 0;\n    }\n    *value = read_number(end + 1, &end, 999);\n    if (*value < 0) {\n        return 0;\n    }\n    return *end == '\\0';\n}\n\nstatic enum SummaryStatus summarize(FILE *stream, struct Summary *summary)\n{\n    int ids[MAX_RECORDS];\n    char line[MAX_LINE + 1];\n    for (;;) {\n        enum LineStatus status = read_line(stream, line);\n        if (status == LINE_END) {\n            return SUMMARY_OK;\n        }\n        if (status == LINE_IO_ERROR) {\n            return SUMMARY_IO_ERROR;\n        }\n        int id;\n        int value;\n        if (status == LINE_INVALID || summary->count == MAX_RECORDS ||\n            !read_record(line, &id, &value)) {\n            return SUMMARY_INVALID;\n        }\n        for (size_t i = 0; i < summary->count; ++i) {\n            if (ids[i] == id) {\n                return SUMMARY_INVALID;\n            }\n        }\n        ids[summary->count++] = id;\n        summary->total += value;\n        /* TODO: update greatest from the accepted quantity. */\n    }\n}\n\nint main(void)\n{\n    FILE *input = fopen(\"input/stock.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-input-error\");\n        return 1;\n    }\n\n    struct Summary summary = {0};\n    enum SummaryStatus status = summarize(input, &summary);\n    int close_status = fclose(input);\n    if (status == SUMMARY_INVALID) {\n        printf(\"invalid line %zu\\n\", summary.count + 1);\n        return 1;\n    }\n    if (status == SUMMARY_IO_ERROR) {\n        puts(\"read-error\");\n        return 1;\n    }\n    if (close_status == EOF) {\n        puts(\"close-input-error\");\n        return 1;\n    }\n\n\n    FILE *report = fopen(\"stock-audit.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\tmax-quantity\\n%zu\\t%ld\\t%d\\n\", summary.count, summary.total, summary.greatest) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");\n    return 0;\n}\n"
+        },
+        {
+          "path": "input/stock.tsv",
+          "content": "12\t8\n26\t3\n"
+        }
+      ],
+      "stdin": "",
+      "cases": [
+        {
+          "label": "Две записи, максимум не последняя",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "12\t8\n26\t3\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t11\t8\n"
+          }
+        },
+        {
+          "label": "Максимум в последней строке",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n8\t999\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t1000\t999\n"
+          }
+        },
+        {
+          "label": "Пустой файл",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": ""
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n0\t0\t0\n"
+          }
+        },
+        {
+          "label": "Нули в допустимых строках",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t0\n8\t0\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n2\t0\t0\n"
+          }
+        },
+        {
+          "label": "Последний ряд без LF",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n8\t2"
+          },
+          "output": "invalid line 2\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Недопустимый CRLF",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\r\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "ID повторён",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\n7\t2\n"
+          },
+          "output": "invalid line 2\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Строка с NUL",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1\u0000\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Отсутствует вход",
+          "input": "",
+          "inputFiles": {},
+          "output": "open-input-error\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Количество выше предела",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "7\t1000\n"
+          },
+          "output": "invalid line 1\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "64 строки",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "1\t1\n2\t1\n3\t1\n4\t1\n5\t1\n6\t1\n7\t1\n8\t1\n9\t1\n10\t1\n11\t1\n12\t1\n13\t1\n14\t1\n15\t1\n16\t1\n17\t1\n18\t1\n19\t1\n20\t1\n21\t1\n22\t1\n23\t1\n24\t1\n25\t1\n26\t1\n27\t1\n28\t1\n29\t1\n30\t1\n31\t1\n32\t1\n33\t1\n34\t1\n35\t1\n36\t1\n37\t1\n38\t1\n39\t1\n40\t1\n41\t1\n42\t1\n43\t1\n44\t1\n45\t1\n46\t1\n47\t1\n48\t1\n49\t1\n50\t1\n51\t1\n52\t1\n53\t1\n54\t1\n55\t1\n56\t1\n57\t1\n58\t1\n59\t1\n60\t1\n61\t1\n62\t1\n63\t1\n64\t9\n"
+          },
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "stock-audit.tsv": "records\ttotal\tmax-quantity\n64\t72\t9\n"
+          }
+        },
+        {
+          "label": "65 строк",
+          "input": "",
+          "inputFiles": {
+            "input/stock.tsv": "1\t1\n2\t1\n3\t1\n4\t1\n5\t1\n6\t1\n7\t1\n8\t1\n9\t1\n10\t1\n11\t1\n12\t1\n13\t1\n14\t1\n15\t1\n16\t1\n17\t1\n18\t1\n19\t1\n20\t1\n21\t1\n22\t1\n23\t1\n24\t1\n25\t1\n26\t1\n27\t1\n28\t1\n29\t1\n30\t1\n31\t1\n32\t1\n33\t1\n34\t1\n35\t1\n36\t1\n37\t1\n38\t1\n39\t1\n40\t1\n41\t1\n42\t1\n43\t1\n44\t1\n45\t1\n46\t1\n47\t1\n48\t1\n49\t1\n50\t1\n51\t1\n52\t1\n53\t1\n54\t1\n55\t1\n56\t1\n57\t1\n58\t1\n59\t1\n60\t1\n61\t1\n62\t1\n63\t1\n64\t9\n65\t1\n"
+          },
+          "output": "invalid line 65\n",
+          "stderr": "",
+          "exitCode": 1,
+          "outputFiles": {}
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { MAX_RECORDS = 64, MAX_LINE = 24 };\nenum LineStatus { LINE_OK, LINE_END, LINE_INVALID, LINE_IO_ERROR };\nenum SummaryStatus { SUMMARY_OK, SUMMARY_INVALID, SUMMARY_IO_ERROR };\n\nstruct Summary {\n    size_t count;\n    long total;\n    int greatest;\n};\n\nstatic enum LineStatus read_line(FILE *stream, char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    for (;;) {\n        int ch = fgetc(stream);\n        if (ch == EOF) {\n            if (ferror(stream)) {\n                return LINE_IO_ERROR;\n            }\n            return length == 0 ? LINE_END : LINE_INVALID;\n        }\n        if (ch == '\\n') {\n            line[length] = '\\0';\n            return LINE_OK;\n        }\n        if (ch == '\\0' || ch > 127 || length == MAX_LINE) {\n            return LINE_INVALID;\n        }\n        line[length++] = (char)ch;\n    }\n}\n\nstatic int read_number(const char *text, char **end, int maximum)\n{\n    if (*text < '0' || *text > '9') {\n        return -1;\n    }\n    errno = 0;\n    long value = strtol(text, end, 10);\n    if (errno == ERANGE || value > maximum) {\n        return -1;\n    }\n    return (int)value;\n}\n\nstatic int read_record(const char *line, int *id, int *value)\n{\n    char *end;\n    *id = read_number(line, &end, 9999);\n    if (*id < 1 || *end != '\\t') {\n        return 0;\n    }\n    *value = read_number(end + 1, &end, 999);\n    if (*value < 0) {\n        return 0;\n    }\n    return *end == '\\0';\n}\n\nstatic enum SummaryStatus summarize(FILE *stream, struct Summary *summary)\n{\n    int ids[MAX_RECORDS];\n    char line[MAX_LINE + 1];\n    for (;;) {\n        enum LineStatus status = read_line(stream, line);\n        if (status == LINE_END) {\n            return SUMMARY_OK;\n        }\n        if (status == LINE_IO_ERROR) {\n            return SUMMARY_IO_ERROR;\n        }\n        int id;\n        int value;\n        if (status == LINE_INVALID || summary->count == MAX_RECORDS ||\n            !read_record(line, &id, &value)) {\n            return SUMMARY_INVALID;\n        }\n        for (size_t i = 0; i < summary->count; ++i) {\n            if (ids[i] == id) {\n                return SUMMARY_INVALID;\n            }\n        }\n        ids[summary->count++] = id;\n        summary->total += value;\n        if (value > summary->greatest) {\n            summary->greatest = value;\n        }\n    }\n}\n\nint main(void)\n{\n    FILE *input = fopen(\"input/stock.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-input-error\");\n        return 1;\n    }\n\n    struct Summary summary = {0};\n    enum SummaryStatus status = summarize(input, &summary);\n    int close_status = fclose(input);\n    if (status == SUMMARY_INVALID) {\n        printf(\"invalid line %zu\\n\", summary.count + 1);\n        return 1;\n    }\n    if (status == SUMMARY_IO_ERROR) {\n        puts(\"read-error\");\n        return 1;\n    }\n    if (close_status == EOF) {\n        puts(\"close-input-error\");\n        return 1;\n    }\n\n\n    FILE *report = fopen(\"stock-audit.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\tmax-quantity\\n%zu\\t%ld\\t%d\\n\", summary.count, summary.total, summary.greatest) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
     }
   },
   "skill": {
@@ -322,5 +553,29 @@
       "c.validate-all-file-records",
       "c.preserve-first-error-clean-up-streams"
     ]
+  },
+  "teaching": {
+    "scene": "Передайте заведующему складом отчёт как отдельный файл. По одному ok нельзя проверить ни его содержимое, ни то, что результат перенесён в проект.",
+    "predict": {
+      "prompt": "Пример читает записи 7 TAB 3 и 8 TAB 0. Какие две строки окажутся в totals.tsv? В каком месте вы увидите ok?",
+      "answer": "Отчёт содержит заголовок records TAB total LF и строку 2 TAB 3 LF. ok появится в stdout после успешной записи и закрытия. Сами строки лежат в totals.tsv."
+    },
+    "apply": {
+      "prompt": "В чистой копии примера замените количество в первой записи на 0, во второй тоже оставьте 0. Какие числа должны попасть в totals.tsv и что останется в stdout? Какие байты проверите после скачивания?",
+      "answer": "В stdout будет ok. Файл содержит records TAB total LF, затем 2 TAB 0 LF. Обе строки входа засчитаны, хотя сумма нулевая. Скачайте именно totals.tsv и сверьте заголовок, одну строку данных, TAB и оба LF."
+    },
+    "practice": {
+      "strategy": "Сперва запишите ожидаемые путь, заголовок и строку данных. Запустите корректный и ошибочный TSV в отдельных состояниях. Проверьте изменения запуска перед загрузкой и отдельным сохранением.",
+      "diagnosis": "Если в stdout ok, но дельта пуста, сравните байты исходного отчёта с ожидаемыми. Если сообщения об успехе нет, найдите этап валидации, записи или закрытия до обсуждения сохранения."
+    },
+    "syntax": {
+      "termId": "delta",
+      "form": "FILE *report = fopen(path, \"wb\");\nif (report == NULL) { return 1; }\nint written = fprintf(report, \"%s\", text);\nint closed = fclose(report);",
+      "example": "int failed = fprintf(report, \"records\\ttotal\\n%zu\\t%ld\\n\",\n                     summary.count, summary.total) < 0;\nint report_close = fclose(report);",
+      "explanation": "C17 записывает файл и возвращает результат закрытия. Дельту показывает среда Nexus: она сопоставляет входные файлы и итог запуска. Одинаковые байты не образуют запись об изменении.",
+      "mistake": "Пустая дельта не означает, что программа не выполнялась. И наличие файла среди результатов запуска само по себе не записывает его в проект.",
+      "application": "Фиксируйте путь, содержимое, код выхода и stdout как отдельные свидетельства. При ошибке входа проверьте отсутствие нового выходного файла в чистой копии."
+    },
+    "focus": "    FILE *report = fopen(\"totals.tsv\", \"wb\");\n    if (report == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    int failed = fprintf(report, \"records\\ttotal\\n%zu\\t%ld\\n\", summary.count, summary.total) < 0;\n    int report_close = fclose(report);\n    if (failed || report_close == EOF) {\n        puts(failed ? \"write-error\" : \"close-output-error\");\n        return 1;\n    }\n    puts(\"ok\");"
   }
 }

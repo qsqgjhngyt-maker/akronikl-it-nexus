@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.constructor-self",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Instance initialization and self",
+  "goal": "Set required fields through __init__ and establish initial state for every instance.",
+  "prerequisites": [
+    {
+      "text": "Create multiple objects with distinct fields.",
+      "lessonId": "python.object-fields"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-init-self",
+      "term": "Instance initialization",
+      "aliases": [
+        "__init__",
+        "self",
+        "constructor",
+        "init"
+      ],
+      "definition": "The first __init__ parameter receives the instance being initialized.",
+      "simple": "The first __init__ parameter receives the instance being initialized.",
+      "purpose": "Set required fields through __init__ and establish initial state for every instance.",
+      "conditions": "__init__ initializes fields and has no value return.",
+      "form": "def __init__(self, number):\n    self.number = number",
+      "example": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+      "breakdown": [
+        "For Locker(12), Python passes the new object as self and 12 as number.",
+        "Locker(7) has a different self."
+      ],
+      "observation": "12 True\n7 False",
+      "mistake": "number = number inside __init__ leaves object state unchanged. Add self before the field you need to keep.",
+      "lessons": [
+        "python.constructor-self"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Class instances",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#class-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "__init__ prepares the instance",
+      "paragraphs": [
+        "The class call creates an object and invokes __init__, passing the new object as self. In Locker(12), 12 arrives as number and self is supplied automatically.",
+        "self.number = number copies the argument into an attribute. The local name number goes away after the call. Use self for values that must remain available."
+      ]
+    },
+    {
+      "id": "initialize",
+      "title": "An instance is ready after the call",
+      "paragraphs": [
+        "Trace which values belong to each locker."
+      ],
+      "code": {
+        "source": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+        "stdin": "",
+        "output": "12 True\n7 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "For Locker(12), Python passes the new object as self and 12 as number.",
+        "Locker(7) has a different self.",
+        "Locker(12) creates an object and self in __init__ refers to that object. Assigning self.number stores 12 on it. Locker(7) runs the same code with a different self. Changing first.opened leaves second.opened False."
+      ]
+    },
+    {
+      "id": "independence",
+      "title": "Each object has its own list",
+      "paragraphs": [
+        "Predict the second list once the first gets an item."
+      ],
+      "code": {
+        "source": "class Tray:\n    def __init__(self):\n        self.items = []\n\nfirst = Tray()\nsecond = Tray()\nfirst.items.append('bolt')\nprint(first.items, second.items)\n",
+        "stdin": "",
+        "output": "['bolt'] []\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The expression [] runs on each invocation of __init__.",
+        "The second list stays empty.",
+        "Every new Tray() evaluates [] anew in __init__. first.items and second.items refer to separate lists. Appending the bolt changes the left side only; the empty right side demonstrates independence."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "number = number inside __init__ leaves object state unchanged. Add self before the field you need to keep.",
+        "If different objects see one list, inspect where it is created. Make a new list in each __init__.",
+        "If a label disappears after __init__, inspect an assignment such as `label = ...`: a local name does not create an attribute. If trays share a list, compare creating it inside __init__ with a single class-level list."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Make the initial state configurable",
+      "paragraphs": [
+        "Revise Locker so a parameter after number supplies opened, with a default of False. What will Locker(2, True) display?",
+        "Number 2 and open state True. Locker(2) still defaults to False."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Where does __init__ get self?",
+      "feedback": "Python passes the new instance during the class call.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How can you save the code argument for later lookup?",
+      "correct": 0,
+      "options": [
+        "self.code = code",
+        "code = code",
+        "return code"
+      ],
+      "feedback": [
+        "This writes an instance attribute.",
+        "This only assigns a local name.",
+        "__init__ cannot return that value."
+      ],
+      "recall": "initialize"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does self.items = [] give two separate lists for two Tray() calls?",
+      "feedback": "Each call has its own self. [] is evaluated separately for each instance, creates a fresh list, and stores it on that instance. Mutating either list therefore leaves the other alone.",
+      "recall": "independence"
+    }
+  ],
+  "skill": {
+    "id": "python.constructor-self-skill",
+    "prerequisites": [
+      "python.object-fields"
+    ]
+  },
+  "teaching": {
+    "scene": "New locker records sometimes miss their number or initial closed state. Initialization puts the required setup in one place.",
+    "predict": {
+      "prompt": "What number does second hold after Locker(7)?",
+      "answer": "7. Its __init__ receives 7 and its own self."
+    },
+    "syntax": {
+      "termId": "python-init-self",
+      "form": "def __init__(self, number):\n    self.number = number",
+      "example": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+      "explanation": "The first __init__ parameter receives the instance being initialized.",
+      "mistake": "number = number inside __init__ leaves object state unchanged. Add self before the field you need to keep."
+    },
+    "practice": {
+      "strategy": "Identify required arguments and fields with fixed initial values.",
+      "diagnosis": "Create two objects and modify one list to confirm independence."
+    },
+    "apply": {
+      "prompt": "Revise Locker so a parameter after number supplies opened, with a default of False. What will Locker(2, True) display?",
+      "answer": "Number 2 and open state True. Locker(2) still defaults to False."
+    },
+    "application": {
+      "prompt": "Revise Locker so a parameter after number supplies opened, with a default of False. What will Locker(2, True) display?",
+      "answer": "Number 2 and open state True. Locker(2) still defaults to False.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-fields",
+      "prompt": "What does second = first change?",
+      "answer": "It binds another name to an existing object."
+    },
+    "bridge": {
+      "lessonId": "python.object-methods",
+      "prompt": "Next put a state-changing action inside the class.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.constructor-self.task-1",
+    "title": "Initialize a ticket",
+    "task": "Store the number and initialize checked to False. Print the number and flag.",
+    "hint": "number is already supplied to __init__.",
+    "hints": [
+      "number is already supplied to __init__.",
+      "Assign both attributes through self.",
+      "Check number 0."
+    ],
+    "criteria": [
+      "Every admitted number has the checked attribute and its initial False value, including 0."
+    ],
+    "steps": [],
+    "input": "One integer number.",
+    "output": "The number and False separated by a space.",
+    "constraints": "Both fields must be ready after Ticket(...).",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Ticket:\n    def __init__(self, number):\n        pass\n\nticket = Ticket(int(input()))\nprint(ticket.number, ticket.checked)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "initialize",
+    "stdin": "12\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "12\n",
+        "output": "12 False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "0 False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "503\n",
+        "output": "503 False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.constructor-self.task-1",
+      "title": "Initialize a ticket",
+      "task": "Store the number and initialize checked to False. Print the number and flag.",
+      "hint": "number is already supplied to __init__.",
+      "hints": [
+        "number is already supplied to __init__.",
+        "Assign both attributes through self.",
+        "Check number 0."
+      ],
+      "criteria": [
+        "Every admitted number has the checked attribute and its initial False value, including 0."
+      ],
+      "steps": [],
+      "input": "One integer number.",
+      "output": "The number and False separated by a space.",
+      "constraints": "Both fields must be ready after Ticket(...).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Ticket:\n    def __init__(self, number):\n        pass\n\nticket = Ticket(int(input()))\nprint(ticket.number, ticket.checked)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "initialize",
+      "stdin": "12\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "12\n",
+          "output": "12 False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0 False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "503\n",
+          "output": "503 False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-2",
+      "title": "Fix the missing attribute",
+      "task": "Repair NameTag initialization. Print the stored label.",
+      "hint": "Distinguish a local name from an attribute.",
+      "hints": [
+        "Distinguish a local name from an attribute.",
+        "self selects the instance.",
+        "Keep the original text."
+      ],
+      "criteria": [
+        "The label remains an instance field after __init__ returns. Empty text remains empty."
+      ],
+      "steps": [],
+      "input": "One label line, possibly containing spaces.",
+      "output": "The original line in full.",
+      "constraints": "The output reads tag.label.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class NameTag:\n    def __init__(self, label):\n        label = label\n\ntag = NameTag(input())\nprint(tag.label)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "Blue bay\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "Blue bay\n",
+          "output": "Blue bay\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "Мастерская\n",
+          "output": "Мастерская\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-3",
+      "title": "Trays with separate contents",
+      "task": "Read two groups of items. Store their lists in separate trays and print each length.",
+      "hint": "Make the list inside __init__.",
+      "hints": [
+        "Make the list inside __init__.",
+        "Append separate inputs to each tray.",
+        "Verify the final append changes the intended object."
+      ],
+      "criteria": [
+        "An empty first tray and two items in the second give 0 2, confirming separate lists."
+      ],
+      "steps": [],
+      "input": "The first tray's item count and that many name lines, then the second tray's count and names.",
+      "output": "Two lengths separated by a space.",
+      "constraints": "Each tray holds 0–5 items, in independent lists.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Tray:\n    def __init__(self):\n        pass\n\ndef filled_tray():\n    tray = Tray()\n    count = int(input())\n    for step in range(count):\n        tray.items.append(input())\n    return tray\n\nfirst, second = filled_tray(), filled_tray()\nprint(len(first.items), len(second.items))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "independence",
+      "stdin": "2\nbolt\nnut\n1\nwasher\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "2\nbolt\nnut\n1\nwasher\n",
+          "output": "2 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "0\n2\ntape\ntape\n",
+          "output": "0 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "1\nкабель\n0\n",
+          "output": "1 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-4",
+      "title": "Default and urgent requests",
+      "task": "Make a Request class with name and priority. Use default priority 1 for the first and the supplied priority for the second. Print both.",
+      "hint": "Set a default priority in the signature.",
+      "hints": [
+        "Set a default priority in the signature.",
+        "Store both attributes.",
+        "Keep an explicitly supplied 0."
+      ],
+      "criteria": [
+        "The first request uses default 1. An explicit 0 for the second request is kept."
+      ],
+      "steps": [],
+      "input": "First name, second name and integer priority on three lines.",
+      "output": "Two name priority lines.",
+      "constraints": "Explicit zero is a priority too.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "card\nnote\n4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "card\nnote\n4\n",
+          "output": "card 1\nnote 4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "pin\nscrew\n0\n",
+          "output": "pin 1\nscrew 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "a\na\n1\n",
+          "output": "a 1\na 1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

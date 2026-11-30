@@ -38,8 +38,10 @@ test('Large tools no longer belong to the critical Home static import graph',asy
 test('Heavy routes load dependencies before render/bind',()=>{
  assert.match(app,/const runtimeReady=!pilot&&\(r\.lesson\|\|r\.practicum\)\?loadSandboxRuntime\(\):null/);
  assert.match(app,/await Promise\.all\(\[courseReady,runtimeReady,r\.lesson&&!pilot\?prepareCppGoldLesson/);
+ assert.match(app,/const editorReady=!pilot&&r\.practicum\?import\('\.\.\/sandbox\/code-studio\.js'\):null/);
+ assert.match(app,/\}\):null,editorReady\]\);cpp=loadedCourse/);
  assert.match(app,/\(await loadGraphicsWorkshop\(\)\)\.graphicsWorkshopMarkup\(t\)/);
- assert.match(app,/\(await loadAdministration\(\)\)\.administrationMarkup\(r\.tab\)/);
+ assert.match(app,/\(await loadAdministration\(\)\)\.administrationMarkup\(r\.tab,prefs\.uiLocale\)/);
 });
 test('Lazy runtime exports preserved',async()=>{
  const sandbox=await import('../sandbox/sandbox.js');

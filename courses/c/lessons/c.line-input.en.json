@@ -47,14 +47,17 @@
       "paragraphs": [
         "A scanner sends one label per line. Five cells leave room for four label bytes and '\\0'. Once the fourth cell is filled, check what comes next: the record boundary or one more data byte.",
         "LF and the CRLF pair end a line. A final line with data can end at EOF. A blank line has a line ending, while an empty stream contains neither a record nor a line ending.",
-        "getchar returns int, which can represent each byte and the separate EOF value. Check that status before converting a byte to char."
+        "getchar returns int, which can represent each byte and the separate EOF value. Check that status before converting a byte to char.",
+        "The overflow flag belongs to the entire record. Even when the reader stops copying bytes to the buffer, it continues to locate the record boundary.",
+        "Picture a three-cell buffer and the bytes A, B, C arriving one by one. After B the buffer already holds the maximum allowed text. C proves the record is too long, but a new record starts only after the delimiter. You discover the length violation and the record boundary at different times."
       ]
     },
     {
       "id": "example",
       "title": "Four bytes, five bytes and the next label",
       "paragraphs": [
-        "The example reads three records with a five-byte buffer. The supplied read_line stores up to four data bytes, consumes the boundary and writes '\\0' inside the buffer. It handles CR as part of the CRLF pair."
+        "The example reads three records with a five-byte buffer. The supplied read_line stores up to four data bytes, consumes the boundary and writes '\\0' inside the buffer. It handles CR as part of the CRLF pair.",
+        "In the full example, keep two counts: the bytes stored in the buffer and the bytes still to read from the stream up to the delimiter. The second includes discarded tail bytes even after the buffer stops growing."
       ],
       "code": {
         "language": "c",
@@ -88,6 +91,16 @@
           "Boundary reached",
           "ok OK"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "A complete record, buffer limit, and following input",
+      "paragraphs": [
+        "line[5] offers four slots for text and one for the terminator. ABCD fills exactly the four text slots and yields ok ABCD. Array capacity includes the terminator; string length does not.",
+        "For ABCDE, the first four bytes are stored. The next byte sets overflow, and the reader continues until the record delimiter. The status long prevents downstream processing of a truncated record.",
+        "After an overlong record, the next call reads the entire following line, such as OK. Stopping on the first excess byte could leave the old tail to be mistaken for a new record.",
+        "LF and a CRLF pair end a record. EOF after data closes the last record too. EOF before reading means there is no new record, while an LF on its own is a record of length zero."
       ]
     },
     {
@@ -306,6 +319,33 @@
     ],
     "exercises": [
       {
+        "title": "At capacity and one beyond",
+        "task": "For the worked example with line[5], supply ABCD, ABCDE, and OK. Record each overflow flag and exact output.",
+        "hints": [
+          "One byte must remain available for the terminator.",
+          "ABCDE is still one record, even though the buffer is smaller."
+        ],
+        "answer": "The flags are 0, 1, and 0. The three lines are ok ABCD, long, and ok OK."
+      },
+      {
+        "title": "Repair exact-limit rejection",
+        "task": "The starter uses used to decide the result, rejecting ABCDEF even though it fits. Repair the choice of long and explain what ABCDEFG checks.",
+        "hints": [
+          "used counts stored bytes only.",
+          "overflow distinguishes full capacity from overflow."
+        ],
+        "answer": "Use overflow ? LINE_LONG : LINE_OK. ABCDEF gives ok ABCDEF; ABCDEFG gives long."
+      },
+      {
+        "title": "Bytes and the final record",
+        "task": "Find the status for ééé and éééé in UTF-8 at a six-byte limit. In both runs, the file ends immediately after the last byte.",
+        "hints": [
+          "Each é takes two bytes in UTF-8.",
+          "EOF closes a record that has already begun."
+        ],
+        "answer": "The first input takes six bytes and gives ok ééé. The second takes eight and gives long. The missing LF does not change the capacity check."
+      },
+      {
         "title": "Try it on your own",
         "task": "In the lesson editor, after saving a copy of main.c in a separate text file, reduce line to three cells. Test AB, ABC and Z in that order. Check the labelled WASI cases against their expected output. Restore your saved main.c after the experiment.",
         "criteria": [
@@ -323,5 +363,29 @@
     "prerequisites": [
       "c.string-termination"
     ]
+  },
+  "teaching": {
+    "scene": "A checkpoint accepts records of up to four bytes. Predict the report for an exact fit, an oversized record and the following record.",
+    "predict": {
+      "prompt": "The example has a five-cell buffer. What three output lines do ABCD, ABCDE and OK produce as separate input lines?",
+      "answer": "It gives ok ABCD, long, ok OK. Four bytes fit with the terminator. The fifth marks an oversized record. The reader drains that record, so OK starts a new one."
+    },
+    "apply": {
+      "prompt": "At the working limit of six, compare two streams: ABCDEF followed by CRLF, and ABCDEF followed by a lone CR at EOF. Why do their record lengths differ?",
+      "answer": "The CR in CRLF is part of the line ending, so the first stream gives ok ABCDEF. At EOF without LF, that CR is a seventh text byte, so the second stream gives long."
+    },
+    "practice": {
+      "strategy": "Prepare a record at the limit and one byte over. Follow the longer line with a short record. Predict the first record's status and the start of the next one separately, then find the first line of output that differs.",
+      "diagnosis": "If the extra byte produced long but the next record did not start with the expected character, inspect the stream position at the return from read_line. Which delimiter did the first call consume?"
+    },
+    "syntax": {
+      "termId": "eof",
+      "form": "int byte = getchar();\nif (byte == EOF) {\n    /* Check whether a record has started. */\n}",
+      "example": "int byte = getchar();\nif (byte == EOF && ferror(stdin)) {\n    puts(\"invalid\");\n}",
+      "explanation": "getchar returns int so a byte value is distinguishable from EOF. EOF before a new record and EOF after data require different decisions.",
+      "mistake": "Storing getchar directly in char can erase the distinction between a byte and EOF. Keep its result in int and check EOF before conversion.",
+      "application": "Interpret the status before processing stored text and consume the rest of any overlong record. This preserves the start of the next one."
+    },
+    "focus": "    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';"
   }
 }

@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.linear-search",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Линейный поиск",
+  "goal": "Найдите первое совпадение в неупорядоченных данных и измерьте, сколько элементов приходится проверить.",
+  "prerequisites": [
+    {
+      "lessonId": "python.diagnostics-and-log-messages",
+      "text": "Умеете проверять наблюдаемый результат, включая пропуск и граничный ввод."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-linear-search",
+      "term": "Линейный поиск",
+      "aliases": [
+        "linear search",
+        "поиск",
+        "enumerate",
+        "первое вхождение"
+      ],
+      "definition": "Линейный поиск проверяет элементы последовательно до совпадения или исчерпания списка. Предварительная сортировка не требуется.",
+      "simple": "Начните с позиции 0. Если равенства нет, переходите к следующей позиции. Проверка первой позиции и пустого списка особенно полезна.",
+      "purpose": "Найдите первое совпадение в неупорядоченных данных и измерьте, сколько элементов приходится проверить.",
+      "conditions": "Верните −1, если индекс не найден. Индекс 0 обозначает найденный первый элемент.",
+      "form": "for index, value in enumerate(values):\n    if value == target:\n        return index",
+      "example": "def first(values, target):\n    for index, value in enumerate(values):\n        if value == target:\n            return index\n    return -1\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n",
+      "breakdown": [
+        "На позиции 0 условие значения не совпало.",
+        "После позиции 1 вызов завершён, следующий повтор не рассматривается."
+      ],
+      "observation": "1\n",
+      "mistake": "if index считает 0 ложным. Если используется −1 для пропуска, сравните index с −1 явно.",
+      "lessons": [
+        "python.linear-search"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Оператор for",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#for-statements"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Остановитесь там, где договор выполнен",
+      "paragraphs": [
+        "Начните с позиции 0. Если равенства нет, переходите к следующей позиции. Проверка первой позиции и пустого списка особенно полезна.",
+        "При первом совпадении функция может сразу вернуть индекс. Для поиска всех совпадений вместо return сохраняйте позиции и продолжайте.",
+        "Успешный ранний поиск и отсутствие элемента стоят по-разному. Если числа нет, придётся сравнить каждый элемент."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Журнал 4, 7, 2, 7",
+      "paragraphs": [
+        "Выберите, в каком месте return остановит цикл."
+      ],
+      "code": {
+        "source": "def first(values, target):\n    for index, value in enumerate(values):\n        if value == target:\n            return index\n    return -1\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n",
+        "stdin": "4 7 2 7\n7\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "На позиции 0 условие значения не совпало.",
+        "После позиции 1 вызов завершён, следующий повтор не рассматривается."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Продолжение для последнего совпадения",
+      "paragraphs": [
+        "Для последнего индекса храните answer, начально −1. Каждое совпадение меняет answer. Возврат происходит после цикла.",
+        "Можно пройти справа налево и остановиться на первом найденном с правой стороны. Две реализации должны соблюдать один договор."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Ноль — возможный ответ",
+      "paragraphs": [
+        "if index считает 0 ложным. Если используется −1 для пропуска, сравните index с −1 явно.",
+        "Верните −1, если индекс не найден. Индекс 0 обозначает найденный первый элемент."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на список с пропуском",
+      "paragraphs": [
+        "В журнале 4, 7, 2, 7 ищем 8. Каков индекс и число проверок?",
+        "−1 и четыре сравнения. Остановка происходит после проверки последней позиции."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Какой тест показывает, что алгоритм вернул первое совпадение?",
+      "feedback": "Возьмите два равных элемента в разных позициях и потребуйте меньший индекс.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Почему первый индекс для [5, 6, 5] и цели 5 равен 0?",
+      "options": [
+        "Список сортируется перед поиском",
+        "Первая позиция проверяется первой и запускает return",
+        "Индекс равен числу проверок минус два"
+      ],
+      "correct": 1,
+      "feedback": [
+        "В линейном поиске порядок входа сохраняется.",
+        "Да. Нумерация индексов начинается с 0.",
+        "Здесь одна проверка, но ответ 0."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "В журнале 4, 7, 2, 7 ищем 8. Каков индекс и число проверок?",
+      "feedback": "−1 и четыре сравнения. Остановка происходит после проверки последней позиции.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.linear-search-skill",
+    "prerequisites": [
+      "python.diagnostics-and-log-messages"
+    ]
+  },
+  "teaching": {
+    "scene": "Талон выдачи ищут в журнале поступления. Записи не отсортированы, номера повторяются. Оператору нужна первая запись с этим номером.",
+    "predict": {
+      "prompt": "Ищем 7. Какой индекс будет возвращён и сколько равенств проверяется?",
+      "answer": "Индекс 1. Проверены элементы с индексами 0 и 1, всего два сравнения."
+    },
+    "syntax": {
+      "termId": "python-linear-search",
+      "form": "for index, value in enumerate(values):\n    if value == target:\n        return index",
+      "example": "def first(values, target):\n    for index, value in enumerate(values):\n        if value == target:\n            return index\n    return -1\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n",
+      "explanation": "Линейный поиск проверяет элементы последовательно до совпадения или исчерпания списка. Предварительная сортировка не требуется.",
+      "mistake": "if index считает 0 ложным. Если используется −1 для пропуска, сравните index с −1 явно."
+    },
+    "practice": {
+      "strategy": "Запишите договор о первом или последнем совпадении. Для теста посчитайте сравнения вручную.",
+      "diagnosis": "if index считает 0 ложным. Если используется −1 для пропуска, сравните index с −1 явно."
+    },
+    "apply": {
+      "prompt": "В журнале 4, 7, 2, 7 ищем 8. Каков индекс и число проверок?",
+      "answer": "−1 и четыре сравнения. Остановка происходит после проверки последней позиции."
+    },
+    "application": {
+      "prompt": "В журнале 4, 7, 2, 7 ищем 8. Каков индекс и число проверок?",
+      "answer": "−1 и четыре сравнения. Остановка происходит после проверки последней позиции.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.diagnostics-and-log-messages",
+      "prompt": "Какой тест показывает, что алгоритм вернул первое совпадение?",
+      "answer": "Возьмите два равных элемента в разных позициях и потребуйте меньший индекс."
+    },
+    "bridge": {
+      "lessonId": "python.dictionary-index",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.linear-search.task-1",
+    "title": "Первый совпавший индекс",
+    "task": "Реализуйте поиск первого появления числа в исходном порядке.",
+    "input": "Список из 0–20 целых через пробел, затем цель отдельной строкой.",
+    "output": "Первый индекс либо −1.",
+    "constraints": "Индексы с 0. Повторы допустимы.",
+    "hint": "Возьмите enumerate.",
+    "hints": [
+      "Возьмите enumerate.",
+      "Возвращайтесь при первом равенстве.",
+      "После цикла остаётся −1."
+    ],
+    "criteria": [
+      "При повторе возвращён меньший индекс."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def first(values, target):\n    return -1\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "5 6 5\n5\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "5 6 5\n5\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Повтор"
+      },
+      {
+        "input": "8 3 9\n3\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Середина"
+      },
+      {
+        "input": "\n2\n",
+        "output": "-1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пусто"
+      },
+      {
+        "input": "5 6\n9\n",
+        "output": "-1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пропуск"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.linear-search.task-1",
+      "title": "Первый совпавший индекс",
+      "task": "Реализуйте поиск первого появления числа в исходном порядке.",
+      "input": "Список из 0–20 целых через пробел, затем цель отдельной строкой.",
+      "output": "Первый индекс либо −1.",
+      "constraints": "Индексы с 0. Повторы допустимы.",
+      "hint": "Возьмите enumerate.",
+      "hints": [
+        "Возьмите enumerate.",
+        "Возвращайтесь при первом равенстве.",
+        "После цикла остаётся −1."
+      ],
+      "criteria": [
+        "При повторе возвращён меньший индекс."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def first(values, target):\n    return -1\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "5 6 5\n5\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "5 6 5\n5\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор"
+        },
+        {
+          "input": "8 3 9\n3\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Середина"
+        },
+        {
+          "input": "\n2\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        },
+        {
+          "input": "5 6\n9\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пропуск"
+        }
+      ]
+    },
+    {
+      "id": "python.linear-search.task-2",
+      "title": "Последний, а не первый",
+      "task": "Измените готовый поиск, чтобы получить последнее совпадение.",
+      "input": "Целые одной строкой, цель следующей строкой.",
+      "output": "Индекс последнего совпадения либо −1.",
+      "constraints": "До 20 чисел; допускается пустая строка.",
+      "hint": "На каждом совпадении обновляйте answer.",
+      "hints": [
+        "На каждом совпадении обновляйте answer.",
+        "Ранний return не даст увидеть последний повтор.",
+        "Проверьте отсутствие значения."
+      ],
+      "criteria": [
+        "Раннее совпадение не мешает вернуть более позднее."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def first(values, target):\n    for index, value in enumerate(values):\n        if value == target:\n            return index\n    return -1\n\nvalues = list(map(int, input().split()))\ntarget = int(input())\nprint(first(values, target))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "2 4 2 7\n2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "2 4 2 7\n2\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор в конце"
+        },
+        {
+          "input": "4\n4\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Одно совпадение"
+        },
+        {
+          "input": "3 4\n6\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отсутствует"
+        }
+      ]
+    },
+    {
+      "id": "python.linear-search.task-3",
+      "title": "Все позиции слова",
+      "task": "Соберите индексы точных совпадений слова.",
+      "input": "Слова через пробел, затем ключ.",
+      "output": "indices и индексы через один пробел. Без совпадений только indices.",
+      "constraints": "Регистр значим, индексы с 0.",
+      "hint": "enumerate назначает номер и текст.",
+      "hints": [
+        "enumerate назначает номер и текст.",
+        "Собирайте все позиции в список.",
+        "Распаковка в print не добавляет лишний пробел при пустом списке."
+      ],
+      "criteria": [
+        "Позиции относятся к исходному порядку."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "items = input().split()\ntarget = input()\n# TODO: collect match positions\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "red blue red\nred\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "red blue red\nred\n",
+          "output": "indices 0 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Две позиции"
+        },
+        {
+          "input": "Red blue\nred\n",
+          "output": "indices\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Регистр"
+        },
+        {
+          "input": "\nred\n",
+          "output": "indices\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой список"
+        }
+      ]
+    },
+    {
+      "id": "python.linear-search.task-4",
+      "title": "Стоимость одного запроса",
+      "task": "Напишите поиск первого совпадения и посчитайте проверенные элементы.",
+      "input": "Целые одной строкой, вторым вводом цель.",
+      "output": "index I, затем checks N.",
+      "constraints": "До 30 целых. Считайте одно сравнение значения с целью на шаге.",
+      "hint": "Увеличивайте счётчик до сравнения.",
+      "hints": [
+        "Увеличивайте счётчик до сравнения.",
+        "При совпадении выходите из цикла.",
+        "Пустой список имеет ноль сравнений."
+      ],
+      "criteria": [
+        "Сравнение, которое нашло совпадение, включено в число."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\ntarget = int(input())\nchecks = 0\n# TODO: search and measure\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4 7 2 7\n7\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4 7 2 7\n7\n",
+          "output": "index 1\nchecks 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ранний ответ"
+        },
+        {
+          "input": "1 2 3\n9\n",
+          "output": "index -1\nchecks 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Полный проход"
+        },
+        {
+          "input": "\n9\n",
+          "output": "index -1\nchecks 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.dataclass",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Классы данных и dataclass",
+  "goal": "Объявите простую запись через dataclass, выберите поля сравнения и создайте независимые изменяемые поля.",
+  "prerequisites": [
+    {
+      "text": "Понимать __init__, __eq__ и __repr__ как отдельные правила.",
+      "lessonId": "python.object-equality-repr"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-dataclass",
+      "term": "Класс данных",
+      "aliases": [
+        "dataclass",
+        "field",
+        "default_factory",
+        "compare"
+      ],
+      "definition": "dataclass строит типовые методы по полям с аннотациями.",
+      "simple": "dataclass строит типовые методы по полям с аннотациями.",
+      "purpose": "Объявите простую запись через dataclass, выберите поля сравнения и создайте независимые изменяемые поля.",
+      "conditions": "Используйте default_factory для изменяемых полей и compare=False для полей, не участвующих в равенстве.",
+      "form": "@dataclass\nclass Ticket:\n    zone: str\n    seat: int",
+      "example": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+      "breakdown": [
+        "Аннотации задают поля и их порядок.",
+        "Декоратор создаёт __init__, __repr__ и __eq__ при обычных настройках."
+      ],
+      "observation": "Ticket(zone='A', seat=7)\nTrue",
+      "mistake": "Если для списка написано items: list = [], dataclass отклонит изменяемое значение по умолчанию. Замените его фабрикой списка.",
+      "lessons": [
+        "python.dataclass"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Модуль dataclasses",
+        "url": "https://docs.python.org/3.12/library/dataclasses.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Декоратор добавляет типовые методы по объявленным полям",
+      "paragraphs": [
+        "Запись @dataclass обрабатывает определение класса. При обычных настройках поля с аннотациями участвуют в __init__, repr и сравнении. Порядок полей сохраняется.",
+        "Аннотация seat: int описывает ожидаемый тип. Встроенный __init__ не проверяет его автоматически. Проверяйте вход сами. Для списков и других изменяемых полей используйте field(default_factory=...)."
+      ]
+    },
+    {
+      "id": "fields",
+      "title": "Объявите данные и получите методы",
+      "paragraphs": [
+        "Посмотрите, откуда вывод узнаёт имена полей."
+      ],
+      "code": {
+        "source": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+        "stdin": "",
+        "output": "Ticket(zone='A', seat=7)\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Аннотации задают поля и их порядок.",
+        "Декоратор создаёт __init__, __repr__ и __eq__ при обычных настройках.",
+        "Аннотации zone и seat обозначают поля. @dataclass строит из них инициализацию, repr и сравнение, поэтому повторяются именно значения, а не идентичность. Для Ticket('A', 7) имена полей видны в первой строке; две независимые записи дают True по ==."
+      ]
+    },
+    {
+      "id": "factory",
+      "title": "Пусть каждый список начинается пустым",
+      "paragraphs": [
+        "Добавьте значение только в первую тележку."
+      ],
+      "code": {
+        "source": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    items: list = field(default_factory=list)\n\nleft, right = Cart(), Cart()\nleft.items.append('pen')\nprint(left.items, right.items)\n",
+        "stdin": "",
+        "output": "['pen'] []\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "default_factory=list вызывает list при создании каждого Cart.",
+        "Списки не разделяют состояние.",
+        "default_factory получает функцию list, чтобы вызвать её отдельно при создании каждого Cart без переданного списка. После append левая корзина содержит pen, правая остаётся пустой. `default_factory=list` передаёт вызов будущему экземпляру, а не его готовый результат."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если для списка написано items: list = [], dataclass отклонит изменяемое значение по умолчанию. Замените его фабрикой списка.",
+        "Если Ticket('A', '7') сохранил строку, это ожидаемо. Передайте int(input()) или выполните свою проверку.",
+        "Если поле неожиданно пропало из сравнения, проверьте compare у поля отдельно от его наличия в repr. Если списки разделяют состояние, проверьте фабрику и не передали ли вы обоим один и тот же список вручную."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Выведите поле из сравнения",
+      "paragraphs": [
+        "Добавьте к Ticket поле note: str = field(default='', compare=False). Сравните Ticket('A', 7, 'old') и Ticket('A', 7, 'new').",
+        "Равенство останется True, потому что сравнение использует только zone и seat."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Гарантирует ли аннотация seat: int, что в поле окажется int?",
+      "feedback": "Нет. Преобразование или проверку значений выполняет ваш код.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Как получить новый пустой список для каждого экземпляра?",
+      "correct": 1,
+      "options": [
+        "items: list = []",
+        "items: list = field(default_factory=list)",
+        "items: list = field(default_factory=list())"
+      ],
+      "feedback": [
+        "Изменяемое умолчание отклоняется.",
+        "В поле передаётся вызываемая фабрика.",
+        "list() сразу вернёт список, а фабрика должна вызываться позже."
+      ],
+      "recall": "factory"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему compare=False на note сохраняет заметку в объекте?",
+      "feedback": "compare=False исключает поле note только из автоматически построенного сравнения. Оно продолжает храниться и доступно как атрибут; поэтому два объекта с одинаковым code и разными note равны, а их заметки всё ещё можно прочитать.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.dataclass-skill",
+    "prerequisites": [
+      "python.object-equality-repr"
+    ]
+  },
+  "teaching": {
+    "scene": "Журнал хранит зону и номер места. Ручные методы повторяют уже известные поля. dataclass сокращает такой код. Разберём, какие правила создаются и как изменить одно из них.",
+    "predict": {
+      "prompt": "Сравнит ли == два Ticket с одинаковой зоной и номером?",
+      "answer": "Да. Сгенерированный метод сравнивает поля двух записей одного типа."
+    },
+    "syntax": {
+      "termId": "python-dataclass",
+      "form": "@dataclass\nclass Ticket:\n    zone: str\n    seat: int",
+      "example": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+      "explanation": "dataclass строит типовые методы по полям с аннотациями.",
+      "mistake": "Если для списка написано items: list = [], dataclass отклонит изменяемое значение по умолчанию. Замените его фабрикой списка."
+    },
+    "practice": {
+      "strategy": "Выделите поля с обязательными значениями и умолчаниями.",
+      "diagnosis": "Проверьте типизированный ввод, равенство и независимость списков по разным сценариям."
+    },
+    "apply": {
+      "prompt": "Добавьте к Ticket поле note: str = field(default='', compare=False). Сравните Ticket('A', 7, 'old') и Ticket('A', 7, 'new').",
+      "answer": "Равенство останется True, потому что сравнение использует только zone и seat."
+    },
+    "application": {
+      "prompt": "Добавьте к Ticket поле note: str = field(default='', compare=False). Сравните Ticket('A', 7, 'old') и Ticket('A', 7, 'new').",
+      "answer": "Равенство останется True, потому что сравнение использует только zone и seat.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-equality-repr",
+      "prompt": "Какие полезные методы мы уже писали вручную?",
+      "answer": "Мы инициализировали поля, сравнивали значения и выводили repr."
+    },
+    "bridge": {
+      "lessonId": "python.object-invariants",
+      "prompt": "Затем добавим правила, которые должны сохраняться после действий над объектами.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.dataclass.task-1",
+    "title": "Объявите запись товара",
+    "task": "Заполните класс данных Item с полями name и count. Создайте экземпляр и напечатайте его поля.",
+    "hint": "Добавьте декоратор и аннотации.",
+    "hints": [
+      "Добавьте декоратор и аннотации.",
+      "Преобразуйте количество явно.",
+      "Проверьте случай count=0."
+    ],
+    "criteria": [
+      "При создании сохраняются текст и число. Нулевое количество и имя с пробелами допустимы."
+    ],
+    "steps": [],
+    "input": "Название и неотрицательное целое по строке.",
+    "output": "Название и число на отдельных строках.",
+    "constraints": "Порядок полей name, count.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    pass\n\nitem = Item(input(), int(input()))\nprint(item.name)\nprint(item.count)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "fields",
+    "stdin": "tape\n7\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "tape\n7\n",
+        "output": "tape\n7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "empty box\n0\n",
+        "output": "empty box\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "Клей\n2\n",
+        "output": "Клей\n2\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.dataclass.task-1",
+      "title": "Объявите запись товара",
+      "task": "Заполните класс данных Item с полями name и count. Создайте экземпляр и напечатайте его поля.",
+      "hint": "Добавьте декоратор и аннотации.",
+      "hints": [
+        "Добавьте декоратор и аннотации.",
+        "Преобразуйте количество явно.",
+        "Проверьте случай count=0."
+      ],
+      "criteria": [
+        "При создании сохраняются текст и число. Нулевое количество и имя с пробелами допустимы."
+      ],
+      "steps": [],
+      "input": "Название и неотрицательное целое по строке.",
+      "output": "Название и число на отдельных строках.",
+      "constraints": "Порядок полей name, count.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    pass\n\nitem = Item(input(), int(input()))\nprint(item.name)\nprint(item.count)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "tape\n7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "tape\n7\n",
+          "output": "tape\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "empty box\n0\n",
+          "output": "empty box\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "Клей\n2\n",
+          "output": "Клей\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-2",
+      "title": "Почините список по умолчанию",
+      "task": "Исправьте класс. Поместите запись в первый список и выведите первую запись и размер второго списка.",
+      "hint": "Списку нужна фабрика.",
+      "hints": [
+        "Списку нужна фабрика.",
+        "Передайте list без круглых скобок.",
+        "Пустая строка остаётся элементом первого списка."
+      ],
+      "criteria": [
+        "Запись добавляется только в первую корзину. У второй длина остаётся 0, в том числе для пустой метки в первой."
+      ],
+      "steps": [],
+      "input": "Одна строка названия, возможно пустая.",
+      "output": "Название на первой строке, 0 на второй.",
+      "constraints": "Левый и правый объекты получают разные списки.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    items: list = []\n\nleft, right = Cart(), Cart()\nleft.items.append(input())\nprint(left.items[0])\nprint(len(right.items))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "factory",
+      "stdin": "pen\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "pen\n",
+          "output": "pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "blue pen\n",
+          "output": "blue pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-3",
+      "title": "Сравните коды без заметок",
+      "task": "Сравните две карточки по коду, игнорируя заметку. Напечатайте True или False.",
+      "hint": "Дайте note обычное значение из ввода.",
+      "hints": [
+        "Дайте note обычное значение из ввода.",
+        "Укажите compare=False в field.",
+        "Одинаковый код при разных заметках равен."
+      ],
+      "criteria": [
+        "В равенстве участвует код с учётом регистра, заметка остаётся доступной отдельно."
+      ],
+      "steps": [],
+      "input": "Две пары строк: код и заметка.",
+      "output": "Логическое значение.",
+      "constraints": "Код сравнивается точно.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass, field\n\n@dataclass\nclass Card:\n    code: str\n    note: str\n\nprint(Card(input(), input()) == Card(input(), input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "doc\nleft\ndoc\nright\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "doc\nleft\ndoc\nright\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "Doc\nleft\ndoc\nleft\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "a-1\n\na-1\n\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-4",
+      "title": "Рассчитайте стоимость записи",
+      "task": "Сделайте dataclass для товара и добавьте метод total. Умножьте цену на количество, напечатайте название и стоимость.",
+      "hint": "Объявите поля в порядке ввода.",
+      "hints": [
+        "Объявите поля в порядке ввода.",
+        "Добавьте метод после полей.",
+        "Проверьте нулевую цену и нулевое количество."
+      ],
+      "criteria": [
+        "Метод умножает поля цены и количества. Нулевое значение любого даёт нулевую сумму без потери имени."
+      ],
+      "steps": [],
+      "input": "Название, неотрицательная цена и количество на трёх строках.",
+      "output": "Название и сумма на разных строках.",
+      "constraints": "Храните price и count целыми.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "washers\n7\n8\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "washers\n7\n8\n",
+          "output": "washers\n56\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "blank label\n0\n4\n",
+          "output": "blank label\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "pen\n2\n0\n",
+          "output": "pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

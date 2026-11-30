@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.queue-and-stack",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Очередь и стек",
+  "goal": "Выберите порядок удаления по условию операции. Проверьте пустое состояние и несколько удалений подряд.",
+  "prerequisites": [
+    {
+      "lessonId": "python.binary-search",
+      "text": "Понимаете отдельный договор для поиска и обновления коллекции."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-queue-and-stack",
+      "term": "FIFO и LIFO",
+      "aliases": [
+        "FIFO",
+        "LIFO",
+        "deque",
+        "popleft",
+        "pop",
+        "стек"
+      ],
+      "definition": "Очередь отдаёт самое раннее поступление, стек — самое недавнее. В Python очередь удобно хранить в deque, стек — в list.",
+      "simple": "В очереди append добавляет справа, popleft извлекает слева. Так самый ранний элемент выходит первым.",
+      "purpose": "Выберите порядок удаления по условию операции. Проверьте пустое состояние и несколько удалений подряд.",
+      "conditions": "Пустой pop и popleft вызывают IndexError. Для штатного отсутствия сначала проверьте контейнер.",
+      "form": "queue.append(item)\noldest = queue.popleft()\nstack.append(item)\nlatest = stack.pop()",
+      "example": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+      "breakdown": [
+        "У очереди расходуется левый конец.",
+        "У стека расходуется правый конец.",
+        "Каждый раз проверяется пустота независимо."
+      ],
+      "observation": "A C\nB B\nC A\nempty empty\n",
+      "mistake": "Если у очереди первым выходит последний добавленный, использован pop с неверного конца. Повторы помогите отличить отдельными метками.",
+      "lessons": [
+        "python.queue-and-stack"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Использование списков и deque",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-queues"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Запишите, какой конец читает операция",
+      "paragraphs": [
+        "В очереди append добавляет справа, popleft извлекает слева. Так самый ранний элемент выходит первым.",
+        "В стеке append и pop обращаются к одному концу. Последний добавленный выходит первым.",
+        "list.pop(0) для очереди сдвигает последующие элементы. deque предназначен для работы с концами без такого сдвига."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Один вход для двух структур",
+      "paragraphs": [
+        "Даны позиции A, B, C. Перед запуском подпишите пять строк вывода вплоть до пустого состояния."
+      ],
+      "code": {
+        "source": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+        "stdin": "A B C\n4\n",
+        "output": "A C\nB B\nC A\nempty empty\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "У очереди расходуется левый конец.",
+        "У стека расходуется правый конец.",
+        "Каждый раз проверяется пустота независимо."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Стек в проверке скобок",
+      "paragraphs": [
+        "Для закрывающей скобки требуется соответствующая последняя открывающая. Порядок вложения задаёт стек.",
+        "При преждевременном закрытии стек пуст. При конце ввода непустой стек означает незакрытую пару."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Проверьте первые две выдачи",
+      "paragraphs": [
+        "Если у очереди первым выходит последний добавленный, использован pop с неверного конца. Повторы помогите отличить отдельными метками.",
+        "Пустой pop и popleft вызывают IndexError. Для штатного отсутствия сначала проверьте контейнер."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на отдел поддержки",
+      "paragraphs": [
+        "Пять заявок поступили подряд. Какая структура выдаст первую поступившую, а какая позволит отменить последнюю правку?",
+        "Очередь для заявок, стек для отмены."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Почему тест результата после извлечения должен проверить остаток?",
+      "feedback": "Следующая операция использует остаток. Правильная первая выдача ещё не доказывает правильное удаление.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "После append A, append B, вызвали popleft. Какое значение вернулось и что осталось?",
+      "options": [
+        "B и [A]",
+        "A и [B]",
+        "A и [A, B]"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Извлечение справа дало бы B.",
+        "Точно: получена ранняя заявка, осталась поздняя.",
+        "popleft удаляет выбранный элемент."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Пять заявок поступили подряд. Какая структура выдаст первую поступившую, а какая позволит отменить последнюю правку?",
+      "feedback": "Очередь для заявок, стек для отмены.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.queue-and-stack-skill",
+    "prerequisites": [
+      "python.binary-search"
+    ]
+  },
+  "teaching": {
+    "scene": "Заявки принимают по порядку, а отмена действия работает с последней правкой. Добавление похоже в обоих случаях. Разница проявляется при извлечении.",
+    "predict": {
+      "prompt": "Какие две пары результатов выйдут первыми?",
+      "answer": "A C, затем B B. У очереди сначала A, у стека сначала C."
+    },
+    "syntax": {
+      "termId": "python-queue-and-stack",
+      "form": "queue.append(item)\noldest = queue.popleft()\nstack.append(item)\nlatest = stack.pop()",
+      "example": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+      "explanation": "Очередь отдаёт самое раннее поступление, стек — самое недавнее. В Python очередь удобно хранить в deque, стек — в list.",
+      "mistake": "Если у очереди первым выходит последний добавленный, использован pop с неверного конца. Повторы помогите отличить отдельными метками."
+    },
+    "practice": {
+      "strategy": "Нарисуйте три последовательные вставки и две выдачи. Подпишите порядок остатка.",
+      "diagnosis": "Если у очереди первым выходит последний добавленный, использован pop с неверного конца. Повторы помогите отличить отдельными метками."
+    },
+    "apply": {
+      "prompt": "Пять заявок поступили подряд. Какая структура выдаст первую поступившую, а какая позволит отменить последнюю правку?",
+      "answer": "Очередь для заявок, стек для отмены."
+    },
+    "application": {
+      "prompt": "Пять заявок поступили подряд. Какая структура выдаст первую поступившую, а какая позволит отменить последнюю правку?",
+      "answer": "Очередь для заявок, стек для отмены.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.binary-search",
+      "prompt": "Почему тест результата после извлечения должен проверить остаток?",
+      "answer": "Следующая операция использует остаток. Правильная первая выдача ещё не доказывает правильное удаление."
+    },
+    "bridge": {
+      "lessonId": "python.operation-count",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.queue-and-stack.task-1",
+    "title": "Очередь выдачи",
+    "task": "Обработайте добавление кода и выдачу старейшего.",
+    "input": "N, далее N строк ADD CODE либо NEXT.",
+    "output": "Для NEXT полученный код или empty.",
+    "constraints": "N от 0 до 15. Входные команды корректны.",
+    "hint": "Подключите deque.",
+    "hints": [
+      "Подключите deque.",
+      "Добавляйте через append.",
+      "Проверяйте пустоту перед popleft."
+    ],
+    "criteria": [
+      "NEXT удаляет ровно один элемент."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "from collections import deque\nitems = deque()\n# TODO: process all commands\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+        "output": "A\nB\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Ранний код первый"
+      },
+      {
+        "input": "4\nNEXT\nADD B\nNEXT\nNEXT\n",
+        "output": "empty\nB\nempty\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пустая и потом заполнение"
+      },
+      {
+        "input": "0\n",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Нет команд"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.queue-and-stack.task-1",
+      "title": "Очередь выдачи",
+      "task": "Обработайте добавление кода и выдачу старейшего.",
+      "input": "N, далее N строк ADD CODE либо NEXT.",
+      "output": "Для NEXT полученный код или empty.",
+      "constraints": "N от 0 до 15. Входные команды корректны.",
+      "hint": "Подключите deque.",
+      "hints": [
+        "Подключите deque.",
+        "Добавляйте через append.",
+        "Проверяйте пустоту перед popleft."
+      ],
+      "criteria": [
+        "NEXT удаляет ровно один элемент."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections import deque\nitems = deque()\n# TODO: process all commands\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+          "output": "A\nB\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ранний код первый"
+        },
+        {
+          "input": "4\nNEXT\nADD B\nNEXT\nNEXT\n",
+          "output": "empty\nB\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустая и потом заполнение"
+        },
+        {
+          "input": "0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет команд"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-2",
+      "title": "Отмена последней правки",
+      "task": "Исправьте программу отмены: она ошибочно забирает первую правку.",
+      "input": "N и команды SAVE LABEL или UNDO.",
+      "output": "undo LABEL либо empty для каждой UNDO.",
+      "constraints": "N от 0 до 15; метка одним словом.",
+      "hint": "Исправьте сторону извлечения.",
+      "hints": [
+        "Исправьте сторону извлечения.",
+        "list.pop() по умолчанию берёт последний элемент.",
+        "Две отмены покажут правильную последовательность."
+      ],
+      "criteria": [
+        "Удаляйте именно последнюю сохранённую правку."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "history = []\nfor _ in range(int(input())):\n    action = input().split()\n    if action[0] == \"SAVE\":\n        history.append(action[1])\n    elif history:\n        print(\"undo\", history.pop(0))\n    else:\n        print(\"empty\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nSAVE alpha\nSAVE beta\nUNDO\nUNDO\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nSAVE alpha\nSAVE beta\nUNDO\nUNDO\n",
+          "output": "undo beta\nundo alpha\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Две отмены"
+        },
+        {
+          "input": "2\nUNDO\nUNDO\n",
+          "output": "empty\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отмена без истории"
+        },
+        {
+          "input": "5\nSAVE A\nSAVE A\nUNDO\nUNDO\nUNDO\n",
+          "output": "undo A\nundo A\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повторная запись"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-3",
+      "title": "Вложенность двух видов скобок",
+      "task": "Проверьте вид последней открывающей скобки при каждом закрытии.",
+      "input": "Одна строка из ( ) [ ], 0–30 символов.",
+      "output": "balanced либо invalid.",
+      "constraints": "Пустая строка корректна.",
+      "hint": "Открывающую скобку кладите в стек.",
+      "hints": [
+        "Открывающую скобку кладите в стек.",
+        "Закрывающая должна совпасть с последней открывающей.",
+        "В конце стек должен быть пуст."
+      ],
+      "criteria": [
+        "Одинаковое число символов не заменяет проверку вложения."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def balanced(text):\n    stack = []\n    # TODO\n    return not stack\n\nprint(\"balanced\" if balanced(input()) else \"invalid\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "([()])\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "([()])\n",
+          "output": "balanced\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Смешанное вложение"
+        },
+        {
+          "input": "([)]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Неверный порядок"
+        },
+        {
+          "input": "]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Закрытие раньше открытия"
+        },
+        {
+          "input": "\n",
+          "output": "balanced\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-4",
+      "title": "Сравните две политики",
+      "task": "Загрузите позиции в очередь и стек. Выведите пары независимых извлечений.",
+      "input": "Список меток, затем N.",
+      "output": "Каждая строка: ответ очереди и ответ стека или empty.",
+      "constraints": "До 8 меток, N от 0 до 12.",
+      "hint": "Создайте два контейнера из одних данных.",
+      "hints": [
+        "Создайте два контейнера из одних данных.",
+        "Каждое извлечение меняет только свой контейнер.",
+        "Проверьте N больше длины обоих."
+      ],
+      "criteria": [
+        "Каждая политика выдаёт собственный порядок на одном входе."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections import deque\nvalues = input().split()\n# TODO: compare two containers\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B C\n2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B C\n2\n",
+          "output": "A C\nB B\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Разный первый ответ"
+        },
+        {
+          "input": "A\n2\n",
+          "output": "A A\nempty empty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Оба исчерпались"
+        },
+        {
+          "input": "A B\n0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ноль извлечений"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.local-packages",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "Packages, __init__.py and installing in .venv",
+  "goal": "Read a dotted import and build a two-file local package using your own .venv interpreter.",
+  "prerequisites": [
+    {
+      "text": "Verify the selected interpreter and treat dependencies as part of the run conditions.",
+      "lessonId": "python.dependency-versions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-package-init",
+      "term": "Regular package and __init__.py",
+      "aliases": [
+        "package",
+        "__init__.py",
+        "import",
+        "pip",
+        "venv"
+      ],
+      "definition": "A package groups modules under a shared name. __init__.py runs when a regular package is initialized.",
+      "simple": "A package groups modules under a shared name. __init__.py runs when a regular package is initialized.",
+      "purpose": "Read a dotted import and build a two-file local package using your own .venv interpreter.",
+      "conditions": "Verify the directory name, import path and project interpreter.",
+      "form": "from labeltools.labels import badge",
+      "example": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+      "breakdown": [
+        "urllib is the package, parse is a module inside it and quote is the name imported from that module.",
+        "The function receives the original string and the safe setting. It returns another string."
+      ],
+      "observation": "blue%20tape\nbox%2F7",
+      "mistake": "If ModuleNotFoundError names the first component of a local package, check the working directory and package name. If import fails on the name after import, check that the module defines that name.",
+      "lessons": [
+        "python.local-packages"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Packages",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#packages"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A package groups modules",
+      "paragraphs": [
+        "A regular package has a directory such as labeltools and an __init__.py file, which may be empty. Its labels.py module is addressed as labeltools.labels. from labeltools.labels import badge binds the name badge.",
+        "Python resolves packages through its import search path. Empty __init__.py works whenever import needs no initialization or re-exports. This lesson uses regular packages.",
+        "A package in your project directory can be imported directly. For local third-party installs, invoke the chosen .venv Python with -m pip. For example, run python -m pip --version using that interpreter to identify its pip."
+      ]
+    },
+    {
+      "id": "import-path",
+      "title": "Read an import path from left to right",
+      "paragraphs": [
+        "Identify the package, module and function. quote processes this text value directly."
+      ],
+      "code": {
+        "source": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+        "stdin": "",
+        "output": "blue%20tape\nbox%2F7\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "urllib is the package, parse is a module inside it and quote is the name imported from that module.",
+        "The function receives the original string and the safe setting. It returns another string.",
+        "In urllib.parse, urllib is the package, parse is a module within it, and quote is a function. safe='' removes the slash from the retained set, making box/7 become box%2F7. The example encodes one value, not an entire address."
+      ]
+    },
+    {
+      "id": "module-object",
+      "title": "A module and a name inside it",
+      "paragraphs": [
+        "Observe what each import binds."
+      ],
+      "code": {
+        "source": "import urllib.parse\nfrom urllib.parse import quote\n\nprint(urllib.parse.quote('a b'))\nprint(quote('a b'))\n",
+        "stdin": "",
+        "output": "a%20b\na%20b\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "In the first call you reach the function through its full path.",
+        "The from statement has already bound the local name quote for the second call.",
+        "Importing urllib.parse lets you reach the function via its qualified name. The from form binds quote for a short call. Both invoke the same function on 'a b', so both return a%20b."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If ModuleNotFoundError names the first component of a local package, check the working directory and package name. If import fails on the name after import, check that the module defines that name.",
+        "Avoid naming a practice file urllib.py or collections.py. It may precede the standard module in the import search path.",
+        "If labeltools cannot be found, check the project directory and package discovery first. If the package is found but badge is unavailable, inspect the referenced module file and function name. These failures occur at different points."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Plan your own dotted path",
+      "paragraphs": [
+        "Given a labeltools directory with __init__.py and a tally.py defining total, write the line that imports total.",
+        "from labeltools.tally import total. Python finds the package first, then the tally module and its total name."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Can a regular package use an empty __init__.py?",
+      "feedback": "Yes. Import a needed module and function through the full path.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How do you import badge from labeltools/labels.py?",
+      "correct": 1,
+      "options": [
+        "from labels import labeltools",
+        "from labeltools.labels import badge",
+        "from badge import labeltools"
+      ],
+      "feedback": [
+        "Give the package before its module.",
+        "Correct, the last name is the function inside the module.",
+        "badge is a name inside the module."
+      ],
+      "recall": "import-path"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why run pip through your selected .venv interpreter?",
+      "feedback": "`python -m pip` runs pip with that interpreter. Choosing Python from the intended .venv makes the operation target the environment used by later imports. An unqualified pip command may resolve to a different installation.",
+      "recall": "idea"
+    }
+  ],
+  "skill": {
+    "id": "python.local-packages-skill",
+    "prerequisites": [
+      "python.dependency-versions"
+    ]
+  },
+  "teaching": {
+    "scene": "A practice project gains several label functions. One file computes values and one formats them. A package groups them under a shared name. Run the project from a directory containing the package and its entry script.",
+    "predict": {
+      "prompt": "In from urllib.parse import quote, which name becomes directly available?",
+      "answer": "quote. It becomes bound to the function from urllib.parse."
+    },
+    "syntax": {
+      "termId": "python-package-init",
+      "form": "from labeltools.labels import badge",
+      "example": "from urllib.parse import quote\n\nprint(quote('blue tape', safe=''))\nprint(quote('box/7', safe=''))\n",
+      "explanation": "A package groups modules under a shared name. __init__.py runs when a regular package is initialized.",
+      "mistake": "If ModuleNotFoundError names the first component of a local package, check the working directory and package name. If import fails on the name after import, check that the module defines that name."
+    },
+    "practice": {
+      "strategy": "Draw the directory tree and label the package and module names.",
+      "diagnosis": "Check the local import first, then verify the environment with pip --version."
+    },
+    "apply": {
+      "prompt": "Given a labeltools directory with __init__.py and a tally.py defining total, write the line that imports total.",
+      "answer": "from labeltools.tally import total. Python finds the package first, then the tally module and its total name."
+    },
+    "application": {
+      "prompt": "Given a labeltools directory with __init__.py and a tally.py defining total, write the line that imports total.",
+      "answer": "from labeltools.tally import total. Python finds the package first, then the tally module and its total name.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.dependency-versions",
+      "prompt": "How do you tell which Python owns pip?",
+      "answer": "Call the chosen interpreter with -m pip --version and inspect the reported path."
+    },
+    "bridge": {
+      "lessonId": "python.reproducible-checks",
+      "prompt": "Next record the command and run reproducible checks.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.local-packages.task-1",
+    "title": "Encode a label value",
+    "task": "Import quote from urllib.parse and print the encoded input, including encoded spaces and slashes.",
+    "hint": "Select the parse module inside urllib.",
+    "hints": [
+      "Select the parse module inside urllib.",
+      "Without safe='', quote leaves / as a safe character.",
+      "Try a space and a slash in separate cases."
+    ],
+    "criteria": [
+      "Encode both spaces and slashes as required. Empty text stays empty and Cyrillic is UTF-8 percent-encoded."
+    ],
+    "steps": [],
+    "input": "One text line, possibly empty.",
+    "output": "The string produced by quote with safe=''.",
+    "constraints": "Pass the entire original string.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO: import quote from the correct module, then call it with input().\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "import-path",
+    "stdin": "blue tape\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "blue tape\n",
+        "output": "blue%20tape\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "box/7\n",
+        "output": "box%2F7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "Маяк\n",
+        "output": "%D0%9C%D0%B0%D1%8F%D0%BA\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.local-packages.task-1",
+      "title": "Encode a label value",
+      "task": "Import quote from urllib.parse and print the encoded input, including encoded spaces and slashes.",
+      "hint": "Select the parse module inside urllib.",
+      "hints": [
+        "Select the parse module inside urllib.",
+        "Without safe='', quote leaves / as a safe character.",
+        "Try a space and a slash in separate cases."
+      ],
+      "criteria": [
+        "Encode both spaces and slashes as required. Empty text stays empty and Cyrillic is UTF-8 percent-encoded."
+      ],
+      "steps": [],
+      "input": "One text line, possibly empty.",
+      "output": "The string produced by quote with safe=''.",
+      "constraints": "Pass the entire original string.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: import quote from the correct module, then call it with input().\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "import-path",
+      "stdin": "blue tape\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "blue tape\n",
+          "output": "blue%20tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "box/7\n",
+          "output": "box%2F7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "Маяк\n",
+          "output": "%D0%9C%D0%B0%D1%8F%D0%BA\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-packages.task-2",
+      "title": "Repair a Counter import",
+      "task": "Fix the import and print how many times the query word occurs in the first line.",
+      "hint": "Counter is exported by collections.",
+      "hints": [
+        "Counter is exported by collections.",
+        "Keep Counter after import rather than adding it to the module path.",
+        "A missing word has a count of zero."
+      ],
+      "criteria": [
+        "Import Counter from collections. Querying a missing word returns 0, including an empty collection."
+      ],
+      "steps": [],
+      "input": "A space-separated word line, then a single lookup word.",
+      "output": "One integer.",
+      "constraints": "Handle an empty word list and absent keys.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections.Counter import Counter\n\ncounts = Counter(input().split())\nprint(counts[input()])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "a b a c\na\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "a b a c\na\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\na\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "east west\nnorth\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-packages.task-3",
+      "title": "Check a regular package layout",
+      "task": "Given a package name, a module name and a list of exercise paths, check a regular package layout. For a complete set print a dotted path such as labeltools.labels.",
+      "hint": "Build the two expected paths from the supplied names.",
+      "hints": [
+        "Build the two expected paths from the supplied names.",
+        "The same filename under a different directory does not qualify.",
+        "When both are missing, report missing-init first."
+      ],
+      "criteria": [
+        "Find both required files at their expected paths. A missing __init__.py and a missing module use different statuses."
+      ],
+      "steps": [],
+      "input": "The first two lines name the package and module. Then n in 0–12 and n relative paths using /.",
+      "output": "A dotted module path, missing-init or missing-module.",
+      "constraints": "Check <package>/__init__.py before <package>/<module>.py. Compare full paths exactly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: read the mock file list and validate exact paths.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "labeltools\nlabels\n3\nrun.py\nlabeltools/__init__.py\nlabeltools/labels.py\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "labeltools\nlabels\n3\nrun.py\nlabeltools/__init__.py\nlabeltools/labels.py\n",
+          "output": "labeltools.labels\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "labeltools\nlabels\n1\nlabeltools/labels.py\n",
+          "output": "missing-init\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "labeltools\nlabels\n2\nlabeltools/__init__.py\nother/labels.py\n",
+          "output": "missing-module\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "kit\nreaders\n0\n",
+          "output": "missing-init\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Build a local labeltools package",
+    "requirements": [
+      "A separate exercise directory and a local Python 3 executable.",
+      "Create the environment in the practice folder with py -3.12 -m venv .venv on Windows or python3.12 -m venv .venv on macOS and Linux."
+    ],
+    "steps": [
+      "Create a labeltools directory and an empty __init__.py inside it.",
+      "Create labeltools/labels.py. Write def badge(name): followed by four spaces and return name.strip().upper() on the next line.",
+      "Save the example as run_labels.py next to labeltools. Run it there using .\\.venv\\Scripts\\python.exe run_labels.py on Windows or .venv/bin/python run_labels.py on macOS/Linux.",
+      "Run -m pip --version with the same interpreter. Optional: if you have a trusted local wheel, test installation with -m pip install --no-index and the path to that file."
+    ],
+    "source": "from labeltools.labels import badge\n\nprint(badge(' blue tape '))",
+    "expected": "The program prints BLUE TAPE. -m pip --version shows pip inside the chosen .venv when pip is installed."
+  }
+}

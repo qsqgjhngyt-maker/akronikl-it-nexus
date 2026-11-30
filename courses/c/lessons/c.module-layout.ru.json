@@ -44,7 +44,9 @@
       "paragraphs": [
         "У счётчика расхода main показывает остаток. Общий тип и объявление функции живут в meter.h, вычисление — в meter.c. Разделение позволяет менять алгоритм, не заставляя консольный интерфейс знать его детали.",
         "Функция daily_limit объявлена static на уровне файла meter.c. У её имени внутренняя связь, поэтому другим .c нужен публичный remaining_litres. У заголовка свой маркер защиты.",
-        "В упражнении чтение линии остаётся в main.c, а цены и допустимое количество проверяются в record.c. Верните -1 при недопустимой записи. Для допустимой записи ноль считается обычным итогом, который не следует путать с ошибкой."
+        "В упражнении чтение линии остаётся в main.c, а цены и допустимое количество проверяются в record.c. Верните -1 при недопустимой записи. Для допустимой записи ноль считается обычным итогом, который не следует путать с ошибкой.",
+        "Публичный интерфейс описывает принимаемые данные и возвращаемый результат. Конкретный источник лимита остаётся деталью meter.c и может измениться без изменения вызывающего кода.",
+        "Полезно выписать два договора. Парсер отвечает за вид строки, а функция модуля — за смысл полей. В практике B 7 имеет правильный вид, но не проходит ограничение 0–6. Если завтра ту же функцию вызовет другой клиент с уже готовой структурой, диапазон должен быть проверен и тогда."
       ]
     },
     {
@@ -92,6 +94,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Где проверять правило модуля",
+      "paragraphs": [
+        "В example meter.h объявляет доступную структуру Reading и функцию remaining_litres. Внутри meter.c есть закрытая величина daily_limit. Остальные файлы не должны определять её повторно.",
+        "В практической работе main.c читает внешний формат: буква, пробел, цифра. record.c отвечает за смысл записи, в том числе ограничение количества 0…6 и допустимую категорию.",
+        "Строка A 9 может быть грамматически правильной, но функция возвращает −1 по смысловому договору. Строка A 0 корректна и даёт 0. Поэтому main проверяет отрицательный код, а не считает любой ноль отказом.",
+        "Объявите unit price в закрытом помощнике. Для прямого запуска теста функции передайте структуру и ожидаемый результат без stdin. Затем независимо проверьте, что main печатает правильный статус для такой же записи."
+      ]
     },
     {
       "id": "diagnostics",
@@ -250,7 +262,7 @@
       "Собираются main.c и record.c, общий контракт в защищённом record.h. main читает и печатает, модуль проверяет поля и считает.",
       "Для A 6 вывод total=18, для B 4 вывод total=20. Для A 0 допустим total=0. Неверная запись даёт invalid и код 1, stderr пуст."
     ],
-    "hint": "Используйте guarded record.h из заготовки. Сохраните существующий разбор первой строки, но передайте полученную запись в record_total. Проверку диапазона выполняет модуль, который может вызвать и другой клиент.",
+    "hint": "Сравните запись, которая выглядит правильно, но выходит за диапазон, и запись с нулевым количеством. Проследите, что обязан проверить модуль даже при вызове напрямую.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdio.h>\n#include \"record.h\"\n\nstatic int read_record(struct Record *record)\n{\n    int part = getchar();\n    if ((part != 'A' && part != 'B') || getchar() != ' ') {\n        return 0;\n    }\n    int quantity = getchar();\n    if (quantity < '0' || quantity > '9') {\n        return 0;\n    }\n    int tail = getchar();\n    if (tail != '\\n' && tail != EOF) {\n        return 0;\n    }\n    record->part = (char) part;\n    record->quantity = quantity - '0';\n    return 1;\n}\n\nint main(void)\n{\n    struct Record order;\n    if (!read_record(&order)) {\n        puts(\"invalid\");\n        return 1;\n    }\n    int total = record_total(order);\n    if (total < 0) {\n        puts(\"invalid\");\n        return 1;\n    }\n    printf(\"total=%d\\n\", total);\n    return 0;\n}\n",
@@ -286,13 +298,178 @@
     ],
     "exercises": [
       {
+        "title": "Синтаксис и число",
+        "task": "Классифицируйте A 0, B 6, B 7 и B  4 с двумя пробелами. Где должен быть обнаружен отказ?",
+        "hints": [
+          "Цена A равна 3, цена B равна 5.",
+          "Два пробела не соответствуют грамматике."
+        ],
+        "answer": "A 0 даёт total=0, B 6 даёт total=30. B 7 отклоняет record.c по диапазону, B  4 — main при чтении."
+      },
+      {
+        "title": "Верните расчёт в модуль",
+        "task": "Исправьте оба места TODO: вычисление в record.c и вывод результата функции в main.c. Проверьте B 4 и B 7.",
+        "hints": [
+          "Модуль проверяет количество до умножения.",
+          "main сначала должен обработать отрицательный код."
+        ],
+        "answer": "B 4 даёт total=20 и код 0. B 7 даёт invalid и код 1."
+      },
+      {
+        "title": "Проверьте функцию независимо",
+        "task": "Напишите таблицу аргументов для record_total без stdin: B и 6, A и 0, неизвестная категория и 1.",
+        "hints": [
+          "Используйте значения структуры.",
+          "Отрицательный результат кодирует отказ."
+        ],
+        "answer": "Результаты 30, 0, −1. Это подтверждает контракт функции и не зависит от строкового разбора в main."
+      },
+      {
         "title": "Смените цену без перестройки интерфейса",
         "task": "В копии измените только цену B на 7 в record.c. Соберите из предусмотренных файлов, проверьте B 4 и A 6, затем исключите record.c из состава копии.",
         "criteria": [
           "B 4 теперь даёт total=28, A 6 сохраняет total=18. Копия без record.c выявляет отсутствующее определение record_total."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · две строки заказа в многофайловой программе",
+      "goal": "Соберите программу из двух единиц трансляции. Отдельно проверьте контракт record_total, общий вывод и защиту заголовка от повторного включения.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. В файлах main.c отвечает за ввод и итог; record.c вычисляет стоимость; record.h объявляет тип и функцию; tariffs.h хранит тарифы; record_label.h задаёт формат отчёта.",
+        "Первая и вторая строки имеют вид буква A или B, один пробел, одна цифра. Первая завершается LF, вторая — LF или EOF. Количество 0…6, стоимость A — 3, B — 5. При ошибке любой строки печатается только invalid с кодом 1. Строки после первых двух игнорируются.",
+        "Проверьте тарифный помощник в record.c. Он должен использовать PRICE_A или PRICE_B по категории, а record_total по-прежнему проверяет границы перед вычислением.",
+        "Запустите A 5 и B 6, затем A 0 и B 0. Сверьте обе цены и общую сумму. Подайте A 5 и B 7: при неверном втором количестве не печатайте частичного отчёта.",
+        "На отдельной копии проверьте прямые вызовы record_total с допустимой записью и с превышением предела. Проверьте отдельно сборку. Обе единицы main.c и record.c должны участвовать, а повторное включение record.h через record_label.h не создаёт повтора структуры."
+      ],
+      "evidence": [
+        "Сохранённые исходники и таблица отдельных цен и итогов для как минимум четырёх запусков.",
+        "Прямые вызовы модуля различают допустимый ноль и −1 для неверной записи.",
+        "Отдельно записано, какой этап ломается, если забыть связать record.c."
+      ],
+      "check": "A 5 и B 6 дают first=15 second=30 total=45; A 0 и B 0 дают first=0 second=0 total=0. A 5 и B 7 дают invalid и код 1.",
+      "criteria": [
+        "Печатайте ровно одну строку first=<N> second=<M> total=<S> на корректном вводе, с одиночными пробелами. Код завершения 0.",
+        "При отсутствии любой строки, неверном формате или количестве больше 6 печатайте только invalid и завершайтесь с кодом 1.",
+        "Тарифы хранятся в tariffs.h. Заголовки остаются защищёнными, проверка и вычисление остаются в record.c, порядок вывода соответствует двум строкам."
+      ],
+      "hint": "Проверьте подстановку PRICE_B в помощнике. Даже если вход можно разобрать, обе записи должны успешно пройти record_total до печати.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include \"record.h\"\n#include \"record_label.h\"\n\nstatic int read_record(struct Record *record)\n{\n    int part = getchar();\n    if ((part != 'A' && part != 'B') || getchar() != ' ') {\n        return 0;\n    }\n    int quantity = getchar();\n    if (quantity < '0' || quantity > '9') {\n        return 0;\n    }\n    int tail = getchar();\n    if (tail != '\\n' && tail != EOF) {\n        return 0;\n    }\n    record->part = (char) part;\n    record->quantity = quantity - '0';\n    return 1;\n}\n\nint main(void)\n{\n    struct Record first, second;\n    if (!read_record(&first) || !read_record(&second)) {\n        puts(\"invalid\");\n        return 1;\n    }\n    int first_total = record_total(first);\n    int second_total = record_total(second);\n    if (first_total < 0 || second_total < 0) {\n        puts(\"invalid\");\n        return 1;\n    }\n    printf(ORDER_REPORT, first_total, second_total, first_total + second_total);\n    return 0;\n}\n"
+        },
+        {
+          "path": "record.h",
+          "content": "#ifndef RECORD_H\n#define RECORD_H\nstruct Record {\n    char part;\n    int quantity;\n};\n\nint record_total(struct Record record);\n#endif\n"
+        },
+        {
+          "path": "record.c",
+          "content": "#include \"record.h\"\n#include \"tariffs.h\"\n\nstatic int unit_price(char part)\n{\n    return part == 'A' ? PRICE_A : PRICE_A; /* TODO: use the tariff for category B. */\n}\n\nint record_total(struct Record record)\n{\n    if ((record.part != 'A' && record.part != 'B') ||\n        record.quantity < 0 || record.quantity > 6) {\n        return -1;\n    }\n    return record.quantity * unit_price(record.part);\n}\n"
+        },
+        {
+          "path": "tariffs.h",
+          "content": "#ifndef NEXUS_TARIFFS_H\n#define NEXUS_TARIFFS_H\n\n#define PRICE_A 3\n#define PRICE_B 5\n\n#endif\n"
+        },
+        {
+          "path": "record_label.h",
+          "content": "#ifndef NEXUS_RECORD_LABEL_H\n#define NEXUS_RECORD_LABEL_H\n\n#include \"record.h\"\n#define ORDER_REPORT \"first=%d second=%d total=%d\\n\"\n\n#endif\n"
+        }
+      ],
+      "stdin": "A 5\nB 6\n",
+      "cases": [
+        {
+          "label": "Два разных тарифа",
+          "input": "A 5\nB 6\n",
+          "output": "first=15 second=30 total=45\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Два нулевых количества",
+          "input": "A 0\nB 0\n",
+          "output": "first=0 second=0 total=0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Оба числа по тарифу B",
+          "input": "B 1\nB 3\n",
+          "output": "first=5 second=15 total=20\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Вторая строка заканчивается EOF",
+          "input": "B 2\nA 3",
+          "output": "first=10 second=9 total=19\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Первая строка вне диапазона",
+          "input": "B 7\nA 1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 1
+        },
+        {
+          "label": "Вторая строка вне диапазона",
+          "input": "A 5\nB 7\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 1
+        },
+        {
+          "label": "Неизвестная категория",
+          "input": "C 0\nA 5\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 1
+        },
+        {
+          "label": "Лишний пробел",
+          "input": "A  5\nB 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 1
+        },
+        {
+          "label": "Отсутствует вторая строка",
+          "input": "A 5\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 1
+        },
+        {
+          "label": "Лишняя третья строка",
+          "input": "A 1\nB 1\nextra\n",
+          "output": "first=3 second=5 total=8\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include \"record.h\"\n#include \"record_label.h\"\n\nstatic int read_record(struct Record *record)\n{\n    int part = getchar();\n    if ((part != 'A' && part != 'B') || getchar() != ' ') {\n        return 0;\n    }\n    int quantity = getchar();\n    if (quantity < '0' || quantity > '9') {\n        return 0;\n    }\n    int tail = getchar();\n    if (tail != '\\n' && tail != EOF) {\n        return 0;\n    }\n    record->part = (char) part;\n    record->quantity = quantity - '0';\n    return 1;\n}\n\nint main(void)\n{\n    struct Record first, second;\n    if (!read_record(&first) || !read_record(&second)) {\n        puts(\"invalid\");\n        return 1;\n    }\n    int first_total = record_total(first);\n    int second_total = record_total(second);\n    if (first_total < 0 || second_total < 0) {\n        puts(\"invalid\");\n        return 1;\n    }\n    printf(ORDER_REPORT, first_total, second_total, first_total + second_total);\n    return 0;\n}\n",
+        "files": {
+          "record.h": "#ifndef RECORD_H\n#define RECORD_H\nstruct Record {\n    char part;\n    int quantity;\n};\n\nint record_total(struct Record record);\n#endif\n",
+          "record.c": "#include \"record.h\"\n#include \"tariffs.h\"\n\nstatic int unit_price(char part)\n{\n    return part == 'A' ? PRICE_A : PRICE_B;\n}\n\nint record_total(struct Record record)\n{\n    if ((record.part != 'A' && record.part != 'B') ||\n        record.quantity < 0 || record.quantity > 6) {\n        return -1;\n    }\n    return record.quantity * unit_price(record.part);\n}\n",
+          "tariffs.h": "#ifndef NEXUS_TARIFFS_H\n#define NEXUS_TARIFFS_H\n\n#define PRICE_A 3\n#define PRICE_B 5\n\n#endif\n",
+          "record_label.h": "#ifndef NEXUS_RECORD_LABEL_H\n#define NEXUS_RECORD_LABEL_H\n\n#include \"record.h\"\n#define ORDER_REPORT \"first=%d second=%d total=%d\\n\"\n\n#endif\n"
+        },
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.design-module-interface",
@@ -300,5 +477,29 @@
       "c.link-translation-units",
       "c.record-member-and-copy"
     ]
+  },
+  "teaching": {
+    "scene": "Разделите калькулятор на точку входа и модуль правил. Проверьте, что main может получить ответ через заголовок, а вспомогательная функция остаётся внутри реализации.",
+    "predict": {
+      "prompt": "В модуле доступно 12 литров в день, а main создаёт struct Reading со значением 7. Каков вывод и через какое публичное имя main получает число?",
+      "answer": "main вызывает remaining_litres, объявленную в meter.h. Внутри meter.c функция берёт 12 из daily_limit и вычитает 7. Строка вывода: remaining=5 litres."
+    },
+    "apply": {
+      "prompt": "В копии примера оставьте лимит 12 и замените показание в main на 12, а затем на 13. Объясните разницу между нулевым и отрицательным остатком. Меняется ли для этих запусков публичное объявление?",
+      "answer": "Строки будут remaining=0 litres и remaining=-1 litres. В счётчике отрицательное число означает расход сверх лимита. Объявление остаётся тем же. В самостоятельной работе record_total назначает −1 другой смысл и допускает 0 как обычный результат."
+    },
+    "practice": {
+      "strategy": "Разделите обязанности: main проверяет синтаксис строки, модуль проверяет допустимость полей и вычисляет сумму. Сначала решите, как отличить ошибку от допустимой нулевой суммы. Затем проверьте A 0, B 4 и B 7.",
+      "diagnosis": "Если A 0 объявляется ошибкой, сравните допустимый итог 0 с сигналом отказа -1. Если B 7 принимается, проверьте, выполняет ли модуль проверку диапазона для любого вызывающего файла."
+    },
+    "syntax": {
+      "termId": "private-helper",
+      "form": "static int helper(void)\n{\n    return 12;\n}",
+      "example": "static int daily_limit(void)\n{\n    return 12;\n}",
+      "explanation": "static у функции на уровне файла даёт внутреннее связывание. Внешний вызов идёт через объявленную в заголовке функцию, которая может использовать этот локальный помощник.",
+      "mistake": "Объявление daily_limit в публичном заголовке нарушит границу модуля. Оставьте в заголовке то, что действительно нужно вызывающему коду.",
+      "application": "Отделяйте чтение строк от проверки смысла и вычисления. Общий заголовок содержит договор, а реализация проверяет его даже при прямом вызове."
+    },
+    "focus": "    struct Reading morning = {7};\n    printf(\"remaining=%d litres\\n\", remaining_litres(morning));\n    return 0;\n}"
   }
 }

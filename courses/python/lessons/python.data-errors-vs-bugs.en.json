@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.data-errors-vs-bugs",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Reliability and testing",
+  "locale": "en",
+  "title": "Invalid data and program defects",
+  "goal": "Separate a malformed-record rejection from a failure after validation. Identify the first step where the contract fails.",
+  "prerequisites": [
+    {
+      "lessonId": "python.list-or-stream",
+      "text": "You can consume a stream of records and explain the state after a row."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-data-errors-vs-bugs",
+      "term": "Input validation boundary",
+      "aliases": [
+        "ValueError",
+        "KeyError",
+        "validation",
+        "ошибка данных"
+      ],
+      "definition": "The validation boundary turns a known parsing failure into a specified outcome. Code failures after successful validation are investigated separately.",
+      "simple": "If the input requires a number and receives “four”, the conversion cannot produce an integer. You can anticipate this rejection, report the row number and proceed.",
+      "purpose": "Separate a malformed-record rejection from a failure after validation. Identify the first step where the contract fails.",
+      "conditions": "Specify input codes and ranges explicitly. Check required configuration separately.",
+      "form": "try:\n    value = int(raw)\nexcept ValueError:\n    ...",
+      "example": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+      "breakdown": [
+        "int(\"four\") returns a failure from read_amount. The loop moves on to the next row.",
+        "int(\"5\") yields an integer. Execution passes the passed-input marker.",
+        "The outer demonstration handler labels the KeyError separately so the programmer can see the program defect."
+      ],
+      "observation": "bad-data\npassed-input 5\nmissing-setting\n",
+      "mistake": "If accepted already appeared, keep the ValueError handler narrow. Check required settings and calculation state instead.",
+      "lessons": [
+        "python.data-errors-vs-bugs"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Handling exceptions",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#handling-exceptions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Find the stage where the contract broke",
+      "paragraphs": [
+        "If the input requires a number and receives “four”, the conversion cannot produce an integer. You can anticipate this rejection, report the row number and proceed.",
+        "If the parser returned a number but a required internal setting is absent, reporting the KeyError as invalid input hides the defect. Input validation already succeeded. The program state caused the failure.",
+        "Split the data flow into reading, validation, calculation and output. Specify exactly which validation steps may reject a user record."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two failures in the same flow",
+      "paragraphs": [
+        "Mark where quantity validation ends. In this run the required internal configuration is checked after successful conversion."
+      ],
+      "code": {
+        "source": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+        "stdin": "four\n5\n",
+        "output": "bad-data\npassed-input 5\nmissing-setting\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "int(\"four\") returns a failure from read_amount. The loop moves on to the next row.",
+        "int(\"5\") yields an integer. Execution passes the passed-input marker.",
+        "The outer demonstration handler labels the KeyError separately so the programmer can see the program defect."
+      ],
+      "trace": [
+        [
+          "Row 1",
+          "four",
+          "bad-data",
+          "No integer can be parsed"
+        ],
+        [
+          "Row 2",
+          "5",
+          "missing-setting",
+          "Defect after acceptance"
+        ]
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Unknown user code and a missing internal setting",
+      "paragraphs": [
+        "Suppose the instructions allow stations A and B. A user enters C, which violates the input contract. Missing a tariff for a permitted station B is an internal problem.",
+        "Both could end in KeyError if you look everything up immediately. Validate allowed codes before indexing internal configuration."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where to investigate",
+      "paragraphs": [
+        "If accepted already appeared, keep the ValueError handler narrow. Check required settings and calculation state instead.",
+        "Specify input codes and ranges explicitly. Check required configuration separately."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply it to tariffs",
+      "paragraphs": [
+        "The instructions allow LIGHT and HEAVY, but configuration contains only LIGHT. What should HEAVY and DARK report?",
+        "HEAVY reaches a configuration error after code validation. DARK is rejected as an unknown input code."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "When a handler gets one value at a time, what must it retain to identify a bad row?",
+      "feedback": "A line number or another stable record identifier.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Input conversion succeeds, then a TypeError in calculation comes from a string in the prepared rates list. Where should you look?",
+      "options": [
+        "In the user input",
+        "In rate preparation and calculation",
+        "In result printing"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Input already passed. Find the code that built the rates list.",
+        "Yes. A catch-all handler could misreport this as bad input.",
+        "Execution has not reached printing."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "The instructions allow LIGHT and HEAVY, but configuration contains only LIGHT. What should HEAVY and DARK report?",
+      "feedback": "HEAVY reaches a configuration error after code validation. DARK is rejected as an unknown input code.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.data-errors-vs-bugs-skill",
+    "prerequisites": [
+      "python.list-or-stream"
+    ]
+  },
+  "teaching": {
+    "scene": "A count in an inventory table might be a word. A different failure occurs when the program accepts a record but the developer omitted a calibration coefficient. Users need to know which problem they can actually fix.",
+    "predict": {
+      "prompt": "The input contains four and 5. Which row never reaches calculation, and which exposes the defect?",
+      "answer": "four fails int. 5 converts successfully, but the required rate is missing from the dictionary."
+    },
+    "syntax": {
+      "termId": "python-data-errors-vs-bugs",
+      "form": "try:\n    value = int(raw)\nexcept ValueError:\n    ...",
+      "example": "def read_amount(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\n\nsettings = {}\nfor _ in range(2):\n    amount = read_amount(input())\n    if amount is None:\n        print(\"bad-data\")\n        continue\n    print(\"passed-input\", amount)\n    try:\n        print(\"total\", amount * settings[\"rate\"])\n    except KeyError:\n        print(\"missing-setting\")\n",
+      "explanation": "The validation boundary turns a known parsing failure into a specified outcome. Code failures after successful validation are investigated separately.",
+      "mistake": "If accepted already appeared, keep the ValueError handler narrow. Check required settings and calculation state instead."
+    },
+    "practice": {
+      "strategy": "Mark conversion, range validation and calculation separately. Trace each output back to one stage.",
+      "diagnosis": "If accepted already appeared, keep the ValueError handler narrow. Check required settings and calculation state instead."
+    },
+    "apply": {
+      "prompt": "The instructions allow LIGHT and HEAVY, but configuration contains only LIGHT. What should HEAVY and DARK report?",
+      "answer": "HEAVY reaches a configuration error after code validation. DARK is rejected as an unknown input code."
+    },
+    "application": {
+      "prompt": "The instructions allow LIGHT and HEAVY, but configuration contains only LIGHT. What should HEAVY and DARK report?",
+      "answer": "HEAVY reaches a configuration error after code validation. DARK is rejected as an unknown input code.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.list-or-stream",
+      "prompt": "When a handler gets one value at a time, what must it retain to identify a bad row?",
+      "answer": "A line number or another stable record identifier."
+    },
+    "bridge": {
+      "lessonId": "python.narrow-exceptions",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.data-errors-vs-bugs.task-1",
+    "title": "Filter a duration",
+    "task": "Convert a duration to an integer. Reject a value outside the work window before printing it.",
+    "input": "One stdin line.",
+    "output": "valid N for an accepted number, otherwise bad-data.",
+    "constraints": "Allow 0 through 60, with optional surrounding spaces.",
+    "hint": "Parse with int.",
+    "hints": [
+      "Parse with int.",
+      "ValueError belongs to conversion.",
+      "Check the range after conversion."
+    ],
+    "criteria": [
+      "Malformed and out-of-range inputs share the documented rejection."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "raw = input()\n# TODO: parse and validate\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "0\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "0\n",
+        "output": "valid 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Lower edge"
+      },
+      {
+        "input": " 60 \n",
+        "output": "valid 60\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Upper edge"
+      },
+      {
+        "input": "four\n",
+        "output": "bad-data\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Non-number"
+      },
+      {
+        "input": "61\n",
+        "output": "bad-data\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Out of range"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.data-errors-vs-bugs.task-1",
+      "title": "Filter a duration",
+      "task": "Convert a duration to an integer. Reject a value outside the work window before printing it.",
+      "input": "One stdin line.",
+      "output": "valid N for an accepted number, otherwise bad-data.",
+      "constraints": "Allow 0 through 60, with optional surrounding spaces.",
+      "hint": "Parse with int.",
+      "hints": [
+        "Parse with int.",
+        "ValueError belongs to conversion.",
+        "Check the range after conversion."
+      ],
+      "criteria": [
+        "Malformed and out-of-range inputs share the documented rejection."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "raw = input()\n# TODO: parse and validate\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "0\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "0\n",
+          "output": "valid 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Lower edge"
+        },
+        {
+          "input": " 60 \n",
+          "output": "valid 60\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Upper edge"
+        },
+        {
+          "input": "four\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Non-number"
+        },
+        {
+          "input": "61\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Out of range"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-2",
+      "title": "Validate fields before lookup",
+      "task": "Each request has a station code and integer count. Validate both fields before accessing the rate table.",
+      "input": "One line: a code and a count separated by a space.",
+      "output": "total N for an accepted request, bad-data for a rejection.",
+      "constraints": "Codes A and B have rates 3 and 5. Count 0–50. Reject any wrong field count.",
+      "hint": "Split the line first.",
+      "hints": [
+        "Split the line first.",
+        "Verify the field count and permitted code.",
+        "Read rates only after checking the count."
+      ],
+      "criteria": [
+        "Do not look up an unknown code."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rates = {\"A\": 3, \"B\": 5}\nfields = input().split()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B 2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B 2\n",
+          "output": "total 10\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Station B"
+        },
+        {
+          "input": "C 2\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Unknown station"
+        },
+        {
+          "input": "A\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing count"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-3",
+      "title": "Distinguish input and configuration",
+      "task": "Distinguish an unknown input code from a permitted code whose configured rate is missing. Follow the specified order.",
+      "input": "One station code with no surrounding whitespace.",
+      "output": "rate N, bad-data or missing-setting.",
+      "constraints": "Allow A, B and C. The internal table holds A: 2 and C: 0. B is missing, while C with a zero rate is valid.",
+      "hint": "Check against the public list.",
+      "hints": [
+        "Check against the public list.",
+        "Then check dictionary membership.",
+        "Do not test the truthiness of rates.get(code): zero is valid."
+      ],
+      "criteria": [
+        "Data rejection and missing configuration produce different outcomes."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "rates = {\"A\": 2, \"C\": 0}\nallowed = (\"A\", \"B\", \"C\")\ncode = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B\n",
+          "output": "missing-setting\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Missing configuration"
+        },
+        {
+          "input": "D\n",
+          "output": "bad-data\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Unknown code"
+        },
+        {
+          "input": "C\n",
+          "output": "rate 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Zero rate"
+        }
+      ]
+    },
+    {
+      "id": "python.data-errors-vs-bugs.task-4",
+      "title": "Accepted batch totals",
+      "task": "Count only validated readings in a small log. Rejected values must not affect totals or stop ingestion.",
+      "input": "The first line is N (0–20), followed by N lines.",
+      "output": "Three lines: accepted N, sum S, rejected K.",
+      "constraints": "A reading must parse with int and fall in −10…10. The outer row count and presence of lines are valid.",
+      "hint": "Keep count and total separate.",
+      "hints": [
+        "Keep count and total separate.",
+        "Keep sum updates outside the conversion handler.",
+        "Test the lower boundary and a row after rejection."
+      ],
+      "criteria": [
+        "Every row is accounted for. Accepted plus rejected equals N."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse(raw):\n    # TODO: return a valid int, or None\n    return None\n\n# TODO: read the batch and report\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nbad\n-10\n11\n4\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nbad\n-10\n11\n4\n",
+          "output": "accepted 2\nsum -6\nrejected 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Accept after rejection"
+        },
+        {
+          "input": "0\n",
+          "output": "accepted 0\nsum 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty batch"
+        },
+        {
+          "input": "2\n0\n-11\n",
+          "output": "accepted 1\nsum 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Zero counts as accepted"
+        }
+      ]
+    }
+  ]
+}

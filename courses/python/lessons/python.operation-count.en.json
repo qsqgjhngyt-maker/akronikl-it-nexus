@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.operation-count",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Algorithms, collections and cost",
+  "locale": "en",
+  "title": "Counting operations",
+  "goal": "Define the operation being counted, measure it on equivalent work and state what the result does and does not show.",
+  "prerequisites": [
+    {
+      "lessonId": "python.queue-and-stack",
+      "text": "You can reason about container state after an operation."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-operation-count",
+      "term": "Operation counter",
+      "aliases": [
+        "complexity",
+        "operation count",
+        "сложность",
+        "счётчик"
+      ],
+      "definition": "A counter increments at one defined point and measures a chosen operation. Compare implementations only with a shared contract and counting rule.",
+      "simple": "Count only additions of input values to a running total. Assignment, indexing and printing are outside the model.",
+      "purpose": "Define the operation being counted, measure it on equivalent work and state what the result does and does not show.",
+      "conditions": "Establish equivalent results first. Include actual executions of the measured action and respect early stopping.",
+      "form": "additions = 0\nfor value in values:\n    total += value\n    additions += 1",
+      "example": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+      "breakdown": [
+        "Fresh calculations use prefixes of length 1, 2 and 3.",
+        "The running total adds each value once."
+      ],
+      "observation": "fresh 6\nrunning 3\n",
+      "mistake": "If one count includes printing and another counts computation alone, align definitions. Include input size with the count.",
+      "lessons": [
+        "python.operation-count"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "timeit and measurement",
+        "url": "https://docs.python.org/3.12/library/timeit.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Define exactly one counted operation",
+      "paragraphs": [
+        "Count only additions of input values to a running total. Assignment, indexing and printing are outside the model.",
+        "Recomputing n prefix reports uses 1 + 2 + … + n additions. Updating one running total takes n.",
+        "The counts explain growth, while elapsed time depends on the execution environment and workload. Timing requires its own controlled setup."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Three prefix totals",
+      "paragraphs": [
+        "For [4, 2, 3] both methods report 4, 6, 9."
+      ],
+      "code": {
+        "source": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+        "stdin": "",
+        "output": "fresh 6\nrunning 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Fresh calculations use prefixes of length 1, 2 and 3.",
+        "The running total adds each value once."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Paying setup cost through repeated queries",
+      "paragraphs": [
+        "Precomputing prefix results takes exactly n additions. A query of length k reads element k.",
+        "Recomputing one short prefix can cost fewer additions. Many long queries can share the upfront work."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "What the number measures",
+      "paragraphs": [
+        "If one count includes printing and another counts computation alone, align definitions. Include input size with the count.",
+        "Establish equivalent results first. Include actual executions of the measured action and respect early stopping."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to a pair search",
+      "paragraphs": [
+        "A program examines each unordered pair once for four items. How many comparisons and which indices?",
+        "Six: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). The i < j rule avoids repeated pairs."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How many actual removals occur if an empty queue receives NEXT three times?",
+      "feedback": "Zero removals. Three emptiness checks still run.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Why include input size when reporting a counter?",
+      "options": [
+        "So the result can be compared across input sizes",
+        "To measure elapsed seconds",
+        "To replace correctness with a speed estimate"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Yes. Growth is observed across different sizes.",
+        "Action count and elapsed time measure different things.",
+        "Correctness has its own tests."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "A program examines each unordered pair once for four items. How many comparisons and which indices?",
+      "feedback": "Six: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). The i < j rule avoids repeated pairs.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.operation-count-skill",
+    "prerequisites": [
+      "python.queue-and-stack"
+    ]
+  },
+  "teaching": {
+    "scene": "A display needs a cumulative sales total after each arrival. One method re-adds the whole history, while another updates a running total. A stopwatch may not distinguish tiny inputs.",
+    "predict": {
+      "prompt": "How many additions does the third report itself need under each method?",
+      "answer": "Recomputing needs 3 additions for that report, while updating needs one. Totals are 6 versus 3."
+    },
+    "syntax": {
+      "termId": "python-operation-count",
+      "form": "additions = 0\nfor value in values:\n    total += value\n    additions += 1",
+      "example": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+      "explanation": "A counter increments at one defined point and measures a chosen operation. Compare implementations only with a shared contract and counting rule.",
+      "mistake": "If one count includes printing and another counts computation alone, align definitions. Include input size with the count."
+    },
+    "practice": {
+      "strategy": "Verify output separately. Then define the counter in one sentence and measure ordinary and boundary inputs.",
+      "diagnosis": "If one count includes printing and another counts computation alone, align definitions. Include input size with the count."
+    },
+    "apply": {
+      "prompt": "A program examines each unordered pair once for four items. How many comparisons and which indices?",
+      "answer": "Six: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). The i < j rule avoids repeated pairs."
+    },
+    "application": {
+      "prompt": "A program examines each unordered pair once for four items. How many comparisons and which indices?",
+      "answer": "Six: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). The i < j rule avoids repeated pairs.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.queue-and-stack",
+      "prompt": "How many actual removals occur if an empty queue receives NEXT three times?",
+      "answer": "Zero removals. Three emptiness checks still run."
+    },
+    "bridge": {
+      "lessonId": "python.choose-data-structure",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.operation-count.task-1",
+    "title": "Count all prefix costs",
+    "task": "Report additions for recomputing and updating after each record.",
+    "input": "One line of 0–20 integers.",
+    "output": "fresh N and running M on separate lines.",
+    "constraints": "A prefix of length k counts k additions from zero.",
+    "hint": "List all prefix lengths.",
+    "hints": [
+      "List all prefix lengths.",
+      "Sum the lengths for recomputation.",
+      "The running approach uses one addition per record."
+    ],
+    "criteria": [
+      "Work depends on length rather than value magnitude."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "values = list(map(int, input().split()))\n# TODO: compute both addition counts\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "4 2 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "4 2 3\n",
+        "output": "fresh 6\nrunning 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Three records"
+      },
+      {
+        "input": "\n",
+        "output": "fresh 0\nrunning 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "No input values"
+      },
+      {
+        "input": "-4 -4\n",
+        "output": "fresh 3\nrunning 2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Values do not matter"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.operation-count.task-1",
+      "title": "Count all prefix costs",
+      "task": "Report additions for recomputing and updating after each record.",
+      "input": "One line of 0–20 integers.",
+      "output": "fresh N and running M on separate lines.",
+      "constraints": "A prefix of length k counts k additions from zero.",
+      "hint": "List all prefix lengths.",
+      "hints": [
+        "List all prefix lengths.",
+        "Sum the lengths for recomputation.",
+        "The running approach uses one addition per record."
+      ],
+      "criteria": [
+        "Work depends on length rather than value magnitude."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\n# TODO: compute both addition counts\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4 2 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4 2 3\n",
+          "output": "fresh 6\nrunning 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Three records"
+        },
+        {
+          "input": "\n",
+          "output": "fresh 0\nrunning 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No input values"
+        },
+        {
+          "input": "-4 -4\n",
+          "output": "fresh 3\nrunning 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Values do not matter"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-2",
+      "title": "Pairs without double-counting",
+      "task": "Compare each i only with j > i. Count checks and pairs of equal values.",
+      "input": "Up to 10 integers on one line.",
+      "output": "pairs N, then equal M.",
+      "constraints": "Require two distinct positions and ignore pair orientation.",
+      "hint": "Start the inner loop at i + 1.",
+      "hints": [
+        "Start the inner loop at i + 1.",
+        "Count the probe before comparing values.",
+        "Equal values in different positions still form distinct pairs."
+      ],
+      "criteria": [
+        "Do not compare any index with itself."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\npairs = equal = 0\n# TODO: compare every unordered pair once\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 1 3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 1 3 3\n",
+          "output": "pairs 6\nequal 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Four with a repeat"
+        },
+        {
+          "input": "4 6 8\n",
+          "output": "pairs 3\nequal 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Distinct values"
+        },
+        {
+          "input": "7\n",
+          "output": "pairs 0\nequal 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "One item"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-3",
+      "title": "A batch of prefix queries",
+      "task": "Build prefix sums and compare the operation model with recomputing the same queries.",
+      "input": "First line holds 0–12 integers. Second line lists requested prefix lengths, 0…n.",
+      "output": "answers plus the query sums, then fresh N and prepared M on separate lines.",
+      "constraints": "Recomputing length k costs k additions. Setup costs n, and indexed reads require no additions.",
+      "hint": "Start with a zero-length prefix of sum 0.",
+      "hints": [
+        "Start with a zero-length prefix of sum 0.",
+        "Read answer k from sums[k].",
+        "fresh is the sum of the requested lengths."
+      ],
+      "criteria": [
+        "Compare methods only on identical query workloads."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def all_totals(values):\n    sums = [0]\n    additions = 0\n    for value in values:\n        sums.append(sums[-1] + value)\n        additions += 1\n    return sums, additions\n\n# TODO: read prefix requests and compare costs\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4 2 -1\n3 0 2 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4 2 -1\n3 0 2 3\n",
+          "output": "answers 5 0 6 5\nfresh 8\nprepared 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeated requests"
+        },
+        {
+          "input": "4 2 1\n1\n",
+          "output": "answers 4\nfresh 1\nprepared 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "One short query"
+        },
+        {
+          "input": "\n0 0\n",
+          "output": "answers 0 0\nfresh 0\nprepared 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty data"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-4",
+      "title": "Count midpoint probes",
+      "task": "Measure lower_bound probes: one midpoint comparison per iteration.",
+      "input": "Nondecreasing integers, then a target.",
+      "output": "position I and probes N on separate lines.",
+      "constraints": "At most 30 values. An empty list yields position 0 and zero probes.",
+      "hint": "Check loop bounds before looking up the midpoint.",
+      "hints": [
+        "Check loop bounds before looking up the midpoint.",
+        "Each iteration performs one counted probe.",
+        "On equality, continue searching on the left."
+      ],
+      "criteria": [
+        "Probe count is checked independently of position."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def lower_bound(values, target):\n    return 0, 0\n\n# TODO: read input and report the position and cost\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 5\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 5\n3\n",
+          "output": "position 1\nprobes 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "First duplicate"
+        },
+        {
+          "input": "1 3 5 7\n8\n",
+          "output": "position 4\nprobes 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "After last"
+        },
+        {
+          "input": "\n8\n",
+          "output": "position 0\nprobes 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No values"
+        }
+      ]
+    }
+  ]
+}

@@ -41,7 +41,8 @@
       "paragraphs": [
         "Three cards on a table show 5, 8 and 2. In one call all three readings should be added. In another, the meter has supplied no active readings yet. The readings array still has three slots in both cases. Passing an active length of zero tells the function to skip all of them.",
         "The contract has two parts. Pass the array’s starting address and the active length. The caller checks that the length is from 0 through capacity. The loop then reads only indices below length.",
-        "In main, readings names the array. The parameter declaration const int values[] becomes const int * inside sum. There, sizeof values gives the size of a pointer. The active element count comes from length."
+        "In main, readings names the array. The parameter declaration const int values[] becomes const int * inside sum. There, sizeof values gives the size of a pointer. The active element count comes from length.",
+        "Capacity is the number of available slots, and active length is how many readings join the report. Check 0 ≤ length ≤ capacity before the call."
       ]
     },
     {
@@ -87,11 +88,22 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "One buffer with different active ranges",
+      "paragraphs": [
+        "Three sensor slots hold 5, 8, and 2. For all three, the accumulator goes 0 → 5 → 13 → 15. If only the first two have been checked, sum(readings, 2) stops at 13.",
+        "In sum, the parameter const int values[] is adjusted to a pointer to const int. The function receives a starting address and the separate length value. No element count accompanies the pointer, so sizeof values inside the function would measure the pointer.",
+        "In main, readings names the array object itself. There sizeof readings divided by the size of one element yields capacity. Choose the active prefix separately: its length may be zero and cannot exceed capacity.",
+        "Check the two limits separately in practice. At length = 0, nothing is read even for a very low threshold. At length = 4 and threshold 8, exactly two readings qualify. The caller rejects length = 5 before the call."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "The result reveals where the loop stopped",
       "paragraphs": [
         "A loop with index < length − 1 skips the last active position. Summing exposes that mistake when the last value is nonzero. For a threshold count, choose a case where the last element meets the threshold.",
-        "The compiler example declares two parameters for first_or_zero. The call supplies one argument. Locate the missing length in the declaration and explain where the program can compute it."
+        "The compiler example declares two parameters for first_or_zero. The call supplies one argument. Locate the missing length in the declaration and explain where the program can compute it.",
+        "Compare the symptoms: reading one extra slot can overcount, while skipping the last active slot can undercount. Choose a threshold that makes the boundary value a match. Otherwise the wrong loop bound may leave the count unchanged."
       ]
     },
     {
@@ -288,6 +300,33 @@
     ],
     "exercises": [
       {
+        "title": "One row, three prefixes",
+        "task": "For 5, 8, 2, and 8, count values at least 8 at active lengths 0, 3, and 4. Mark the index where the second match appears.",
+        "hints": [
+          "A prefix of length 3 uses indices 0, 1, and 2.",
+          "An exact threshold match counts."
+        ],
+        "answer": "The counts are 0, 1, and 2. The second match occurs at index 3."
+      },
+      {
+        "title": "Where sizeof belongs",
+        "task": "A student wants to replace length in sum with sizeof values / sizeof values[0]. Explain where capacity can be computed and who chooses the active prefix.",
+        "hints": [
+          "The values parameter has pointer type.",
+          "The declaration of the original array is in main."
+        ],
+        "answer": "Calculate capacity from the original array in main. Choose and validate the active length there and pass it to sum."
+      },
+      {
+        "title": "Restore the last active slot",
+        "task": "The starter loop uses index < length - 1. Test 0 and 8, then 4 and 8, with one value per line. Explain which run exposes the defect and repair the bound.",
+        "hints": [
+          "Both versions execute zero iterations for an empty prefix.",
+          "The final 8 is at index 3."
+        ],
+        "answer": "Input 0 and 8 gives 0 in both versions. With 4 and 8 the starter gives 1, skipping index 3. Use index < length. The result is then 2."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save your code to a local text file. In the lesson editor, replace readings with 6, 4, 6, 9 and 6. Keep threshold 6 and try the full length 5, the prefix of length 2, and length 0. Restore your saved code afterwards.",
         "criteria": [
@@ -302,5 +341,29 @@
     "prerequisites": [
       "c.array-index-range"
     ]
+  },
+  "teaching": {
+    "scene": "Three readings occupy slots on a bench, and some may still be outside the report. Obtain different sums from the same array by varying only the number of elements read.",
+    "predict": {
+      "prompt": "sum receives 5, 8, 2 first with length 3 and then with length 0. Which positions does each call visit, and what does it return?",
+      "answer": "The first call visits 0, 1 and 2, adds 5 + 8 + 2 and returns 15. The second skips the loop body and returns the initial sum 0."
+    },
+    "apply": {
+      "prompt": "The same buffer holds 4, 7, 6, and 7. With threshold 7, compare active lengths 2 and 4. Why can't you get the short result by scanning all four slots?",
+      "answer": "Length 2 reads only indices 0 and 1, with one match at 7. Length 4 includes another match at index 3, for a total of two. Using capacity instead of active length would incorrectly include the last match in the short scan."
+    },
+    "practice": {
+      "strategy": "Validate the supplied length at the call boundary and list the indices it covers. Count only active items, and test equality to the threshold and length 0 separately.",
+      "diagnosis": "If length 4 and threshold 8 give 1, check whether the last active slot is visited. The two eights count separately."
+    },
+    "syntax": {
+      "termId": "active-length",
+      "form": "static int sum(const int values[], int length);\n/* Caller gives the number of usable slots. */\nint total = sum(readings, active);",
+      "example": "const int readings[] = {5, 8, 2};\nint total = sum(readings, 2);",
+      "explanation": "The length parameter gives the active element count. Loop indices range from 0 through length − 1. Length 0 performs no reads.",
+      "mistake": "For an array parameter, `sizeof values` inside the function gives the pointer size. Pass the element count explicitly.",
+      "application": "Pass the active length even when a buffer already exists. The caller knows and checks capacity; the function processes exactly the stated range."
+    },
+    "focus": "static int sum(const int values[], int length)\n{\n    int total = 0;\n    for (int index = 0; index < length; ++index) {\n        total += values[index];\n    }\n    return total;\n}\n\nint main(void)\n{\n    const int readings[] = {5, 8, 2};\n    int capacity = (int)(sizeof readings / sizeof readings[0]);\n    printf(\"%d\\n\", sum(readings, capacity));\n    printf(\"%d\\n\", sum(readings, 0));\n    return 0;\n}"
   }
 }

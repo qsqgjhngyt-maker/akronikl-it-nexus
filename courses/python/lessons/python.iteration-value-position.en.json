@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.iteration-value-position",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Looping by value or position",
+  "goal": "Choose between values and positions and explain which form supports a given update.",
+  "prerequisites": [
+    {
+      "text": "Identify which state an action changes.",
+      "lessonId": "python.object-invariants"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-loop-value-index",
+      "term": "Iterating values and positions",
+      "aliases": [
+        "for",
+        "range",
+        "index",
+        "элемент"
+      ],
+      "definition": "A value loop yields elements; range(len(...)) supplies indexes.",
+      "simple": "A value loop yields elements; range(len(...)) supplies indexes.",
+      "purpose": "Choose between values and positions and explain which form supports a given update.",
+      "conditions": "Use an index when output or an update depends on a specific position.",
+      "form": "for value in samples:\n    print(value)\nfor index in range(len(samples)):\n    samples[index] += 1",
+      "example": "samples = [8, 3, 9, 8]\naccepted = 0\nfor value in samples:\n    if value >= 8:\n        accepted += 1\nprint(accepted)\n",
+      "breakdown": [
+        "value receives each number in order.",
+        "The repeated 8 is counted twice."
+      ],
+      "observation": "3",
+      "mistake": "If the program fails at the last index, check the length. For len=3 positions 0, 1 and 2 exist.",
+      "lessons": [
+        "python.iteration-value-position"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Looping techniques",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#looping-techniques"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Choose the loop form for the task",
+      "paragraphs": [
+        "for value in samples reads values in sequence. Sums, threshold checks and display often need no index.",
+        "for index in range(len(samples)) gives positions from zero up to, excluding, the length. samples[index] reads or writes that position. Leave the list length intact during this loop."
+      ]
+    },
+    {
+      "id": "values",
+      "title": "Readings as values",
+      "paragraphs": [
+        "Count measurements meeting a threshold without using an index."
+      ],
+      "code": {
+        "source": "samples = [8, 3, 9, 8]\naccepted = 0\nfor value in samples:\n    if value >= 8:\n        accepted += 1\nprint(accepted)\n",
+        "stdin": "",
+        "output": "3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "value receives each number in order.",
+        "The repeated 8 is counted twice.",
+        "The loop receives values 8, 3, 9, and 8. The first 8 raises the count to one, 3 leaves it alone, and 9 and 8 bring it to three. Repeated values still represent distinct observations."
+      ]
+    },
+    {
+      "id": "position",
+      "title": "Replace a value at a position",
+      "paragraphs": [
+        "Compare rebinding value with assigning to a list position."
+      ],
+      "code": {
+        "source": "samples = [8, 3, 9]\nfor value in samples:\n    if value == 3:\n        value = 0\nprint(samples)\n\nfor index in range(len(samples)):\n    if samples[index] == 3:\n        samples[index] = 0\nprint(samples)\n",
+        "stdin": "",
+        "output": "[8, 3, 9]\n[8, 0, 9]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first loop only rebinds value.",
+        "The second loop updates the list position identified by index.",
+        "In the first loop `value = 0` rebinds a local name only, leaving [8, 3, 9]. The second loop writes through `samples[index] = 0` into the list. After assigning at index one, the output becomes [8, 0, 9]."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If the program fails at the last index, check the length. For len=3 positions 0, 1 and 2 exist.",
+        "Deleting during a loop shifts later indexes. Build a new list when filtering.",
+        "If a computed replacement is right but the list is unchanged, trace the destination: a local name is not a list slot. In the selected-position task, validate the index before assigning into the list."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Correct only the second record",
+      "paragraphs": [
+        "In [3, 3, 3], replace only the middle item with seven. Why does checking the value alone fail?",
+        "All three values match. Assign at index 1."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What is the last index of a list of length four?",
+      "feedback": "3. Positions start at zero.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which statement writes to the list?",
+      "correct": 1,
+      "options": [
+        "value = 5",
+        "samples[index] = 5",
+        "index = 5"
+      ],
+      "feedback": [
+        "This rebinds the loop name.",
+        "This selects and changes one cell.",
+        "This changes the index value without changing the list."
+      ],
+      "recall": "position"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why loop over values for a simple count?",
+      "feedback": "A count depends only on the current value and threshold. It neither needs a position nor mutates the list. Use a position when reporting where a match occurred or updating a specific slot.",
+      "recall": "values"
+    }
+  ],
+  "skill": {
+    "id": "python.iteration-value-position-skill",
+    "prerequisites": [
+      "python.object-invariants"
+    ]
+  },
+  "teaching": {
+    "scene": "A sensor list stores temperatures whose positions tell when they were taken. Counts only need values. Correcting a specific reading needs its index.",
+    "predict": {
+      "prompt": "Does value = 0 change the list in the first loop?",
+      "answer": "No. The name value is rebound to zero. A list update needs a position."
+    },
+    "syntax": {
+      "termId": "python-loop-value-index",
+      "form": "for value in samples:\n    print(value)\nfor index in range(len(samples)):\n    samples[index] += 1",
+      "example": "samples = [8, 3, 9, 8]\naccepted = 0\nfor value in samples:\n    if value >= 8:\n        accepted += 1\nprint(accepted)\n",
+      "explanation": "A value loop yields elements; range(len(...)) supplies indexes.",
+      "mistake": "If the program fails at the last index, check the length. For len=3 positions 0, 1 and 2 exist."
+    },
+    "practice": {
+      "strategy": "Label the required result as a count, value or position.",
+      "diagnosis": "Include a list with repeated values."
+    },
+    "apply": {
+      "prompt": "In [3, 3, 3], replace only the middle item with seven. Why does checking the value alone fail?",
+      "answer": "All three values match. Assign at index 1."
+    },
+    "application": {
+      "prompt": "In [3, 3, 3], replace only the middle item with seven. Why does checking the value alone fail?",
+      "answer": "All three values match. Assign at index 1.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-invariants",
+      "prompt": "What determines which instance receives an update?",
+      "answer": "The particular object before the dot. For lists the index selects a position."
+    },
+    "bridge": {
+      "lessonId": "python.enumerate-zip",
+      "prompt": "Next obtain the position together with the value and pair two sequences.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.iteration-value-position.task-1",
+    "title": "Count accepted readings",
+    "task": "Count readings at or above a threshold.",
+    "hint": "Loop over values directly.",
+    "hints": [
+      "Loop over values directly.",
+      "Include the exact boundary.",
+      "Empty input gives zero."
+    ],
+    "criteria": [
+      "Count all matches, including repeated values and an exact threshold match."
+    ],
+    "steps": [],
+    "input": "An integer threshold, then a possibly empty line of space-separated integers.",
+    "output": "One integer.",
+    "constraints": "Count repeated readings independently.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "threshold = int(input())\nsamples = [int(word) for word in input().split()]\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "values",
+    "stdin": "8\n8 3 9 8\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "8\n8 3 9 8\n",
+        "output": "3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "8\n\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "0\n-1 0 1\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.iteration-value-position.task-1",
+      "title": "Count accepted readings",
+      "task": "Count readings at or above a threshold.",
+      "hint": "Loop over values directly.",
+      "hints": [
+        "Loop over values directly.",
+        "Include the exact boundary.",
+        "Empty input gives zero."
+      ],
+      "criteria": [
+        "Count all matches, including repeated values and an exact threshold match."
+      ],
+      "steps": [],
+      "input": "An integer threshold, then a possibly empty line of space-separated integers.",
+      "output": "One integer.",
+      "constraints": "Count repeated readings independently.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "threshold = int(input())\nsamples = [int(word) for word in input().split()]\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "values",
+      "stdin": "8\n8 3 9 8\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "8\n8 3 9 8\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "8\n\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "0\n-1 0 1\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iteration-value-position.task-2",
+      "title": "Repair an update",
+      "task": "Fix the starter to replace all negative numbers with zero.",
+      "hint": "Rebinding value leaves the list intact.",
+      "hints": [
+        "Rebinding value leaves the list intact.",
+        "Locate negative entries by index.",
+        "Test consecutive negatives."
+      ],
+      "criteria": [
+        "Replace each negative in its original slot while keeping the order of all entries."
+      ],
+      "steps": [],
+      "input": "A line of space-separated integers.",
+      "output": "Updated values separated by spaces.",
+      "constraints": "Preserve order. An empty collection prints a blank line.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "samples = [int(word) for word in input().split()]\nfor value in samples:\n    if value < 0:\n        value = 0\nprint(*samples)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "position",
+      "stdin": "8 -3 2 -7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "8 -3 2 -7\n",
+          "output": "8 0 2 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "-1 -2 0\n",
+          "output": "0 0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iteration-value-position.task-3",
+      "title": "Locate the first missing entry",
+      "task": "Output the first index containing -1, or none.",
+      "hint": "Iterate indexes.",
+      "hints": [
+        "Iterate indexes.",
+        "Stop after the first -1.",
+        "Index zero is valid."
+      ],
+      "criteria": [
+        "Two consecutive -1 entries report the first position. A match at the start has the valid index 0."
+      ],
+      "steps": [],
+      "input": "A line of integers.",
+      "output": "A zero-based index or none.",
+      "constraints": "Output only the earliest match.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "samples = [int(word) for word in input().split()]\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "8 -1 -1\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "8 -1 -1\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "-1 6\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "none\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "3 -2 4\n",
+          "output": "none\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iteration-value-position.task-4",
+      "title": "Replace one numbered reading",
+      "task": "Replace a reading by index. If the index is invalid, print invalid.",
+      "hint": "Check the index before writing.",
+      "hints": [
+        "Check the index before writing.",
+        "Negative indexes are outside this contract.",
+        "An empty list has no position zero."
+      ],
+      "criteria": [
+        "Reject index −1 before writing under this task's contract, even though Python lists allow negative indices."
+      ],
+      "steps": [],
+      "input": "A line of integers, then a signed integer index and its new value on separate lines.",
+      "output": "The resulting list separated by spaces, or invalid.",
+      "constraints": "Permit indexes from zero to len-1 only.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "3 3 3\n1\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3 3 3\n1\n7\n",
+          "output": "3 7 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "1 2\n-1\n9\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n0\n9\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

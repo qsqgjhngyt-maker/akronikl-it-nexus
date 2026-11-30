@@ -1,3 +1,4 @@
+import {openClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -90,7 +91,8 @@ try{
   assert.equal(await form.locator('[data-feedback="predict"]').textContent(),q.feedback[1]);
   await lesson.locator('[data-stage="practice"]').click();
   const editor=lesson.locator('#editor');
-  await editor.waitFor();
+  await editor.waitFor({state:'attached'});
+  assert.equal(await editor.isVisible(),false);
   const practice=lesson.locator('[data-r3-panel="practice"]'),starter=practice.locator('.program-files:has([data-starter-output])');
   assert.deepEqual(await fileMap(starter.locator('[data-program-file]')),Object.fromEntries(l.practice.files.map(f=>[f.path,f.content])));
   assert.equal(await starter.locator('[data-starter-output]').textContent(),l.practice.starterObservation.stdout);
@@ -115,9 +117,13 @@ try{
  for(const locale of ['ru','en']){
   let lesson=await go(p,'cpp.while-do-while',locale,'practice');
   const legacy=(await b1Lesson('cpp.while-do-while',locale)).g.laboratory.starterCode+'// retained learner edits\n';
+  await openClarityWorkspace(lesson);
   await lesson.locator('#editor').fill(legacy);
   await lesson.locator('#stdin').fill('3 -1 0');
   await p.waitForFunction(()=>document.querySelector('[data-r3-save]')?.dataset.state==='saved');
+  await p.keyboard.press('Escape');
+  await lesson.locator('.gold-work-dialog').waitFor({state:'detached'});
+  assert.equal(await lesson.locator('#editor').isVisible(),false);
   await go(p,'cpp.for-loop',locale,'practice');
   lesson=await go(p,'cpp.while-do-while',locale,'practice');
   const editor=lesson.locator('#editor');assert.equal(await editor.inputValue(),legacy);
@@ -145,6 +151,7 @@ try{
    await p.keyboard.press('Escape');await window.waitFor({state:'detached'});
    assert.ok(await opener.evaluate(el=>el===document.activeElement));
    assert.ok(await editor.evaluate((el,old)=>el===old,retained));
+   assert.equal(await editor.isVisible(),false);
   }
   checks.push({id:'cpp.while-do-while',locale,scope:'same editor, exact code and stdin, reference, close and restored focus at 1366/390/320'});
  }
@@ -189,13 +196,15 @@ try{
   }
 
   const multi=(await b1Lesson('cpp.multifile-build','ru')).g.laboratory;
-  await go(p,'cpp.multifile-build','ru','practice');await p.locator('#editor').fill(multi.referenceCode);
+  await openClarityWorkspace(await go(p,'cpp.multifile-build','ru','practice'));
+  await p.locator('#editor').fill(multi.referenceCode);
   await p.locator('#editor').evaluate((editor,files)=>{
    for(const [path,content] of Object.entries(files))editor.__nexusCodeStudio.workspace.updateFile(path,content);
   },multi.referenceFiles);
   await p.locator('#stdin').fill('3 4');await watchRun(p,'12\n');
   const lab=(await b1Lesson('cpp.files','ru')).g.laboratory;
-  await go(p,'cpp.files','ru','practice');await p.locator('#editor').fill(lab.referenceCode);
+  await openClarityWorkspace(await go(p,'cpp.files','ru','practice'));
+  await p.locator('#editor').fill(lab.referenceCode);
   await watchRun(p,'exported\n');
   const snapshots=()=>p.locator('#editor').evaluate(e=>e.__nexusCodeStudio.getSnapshot().files);
   assert.ok(!(await snapshots()).some(f=>f.path==='report.txt'));
@@ -220,6 +229,7 @@ try{
   const restored=await files.locator('#editor').evaluate(e=>e.__nexusCodeStudio.getSnapshot().files);
   assert.equal(restored.find(f=>f.path==='report.txt').content,'3 5\n');
   assert.equal(restored.find(f=>f.path==='main.cpp').content,lab.referenceCode);
+  await openClarityWorkspace(files);
   await watchRun(cold,'exported\n');
   checks.push({scope:'cold offline: all 36 editions, on-demand reference, saved code and artifact, actual C++ rerun'});
  }

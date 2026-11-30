@@ -41,14 +41,17 @@
       "paragraphs": [
         "A log receives messages. The reader checks whether each record is usable based on its length and termination. Then the filter compares the start of each valid line. Test those decisions with separate inputs.",
         "CORRUPT can be a valid line that the filter skips. An overlong line increments rejected regardless of its text.",
-        "Consume the rest of a rejected line through its boundary. The next read_line call then starts on the first byte of the next message."
+        "Consume the rest of a rejected line through its boundary. The next read_line call then starts on the first byte of the next message.",
+        "Counting damaged records and selecting valid ones solve different problems. Valid text without the prefix does not increase rejected.",
+        "Classify a three-record log. A short INFO record lacks the needed beginning but is usable text. A long record with the right tag cannot be accepted as a whole string. A short accepted record with the right tag reaches output. Decide which outcome a record has before deciding whether to update the counter."
       ]
     },
     {
       "id": "example",
       "title": "Select the lines starting with ID:",
       "paragraphs": [
-        "First work through prefix selection on three known strings. The program compares the first three bytes of each one, then prints each whole matching line."
+        "First work through prefix selection on three known strings. The program compares the first three bytes of each one, then prints each whole matching line.",
+        "The ID: example starts with an array of valid strings. This deliberately removes the reader so you can observe selection alone. In the project, put the reader first and keep prefix comparison on the accepted-record branch."
       ],
       "code": {
         "language": "c",
@@ -82,6 +85,16 @@
           "Match",
           "Print ID:"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Filter after reading the whole record",
+      "paragraphs": [
+        "In the example, ID:7 and ID: start with ID:, so both pass. In XID:7 the substring begins at the second position, which fails the first-three-bytes requirement.",
+        "The project first classifies the full input record. If it exceeds 12 bytes or contains '\\0', consume it through the delimiter and increment rejected once. A stored ERR at the beginning does not permit output of truncated content.",
+        "For valid text, use the separate decision strncmp(line, \"ERR\", 3) == 0. It admits both the three-byte record ERR and ERR 42. Valid text such as INFO or XERR is skipped without a rejection.",
+        "Place a new ERR record after a long line to verify that the record boundary survives. The reader should print the entire new record. The final rejected total counts invalid records and excludes valid lines skipped by the filter."
       ]
     },
     {
@@ -307,6 +320,33 @@
     ],
     "exercises": [
       {
+        "title": "Start of line or anywhere",
+        "task": "Predict the output for the three lines ERR, XERR, and ERR 42, followed by EOF. Which valid records are excluded?",
+        "hints": [
+          "The prefix must begin at index 0.",
+          "Skipping a valid line does not increment rejected."
+        ],
+        "answer": "The output contains ERR, ERR 42, and rejected 0. XERR is valid but does not match the filter."
+      },
+      {
+        "title": "Check the record after overflow",
+        "task": "Supply ERR 1234567890 followed by ERR 2. The first record exceeds 12 bytes. What output confirms the next record was read?",
+        "hints": [
+          "The reader consumes the entire long record.",
+          "The rejected line changes only the rejected total."
+        ],
+        "answer": "Expect ERR 2 followed by rejected 1. No stored portion of the first row is printed."
+      },
+      {
+        "title": "Repair the filter condition",
+        "task": "Compare ERR and ERR 1 with the starter. Find the exact-match comparison and change it to a prefix comparison. Include a final record ending in EOF without LF.",
+        "hints": [
+          "ERR contains three bytes.",
+          "A nonempty final record does not require LF."
+        ],
+        "answer": "Compare strncmp(line, \"ERR\", 3) to zero. Both lines pass, including ERR 1 at EOF. The final line is rejected 0."
+      },
+      {
         "title": "Try it on your own",
         "task": "In the lesson editor, after saving a copy of main.c in a separate text file, use prefix WARN, a comparison count of 4 and a limit of 8. Supply WARN ok, XWARN and WARN too long. Add another valid match after the overlong line. Check the labelled WASI cases against their expected output. Restore your saved main.c after the experiment.",
         "criteria": [
@@ -317,6 +357,124 @@
     ],
     "referenceSolution": {
       "source": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nint main(void)\n{\n    char line[13];\n    size_t rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        if (status != LINE_OK) {\n            ++rejected;\n            continue;\n        }\n\n        if (strncmp(line, \"ERR\", 3) == 0) {\n            puts(line);\n        }\n    }\n    printf(\"rejected %zu\\n\", rejected);\n    return 0;\n}\n"
+    },
+    "lab": {
+      "title": "Module lab · message log audit",
+      "goal": "Read complete records, print lines starting with ERR, and produce a testable count for all three outcomes.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Its report ends with three count lines. The ordinary assignment has its own starter and ends with rejected only.",
+        "Before editing, classify INFO, ERR 7, an empty line, ERR 1234567890, and ERR 2. Assign each physical record an action: print, skip, or reject.",
+        "Keep the input reader and LINE_IO handling. In classify, handle rejected input first, then distinguish the exact ERR prefix from other valid records.",
+        "Run the case with a long line followed by another ERR. Check that the next line survives intact. Test CRLF, EOF immediately after data, and an empty stream separately.",
+        "Save three additional tests. In a local copy, replace prefix matching with exact equality. Explain which test reveals the defect, then restore the proper rule."
+      ],
+      "evidence": [
+        "Save the lab source and a table of ordinary, boundary, and rejected records.",
+        "Compare exact stdout and the sum of the three counts for two distinct inputs.",
+        "Explain why printing a full record after a rejection checks the reader's record boundary."
+      ],
+      "check": "The lines INFO, ERR 7, an empty line, ERR 1234567890, and ERR 2 yield ERR 7, ERR 2, matched 2, skipped 2, and rejected 1. An empty stream prints only matched 0, skipped 0, and rejected 0.",
+      "criteria": [
+        "Print full valid ERR-prefixed records in their original order. Do not print other records.",
+        "After EOF print exactly three count lines in the order matched, skipped, rejected, with one space between name and count.",
+        "An overlong record or a line with a zero byte increments rejected once. An empty valid line increments skipped.",
+        "On LINE_IO, print input error to stderr and exit with code 1 without printing counters."
+      ],
+      "hint": "Handle rejected read statuses before comparing the first bytes. Among admitted records test the first three bytes, then update exactly one count.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "stdin": "INFO\nERR 7\n\nERR 1234567890\nERR 2\n",
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nenum RecordClass { MATCH, SKIP, REJECT };\n\nstatic enum RecordClass classify(enum LineStatus status, const char text[])\n{\n    if (status != LINE_OK) {\n        return REJECT;\n    }\n    return strcmp(text, \"ERR\") == 0 ? MATCH : SKIP; /* TODO: compare the prefix. */\n}\n\nint main(void)\n{\n    char line[13];\n    size_t matched = 0, skipped = 0, rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        switch (classify(status, line)) {\n        case MATCH:\n            puts(line);\n            ++matched;\n            break;\n        case SKIP:\n            ++skipped;\n            break;\n        case REJECT:\n            ++rejected;\n            break;\n        }\n    }\n    printf(\"matched %zu\\nskipped %zu\\nrejected %zu\\n\", matched, skipped, rejected);\n    return 0;\n}\n"
+        }
+      ],
+      "cases": [
+        {
+          "label": "Mixed records with a line after overflow",
+          "input": "INFO\nERR 7\n\nERR 1234567890\nERR 2\n",
+          "output": "ERR 7\nERR 2\nmatched 2\nskipped 2\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty stream",
+          "input": "",
+          "output": "matched 0\nskipped 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Blank line",
+          "input": "\n",
+          "output": "matched 0\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "CRLF separators",
+          "input": "ERR\r\nINFO\r\n",
+          "output": "ERR\nmatched 1\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Final record ending at EOF",
+          "input": "INFO\nERR 6",
+          "output": "ERR 6\nmatched 1\nskipped 1\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exactly twelve bytes",
+          "input": "ERR 12345678\n",
+          "output": "ERR 12345678\nmatched 1\nskipped 0\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Thirteen bytes",
+          "input": "ERR 123456789\n",
+          "output": "matched 0\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Embedded zero byte",
+          "input": "ERR\u0000 1\nERR 2\n",
+          "output": "ERR 2\nmatched 1\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero byte in an overlong record",
+          "input": "ERR 123456789\u0000\n",
+          "output": "matched 0\nskipped 0\nrejected 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Similar text with a different prefix",
+          "input": "XERR\nER\nERR\n",
+          "output": "ERR\nmatched 1\nskipped 2\nrejected 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nenum RecordClass { MATCH, SKIP, REJECT };\n\nstatic enum RecordClass classify(enum LineStatus status, const char text[])\n{\n    if (status != LINE_OK) {\n        return REJECT;\n    }\n    return strncmp(text, \"ERR\", 3) == 0 ? MATCH : SKIP;\n}\n\nint main(void)\n{\n    char line[13];\n    size_t matched = 0, skipped = 0, rejected = 0;\n    for (;;) {\n        enum LineStatus status = read_line(line, sizeof line);\n        if (status == LINE_END) {\n            break;\n        }\n        if (status == LINE_IO) {\n            fputs(\"input error\\n\", stderr);\n            return 1;\n        }\n        switch (classify(status, line)) {\n        case MATCH:\n            puts(line);\n            ++matched;\n            break;\n        case SKIP:\n            ++skipped;\n            break;\n        case REJECT:\n            ++rejected;\n            break;\n        }\n    }\n    printf(\"matched %zu\\nskipped %zu\\nrejected %zu\\n\", matched, skipped, rejected);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
     }
   },
   "skill": {
@@ -325,5 +483,29 @@
       "c.complete-line-input",
       "c.compare-bounded-strings"
     ]
+  },
+  "teaching": {
+    "scene": "Log tags appear at the start of records. Build a rule that retains the matching text in full and keeps a checkable count of damaged records.",
+    "predict": {
+      "prompt": "The listing receives ID:7, XID:7 and ID:. Which records does it print, and why does the record with the tag inside behave differently?",
+      "answer": "It prints ID:7 and ID:. Their first three bytes equal ID:. XID:7 starts with X, so its prefix check fails."
+    },
+    "apply": {
+      "prompt": "For a 12-byte limit and the ERR prefix, feed ERR long example, XERR and ERR z in that order. The last record has no newline. Predict both parts of the report and explain how the decisions for the first two records differ.",
+      "answer": "The program prints ERR z and rejected 1 on separate lines. The first record is too long and increments the counter. XERR is valid but starts with X and is simply skipped. The last record contains data, so it is processed at EOF."
+    },
+    "practice": {
+      "strategy": "Start with a short accepted match and a record that does not match. Once selection works, put an overlong record before a match. Predict stdout and rejected separately so you can identify the stage where the result diverges.",
+      "diagnosis": "If the count is right but ERR fan is missing, the reader might already be correct. How many bytes should your comparison cover, and what text should reach output?"
+    },
+    "syntax": {
+      "termId": "prefix",
+      "form": "if (strncmp(record, prefix, prefix_length) == 0) {\n    puts(record);\n}",
+      "example": "if (strncmp(\"ID:7\", \"ID:\", 3) == 0) {\n    puts(\"ID:7\");\n}",
+      "explanation": "strncmp from <string.h> limits the comparison to the given number of bytes. Prefix ID: requires all three bytes, including the colon.",
+      "mistake": "A whole-string comparison rejects a record with the right beginning and extra text. Compare the number of bytes in the prefix.",
+      "application": "In a log pipeline, separate record validation, inclusion decisions, and the final count. Validate first, then work with the text."
+    },
+    "focus": "    const char *const records[] = {\"ID:7\", \"XID:7\", \"ID:\"};\n    for (size_t i = 0; i < sizeof records / sizeof records[0]; ++i) {\n        if (strncmp(records[i], \"ID:\", 3) == 0) {\n            puts(records[i]);"
   }
 }

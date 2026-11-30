@@ -1,5 +1,6 @@
 // Регрессия двух дефектов владельца: весь эталон и длинные подписи без обрезания.
 import assert from 'node:assert/strict';
+import {openClarityWorkspace,closeClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import {readFile,mkdir,writeFile,readdir} from 'node:fs/promises';
@@ -29,7 +30,11 @@ try{
  await page.evaluate(async prefix=>{const a=await import(prefix+'/core/account-storage.js');a.initializeAccountStorage({account:{accountId:'synthetic-reference-visibility',status:'active',displayName:'Synthetic'}});await import(prefix+'/core/app.js');},prefix);
  for(const [course,id]of [['1c-enterprise','1c-enterprise.a2.topic-1'],['cpp','cpp.data-types'],['onec','onec.p2.topic-2']])for(const locale of ['ru','en']){
   await page.evaluate(hash=>location.hash=hash,'#'+new URLSearchParams({course,lesson:id,locale,stage:'practice'}));const root=page.locator('[data-r3-topic="'+id+'"][lang="'+locale+'"]');await root.waitFor();await root.locator('[data-stage="practice"]').click();await root.locator('[data-r3-panel="practice"]:visible').waitFor();
-  const report=await root.locator('#editor').count()?root.locator('#editor'):root.locator('[data-r3-report]');const own=course==='cpp'?'// Моя работа до открытия эталона\nint main() {}':'Моя работа сохраняется независимо от просмотра эталона.';await report.fill(own);
+  const own=course==='cpp'?'// Моя работа до открытия эталона\nint main() {}':'Моя работа сохраняется независимо от просмотра эталона.';
+  const editor=root.locator('#editor'),usesEditor=await editor.count()>0;
+  const report=usesEditor?editor:root.locator('[data-r3-report]');
+  if(usesEditor){const work=await openClarityWorkspace(root);await work.locator('#editor').fill(own);await closeClarityWorkspace(root,work);}
+  else await report.fill(own);
   await root.locator('[data-lab-reference] summary').first().click();await root.locator('[data-reference-source] code').waitFor();
   for(const summary of await root.locator('[data-lab-reference-content] details.program-files>summary').all())await summary.click();
   const original=await root.locator('[data-reference-source] code').textContent();assert.ok(original.length>20);

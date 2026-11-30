@@ -1,6 +1,17 @@
 import assert from'node:assert/strict';import fs from'node:fs/promises';import http from'node:http';import path from'node:path';import{fileURLToPath,pathToFileURL}from'node:url';import{launchOnecBrowser}from'./onec-browser-engine.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),out=path.resolve(process.env.ONEC_EVIDENCE||'onec-learning-place-evidence');await fs.mkdir(out,{recursive:true});
-const fixture=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="mount"></main><script type="module">import{initializeAccountStorage,accountLocalStorage,lockAccountStorage}from'/core/account-storage.js';import{mountOnecIntegration}from'/courses/onec-education/integration.mjs';import{createOnecAccountStorage}from'/courses/onec-education/account-progress.mjs';const account=new URLSearchParams(location.search).get('account')||'synthetic-a';initializeAccountStorage({accountId:account,status:'active'});window.fixture={account,storage:accountLocalStorage(),progress:createOnecAccountStorage(),logout:()=>lockAccountStorage()};window.fixture.controller=mountOnecIntegration(document.querySelector('#mount'));await window.fixture.controller.ready;window.fixture.ready=true;</script></body></html>`;
+// Пошаговое место принадлежит автономной редакции 1С. Тестируем её действующий renderer с изолированным хранилищем аккаунта.
+const fixture=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="mount"></main><script type="module">
+import{initializeAccountStorage,accountLocalStorage,lockAccountStorage}from'/core/account-storage.js';
+import{mountOnecCourse}from'/courses/onec-education/candidate.mjs';
+import{createOnecAccountStorage}from'/courses/onec-education/account-progress.mjs';
+const account=new URLSearchParams(location.search).get('account')||'synthetic-a';
+initializeAccountStorage({accountId:account,status:'active'});
+window.fixture={account,storage:accountLocalStorage(),progress:createOnecAccountStorage(),logout:()=>lockAccountStorage()};
+fixture.controller=mountOnecCourse({root:document.querySelector('#mount'),localeSelect:document.createElement('select'),storage:fixture.progress,resumeStorage:fixture.storage,resumeScope:'account-device'});
+await fixture.controller.ready;
+fixture.ready=true;
+</script></body></html>`;
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://fixture');if(u.pathname==='/fixture'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(fixture);}const p=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!p.startsWith(root))throw Error('PATH');res.setHeader('content-type',/\.(mjs|js)$/.test(p)?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.json')?'application/json':p.endsWith('.jpg')?'image/jpeg':'text/plain');res.end(await fs.readFile(p));}catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port,pw=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE)),browser=await launchOnecBrowser(pw),checks=[],errors=[],key='akronikl:it-nexus:learning-resume:v1:onec-experience',hash='#course=onec&lesson=onec.p2.topic-1&locale=ru';
 try{const c=await browser.newContext({viewport:{width:1366,height:900}}),a=await c.newPage();a.on('pageerror',e=>errors.push(e.message));await a.goto(origin+'/fixture'+hash);await a.waitForFunction(()=>window.fixture?.ready);const step=(p,id)=>p.locator('[data-onec-select-step="'+id+'"]');

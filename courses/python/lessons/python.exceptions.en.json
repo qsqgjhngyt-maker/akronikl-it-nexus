@@ -1,0 +1,572 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m4-v1",
+  "id": "python.exceptions",
+  "courseId": "python",
+  "moduleId": "python.m4",
+  "course": "Python",
+  "module": "Structure of a standalone program",
+  "locale": "en",
+  "title": "Exceptions, input validation and diagnostics",
+  "goal": "Handle conversion failure separately from a range violation. Find the error type and line in a traceback.",
+  "prerequisites": [
+    {
+      "text": "Separate computation from output and read conditional branches.",
+      "lessonId": "python.scope"
+    }
+  ],
+  "terms": [
+    {
+      "id": "exceptions",
+      "term": "Exception",
+      "aliases": [],
+      "definition": "Put the operation you intend to handle in try. except ValueError catches that error from int for invalid text. Validate the range after conversion. EOFError from input means no next line is available.",
+      "simple": "Put the operation you intend to handle in try. except ValueError catches that error from int for invalid text. Validate the range after conversion. EOFError from input means no next line is available.",
+      "form": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
+      "example": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
+      "breakdown": "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else.",
+      "purpose": "Handle conversion failure separately from a range violation. Find the error type and line in a traceback.",
+      "observation": "invalid\n",
+      "mistake": "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident.",
+      "lessons": [
+        "python.exceptions"
+      ],
+      "category": "Python"
+    },
+    {
+      "id": "python-handle-expected",
+      "term": "try, except, and range validation",
+      "aliases": [
+        "try",
+        "except",
+        "ValueError",
+        "EOFError"
+      ],
+      "definition": "except handles the named exception type from try. else runs after try succeeds.",
+      "simple": "except handles the named exception type from try. else runs after try succeeds.",
+      "purpose": "Report an expected rejection and continue where the contract permits.",
+      "conditions": "Keep try focused on a small operation with a known failure mode. Check the range after conversion.",
+      "form": "try:\n    value = int(text)\nexcept ValueError:\n    handle_bad_input()\nelse:\n    check_range(value)",
+      "example": "try:\n    value = int(\"word\")\nexcept ValueError:\n    print(\"invalid\")\n",
+      "breakdown": [
+        "Keep try focused on a small operation with a known failure mode. Check the range after conversion.",
+        "The expected contract output invalid."
+      ],
+      "observation": "The expected contract output invalid.",
+      "mistake": "int converts -2 successfully. If the range forbids it, add a separate check.",
+      "lessons": [
+        "python.exceptions",
+        "python.input-conversion",
+        "python.decomposition"
+      ],
+      "source": {
+        "section": "Handling exceptions",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#handling-exceptions"
+      },
+      "category": "Python"
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Exception",
+      "paragraphs": [
+        "Put the operation you intend to handle in try. except ValueError catches that error from int for invalid text. Validate the range after conversion. EOFError from input means no next line is available.",
+        "except runs when a matching exception leaves try. else runs only when try completes without an exception. Put the operation whose failure you expect inside try."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Two paths to invalid",
+      "paragraphs": [
+        "Handle conversion failure separately from a range violation. Find the error type and line in a traceback."
+      ],
+      "code": {
+        "source": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
+        "stdin": "four\n",
+        "output": "invalid\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else.",
+        "four never reaches the range check. For -3, int succeeds and the test in else rejects the negative value."
+      ]
+    },
+    {
+      "id": "eof-vs-empty",
+      "title": "An empty line differs from end of input",
+      "paragraphs": [
+        "The first run has no line at all. The second has one empty line. When does input return empty text?"
+      ],
+      "code": {
+        "source": "try:\n    text = input()\nexcept EOFError:\n    print(\"missing\")\nelse:\n    print(len(text))\n",
+        "stdin": "",
+        "output": "missing\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Without a line input raises EOFError. One empty input line instead gives \"\", whose len is 0."
+      ]
+    },
+    {
+      "id": "skip-invalid-reading",
+      "title": "One bad record and the remaining data",
+      "paragraphs": [
+        "One line of the four records is two. Which readings contribute to the sum?"
+      ],
+      "code": {
+        "source": "n = int(input())\ntotal = 0\nfor step in range(n):\n    raw = input()\n    try:\n        value = int(raw)\n    except ValueError:\n        continue\n    total = total + value\nprint(total)\n",
+        "stdin": "4\n3\ntwo\n6\n0\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The invalid line raises ValueError and is skipped. continue allows the next lines, 6 and 0, to be read."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where to look when something goes wrong",
+      "paragraphs": [
+        "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Change one step",
+      "paragraphs": [
+        "In the first example try three, then -3, then 0. Record which kind of rejection occurred or which value was accepted.",
+        "three causes ValueError in int. -3 converts successfully but fails the value check. 0 passes both steps."
+      ]
+    },
+    {
+      "id": "reject-by-contract",
+      "title": "A diagnostic and an expected rejection",
+      "paragraphs": [
+        "A program may print invalid as a normal result when the contract defines a rejection. Python reports a traceback for an unhandled exception. Decide which of those results the task requests first."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "The outer name count holds 8. A function receives count and assigns 2 to its parameter. What is the outer value after the call?",
+      "feedback": "The outer name stays bound to 8. The assignment changes the local parameter binding."
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Does int(\"-2\") raise ValueError because the number is negative?",
+      "options": [
+        "Yes, the minus is removed first.",
+        "No, a separate condition checks the range.",
+        "Yes, int accepts positives only."
+      ],
+      "correct": 1,
+      "feedback": [
+        "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else.",
+        "-2 is a valid integer representation even if an assignment disallows that value.",
+        "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Only integers 1–10 are accepted. Which paths are taken for \"2.5\", \"11\", and \"10\", and why?",
+      "feedback": "\"2.5\" raises ValueError in int. \"11\" converts successfully to 11 but is outside the range. \"10\" passes both checks.",
+      "recall": "example"
+    },
+    {
+      "id": "eof-or-conversion",
+      "kind": "explain",
+      "prompt": "Why does an empty line passed to int differ from a missing next line?",
+      "feedback": "An empty line is read successfully and gives ValueError in int. When the next line is missing, input immediately raises EOFError.",
+      "recall": "eof-vs-empty"
+    },
+    {
+      "id": "decide-output",
+      "kind": "explain",
+      "prompt": "The contract expects invalid for a bad record, but the program displays a traceback. What should change?",
+      "feedback": "Locate the operation that can fail and handle its expected exception type. On rejection, print the exact contract message.",
+      "recall": "reject-by-contract"
+    }
+  ],
+  "skill": {
+    "id": "python.exceptions-skill",
+    "prerequisites": [
+      "python.scope"
+    ]
+  },
+  "teaching": {
+    "scene": "A terminal receives quantity records. The line four is not an integer. The line -3 parses as an integer but may fall outside the allowed range. A missing line is a third situation.",
+    "predict": {
+      "prompt": "Why do four and -3 produce the same output along different paths?",
+      "answer": "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else."
+    },
+    "syntax": {
+      "termId": "exceptions",
+      "form": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
+      "example": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
+      "explanation": "Handle an expected failure from a narrow try block. Check the allowed range separately after conversion.",
+      "mistake": "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident."
+    },
+    "practice": {
+      "strategy": "Separate reading, conversion, and value validation. Write a test for each kind of rejection.",
+      "diagnosis": "Read the exception type on the last traceback line, then locate the line in your source. ValueError and EOFError point to different operations."
+    },
+    "apply": {
+      "prompt": "In the first example try three, then -3, then 0. Record which kind of rejection occurred or which value was accepted.",
+      "answer": "three causes ValueError in int. -3 converts successfully but fails the value check. 0 passes both steps."
+    },
+    "application": {
+      "prompt": "In the first example try three, then -3, then 0. Record which kind of rejection occurred or which value was accepted.",
+      "answer": "three causes ValueError in int. -3 converts successfully but fails the value check. 0 passes both steps.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.scope",
+      "prompt": "How can you tell whether a list argument changed?",
+      "answer": "Compare its contents before and after the call and check whether the function mutated the original object."
+    },
+    "bridge": {
+      "lessonId": "python.decomposition",
+      "prompt": "You can now distinguish failure modes. Next separate the handling of one record from the complete report."
+    }
+  },
+  "practice": {
+    "id": "python.exceptions.task-1",
+    "title": "Available seats",
+    "task": "Read one line. If it represents an integer from 0 to 40, print the number; otherwise print invalid.",
+    "hint": "A failed int conversion and an out-of-range number are separate paths.",
+    "hints": [
+      "A failed int conversion and an out-of-range number are separate paths.",
+      "Check the range only after conversion succeeds.",
+      "Check empty text, then \"41\": both yield invalid for different reasons."
+    ],
+    "criteria": [
+      "An unparseable line or an integer outside the range gives invalid. Both 0 and 40 pass."
+    ],
+    "steps": [],
+    "input": "A single line, which may be empty or nonnumeric.",
+    "output": "One line: the valid integer or invalid.",
+    "constraints": "The valid range is 0 through 40 inclusive. A line is guaranteed even if it is empty.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "40\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "40\n",
+        "output": "40\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Boundary case",
+        "input": "0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional case",
+        "input": "41\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Typical case",
+        "input": "8.5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Boundary case",
+        "input": "\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.exceptions.task-1",
+      "title": "Available seats",
+      "task": "Read one line. If it represents an integer from 0 to 40, print the number; otherwise print invalid.",
+      "hint": "A failed int conversion and an out-of-range number are separate paths.",
+      "hints": [
+        "A failed int conversion and an out-of-range number are separate paths.",
+        "Check the range only after conversion succeeds.",
+        "Check empty text, then \"41\": both yield invalid for different reasons."
+      ],
+      "criteria": [
+        "An unparseable line or an integer outside the range gives invalid. Both 0 and 40 pass."
+      ],
+      "steps": [],
+      "input": "A single line, which may be empty or nonnumeric.",
+      "output": "One line: the valid integer or invalid.",
+      "constraints": "The valid range is 0 through 40 inclusive. A line is guaranteed even if it is empty.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "40\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "40\n",
+          "output": "40\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional case",
+          "input": "41\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Typical case",
+          "input": "8.5\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.exceptions.task-2",
+      "title": "First valid value",
+      "task": "Read lines until the first integer from 1 to 100. Skip invalid lines, including empty ones. Print the first suitable number. Print none if EOF arrives first.",
+      "hint": "Stop after a valid line or at EOF.",
+      "hints": [
+        "Stop after a valid line or at EOF.",
+        "An empty line and EOF are different states for input().",
+        "Input with no acceptable reading must stop at EOF."
+      ],
+      "criteria": [
+        "A valid record ends the search. End of input without one yields none."
+      ],
+      "steps": [],
+      "input": "Zero or more lines, any of which can be empty or nonnumeric.",
+      "output": "One line: the first valid number or none.",
+      "constraints": "Accept integers from 1 through 100 inclusive. Stop reading after the first match.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "word\n101\n7\n2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "word\n101\n7\n2\n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "",
+          "output": "none\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional case",
+          "input": "\n0\n-1\n",
+          "output": "none\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Typical case",
+          "input": "100\n",
+          "output": "100\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.exceptions.task-3",
+      "title": "Validate both order lines",
+      "task": "Read two order lines. If either is missing, print missing. If both are present, convert both to integers. If conversion fails or either value falls outside 0–100, print invalid. Otherwise print their product.",
+      "hint": "Read both lines first to detect missing input.",
+      "hints": [
+        "Read both lines first to detect missing input.",
+        "After reading, separate int conversion from range validation.",
+        "The pair 3 and a blank line gives invalid. If the second line is missing entirely, it gives missing."
+      ],
+      "criteria": [
+        "Missing input, nonnumeric records, and out-of-range values are handled as specified."
+      ],
+      "steps": [],
+      "input": "Up to two lines. A blank line counts as a record but is not a valid integer.",
+      "output": "One line: missing, invalid, or the integer product.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# Read both lines before conversion.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "eof-vs-empty",
+      "stdin": "3\n5\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "3\n5\n",
+          "output": "15\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "3\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "101\n1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.exceptions.task-4",
+      "title": "Accepted log lines",
+      "task": "Read n records. Keep only integer values from 0 to 60 inclusive. Print the accepted count and their total.",
+      "hint": "Reject bad text at conversion.",
+      "hints": [
+        "Reject bad text at conversion.",
+        "Test converted numbers against both boundaries.",
+        "Do not drop records after an invalid line."
+      ],
+      "criteria": [
+        "Zero and 60 are valid; malformed lines do not stop the scan."
+      ],
+      "steps": [],
+      "input": "The first integer n is 0–20, followed by n lines, possibly blank or invalid.",
+      "output": "Two lines: accepted count and total.",
+      "constraints": "Input follows the contract. Print only the requested result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "skip-invalid-reading",
+      "stdin": "5\n-1\n0\nword\n60\n61\n",
+      "cases": [
+        {
+          "label": "Ordinary case",
+          "input": "5\n-1\n0\nword\n60\n61\n",
+          "output": "2\n60\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary case",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n\nno\n61\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Different data",
+          "input": "3\n\n0\n7\n",
+          "output": "2\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

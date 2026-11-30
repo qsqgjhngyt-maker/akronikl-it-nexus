@@ -44,7 +44,8 @@
       "paragraphs": [
         "An event log may end at a sentinel −1 or simply run out of input. Both endings are valid. An invalid record is an error and should not masquerade as an empty log.",
         "With while (1), exits are checked in the body just after a read. Mark three exits in a trace: end of input, sentinel and error. The task also limits the number of accepted events.",
-        "Choose a sentinel outside the data range. It still has to parse as a value, but it must not be counted."
+        "Choose a sentinel outside the data range. It still has to parse as a value, but it must not be counted.",
+        "The stream can end at a command or at EOF. Both allow a report over accepted values. A broken record takes the separate error branch."
       ]
     },
     {
@@ -96,6 +97,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "A stop signal is not another measurement",
+      "paragraphs": [
+        "Trace reads 5, 7, -1, and 9. After 5 the counter is 1 and after 7 it is 2. The helper accepts the special -1, but break happens before the increment. The line 9 is never read. The stop signal adds no value to the summary.",
+        "In the independent task 999 is a command and end-of-stream can also finish the sequence. A blank line between numbers is not EOF: a line exists but fails parsing. Treating this case as end-of-input would hide an invalid measurement.",
+        "Keep count and sum for measurements only. At STOP or EOF the accumulated state is final. After eight valid temperatures, a subsequent 999 may end the sequence but a ninth measurement exceeds the contract. Apply the limit based on the kind of record.",
+        "A boundary check should distinguish both output and the reason for stopping. Compare the same valid records ending with EOF and with 999, then substitute a blank line for 999. The first two agree, while the third reveals invalid input."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "A stop signal does not count as data",
       "paragraphs": [
@@ -108,7 +119,9 @@
       "title": "Check order for a new sentinel",
       "paragraphs": [
         "For temperatures, 999 means stop and 60 is a valid reading. On READ_OK, check for 999 before applying the measurement range.",
-        "The contract allows eight readings. After the eighth temperature, a sentinel or EOF is allowed. A ninth temperature is an error."
+        "The contract allows eight readings. After the eighth temperature, a sentinel or EOF is allowed. A ninth temperature is an error.",
+        "For a boundary test, enter eight valid readings of 1, one per line. Try two separate endings: 999 gives 8 8, whereas a ninth reading of 1 gives invalid. The two runs share the same prefix, so their final lines check the order of the stopping and counting rules.",
+        "For the independent check, compare two runs. In the first enter 999 followed by 3 on the next line. In the second swap the lines. For each prediction mark the first read, the point where the count changes, and the line printed by the report."
       ]
     }
   ],
@@ -214,6 +227,43 @@
     ],
     "exercises": [
       {
+        "title": "One temperature, two endings",
+        "task": "Compare 7 followed by EOF with 7, 999, 61. Explain why the same summary survives.",
+        "criteria": [
+          "Both runs output 1 7.",
+          "The value 61 after 999 is not read."
+        ],
+        "hints": [
+          "After the first valid read, count = 1 and sum = 7.",
+          "Both branches leave the loop without another measurement."
+        ],
+        "answer": "EOF and the 999 sentinel end accumulation. State remains 1 and 7, and no tail is processed."
+      },
+      {
+        "title": "Missing measurement or blank record",
+        "task": "Compare an empty stream with a single empty line ending in a newline. Explain the outcomes.",
+        "criteria": [
+          "An empty stream gives empty; a blank line gives invalid."
+        ],
+        "hints": [
+          "Having no records is allowed.",
+          "A line that was read must contain a value or command."
+        ],
+        "answer": "EOF before the first line is normal termination with no measurements. A blank line violates the format of an existing record."
+      },
+      {
+        "title": "Stop just after the eighth",
+        "task": "Run eight lines containing temperature 2 followed by 999. In a separate input replace 999 with a ninth 2.",
+        "criteria": [
+          "The first run gives 8 16; the second gives only invalid."
+        ],
+        "hints": [
+          "The limit applies to measurements rather than commands.",
+          "Compare the branches before updating sum."
+        ],
+        "answer": "999 ends the summary after eight records. The ninth measurement violates the contract, so no partial summary is printed."
+      },
+      {
         "title": "Explain the last repetition",
         "task": "Put 999 on the first line and a valid temperature on the second. Trace why processing ends and which value reaches the sum.",
         "criteria": [
@@ -311,5 +361,29 @@
     "prerequisites": [
       "c.counted-accumulation"
     ]
+  },
+  "teaching": {
+    "scene": "An event log uses a special number to end its report. Count events before that command and confirm that a later record can no longer change the result.",
+    "predict": {
+      "prompt": "The sample records are 5, 7, −1 and 9. When does count change, and at which record does the loop stop processing?",
+      "answer": "5 raises count to 1 and 7 raises it to 2. −1 stops the loop before another increment. The line with 9 is left unread and the output is 2."
+    },
+    "apply": {
+      "prompt": "A log contains 4, 9, 6 and −1. How does the report change from 4, 9 and −1 when one event appears before the marker?",
+      "answer": "The marker ends both streams. Three events precede it in the first and two in the second. Verify outputs 3 and 2 respectively."
+    },
+    "practice": {
+      "strategy": "Write out the cases in order: end of input, invalid input, marker, then an ordinary temperature. Update count and sum together for each accepted value. Test the marker at the start and after two readings.",
+      "diagnosis": "If `999` produces invalid after two valid readings, inspect whether the marker is recognized before the upper limit on ordinary temperatures."
+    },
+    "syntax": {
+      "termId": "sentinel",
+      "form": "if (value == sentinel) {\n    break;\n}\n++count;",
+      "example": "for (int i = 0; i < length; ++i) {\n    if (events[i] == -1) { break; }\n    ++count;\n}",
+      "explanation": "A sentinel commands termination. The break check comes before the counter update, so the marker itself contributes no event.",
+      "mistake": "Checking the ordinary range first can reject a valid stop command. Classify the marker separately.",
+      "application": "Use a loop with explicit exit reasons when the number of records is unknown and a stop command is distinct from data."
+    },
+    "focus": "int main(void)\n{\n    int count = 0;\n    while (1) {\n        int event;\n        int state = read_integer(-1, 20, &event);\n        if (state == READ_END) {\n            break;\n        }\n        if (state != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (event == -1) {\n            break;\n        }\n        if (count == 5) {\n            puts(\"invalid\");\n            return 0;\n        }\n        ++count;\n    }\n    printf(\"%d\\n\", count);\n    return 0;\n}"
   }
 }

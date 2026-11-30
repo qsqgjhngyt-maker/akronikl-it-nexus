@@ -47,14 +47,17 @@
       "paragraphs": [
         "A controller expects keys OK and ADJ. An operator types OK! out of habit. Its first two letters match, but the third byte changes the command. The device needs the whole key.",
         "Separate a complete, valid input record from a rejected one first. After establishing that the array contains its '\\0', the text is ready for strcmp and strlen.",
-        "A declaration char text[9] reserves nine cells. Eight can hold text bytes, with a cell left for '\\0' after the input. In that buffer OK still has length two."
+        "A declaration char text[9] reserves nine cells. Eight can hold text bytes, with a cell left for '\\0' after the input. In that buffer OK still has length two.",
+        "Comparison needs only the first difference or a shared terminator. The example does not need to calculate either length before calling strcmp.",
+        "Suppose a device accepts only GO. First compare GO and GO? by eye. After the two matching letters, the first string has its terminator and the second still has a question mark. A matching beginning is useful for a prefix filter. A command must match in full."
       ]
     },
     {
       "id": "example",
       "title": "Read the result of strcmp",
       "paragraphs": [
-        "Two arrays hold REF, and a third holds REF!. Equal strings compare as zero. Then compare the shorter string with a longer string that shares its first three bytes."
+        "Two arrays hold REF, and a third holds REF!. Equal strings compare as zero. Then compare the shorter string with a longer string that shares its first three bytes.",
+        "Pass the complete accepted string to the library. Keep two separate notes: whether it is safe to read as a string and whether it is a known command. An accepted empty record, for instance, passes the first check and fails the second."
       ],
       "code": {
         "language": "c",
@@ -82,6 +85,16 @@
           "'\\0' comes before !",
           "before"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Exact match and shared prefix",
+      "paragraphs": [
+        "Both REF strings terminate at the fourth slot. strcmp visits matching pairs and finds two zero bytes at the same position. It returns 0 and the example prints equal.",
+        "For REF and REF!, the first three pairs match. The following position compares the first string’s zero with the second string’s nonzero character. strcmp returns a negative value and the < 0 check prints before. The standard does not prescribe the exact magnitude.",
+        "strncmp with a bound of 3 returns 0 for these strings: the rule checks only that initial region. A command dictionary should not accept OK! just because it starts with OK. Use strcmp for an exact match.",
+        "Check the reader’s status before comparing. An empty line exists as '\\0' in the buffer, while an empty stream provides no record. The assignment returns unknown for the former and invalid for the latter."
       ]
     },
     {
@@ -312,6 +325,33 @@
     ],
     "exercises": [
       {
+        "title": "Three dictionary outcomes",
+        "task": "Give the exact output for ADJ, ADJ!, and a blank first line. Classify a completely empty input separately.",
+        "hints": [
+          "Matching the key requires termination immediately after J.",
+          "A blank record and a missing record have different statuses."
+        ],
+        "answer": "ADJ gives known 3. ADJ! and a blank line give unknown. The empty input gives invalid."
+      },
+      {
+        "title": "Exactly three prefix characters",
+        "task": "Compare strcmp(\"REF\", \"REF!\") with strncmp(\"REF\", \"REF!\", 3). Explain why a test for exactly -1 would be incorrect.",
+        "hints": [
+          "The first string terminates after the three matching characters.",
+          "The function promises the result’s sign, not its magnitude."
+        ],
+        "answer": "strcmp returns a value below 0; strncmp returns 0. Use < 0 to test ordering."
+      },
+      {
+        "title": "Repair a false match",
+        "task": "The starter compares a prefix. Predict OK and OK!, fix the key checks, and confirm that the input limit still holds.",
+        "hints": [
+          "Compare the whole string through its terminator.",
+          "Keep the reader before the dictionary comparison."
+        ],
+        "answer": "Use strcmp(text, \"OK\") == 0 and the same kind of check for ADJ. Results are known 2 and unknown. Nine bytes give invalid before comparison."
+      },
+      {
         "title": "Try it on your own",
         "task": "In the lesson editor, after saving a copy of main.c in a separate text file, change the dictionary to RUN and STOP and keep the limit. Check the labelled WASI cases against their expected output. Restore your saved main.c after the experiment.",
         "criteria": [
@@ -329,5 +369,29 @@
     "prerequisites": [
       "c.complete-line-input"
     ]
+  },
+  "teaching": {
+    "scene": "A control panel accepts exact commands only. Use REF and REF! to distinguish a complete match from a matching beginning.",
+    "predict": {
+      "prompt": "The program compares the key REF first with REF and then with REF!. Which checks succeed, and in what order do the lines appear?",
+      "answer": "strcmp gives 0 for the first pair, so equal appears. In the second pair the first three bytes match, then the key's '\\0' precedes '!'. The sign check prints before."
+    },
+    "apply": {
+      "prompt": "Check a new SET command under the same eight-byte limit. Consider separate inputs SET, SET 3 and SETabcdef. Which inputs reach the command check, which match exactly, and which are rejected before comparison?",
+      "answer": "SET is read and matches exactly. SET 3 only shares the beginning, so it is read but is unknown to the dictionary. SETabcdef has nine bytes and is rejected before comparison."
+    },
+    "practice": {
+      "strategy": "Prepare a pair of records with the same beginning and different lengths. First decide whether each is a valid string input. Then check which command the program's contract allows.",
+      "diagnosis": "If OK! came out as known, compare its path with the path for OK. At which position do the strings differ, and does your condition reach that position?"
+    },
+    "syntax": {
+      "termId": "strcmp",
+      "form": "if (strcmp(input, key) == 0) {\n    puts(\"equal\");\n}",
+      "example": "int order = strcmp(\"REF\", \"REF!\");\nif (order < 0) {\n    puts(\"before\");\n}",
+      "explanation": "strcmp from <string.h> compares two terminated strings. Zero means equality. The sign of any other result gives their order.",
+      "mistake": "A bare if (strcmp(input, key)) takes the branch when the strings differ. Compare with zero when you need a match.",
+      "application": "Use strcmp for exact commands and strncmp for an explicitly bounded prefix. Both require properly prepared string data, never an out-of-range address."
+    },
+    "focus": "    const char key[] = \"REF\";\n    const char reading[] = \"REF\";\n    const char longer[] = \"REF!\";\n    if (strcmp(key, reading) == 0) {\n        puts(\"equal\");\n    }\n    if (strcmp(key, longer) < 0) {\n        puts(\"before\");"
   }
 }

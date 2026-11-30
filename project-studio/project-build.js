@@ -1,5 +1,5 @@
 const normalize=value=>String(value||'').trim().replace(/\\/g,'/').replace(/^\/+/, '').replace(/\/+$/,'');
-const isSource=(path,languageId='cpp')=>String(languageId).toLowerCase()==='c'?/\.c$/i.test(path):/\.(?:cc|cpp|cxx|c\+\+)$/i.test(path);
+const isSource=(path,languageId='cpp')=>languageId==='python'?/\.py$/i.test(path):String(languageId).toLowerCase()==='c'?/\.c$/i.test(path):/\.(?:cc|cpp|cxx|c\+\+)$/i.test(path);
 const underRoot=(path,root)=>{const p=normalize(path),r=normalize(root);return !!r&&(r==='.'||p===r||p.startsWith(`${r}/`))};
 const unique=values=>[...new Set(values.filter(Boolean))];
 
@@ -7,7 +7,7 @@ export function createProjectBuildPlan(project={},mode='run'){
   const manifest=project.manifest||{};
   const workspace=project.workspace||{};
   const languageId=project.languageId||manifest.languageId||workspace.languageId||'cpp';
-  const entryFile=normalize(manifest.entryFile||workspace.entryFile||(languageId==='c'?'main.c':'main.cpp'));
+  const entryFile=normalize(manifest.entryFile||workspace.entryFile||(languageId==='c'?'main.c':languageId==='python'?'main.py':'main.cpp'));
   const files=Array.isArray(workspace.files)?workspace.files:[];
   const sourceRoots=unique((manifest.sourceRoots||['src']).map(normalize));
   const includeRoots=unique((manifest.includeRoots||['include']).map(normalize));

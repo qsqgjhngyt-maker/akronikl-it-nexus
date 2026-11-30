@@ -15,6 +15,7 @@ export function bindNexusShell({translate,closeMobile,collapsed}){
   const mobile=matchMedia('(max-width: 760px)');
   const initialOverflow=document.body.style.overflow;
   let drawerOpen=false,leaving=false;
+  let courseLibrary, libraryRequest=0;
   const closeProfile=(returnFocus=false)=>{
     profile?.classList.remove('open');
     profile?.setAttribute('aria-hidden','true');
@@ -48,6 +49,25 @@ export function bindNexusShell({translate,closeMobile,collapsed}){
   shell.addEventListener('click',event=>{
     if(event.target.closest('.side-nav a,.brand'))leaving=true;
   },{capture:true,signal});
+  shell.addEventListener('click',async event=>{
+    const trigger=event.composedPath().find(node=>node instanceof Element&&node.matches('[data-academy-course-library]'));
+    if(!trigger)return;
+    const hero=trigger.closest('[data-academy-course-hero]');
+    if(!hero)return;
+    const request=++libraryRequest;
+    const locale=hero.dataset.courseLocale;
+    try{
+      const {openAcademyLibrary}=await import('./academy-lesson-library.mjs');
+      if(signal.aborted||!trigger.isConnected||request!==libraryRequest)return;
+      courseLibrary?.close();
+      courseLibrary=openAcademyLibrary(hero,{courseId:hero.dataset.courseId,locale,trigger,
+        offline:document.body.classList.contains('nexus-offline')});
+    }catch{
+      if(!signal.aborted&&trigger.isConnected&&request===libraryRequest){
+        trigger.textContent=locale==='en'?'Library unavailable. Retry':'Библиотека недоступна. Повторить';
+      }
+    }
+  },{signal});
   shell.querySelector('[data-nexus-skip]')?.addEventListener('click',event=>{
     event.preventDefault();
     const main=shell.querySelector('#nexusContent');
@@ -117,5 +137,5 @@ export function bindNexusShell({translate,closeMobile,collapsed}){
   const onResize=()=>{leaving=false;if(!mobile.matches)closeMobile();syncDrawer();if(settings?.open)settings.open=false;closeProfile()};
   window.addEventListener('resize',onResize,{signal});
   syncSettings();syncDrawer();
-  dispose=()=>{controller.abort();observer.disconnect();document.body.style.overflow=initialOverflow;if(stage)stage.inert=false;if(sidebar)sidebar.inert=false;};
+  dispose=()=>{controller.abort();courseLibrary?.close();observer.disconnect();document.body.style.overflow=initialOverflow;if(stage)stage.inert=false;if(sidebar)sidebar.inert=false;};
 }

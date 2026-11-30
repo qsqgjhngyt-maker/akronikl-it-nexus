@@ -6,13 +6,22 @@ import {pathToFileURL} from 'node:url';
 import {nativeOfflineFixture} from './helpers/native-offline-fixture.mjs';
 import {bindRuntimeTransport} from './helpers/runtime-transport.mjs';
 import {GATEWAY_ORIGIN} from '../server-access/bff/account-read.mjs';
+import {staticMime} from '../pwa/static-mime.js';
 const f=await nativeOfflineFixture('standalone'),frontend=path.resolve(process.env.NEXUS_FRONTEND_DIR),prefix='/releases/'+f.generation;
 const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
 const checks=[],errors=[],cloudRequests=[],phrase='SYNTHETIC standalone phrase 2026';let browser,online,local,id,projectId,payload,learningBefore;
 const source='#include <iostream>\n#include <vector>\n#include "calc.hpp"\nint main(){std::vector<int> v{2,3,5};int n=0;for(int x:v)n+=x;std::cout<<"STUDIO_OFFLINE "<<n<<" "<<calc()<<"\\n";}';
 const check=async(name,fn)=>{const t=performance.now();await fn();checks.push({name,status:'PASS',durationMs:Math.round(performance.now()-t)});console.log('PASS '+name)};
-const mime=p=>p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.json')?'application/json':p.endsWith('.svg')?'image/svg+xml':p.endsWith('.png')?'image/png':p.endsWith('.webp')?'image/webp':'text/html';
 const route=async(p,hash)=>{await p.goto((p===online?GATEWAY_ORIGIN+'/':f.origin+'/offline.html')+hash)};
+const withoutIntro=()=>{
+ localStorage.setItem('akronikl:it-nexus:startup-intro:v1',JSON.stringify({schema:1,enabled:false,simplified:true,seen:''}));
+ localStorage.setItem('akronikl:it-nexus:entry-intro-autoplay:v1','0');
+};
+const launchLocal=async()=>{
+ const page=await f.launch();
+ await f.context.addInitScript(withoutIntro);
+ return page;
+};
 const modules=async(p,fn,arg)=>p.evaluate(fn,{prefix,...arg});
 const addFile=async(p,name,body)=>{p.once('dialog',d=>d.accept(name));await p.locator('#codeAddFile').click();await p.locator('#editor').fill(body)};
 const files=p=>p.locator('#editor').evaluate(n=>n.__nexusCodeStudio.getFiles());
@@ -20,6 +29,7 @@ const unlock=async()=>{await route(local,'#copy='+id);await local.locator('#loca
 const saved=async()=>{await local.waitForFunction(()=>/Сохранено на устройстве|Прогресс сохранён/.test(document.querySelector('#saveStatus')?.textContent||''));await local.waitForTimeout(300)};
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.NEXUS_CHROME_PATH});const context=await browser.newContext({serviceWorkers:'block',viewport:{width:1366,height:900},acceptDownloads:true});
+ await context.addInitScript(withoutIntro);
  online=await context.newPage();online.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',async request=>{const req=request.request(),u=new URL(req.url());if(u.origin!==GATEWAY_ORIGIN)return request.abort();
   if(u.pathname.startsWith('/api/')){
@@ -29,7 +39,7 @@ try{
    else {status=403;body={error:{code:'SYNTHETIC_DENIED'}}}
    return request.fulfill({status,headers:{'content-type':'application/json','cache-control':'no-store',vary:'*'},body:JSON.stringify(body)});
   }
-  try{const file=u.pathname==='/'?'nexus-shell.html':u.pathname.slice(1),target=path.resolve(frontend,file);assert.ok(target.startsWith(frontend+path.sep));return request.fulfill({status:200,contentType:mime(file),body:await readFile(target)})}catch{return request.fulfill({status:404,body:'SYNTHETIC_NOT_FOUND'})}
+  try{const file=u.pathname==='/'?'nexus-shell.html':u.pathname.slice(1),target=path.resolve(frontend,file);assert.ok(target.startsWith(frontend+path.sep));return request.fulfill({status:200,contentType:staticMime(file),body:await readFile(target)})}catch{return request.fulfill({status:404,body:'SYNTHETIC_NOT_FOUND'})}
  });
  await route(online,'#view=home');await online.locator('[data-code-studio-entry]').waitFor();
  learningBefore=await modules(online,async({prefix})=>(await import(prefix+'/core/storage.js')).loadState());
@@ -67,24 +77,28 @@ try{
  await check('encrypted offline preparation preserves build manifest and free projects without learning writes',async()=>{
   payload=await modules(online,async({prefix})=>{const {listProjects}=await import(prefix+'/project-studio/project-store.js?v=0.1.7-alpha.2.4.6-ui1a.10.1'),{loadState}=await import(prefix+'/core/storage.js'),{verifiedAccount}=await import(prefix+'/core/account-storage.js'),{makeLocalPayload}=await import(prefix+'/pwa/offline-transfer.js');return makeLocalPayload({account:verifiedAccount(),state:loadState(),projects:listProjects(),isOwner:()=>true})});
   assert.ok(payload.projects[projectId]);assert.deepEqual(payload.projects[projectId].manifest.includeRoots,['include']);
-  local=await f.launch();await local.goto(f.origin+'/offline.html#view=code-studio');await f.waitReady();assert.equal(await local.locator('[data-cs-action=new]').isDisabled(),true);assert.equal(await local.locator('[data-cs-open]').count(),0);
+  local=await launchLocal();await local.goto(f.origin+'/offline.html#view=code-studio');await f.waitReady();assert.equal(await local.locator('[data-cs-action=new]').isDisabled(),true);assert.equal(await local.locator('[data-cs-open]').count(),0);
   id=await modules(local,async({prefix,payload,phrase})=>{const {createVaultStore}=await import(prefix+'/pwa/local-vault.js');const s=await createVaultStore().create(payload,phrase);await s.lock();return s.id},{payload,phrase});await unlock();
   await bindRuntimeTransport(f.context);await route(local,'#view=compiler');await local.locator('#prepareCompiler').click();await local.waitForFunction(()=>document.querySelector('#runtimeStatus')?.textContent.includes('полностью проверен и готов'),{},{timeout:300000});
  });
  await check('full browser close and dead network restart retain the same standalone editor and run real multi-file C++',async()=>{
-  await f.closeBrowser();f.networkDown();local=await f.launch();await unlock();await route(local,'#view=code-studio');await local.locator('[data-cs-open="'+projectId+'"]').first().click();await local.locator('#editor').waitFor();await local.locator('[data-open-file="src/main.cpp"]').first().click();assert.match(await local.locator('#editor').inputValue(),/UNSAVED_QUOTA/);
+  await f.closeBrowser();f.networkDown();local=await launchLocal();await unlock();await route(local,'#view=code-studio');await local.locator('[data-cs-open="'+projectId+'"]').first().click();await local.locator('#editor').waitFor();await local.locator('[data-open-file="src/main.cpp"]').first().click();assert.match(await local.locator('#editor').inputValue(),/UNSAVED_QUOTA/);
   await local.locator('#runCode').click();await local.waitForFunction(()=>document.querySelector('#output')?.textContent.includes('Код завершения: 0'),{},{timeout:240000});assert.match(await local.locator('#output').textContent(),/STUDIO_OFFLINE 10 42/);await local.screenshot({path:path.join(f.out,'offline-cpp-run.png'),fullPage:true});
  });
  await check('offline new project, file edits and checkpoint survive another complete browser restart',async()=>{
   await route(local,'#view=code-studio');await local.locator('[data-cs-action=new]').click();await local.locator('[data-cs-new] input[name=title]').fill('Synthetic cold standalone');await local.locator('[data-cs-new] button[type=submit]').click();await local.locator('#editor').waitFor();const created=new URLSearchParams(new URL(local.url()).hash.slice(1)).get('project');
   await local.locator('#editor').fill('int main(){return 0;}\n// COLD_STANDALONE_SAVED');await addFile(local,'include/own.hpp','#pragma once\n// COLD_HEADER');await saved();local.once('dialog',d=>d.accept('Cold standalone checkpoint'));await local.locator('#psCheckpoint').click();await local.locator('[data-ps-restore]').waitFor();await saved();
-  await f.closeBrowser();local=await f.launch();await unlock();await route(local,'#view=code-studio&project='+created);await local.locator('#editor').waitFor();const current=await files(local);assert.match(current['src/main.cpp'],/COLD_STANDALONE_SAVED/);assert.match(current['include/own.hpp'],/COLD_HEADER/);assert.equal(await local.locator('[data-ps-restore]').count(),1);
+  await f.closeBrowser();local=await launchLocal();await unlock();await route(local,'#view=code-studio&project='+created);await local.locator('#editor').waitFor();const current=await files(local);assert.match(current['src/main.cpp'],/COLD_STANDALONE_SAVED/);assert.match(current['include/own.hpp'],/COLD_HEADER/);assert.equal(await local.locator('[data-ps-restore]').count(),1);
   await local.locator('#psExportProject').click();assert.equal(await local.locator('#completeLesson').count(),0);
  });
  await check('empty and invalid C++ report compiler failure; restoring checkpoint recovers source and execution',async()=>{
   const hash=new URL(local.url()).hash;await local.locator('[data-open-file="src/main.cpp"]').first().click();
   for(const text of ['', 'int main(){ missing_symbol; }']){await local.locator('#editor').fill(text);await local.locator('#psSaveProject').click();await local.locator('#runCode').click();await local.waitForFunction(()=>/Код завершения:|проект пуст|error:|ошиб/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:180000});assert.match(await local.locator('#output').textContent(),/error|undefined|ошиб|пуст/i)}
-  local.once('dialog',d=>d.accept());await local.locator('[data-ps-restore]').first().click();await local.locator('#editor').waitFor();assert.match((await files(local))['src/main.cpp'],/COLD_STANDALONE_SAVED/);
+  local.once('dialog',d=>d.accept());await local.locator('[data-ps-restore]').first().click();
+  await local.waitForFunction(()=>document.querySelector('#editor')?.__nexusCodeStudio?.getFiles()['src/main.cpp']?.includes('COLD_STANDALONE_SAVED'));
+  const restored=await files(local);
+  assert.match(restored['src/main.cpp'],/COLD_STANDALONE_SAVED/);
+  assert.match(restored['include/own.hpp'],/COLD_HEADER/);
   await local.evaluate(()=>{window.staleEditor=document.querySelector('#editor')});await local.locator('#lockLocal').click();await local.locator('#localPhrase').waitFor();await local.evaluate(()=>{staleEditor.value='// MUST_NOT_WRITE_AFTER_LOCK';staleEditor.dispatchEvent(new Event('input',{bubbles:true}))});await unlock();await route(local,hash);await local.locator('#editor').waitFor();assert.match((await files(local))['src/main.cpp'],/COLD_STANDALONE_SAVED/);
  });
  await check('English and day Glass theme retain actions and mobile editor without horizontal page overflow',async()=>{

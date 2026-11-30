@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.dictionary-index",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Индекс на словаре",
+  "goal": "Постройте индекс для повторяющихся поисков. Явно выберите правило для дубликатов и отличите пропуск от найденного нуля.",
+  "prerequisites": [
+    {
+      "lessonId": "python.linear-search",
+      "text": "Умеете находить первый индекс последовательным просмотром."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-dictionary-index",
+      "term": "Словарный индекс",
+      "aliases": [
+        "dict",
+        "get",
+        "setdefault",
+        "ключ"
+      ],
+      "definition": "Индекс строится из исходных записей и сопоставляет ключу заранее подготовленный ответ. При изменении источника индекс нужно обновить.",
+      "simple": "Пройдите записи один раз. Для первого вхождения добавляйте ключ лишь при его отсутствии. Простое присваивание заменит ответ последним вхождением.",
+      "purpose": "Постройте индекс для повторяющихся поисков. Явно выберите правило для дубликатов и отличите пропуск от найденного нуля.",
+      "conditions": "Сформулируйте правило повтора и пропуска. При перестановке исходных записей пересоберите индекс позиций.",
+      "form": "index = {}\nindex.setdefault(code, position)\nanswer = index.get(key, -1)",
+      "example": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+      "breakdown": [
+        "При проходе второй B найден в positions, и присваивания нет.",
+        "В индексе записано только два ключа."
+      ],
+      "observation": "B 0\nA 1\nX -1\n",
+      "mistake": "Если index.get(key, 0) возвращает 0 и для первого элемента, и для пропуска, используйте отличимый маркер или проверку key in index.",
+      "lessons": [
+        "python.dictionary-index"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Отображения dict",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#mapping-types-dict"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Сначала договор о ключе, затем структура",
+      "paragraphs": [
+        "Пройдите записи один раз. Для первого вхождения добавляйте ключ лишь при его отсутствии. Простое присваивание заменит ответ последним вхождением.",
+        "get позволяет подставить −1 для пропущенного ключа. Ответ 0 остаётся целым индексом, поэтому if answer неверно различает первый элемент и пропуск.",
+        "При большом числе запросов подготовка окупается, но хранение индекса занимает память. Для одного запроса или быстро меняющихся данных простой проход может быть удобнее."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Два ключа, четыре позиции",
+      "paragraphs": [
+        "Сначала выпишите момент первой вставки каждого кода."
+      ],
+      "code": {
+        "source": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+        "stdin": "B A B A\n",
+        "output": "B 0\nA 1\nX -1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "При проходе второй B найден в positions, и присваивания нет.",
+        "В индексе записано только два ключа."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "В словаре возможно больше одного значения на ключ",
+      "paragraphs": [
+        "Если нужны все вхождения, значением может быть список позиций. setdefault(code, []).append(index) добавляет позицию в список для данного кода.",
+        "Индекс «первое вхождение» и индекс «все вхождения» выполняют разные запросы. Выбирайте ответ до структуры."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Правило пропуска видно в коде",
+      "paragraphs": [
+        "Если index.get(key, 0) возвращает 0 и для первого элемента, и для пропуска, используйте отличимый маркер или проверку key in index.",
+        "Сформулируйте правило повтора и пропуска. При перестановке исходных записей пересоберите индекс позиций."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на индекс цены",
+      "paragraphs": [
+        "В журнале цены товара меняются со временем; запрос ищет свежую цену. Как обработать повторный ключ?",
+        "Если журнал упорядочен от старого к новому, присвойте новый ответ для каждого появления. Последнее значение заменит старое."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "При повторе 7 в двух позициях какой индекс возвращает поиск первого?",
+      "feedback": "Меньший исходный индекс. Его же должен хранить индекс для такого договора.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что случится, если при B A B в цикле всегда писать positions[code] = index?",
+      "options": [
+        "B запомнит 2",
+        "B запомнит 0",
+        "Появятся два ключа B"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Верно. Последнее присваивание заменяет значение.",
+        "Первый индекс надо явно сохранить.",
+        "Ключ словаря уникален."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "В журнале цены товара меняются со временем; запрос ищет свежую цену. Как обработать повторный ключ?",
+      "feedback": "Если журнал упорядочен от старого к новому, присвойте новый ответ для каждого появления. Последнее значение заменит старое.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.dictionary-index-skill",
+    "prerequisites": [
+      "python.linear-search"
+    ]
+  },
+  "teaching": {
+    "scene": "В смену десятки раз ищут первую запись по коду. Линейный проход работает, но для каждого запроса начинает сначала. Индекс хранит первые позиции один раз.",
+    "predict": {
+      "prompt": "Что сохранится для B при строке B A B A? Что вернётся для X?",
+      "answer": "B получает 0 при первой строке, повтор не заменяет его. X отсутствует и получает −1."
+    },
+    "syntax": {
+      "termId": "python-dictionary-index",
+      "form": "index = {}\nindex.setdefault(code, position)\nanswer = index.get(key, -1)",
+      "example": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\nindex = build_index(input().split())\nfor query in (\"B\", \"A\", \"X\"):\n    print(query, index.get(query, -1))\n",
+      "explanation": "Индекс строится из исходных записей и сопоставляет ключу заранее подготовленный ответ. При изменении источника индекс нужно обновить.",
+      "mistake": "Если index.get(key, 0) возвращает 0 и для первого элемента, и для пропуска, используйте отличимый маркер или проверку key in index."
+    },
+    "practice": {
+      "strategy": "Проверьте два вхождения кода, найденный 0 и отсутствие ключа.",
+      "diagnosis": "Если index.get(key, 0) возвращает 0 и для первого элемента, и для пропуска, используйте отличимый маркер или проверку key in index."
+    },
+    "apply": {
+      "prompt": "В журнале цены товара меняются со временем; запрос ищет свежую цену. Как обработать повторный ключ?",
+      "answer": "Если журнал упорядочен от старого к новому, присвойте новый ответ для каждого появления. Последнее значение заменит старое."
+    },
+    "application": {
+      "prompt": "В журнале цены товара меняются со временем; запрос ищет свежую цену. Как обработать повторный ключ?",
+      "answer": "Если журнал упорядочен от старого к новому, присвойте новый ответ для каждого появления. Последнее значение заменит старое.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.linear-search",
+      "prompt": "При повторе 7 в двух позициях какой индекс возвращает поиск первого?",
+      "answer": "Меньший исходный индекс. Его же должен хранить индекс для такого договора."
+    },
+    "bridge": {
+      "lessonId": "python.stable-sort",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.dictionary-index.task-1",
+    "title": "Сохраните первое место",
+    "task": "Постройте словарь первых позиций и ответьте на запрос.",
+    "input": "Коды через пробел, затем искомый код.",
+    "output": "Индекс или −1.",
+    "constraints": "До 20 кодов, порядок исходного списка сохраняется.",
+    "hint": "Подайте коды в enumerate.",
+    "hints": [
+      "Подайте коды в enumerate.",
+      "Присваивайте для нового ключа.",
+      "get с −1 обработает пропуск."
+    ],
+    "criteria": [
+      "Повтор не заменяет первое совпадение."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def build_index(codes):\n    return {}\ncodes = input().split()\nquery = input()\nindex = build_index(codes)\nprint(index.get(query, -1))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "B A B\nB\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "B A B\nB\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Первый нулевой"
+      },
+      {
+        "input": "A X\nZ\n",
+        "output": "-1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Код отсутствует"
+      },
+      {
+        "input": "A B C\nC\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Позже в списке"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.dictionary-index.task-1",
+      "title": "Сохраните первое место",
+      "task": "Постройте словарь первых позиций и ответьте на запрос.",
+      "input": "Коды через пробел, затем искомый код.",
+      "output": "Индекс или −1.",
+      "constraints": "До 20 кодов, порядок исходного списка сохраняется.",
+      "hint": "Подайте коды в enumerate.",
+      "hints": [
+        "Подайте коды в enumerate.",
+        "Присваивайте для нового ключа.",
+        "get с −1 обработает пропуск."
+      ],
+      "criteria": [
+        "Повтор не заменяет первое совпадение."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build_index(codes):\n    return {}\ncodes = input().split()\nquery = input()\nindex = build_index(codes)\nprint(index.get(query, -1))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B\nB\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B\nB\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Первый нулевой"
+        },
+        {
+          "input": "A X\nZ\n",
+          "output": "-1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Код отсутствует"
+        },
+        {
+          "input": "A B C\nC\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Позже в списке"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-2",
+      "title": "Исправьте каталог тарифов",
+      "task": "Отчёт получает более новую цену последней. Измените заготовку, чтобы повтор обновлял значение.",
+      "input": "N, далее N пар code price, затем запрос.",
+      "output": "price N либо missing.",
+      "constraints": "N от 0 до 15, цены 0–100.",
+      "hint": "Здесь нужен последний ответ.",
+      "hints": [
+        "Здесь нужен последний ответ.",
+        "setdefault оставляет первый.",
+        "Проверяйте наличие ключа, так как цена 0 допустима."
+      ],
+      "criteria": [
+        "Нулевой тариф не считается отсутствующим."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "prices = {}\nfor _ in range(int(input())):\n    code, raw = input().split()\n    prices.setdefault(code, int(raw))\ncode = input()\nprint(\"price\", prices[code]) if code in prices else print(\"missing\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "2\nA 7\nA 0\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "2\nA 7\nA 0\nA\n",
+          "output": "price 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Цена поменялась"
+        },
+        {
+          "input": "2\nA 7\nB 4\nB\n",
+          "output": "price 4\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Два товара"
+        },
+        {
+          "input": "0\nA\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой каталог"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-3",
+      "title": "Сохраните все совпадения",
+      "task": "Создайте индекс позиций для каждого повторяющегося кода.",
+      "input": "Коды строкой, затем искомый код.",
+      "output": "positions и позиции. При пропуске только positions.",
+      "constraints": "До 30 кодов, все позиции в исходном порядке.",
+      "hint": "Значением может быть список.",
+      "hints": [
+        "Значением может быть список.",
+        "Добавляйте позицию в список кода.",
+        "Для пропуска подставьте пустой список."
+      ],
+      "criteria": [
+        "Списки разных ключей не объединяются."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "codes = input().split()\nquery = input()\n# TODO: build an index mapping each key to a list\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B A A\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B A A\nA\n",
+          "output": "positions 0 2 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Несколько совпадений"
+        },
+        {
+          "input": "B B\nA\n",
+          "output": "positions\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет кода"
+        },
+        {
+          "input": "X W X W\nW\n",
+          "output": "positions 1 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отдельные списки"
+        }
+      ]
+    },
+    {
+      "id": "python.dictionary-index.task-4",
+      "title": "Ответьте на пакет запросов",
+      "task": "Соберите индекс первых номеров один раз и используйте его для всех запросов.",
+      "input": "Одна строка исходных кодов, N и N запросов по одному на строку.",
+      "output": "CODE I для каждого запроса. I = −1 для пропуска.",
+      "constraints": "До 20 кодов, N от 0 до 10. Повтор запроса повторяет ответ.",
+      "hint": "Перенесите построение за пределы цикла запросов.",
+      "hints": [
+        "Перенесите построение за пределы цикла запросов.",
+        "Не меняйте индекс при пропуске.",
+        "Печатайте в порядке запросов."
+      ],
+      "criteria": [
+        "Построение и поиск разделены."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build_index(codes):\n    positions = {}\n    for index, code in enumerate(codes):\n        if code not in positions:\n            positions[code] = index\n    return positions\n\n# TODO: construct once and answer all requests\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B\n4\nA\nB\nX\nB\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B\n4\nA\nB\nX\nB\n",
+          "output": "A 1\nB 0\nX -1\nB 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повтор запроса"
+        },
+        {
+          "input": "\n1\nA\n",
+          "output": "A -1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой индекс"
+        },
+        {
+          "input": "A B\n0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Запросов нет"
+        }
+      ]
+    }
+  ]
+}

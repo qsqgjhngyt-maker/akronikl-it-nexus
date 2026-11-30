@@ -1,0 +1,394 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m5-label-v1",
+  "id": "c.bounded-text-append",
+  "locale": "ru",
+  "courseId": "c",
+  "moduleId": "c.m5",
+  "course": "Программирование на C",
+  "module": "Строки и текст",
+  "title": "Сборка строки с проверкой вместимости",
+  "goal": "Составить строку из нескольких частей, проверить результат snprintf и отделить полный текст от обрезанного.",
+  "prerequisites": [
+    {
+      "text": "Различать длину строки и число байтов буфера."
+    },
+    {
+      "text": "Интерпретировать отдельные состояния чтения строки."
+    }
+  ],
+  "terms": [
+    {
+      "id": "snprintf",
+      "term": "snprintf",
+      "title": "snprintf",
+      "definition": "Функция форматирования в буфер с заданным пределом записи. При успехе возвращает длину полного результата в байтах без '\\0', даже если буфер мал."
+    },
+    {
+      "id": "format-limit",
+      "term": "Предел записи",
+      "title": "Предел записи",
+      "definition": "Максимальное число байтов, которое можно записать в буфер, включая завершающий ноль."
+    },
+    {
+      "id": "truncation",
+      "term": "Усечение",
+      "title": "Усечение",
+      "definition": "Случай, когда полный результат не уместился. При положительной вместимости попавшая часть завершается нулём."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Зачем маркировке резерв в один байт",
+      "paragraphs": [
+        "Принтер ярлыков получает два тега и соединяет их дефисом. Для BOX-07 нужны шесть видимых позиций и седьмая для '\\0'. У наклейки общий лимит, поэтому два допустимых тега вместе могут оказаться слишком длинными.",
+        "Вызов snprintf(label, sizeof label, \"%s-%s\", left, right) сообщает функции обе строки и вместимость выхода. При положительной вместимости успешное форматирование оставляет завершающий ноль даже при усечении.",
+        "Результат возвращается отдельно от буфера и показывает требуемую полезную длину. Сначала разбирайте отрицательное значение, затем сравнивайте (size_t)needed с sizeof label."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Хватило ли восьми ячеек",
+      "paragraphs": [
+        "Оба вызова используют выходной массив char label[8]. Предскажите, поместятся ли BOX и 07, а затем ABCD и XYZ, если между ними требуется дефис."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nstatic void render_label(const char *left, const char *right)\n{\n    char label[8];\n    int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);\n    if (needed < 0) {\n        puts(\"invalid\");\n    } else if ((size_t)needed >= sizeof label) {\n        puts(\"long\");\n    } else {\n        printf(\"%s %d\\n\", label, needed);\n    }\n}\n\nint main(void)\n{\n    render_label(\"BOX\", \"07\");\n    render_label(\"ABCD\", \"XYZ\");\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "BOX-07 6\nlong\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "BOX-07 требует 6 байтов и ноль. Результат 6 меньше 8, программа печатает полный ярлык и длину.",
+        "ABCD-XYZ требует 8 видимых байтов и ноль. Возвращается 8, поэтому вместо обрезанного текста печатается long.",
+        "Отрицательное значение проверяется до преобразования к size_t. Для этих строк оба вызова форматируются без ошибки."
+      ],
+      "trace": [
+        [
+          "BOX + 07",
+          "6",
+          "6 < 8",
+          "BOX-07 6"
+        ],
+        [
+          "ABCD + XYZ",
+          "8",
+          "8 ≥ 8",
+          "long"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Сравниваем длину, вместимость и статус",
+      "paragraphs": [
+        "Помещается только длина строго меньше размера. При равенстве видимый текст занял бы все ячейки, и завершителю не досталось бы места.",
+        "При слишком малом буфере возвращаемая длина описывает то, что функция записала бы в достаточный буфер, а strlen видит только сохранённый префикс. Проверка strlen(label) < sizeof label не выявляет обрезку.",
+        "Результат snprintf — int. Отрицательное значение обозначает ошибку форматирования. Если привести его к size_t до проверки, числовое значение изменится и объяснить это как обычную нехватку вместимости будет неверно.",
+        "Статус long относится к выходному ярлыку из корректных частей. Недопустимый или отсутствующий тег ведёт к invalid раньше. Эта граница позволяет тестировать ввод и формирование отдельно."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Различите две причины отказа",
+      "paragraphs": [
+        "Известная ошибка n > sizeof label пропускает случай равенства. Для массива из 10 ячеек подберите раздельные примеры с 9 и 10 видимыми символами.",
+        "Не проверяйте границу по длине уже записанного текста: snprintf ограничивает запись вместимостью, и обрезанный префикс тоже является корректной C-строкой.",
+        "В формате \"%s-%s\" пользовательские теги — значения аргументов, а формат записан в исходнике. Используйте исходный формат и для нового разделителя."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Пересчитайте вместимость при новом разделителе",
+      "paragraphs": [
+        "Разделитель :: требует два байта вместо одного. При 10 ячейках суммарная длина обеих частей теперь не больше 7.",
+        "В тестах различайте корректный ярлык подходящего размера, корректные части с общим превышением и неверную часть. У каждого свой наблюдаемый результат.",
+        "Если вместимость зависит от вызывающего кода, передайте её в функцию отдельно. sizeof у полученного указателя не сообщает размер блока."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§7.21.6.5, §7.24.6.3",
+      "language": "English",
+      "purpose": "Стандартные snprintf и strlen, коды возврата и запись завершающего нуля."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что напечатает пример для ABCD и XYZ?",
+      "options": [
+        "ABCD-XYZ 8",
+        "long",
+        "invalid"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Для строки длины 8 нужно 9 ячеек с учётом нуля.",
+        "Нужен ещё один байт после восьми полезных.",
+        "В примере форматирование вернуло длину, а не ошибку."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nstatic void render_label(const char *left, const char *right)\n{\n    char label[8];\n    int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);\n    if (needed < 0) {\n        puts(\"invalid\");\n    } else if ((size_t)needed >= sizeof label) {\n        puts(\"long\");\n    } else {\n        printf(\"%s %d\\n\", label, needed);\n    }\n}\n\nint main(void)\n{\n    render_label(\"BOX\", \"07\");\n    render_label(\"ABCD\", \"XYZ\");\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "boundary",
+      "kind": "choice",
+      "prompt": "Как сравнить неотрицательный needed с вместимостью?",
+      "options": [
+        "needed > size означает усечение",
+        "needed >= size означает усечение",
+        "needed == 0 означает усечение"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Равенство также оставляет ноль без места.",
+        "Размер включает ячейку завершающего нуля.",
+        "При положительном размере результат ноль означает пустой текст."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "meaning",
+      "kind": "choice",
+      "prompt": "Какой факт показывает strlen(label) после усечения?",
+      "options": [
+        "Требуемую полную длину",
+        "Длину сохранённого префикса",
+        "Вместимость самого массива"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Полную требуемую длину возвращает snprintf.",
+        "strlen останавливается на нуле в уже полученном буфере.",
+        "Вместимость известна из sizeof самого массива."
+      ],
+      "recall": "diagnostics"
+    },
+    {
+      "id": "separator",
+      "kind": "free",
+      "prompt": "Какая наибольшая общая длина двух тегов у массива из 10 ячеек, если разделитель состоит из двух байтов?",
+      "feedback": "Остаётся максимум 7 байтов: 10 минус два байта разделителя и один байт для завершающего нуля.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Ярлык для контейнера",
+    "task": "Введите два тега на двух строках. Каждый содержит от 1 до 6 знаков из A–Z и цифр 0–9. Соедините теги дефисом в массиве из 10 байтов. Если нужная видимая длина не превышает 9, напечатайте ярлык, один пробел и длину. Для слишком длинного результата выводите только long. При отсутствии записи, нарушении алфавита или длины тега, либо ошибке форматирования выводите только invalid. LF и CRLF разделяют записи и не входят в теги. Последняя непустая строка может закончиться EOF. После второго тега остаток ввода игнорируется.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nstatic int read_tag(char tag[], size_t capacity)\n{\n    if (read_line(tag, capacity) != LINE_OK || tag[0] == '\\0') {\n        return 0;\n    }\n    return tag[strspn(tag, \"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")] == '\\0';\n}\n\nint main(void)\n{\n    char left[7], right[7], label[10];\n    if (!read_tag(left, sizeof left) || !read_tag(right, sizeof right)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);\n    if (needed < 0) {\n        puts(\"invalid\");\n    } else if ((size_t)needed > sizeof label /* TODO: check equality. */) {\n        puts(\"long\");\n    } else {\n        printf(\"%s %d\\n\", label, needed);\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "BOX\n07\n",
+    "returnAnchor": "example",
+    "hint": "Отрицательный результат проверьте первым. Потом приведите длину к size_t и сравните с полной вместимостью, включая место под ноль.",
+    "criteria": [
+      "BOX и 07 дают BOX-07 6.",
+      "4 и 4 видимых байта плюс дефис дают ярлык длины 9. Результат видимой длины 10 даёт long.",
+      "Пустой тег, недостающая строка, строчные буквы и длина тега больше 6 дают invalid."
+    ],
+    "cases": [
+      {
+        "label": "Обычный ярлык",
+        "input": "BOX\n07\n",
+        "output": "BOX-07 6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ровно девять видимых байтов",
+        "input": "ABCD\nEFGH\n",
+        "output": "ABCD-EFGH 9\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Десять видимых байтов",
+        "input": "ABCD\nEFGHI\n",
+        "output": "long\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Сильное превышение",
+        "input": "ABCDEF\nUVWXYZ\n",
+        "output": "long\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Строчные буквы",
+        "input": "box\n07\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустой первый тег",
+        "input": "\n07\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Слишком длинный тег",
+        "input": "ABCDEFG\n1\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Последний тег перед EOF",
+        "input": "BOX\r\n07",
+        "output": "BOX-07 6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Не хватает второго тега",
+        "input": "BOX\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Нулевой байт",
+        "input": "A\u0000B\n07\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Вход после двух тегов",
+        "input": "B\n4\nignored\n",
+        "output": "B-4 3\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <stdio.h>\n#include <string.h>\n\nenum LineStatus { LINE_END, LINE_OK, LINE_LONG, LINE_BAD, LINE_IO };\n\n/* Read one full record. capacity includes a slot for '\\0'. */\nstatic enum LineStatus read_line(char text[], size_t capacity)\n{\n    size_t used = 0;\n    int overflow = 0;\n    int contains_nul = 0;\n    int byte = getchar();\n\n    if (byte == EOF) {\n        return ferror(stdin) ? LINE_IO : LINE_END;\n    }\n\n    while (byte != '\\n' && byte != EOF) {\n        int next = getchar();\n        if (!(byte == '\\r' && next == '\\n')) {\n            if (byte == 0) {\n                contains_nul = 1;\n            }\n            if (used + 1 < capacity) {\n                ((unsigned char *)text)[used++] = (unsigned char)byte;\n            } else {\n                overflow = 1;\n            }\n        }\n        byte = next;\n    }\n    text[used] = '\\0';\n    if (ferror(stdin)) {\n        return LINE_IO;\n    }\n    if (contains_nul) {\n        return LINE_BAD;\n    }\n    return overflow ? LINE_LONG : LINE_OK;\n}\n\nstatic int read_tag(char tag[], size_t capacity)\n{\n    if (read_line(tag, capacity) != LINE_OK || tag[0] == '\\0') {\n        return 0;\n    }\n    return tag[strspn(tag, \"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")] == '\\0';\n}\n\nint main(void)\n{\n    char left[7], right[7], label[10];\n    if (!read_tag(left, sizeof left) || !read_tag(right, sizeof right)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);\n    if (needed < 0) {\n        puts(\"invalid\");\n    } else if ((size_t)needed >= sizeof label) {\n        puts(\"long\");\n    } else {\n        printf(\"%s %d\\n\", label, needed);\n    }\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Сначала выпишите длины обеих частей и дефис для BOX и 07.",
+        "why": "Это даёт ожидание до запуска.",
+        "expected": "Полезная длина равна 6."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Запустите заготовку для ABCD и EFGHI, затем исправьте сравнение вместимости.",
+        "why": "Видимая длина 10 равна полной вместимости.",
+        "expected": "Результат только long."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Повторите с ABCD и EFGH и с отсутствующим вторым тегом.",
+        "why": "Так проверяются точный допустимый край и отказ от неверного ввода.",
+        "expected": "ABCD-EFGH 9 и invalid в отдельных опытах."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Вычислите нужную длину",
+        "task": "Выпишите длину ярлыка RACK-340 и число байтов с нулём.",
+        "hints": [
+          "Дефис учитывается один раз.",
+          "Требуемое место на байт больше видимого текста."
+        ],
+        "answer": "4 + 1 + 3 = 8 видимых байтов, с нулём нужно 9."
+      },
+      {
+        "title": "Найдите случай равенства",
+        "task": "Подберите теги, на которых сравнение > пропускает усечение, а >= его находит. Исправьте условие в заготовке.",
+        "hints": [
+          "Ищите видимую длину 10.",
+          "Обе части должны пройти проверку длины."
+        ],
+        "answer": "Теги ABCD и EFGHI дают 4 + 1 + 5 = 10. Проверка (size_t)needed >= sizeof label даёт long."
+      },
+      {
+        "title": "Сравните два отказа",
+        "task": "Первый вход A? и B, второй ABCDEF и UVWXYZ. Назовите этап и точный вывод в обоих случаях.",
+        "hints": [
+          "Первый тег из первого ввода нарушает принятый алфавит.",
+          "Два тега из второго ввода корректны по отдельности."
+        ],
+        "answer": "Первый даёт invalid до форматирования. Второй даёт long: видимая длина 13."
+      },
+      {
+        "title": "Замените разделитель и проверьте новый край",
+        "task": "Сохраните работу, в отдельной копии используйте формат с двумя дефисами. Проверьте пары ABC/DEFG, ABCD/EFGH и ABCD/EFGHI.",
+        "criteria": [
+          "ABC и DEFG дают ABC--DEFG 9.",
+          "ABCD и EFGH дают long.",
+          "ABCD и EFGHI дают long; отдельные теги остаются допустимыми."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.formatted-string-capacity",
+    "prerequisites": [
+      "c.compare-bounded-strings"
+    ]
+  },
+  "teaching": {
+    "scene": "Принтер ярлыков принимает только полные имена контейнеров. Выведите готовый ярлык или различимый отказ при нехватке места.",
+    "focus": "int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);",
+    "predict": {
+      "prompt": "В char label[8] нужно записать ABCD-XYZ. Что возвращает snprintf и какой статус следует выбрать?",
+      "answer": "Возвращается 8. Длина равна вместимости, поэтому проверка выбирает long."
+    },
+    "apply": {
+      "prompt": "Вместимость 10 байтов, разделитель ::. Поместятся ли теги BOX и 4031?",
+      "answer": "3 + 2 + 4 = 9 видимых байтов. С нулём это ровно 10, ярлык BOX::4031 помещается."
+    },
+    "practice": {
+      "strategy": "Выпишите отдельные проверки каждой входной строки. Для прошедшей пары сначала проверьте ошибку форматирования, затем вместимость.",
+      "diagnosis": "Если пример ровно на границе печатает укороченный ярлык, проверьте, что равенство размера тоже отклонено."
+    },
+    "syntax": {
+      "termId": "snprintf",
+      "form": "int needed = snprintf(label, sizeof label, \"%s-%s\", left, right);",
+      "example": "char label[8];\nint needed = snprintf(label, sizeof label, \"%s-%s\", \"BOX\", \"07\");",
+      "explanation": "snprintf получает вместимость вместе с местом под ноль и возвращает требуемую видимую длину.",
+      "mistake": "Не проверяйте лишь strlen того, что уже записалось. При усечении и этот текст завершён нулём.",
+      "application": "После проверки needed < 0 используйте (size_t)needed >= sizeof label для распознавания усечения."
+    }
+  }
+}

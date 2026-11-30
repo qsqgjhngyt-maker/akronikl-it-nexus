@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m1-limits-v1",
+  "id": "c.integer-limits-and-widths",
+  "courseId": "c",
+  "moduleId": "c.m1",
+  "course": "C programming",
+  "module": "First programs in C",
+  "locale": "en",
+  "title": "Integer limits and type sizes",
+  "goal": "Measure a type in C bytes, check guaranteed integer limits and choose a representation for a required range.",
+  "prerequisites": [
+    {
+      "text": "Recognise declarations of int and char."
+    },
+    {
+      "text": "Read a comparison and print its result with printf."
+    }
+  ],
+  "terms": [
+    {
+      "id": "integer-limits",
+      "term": "Integer limits",
+      "title": "Integer limits",
+      "definition": "A type’s minimum and maximum representable values. INT_MIN, INT_MAX and related macros come from <limits.h>."
+    },
+    {
+      "id": "sizeof",
+      "term": "sizeof",
+      "title": "sizeof",
+      "definition": "An operator giving a size in C bytes. It gives 1 for char and returns a value of type size_t."
+    },
+    {
+      "id": "char-bit",
+      "term": "CHAR_BIT",
+      "title": "CHAR_BIT",
+      "definition": "The number of bits in one C byte. C17 guarantees at least eight."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Will the number fit?",
+      "paragraphs": [
+        "A small controller has an odometer that must store up to a million cycles. A type named int may or may not be enough. Write the required range first and choose a type whose lower and upper limits cover it.",
+        "The sizeof operator measures storage in C bytes. A byte is the size of a char. CHAR_BIT from <limits.h> tells you how many bits a byte contains on a particular implementation. Print a sizeof value with %zu because its type is size_t.",
+        "Storage size alone does not determine the largest signed value: representation and possible padding bits matter. For numeric bounds, use limit macros such as INT_MIN and INT_MAX."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Three C17 guarantees",
+      "paragraphs": [
+        "The program takes no input. It prints the result of each comparison: 1 if true, and 0 otherwise.",
+        "Predict each line before running it. Keep byte size, bit count, and the value of a comparison distinct."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <limits.h>\n#include <stdio.h>\n\nint main(void)\n{\n    printf(\"char byte %d\\n\", sizeof(char) == 1);\n    printf(\"bits at least 8 %d\\n\", CHAR_BIT >= 8);\n    printf(\"int range %d\\n\", INT_MIN <= -32767 && INT_MAX >= 32767);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "char byte 1\nbits at least 8 1\nint range 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The char size check gives 1.",
+        "The bit-count check also gives 1.",
+        "The third check covers both ends of the int range; the line ends with 1."
+      ],
+      "trace": [
+        [
+          "sizeof(char)",
+          "Size of char in C bytes",
+          "1",
+          "Equality with 1 holds"
+        ],
+        [
+          "CHAR_BIT >= 8",
+          "Bits in a C byte",
+          "1",
+          "The minimum holds"
+        ],
+        [
+          "INT_MIN <= -32767 && INT_MAX >= 32767",
+          "Lower and upper limits",
+          "1",
+          "Both requirements hold"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "What each result establishes",
+      "paragraphs": [
+        "sizeof(char) gives one C byte. That quantity is not a bit count. The second line checks CHAR_BIT >= 8; it does not require exactly eight bits.",
+        "An int covers at least −32767 through 32767 inclusive. It often covers more on your computer. The third line tests the guaranteed minimum, so the output stays the same for both narrower and wider implementations.",
+        "Try INT_MAX = 32767 and INT_MAX = 2147483647. Both satisfy INT_MAX >= 32767. An equality test would accept only the first maximum.",
+        "A portable counter for a million cycles can use long: LONG_MAX is guaranteed to be at least 2147483647L. Use %ld for a long value; L marks a long literal for values in this range."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Separate storage from numeric range",
+      "paragraphs": [
+        "Do not print sizeof(int) with %d. That format requires int and sizeof yields size_t. To measure it, write printf(\"%zu\\n\", sizeof(int)); the answer may differ across environments.",
+        "Do not evaluate INT_MAX + 1 to discover a limit. Compare ranges before the calculation and choose a type that covers the result.",
+        "The comparisons point in opposite directions. The type’s lower limit must be at or below the smallest required value; its upper limit must be at or above the largest required value."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Write the requirement before choosing the type",
+      "paragraphs": [
+        "The log will hold 0–500000 readings. A signed long covers that range by the C17 guarantee. Observing int hold 500000 locally is evidence for that environment alone.",
+        "Check both boundaries for offsets. The upper-bound check alone cannot justify a device range of −40000 through 40000.",
+        "If a portable file format specifies an exact bit count, storing its values as long on one machine tells you nothing about the file’s layout. Check what the file format requires separately."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§5.2.4.2.1, §6.5.3.4, §7.10",
+      "language": "English",
+      "purpose": "Check the integer guarantees, what sizeof measures, and which macros come from <limits.h>."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does the second line print in C17?",
+      "options": [
+        "bits at least 8 1",
+        "bits at least 8 8",
+        "bits at least 8 0"
+      ],
+      "correct": 0,
+      "feedback": [
+        "The comparison yields 1; CHAR_BIT itself is not printed.",
+        "8 is the threshold in the comparison.",
+        "All C17 implementations meet this guarantee."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <limits.h>\n#include <stdio.h>\n\nint main(void)\n{\n    printf(\"char byte %d\\n\", sizeof(char) == 1);\n    printf(\"bits at least 8 %d\\n\", CHAR_BIT >= 8);\n    printf(\"int range %d\\n\", INT_MIN <= -32767 && INT_MAX >= 32767);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "reason",
+      "kind": "choice",
+      "prompt": "What does INT_MAX >= 32767 check?",
+      "options": [
+        "The upper limit is at least 32767",
+        "int uses 32767 bits",
+        "The maximum int is always exactly 32767"
+      ],
+      "correct": 0,
+      "feedback": [
+        "The type can hold 32767 and may have a higher limit.",
+        "Bit and storage sizes are separate quantities.",
+        "A wider range also passes."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "explain",
+      "kind": "free",
+      "prompt": "A production line stores adjustments from −75000 to 75000. What two comparisons establish that long covers the range?",
+      "feedback": "LONG_MIN <= -75000L and LONG_MAX >= 75000L. Together they check both boundaries.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Range capability report",
+    "task": "Complete the two-mode report in Code Studio. The input is exactly one character s or l, followed optionally by a final newline. Keep the supplied input handling. For s check whether short covers −32767…32767 and print short 1 or short 0. For l check whether long covers −2147483647…2147483647 and print long 1 or long 0. Other input prints invalid. Finish each line with a newline.",
+    "kind": "c-console",
+    "environment": "C17 · Clang/WASI",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <limits.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int mode = getchar();\n    int end = getchar();\n    if (end != EOF && (end != '\\n' || getchar() != EOF)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (mode == 's') {\n        /* TODO: report the guaranteed signed short range. */\n        puts(\"short 0\");\n    } else if (mode == 'l') {\n        /* TODO: report the guaranteed signed long range. */\n        puts(\"long 0\");\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "s\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "label": "Minimum short range",
+        "input": "s\n",
+        "output": "short 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "long without newline",
+        "input": "l",
+        "output": "long 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "short without newline",
+        "input": "s",
+        "output": "short 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Minimum long range",
+        "input": "l\n",
+        "output": "long 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Unknown mode",
+        "input": "z\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "No mode",
+        "input": "",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Extra character",
+        "input": "sl\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Extra line",
+        "input": "s\nl",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "steps": [
+      "Read the supplied input handling and predict the outputs for s, l and sl.",
+      "Write two comparisons using <limits.h> macros for each branch.",
+      "Keep the mode label, print the comparison result using %d and check each supplied output.",
+      "Mentally replace one >= with ==. Could the program then guarantee a result of 1 across implementations?"
+    ],
+    "criteria": [
+      "Exact output and exit status match the supplied cases.",
+      "Both limits are checked in each mode; the program computes its result instead of printing a constant.",
+      "Explain the difference between a comparison result, a storage size in bytes and the extreme value of a type."
+    ],
+    "hint": "Use SHRT_MIN/SHRT_MAX and LONG_MIN/LONG_MAX. Combine the two comparisons with &&; use %d for their result.",
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <limits.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int mode = getchar();\n    int end = getchar();\n    if (end != EOF && (end != '\\n' || getchar() != EOF)) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (mode == 's') {\n        printf(\"short %d\\n\", SHRT_MIN <= -32767 && SHRT_MAX >= 32767);\n    } else if (mode == 'l') {\n        printf(\"long %d\\n\", LONG_MIN <= -2147483647L && LONG_MAX >= 2147483647L);\n    } else {\n        puts(\"invalid\");\n    }\n    return 0;\n}\n"
+    },
+    "exercises": [
+      {
+        "title": "Measure it separately",
+        "hints": [
+          "Start with printf and %zu.",
+          "Separate the size from the results of comparisons."
+        ],
+        "answer": "The three guarantee lines yield 1 in both implementations. The storage size of long in C bytes may differ, although the two observed sizes might agree.",
+        "task": "Add a separate line to print sizeof(long) with %zu. Which lines can you compare exactly between Clang/WASI and your native compiler?"
+      },
+      {
+        "title": "Choose a type from its contract",
+        "hints": [
+          "Compare the requirement with int’s guaranteed range.",
+          "Use LONG_MIN and LONG_MAX to check long."
+        ],
+        "answer": "long covers both limits portably: LONG_MIN <= -500000L && LONG_MAX >= 500000L. An int can be sufficient locally without being guaranteed by C17.",
+        "task": "Store a timing adjustment between −500000 and 500000 milliseconds. Choose between int and long and justify your choice with two comparisons."
+      },
+      {
+        "title": "Fix the comparison",
+        "hints": [
+          "On a number line −2147483648 lies farther left.",
+          "The lower limit must be at or below the requirement."
+        ],
+        "answer": "Use LONG_MIN <= -2147483647L. A more negative limit widens the range.",
+        "task": "Someone wrote LONG_MIN >= -2147483647L. On a system with LONG_MIN of −2147483648 the comparison gives 0. Correct it and explain."
+      },
+      {
+        "title": "Add a report for an unsigned counter",
+        "task": "In a separate copy, add mode u. Check that unsigned int covers 0–65535 and label the result unsigned. Preserve the original s and l modes.",
+        "criteria": [
+          "Mode u prints unsigned 1 on every C17 implementation. Base the condition on UINT_MAX and the guaranteed lower limit of zero.",
+          "Modes s and l keep their results. Any other letter prints only invalid.",
+          "Explain why unsigned int cannot represent negative quantities even when its upper bound is sufficient."
+        ]
+      }
+    ]
+  },
+  "teaching": {
+    "scene": "A controller’s data sheet specifies its cycle count. Read that range before choosing a type for the application.",
+    "focus": "INT_MIN <= -32767 && INT_MAX >= 32767",
+    "predict": {
+      "prompt": "Predict the number on the int range line using only C17 guarantees.",
+      "answer": "Both inequalities hold, so the final line is int range 1."
+    },
+    "apply": {
+      "prompt": "A production line stores adjustments from −75000 to 75000. Justify signed long on any C17 implementation.",
+      "answer": "LONG_MIN <= -75000L and LONG_MAX >= 75000L check both ends. The guaranteed long range is sufficient."
+    },
+    "practice": {
+      "strategy": "Keep the two mode labels visible. Check the input branch, write the lower and upper tests separately, then combine the two booleans.",
+      "diagnosis": "If a wide implementation appears to fail, check the lower-limit comparison direction and replace equality with a boundary check."
+    },
+    "syntax": {
+      "termId": "integer-limits",
+      "form": "#include <limits.h>",
+      "example": "INT_MIN <= -32767 && INT_MAX >= 32767",
+      "explanation": "The <limits.h> header provides integer bounds. Compare both ends to check that a type can represent every value a requirement permits.",
+      "mistake": "Treating sizeof(int) as a bit count or using INT_MAX == 32767 where a minimum is required.",
+      "application": "Use these checks to choose storage for a count, coordinate or offset, particularly when moving between native C17 and WASI."
+    }
+  }
+}

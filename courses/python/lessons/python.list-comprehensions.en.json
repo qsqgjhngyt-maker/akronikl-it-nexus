@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.list-comprehensions",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "List comprehensions: filtering and mapping",
+  "goal": "Build a new list, explain filter and transformation order, and preserve the source data.",
+  "prerequisites": [
+    {
+      "text": "Obtain ordered values and pairs.",
+      "lessonId": "python.enumerate-zip"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-list-comprehension",
+      "term": "List comprehension",
+      "aliases": [
+        "comprehension",
+        "list",
+        "filter",
+        "append"
+      ],
+      "definition": "A list comprehension builds a new list by iterating, transforming and optionally filtering.",
+      "simple": "A list comprehension builds a new list by iterating, transforming and optionally filtering.",
+      "purpose": "Build a new list, explain filter and transformation order, and preserve the source data.",
+      "conditions": "A trailing if tests the source item.",
+      "form": "[value * 2 for value in samples if value >= 0]",
+      "example": "minutes = [1, 0, 3]\nseconds = [value * 60 for value in minutes]\nprint(seconds)\nprint(minutes)\n",
+      "breakdown": [
+        "The expression before for transforms each value.",
+        "The source stays intact and the result is a separate list."
+      ],
+      "observation": "[60, 0, 180]\n[1, 0, 3]",
+      "mistake": "If zero disappeared, check for > where you meant >=.",
+      "lessons": [
+        "python.list-comprehensions"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "List comprehensions",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#list-comprehensions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Read a comprehension as a short loop",
+      "paragraphs": [
+        "In [expression for value in source], each value becomes the result of expression. Imagine a for loop and an append.",
+        "In [expression for value in source if condition], the filter runs before the expression. Passing items are appended in original order."
+      ]
+    },
+    {
+      "id": "map",
+      "title": "Transform every value",
+      "paragraphs": [
+        "Predict the source and result lengths."
+      ],
+      "code": {
+        "source": "minutes = [1, 0, 3]\nseconds = [value * 60 for value in minutes]\nprint(seconds)\nprint(minutes)\n",
+        "stdin": "",
+        "output": "[60, 0, 180]\n[1, 0, 3]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The expression before for transforms each value.",
+        "The source stays intact and the result is a separate list.",
+        "Read the expression in execution order: take a value from minutes, multiply by sixty, append to the new list. Inputs 1, 0, 3 produce 60, 0, 180. minutes is not reassigned and prints unchanged."
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter, then transform",
+      "paragraphs": [
+        "Trace three values: -2, 0 and 4."
+      ],
+      "code": {
+        "source": "samples = [-2, 0, 4]\naccepted = [value * 2 for value in samples if value >= 0]\nprint(accepted)\n",
+        "stdin": "",
+        "output": "[0, 8]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "-2 fails the filter and produces no output item.",
+        "0 passes and 4 becomes 8.",
+        "For the comprehension with if, value >= 0 is tested before doubling. −2 is dropped, zero passes and yields zero, and four becomes eight. Accepted entries retain their order, so the list is [0, 8]."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If zero disappeared, check for > where you meant >=.",
+        "If multiple filters and side effects make the expression hard to read, expand it to a for loop and name each step.",
+        "If zero disappears, look for `if value` or `value > 0`. Zero is false in a truth test but meets the specified `value >= 0` condition."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Select first, then transform",
+      "paragraphs": [
+        "Select numbers at least three and subtract three from each selected value. What does [2, 3, 5] produce?",
+        "[0, 2]. First select 3 and 5, then subtract from both."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Which part creates a result value?",
+      "feedback": "The expression before for.",
+      "recall": "map"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does [x+1 for x in [0, 2, 5] if x >= 2] produce?",
+      "correct": 0,
+      "options": [
+        "[3, 6]",
+        "[1, 3, 6]",
+        "[2, 5]"
+      ],
+      "feedback": [
+        "The two accepted values increase.",
+        "The filter removes zero.",
+        "x+1 applies after filtering."
+      ],
+      "recall": "filter"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why is the result [] for an empty source even with a valid condition?",
+      "feedback": "An empty source supplies no iterations. The condition is never evaluated and no item can be appended. The empty result is correct even if the condition would hold for any admitted item.",
+      "recall": "idea"
+    }
+  ],
+  "skill": {
+    "id": "python.list-comprehensions-skill",
+    "prerequisites": [
+      "python.enumerate-zip"
+    ]
+  },
+  "teaching": {
+    "scene": "A sensor summary needs a different unit. Invalid negative entries must be excluded. Preserve the source list for audit.",
+    "predict": {
+      "prompt": "What enters accepted for [-2, 0, 4]?",
+      "answer": "[0, 8]. Zero passes the >= 0 filter."
+    },
+    "syntax": {
+      "termId": "python-list-comprehension",
+      "form": "[value * 2 for value in samples if value >= 0]",
+      "example": "minutes = [1, 0, 3]\nseconds = [value * 60 for value in minutes]\nprint(seconds)\nprint(minutes)\n",
+      "explanation": "A list comprehension builds a new list by iterating, transforming and optionally filtering.",
+      "mistake": "If zero disappeared, check for > where you meant >=."
+    },
+    "practice": {
+      "strategy": "Write the transformation and filter independently.",
+      "diagnosis": "Test all rejected, all accepted and an exact boundary."
+    },
+    "apply": {
+      "prompt": "Select numbers at least three and subtract three from each selected value. What does [2, 3, 5] produce?",
+      "answer": "[0, 2]. First select 3 and 5, then subtract from both."
+    },
+    "application": {
+      "prompt": "Select numbers at least three and subtract three from each selected value. What does [2, 3, 5] produce?",
+      "answer": "[0, 2]. First select 3 and 5, then subtract from both.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.enumerate-zip",
+      "prompt": "How can you preserve the source list while filtering?",
+      "answer": "Store accepted values in a new list."
+    },
+    "bridge": {
+      "lessonId": "python.sorting-keys",
+      "prompt": "Next order records by a chosen key.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.list-comprehensions.task-1",
+    "title": "Convert minutes to seconds",
+    "task": "Multiply every input minute count by 60 and print the results.",
+    "hint": "Put the calculation before for.",
+    "hints": [
+      "Put the calculation before for.",
+      "Each item gives one output.",
+      "Zero stays zero."
+    ],
+    "criteria": [
+      "Each input has one output in order, including zero and repeated entries."
+    ],
+    "steps": [],
+    "input": "A line of space-separated nonnegative integers.",
+    "output": "A space-separated line or a blank line for no values.",
+    "constraints": "Keep order and duplicates.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "minutes = [int(word) for word in input().split()]\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "map",
+    "stdin": "1 0 3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "1 0 3\n",
+        "output": "60 0 180\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "2 2 2\n",
+        "output": "120 120 120\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.list-comprehensions.task-1",
+      "title": "Convert minutes to seconds",
+      "task": "Multiply every input minute count by 60 and print the results.",
+      "hint": "Put the calculation before for.",
+      "hints": [
+        "Put the calculation before for.",
+        "Each item gives one output.",
+        "Zero stays zero."
+      ],
+      "criteria": [
+        "Each input has one output in order, including zero and repeated entries."
+      ],
+      "steps": [],
+      "input": "A line of space-separated nonnegative integers.",
+      "output": "A space-separated line or a blank line for no values.",
+      "constraints": "Keep order and duplicates.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "minutes = [int(word) for word in input().split()]\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "map",
+      "stdin": "1 0 3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "1 0 3\n",
+          "output": "60 0 180\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "2 2 2\n",
+          "output": "120 120 120\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-comprehensions.task-2",
+      "title": "Repair a filter boundary",
+      "task": "Keep all nonnegative readings including zero.",
+      "hint": "Zero is valid.",
+      "hints": [
+        "Zero is valid.",
+        "Inspect strictness of the comparison.",
+        "Print a blank line when no items qualify."
+      ],
+      "criteria": [
+        "Zero is retained. An all-negative input produces an empty output line."
+      ],
+      "steps": [],
+      "input": "A line of space-separated integers.",
+      "output": "Accepted values separated by spaces.",
+      "constraints": "Preserve order.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "samples = [int(word) for word in input().split()]\nprint(*[value for value in samples if value > 0])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "-3 0 8\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "-3 0 8\n",
+          "output": "0 8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "-5 -2\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "0 0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-comprehensions.task-3",
+      "title": "Filter before conversion",
+      "task": "Subtract the threshold from each value at or above it. Keep the original order.",
+      "hint": "Define the filter first.",
+      "hints": [
+        "Define the filter first.",
+        "The expression before for is the subtraction.",
+        "An exact threshold yields zero."
+      ],
+      "criteria": [
+        "Filter by >= first, then subtract. A value equal to the threshold yields zero at its place among the admitted items."
+      ],
+      "steps": [],
+      "input": "Integer threshold and a space-separated list of integers.",
+      "output": "Converted results separated by spaces.",
+      "constraints": "The filter compares original values.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "threshold = int(input())\nvalues = [int(word) for word in input().split()]\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "3\n2 3 5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n2 3 5\n",
+          "output": "0 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "5\n1 2\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "-2\n-2 -4 0\n",
+          "output": "0 2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.list-comprehensions.task-4",
+      "title": "Report both transformed and source readings",
+      "task": "Select even integers and print their squares. Print the original values on a second line.",
+      "hint": "Test the remainder after dividing by two.",
+      "hints": [
+        "Test the remainder after dividing by two.",
+        "Store the result in a new list.",
+        "Output two lines even with no input values."
+      ],
+      "criteria": [
+        "Test parity of original integers, including negatives. The second line retains the original values."
+      ],
+      "steps": [],
+      "input": "One line of space-separated integers.",
+      "output": "Two space-separated output lines.",
+      "constraints": "Even negatives and zero qualify.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "map",
+      "stdin": "-2 -1 4 5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "-2 -1 4 5\n",
+          "output": "4 16\n-2 -1 4 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "1 3\n",
+          "output": "\n1 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

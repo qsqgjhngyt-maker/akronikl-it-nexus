@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.json-response-schema",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Application data and contracts",
+  "locale": "en",
+  "title": "JSON response format and schema checks",
+  "goal": "Separate decoding JSON from validating required keys and types.",
+  "prerequisites": [
+    {
+      "lessonId": "python.console-commands",
+      "text": "Separate command parsing, state changes and output."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-json-response-schema",
+      "term": "JSON response format and schema checks",
+      "aliases": [
+        "json-response-schema"
+      ],
+      "definition": "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int.",
+      "simple": "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int.",
+      "purpose": "Separate decoding JSON from validating required keys and types.",
+      "conditions": "json.loads turns syntactically valid text into a Python value. It can return a list, dictionary, number or boolean. Check the outer type before checking a field and its bounds.",
+      "form": "value = json.loads(text)\nif type(value) is int:\n    print(value)\n",
+      "example": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+      "breakdown": [
+        "json.loads turns syntactically valid text into a Python value. It can return a list, dictionary, number or boolean. Check the outer type before checking a field and its bounds.",
+        "Only 8. The second is a string and the third a bool, though all three are valid JSON."
+      ],
+      "observation": "int True\nstr False\nbool False",
+      "mistake": "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first.",
+      "lessons": [
+        "python.json-response-schema"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "JSON response format and schema checks",
+        "url": "https://docs.python.org/3.12/library/json.html#json.loads"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "json.loads turns syntactically valid text into a Python value. It can return a list, dictionary, number or boolean. Check the outer type before checking a field and its bounds.",
+        "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A station returns an available-place count. Sometimes the number 8 arrives as text or true replaces it. The report needs a genuine integer."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+        "stdin": "",
+        "output": "int True\nstr False\nbool False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Only 8. The second is a string and the third a bool, though all three are valid JSON.",
+        "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "Which of 8, \"8\" and true is valid as a count?",
+          "int True\nstr False\nbool False",
+          "Only 8. The second is a string and the third a bool, though all three are valid JSON."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "A new response has status and count. Which check belongs to JSON and which belongs to your schema?",
+        "JSON governs quotes and braces. The application requires an allowed status and an integer count."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Three checks for a station message",
+      "paragraphs": [
+        "A response schema is the application's rules for successfully decoded data. Here the top level must be a dictionary, reading must be present, and the value must be an integer from −20 to 50. Decide separately whether extra fields are allowed.",
+        "Before running, write down the rejection order. json.loads checks syntax. Next check the shape and then the value. Separate return branches make each rule testable with its own input."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "One batch of readings, four outcomes",
+      "paragraphs": [
+        "Predict one label and reason per line. Identify the first point at which the decoded value can enter a report."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\ndef decode_reading(text):\n    try:\n        payload = json.loads(text)\n    except json.JSONDecodeError:\n        return 'syntax'\n    if type(payload) is not dict or 'reading' not in payload:\n        return 'shape'\n    reading = payload['reading']\n    if type(reading) is not int or not -20 <= reading <= 50:\n        return 'value'\n    return f'accepted {reading}'\n\nsamples = ['{\"reading\": 8', '[{\"reading\": 8}]',\n           '{\"reading\": false}', '{\"reading\": 0}', '{\"reading\": 51}']\nfor line in samples:\n    print(decode_reading(line))\n",
+        "stdin": "",
+        "output": "syntax\nshape\nvalue\naccepted 0\nvalue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The unclosed object causes JSONDecodeError before any field lookup.",
+        "The array decodes successfully. The schema requires an object at the top level.",
+        "false becomes False and fails the exact type check. Integer zero passes, and 51 fails the range check."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "A dictionary still requires validation",
+      "paragraphs": [
+        "KeyError on {} means you accessed reading before checking its presence. If false passes as zero, inspect the type check. Check the range once the exact type is established.",
+        "Agree on the protocol before handling an array that contains one dictionary. Automatically taking its first item changes the contract. Keep an array case so a schema change immediately becomes visible."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Test both ends of the range",
+      "paragraphs": [
+        "Replace the last two messages with ‘{\"reading\": -20}’ and ‘{\"reading\": -21}’. Write down the expected results. If the lower bound is inclusive, ‘-20’ passes. Then check ‘{\"reading\": 50}’ as well."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "A new response has status and count. Which check belongs to JSON and which belongs to your schema?",
+      "feedback": "JSON governs quotes and braces. The application requires an allowed status and an integer count.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which of 8, \"8\" and true is valid as a count?",
+      "options": [
+        "Both 8 and true pass.",
+        "Only the numeric 8 passes."
+      ],
+      "correct": 1,
+      "recall": "worked",
+      "feedback": [
+        "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first.",
+        "Only 8. The second is a string and the third a bool, though all three are valid JSON."
+      ]
+    },
+    {
+      "id": "schema-missing-vs-null",
+      "kind": "explain",
+      "prompt": "Compare {} and {\"reading\": null}. Which label and stage apply to each?",
+      "feedback": "{} gives shape because the key is absent. The second object contains the key but None is not int. The value result shows failure after checking the shape.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "schema-range-proof",
+      "kind": "explain",
+      "prompt": "What two syntactically valid responses distinguish reading <= 50 from reading < 50?",
+      "feedback": "Use readings 50 and 51. The contract accepts 50 and rejects 51. Strict < 50 rejects both. Include 49 if you also want a nearby passing case.",
+      "recall": "gold-experiment"
+    }
+  ],
+  "skill": {
+    "id": "python.json-response-schema-skill",
+    "prerequisites": [
+      "python.console-commands"
+    ]
+  },
+  "teaching": {
+    "scene": "A station returns an available-place count. Sometimes the number 8 arrives as text or true replaces it. The report needs a genuine integer.",
+    "predict": {
+      "prompt": "Which of 8, \"8\" and true is valid as a count?",
+      "answer": "Only 8. The second is a string and the third a bool, though all three are valid JSON."
+    },
+    "syntax": {
+      "termId": "python-json-response-schema",
+      "form": "value = json.loads(text)\nif type(value) is int:\n    print(value)\n",
+      "example": "import json\n\nfor text in ['8', '\"8\"', 'true']:\n    value = json.loads(text)\n    print(type(value).__name__, type(value) is int)\n",
+      "explanation": "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int.",
+      "mistake": "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first."
+    },
+    "practice": {
+      "strategy": "json.loads turns syntactically valid text into a Python value. It can return a list, dictionary, number or boolean. Check the outer type before checking a field and its bounds.",
+      "diagnosis": "Reading payload['count'] before checking the object raises an error for a list or missing field. Validate the shape first."
+    },
+    "apply": {
+      "prompt": "A new response has status and count. Which check belongs to JSON and which belongs to your schema?",
+      "answer": "JSON governs quotes and braces. The application requires an allowed status and an integer count."
+    }
+  },
+  "practice": {
+    "id": "python.json-response-schema.task-1",
+    "title": "Station capacity",
+    "task": "Read one JSON line. Require a dictionary with free as an exact integer from 0 through 50. Additional keys are allowed. Print free N or invalid.",
+    "hints": [
+      "Use json.loads, then require a dictionary. For free, check its exact type.",
+      "Check the range after confirming the exact type.",
+      "Try 0, true and \"0\" in the same field. Zero is allowed and the other values have different types."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Use json.loads, then require a dictionary. For free, check its exact type.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\n# TODO: decode first, then validate the shape and the exact type.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "{\"free\":0}\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "{\"free\":0}\n",
+        "output": "free 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "{\"free\":true}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "{\"free\":50,\"note\":\"ok\"}\n",
+        "output": "free 50\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "{\"free\":\"8\"}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 5",
+        "input": "[\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.json-response-schema.task-1",
+      "title": "Station capacity",
+      "task": "Read one JSON line. Require a dictionary with free as an exact integer from 0 through 50. Additional keys are allowed. Print free N or invalid.",
+      "hints": [
+        "Use json.loads, then require a dictionary. For free, check its exact type.",
+        "Check the range after confirming the exact type.",
+        "Try 0, true and \"0\" in the same field. Zero is allowed and the other values have different types."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Use json.loads, then require a dictionary. For free, check its exact type.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: decode first, then validate the shape and the exact type.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "{\"free\":0}\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "{\"free\":0}\n",
+          "output": "free 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "{\"free\":true}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "{\"free\":50,\"note\":\"ok\"}\n",
+          "output": "free 50\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "{\"free\":\"8\"}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 5",
+          "input": "[\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-response-schema.task-2",
+      "title": "API refusal and an empty list",
+      "task": "Read one JSON line. An object with status \"ok\" and a list rows produces rows N. An object with status \"unavailable\" produces retry regardless of rows. Otherwise print invalid.",
+      "hints": [
+        "After validating the dictionary, handle the explicit refusal before the list.",
+        "An empty list after a successful status is a result. Do not treat it as a reason to retry.",
+        "Compare ok with an empty rows list and unavailable without rows. The results should differ."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Status unavailable yields retry regardless of rows. For ok, rows must be a list and N must be its element count."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "After validating the dictionary, handle the explicit refusal before the list.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: separate an unavailable response from a successful empty result.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "{\"status\":\"ok\",\"rows\":[]}\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "{\"status\":\"ok\",\"rows\":[]}\n",
+          "output": "rows 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "{\"status\":\"ok\",\"rows\":[1,2]}\n",
+          "output": "rows 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "{\"status\":\"unavailable\"}\n",
+          "output": "retry\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "{\"status\":\"ok\",\"rows\":{}}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-response-schema.task-3",
+      "title": "Number, boolean and text",
+      "task": "Read a JSON array on one line. Count elements of exact type int, including zero and negatives. Print only the count. Invalid JSON or a different outer type produces invalid.",
+      "hints": [
+        "Check each array element's type independently.",
+        "Add one for each element whose exact type is int.",
+        "The array [false, 2.0] tests two values that resemble integers."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "In Python isinstance(True, int) returns True. For an integer field that excludes true and false, use an exact test such as type(value) is int."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Check each array element's type independently.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: distinguish integers from booleans and strings.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "[1,true,-2,\"2\",0]\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "[1,true,-2,\"2\",0]\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "[]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "[false,2.0]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "{\"v\":1}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

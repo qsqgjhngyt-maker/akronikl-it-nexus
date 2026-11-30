@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-equality-repr",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Object equality, is and repr",
+  "goal": "Define equality over selected fields and add a diagnostic representation.",
+  "prerequisites": [
+    {
+      "text": "Distinguish an object from a reference to one of its parts.",
+      "lessonId": "python.object-composition"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-eq-repr",
+      "term": "Equality and diagnostic representation",
+      "aliases": [
+        "__eq__",
+        "__repr__",
+        "repr",
+        "is",
+        "=="
+      ],
+      "definition": "__eq__ defines value comparison; __repr__ builds a diagnostic state string.",
+      "simple": "__eq__ defines value comparison; __repr__ builds a diagnostic state string.",
+      "purpose": "Define equality over selected fields and add a diagnostic representation.",
+      "conditions": "Choose meaningful fields and handle values of another type.",
+      "form": "def __eq__(self, other):\n    if not isinstance(other, Seat):\n        return NotImplemented\n    return (self.row, self.number) == (other.row, other.number)",
+      "example": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+      "breakdown": [
+        "is asks whether they are the same instance.",
+        "The == expression uses Seat's equality rule; both row and number match."
+      ],
+      "observation": "False\nTrue",
+      "mistake": "Comparing only row wrongly matches A7 and A8. Test one row with different seat numbers.",
+      "lessons": [
+        "python.object-equality-repr"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Basic customization",
+        "url": "https://docs.python.org/3.12/reference/datamodel.html#basic-customization"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Equality expresses record meaning",
+      "paragraphs": [
+        "is checks object identity. Add __eq__ so == compares chosen fields. For an unsupported type, return NotImplemented so Python can continue the comparison protocol.",
+        "repr displays state for debugging. __repr__ must return a string. Formatting an attribute with !r helps reveal spaces, quotes and line breaks."
+      ]
+    },
+    {
+      "id": "equality",
+      "title": "Two objects representing one record",
+      "paragraphs": [
+        "Predict both comparisons after creating two instances."
+      ],
+      "code": {
+        "source": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+        "stdin": "",
+        "output": "False\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "is asks whether they are the same instance.",
+        "The == expression uses Seat's equality rule; both row and number match.",
+        "The two Seat calls made distinct objects, so is gives False. == invokes __eq__ and finds the two tuples ('A', 7) equal. NotImplemented tells Python that this method does not define the result for an object of another type."
+      ]
+    },
+    {
+      "id": "debug",
+      "title": "Reveal spaces and fields",
+      "paragraphs": [
+        "Compare the diagnostic display with the stored values."
+      ],
+      "code": {
+        "source": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __repr__(self):\n        return f'Seat(row={self.row!r}, number={self.number})'\n\nprint(repr(Seat(' A ', 7)))\n",
+        "stdin": "",
+        "output": "Seat(row=' A ', number=7)\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "!r calls repr on the value. Quotes reveal leading and trailing spaces.",
+        "__repr__ returns a string. The caller decides whether to print it.",
+        "The !r conversion takes the string's representation. Quotes mark the extent of the value, so Seat(row=' A ', number=7) exposes spaces before and after A. The stored value does not change."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "Comparing only row wrongly matches A7 and A8. Test one row with different seat numbers.",
+        "For a repr TypeError, check the return statement. repr needs a returned string; printing inside the method is a side effect.",
+        "If visually equal tickets compare unequal, check whether the code uses is rather than ==, then inspect both fields with repr. Identical representations do not themselves define equality."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Test the fields that identify a seat",
+      "paragraphs": [
+        "Change right's number to eight. What happens to is and ==?",
+        "Both become False. The objects differ and seat numbers no longer match."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How do is and == differ for two instances?",
+      "feedback": "is checks identity; == applies the equality rule.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which pair matches on both row and seat?",
+      "correct": 2,
+      "options": [
+        "A7 and A8",
+        "A7 and B7",
+        "A7 and A7"
+      ],
+      "feedback": [
+        "The row matches, but the numbers differ.",
+        "The number matches, but the rows differ.",
+        "Both fields match."
+      ],
+      "recall": "equality"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "How does repr help debug the field ' A '?",
+      "feedback": "Quotes in repr show where the value starts and ends. `' A '` exposes one space on either side, which plain print can hide at a line edge. This locates the differing input without changing it.",
+      "recall": "debug"
+    }
+  ],
+  "skill": {
+    "id": "python.object-equality-repr-skill",
+    "prerequisites": [
+      "python.object-composition"
+    ]
+  },
+  "teaching": {
+    "scene": "Tickets are matched by row and seat number. Two printed records can describe the same seat, and diagnostics should expose the stored field values.",
+    "predict": {
+      "prompt": "After two Seat('A', 7) calls, what do is and == return?",
+      "answer": "is returns False and == returns True for this class."
+    },
+    "syntax": {
+      "termId": "python-eq-repr",
+      "form": "def __eq__(self, other):\n    if not isinstance(other, Seat):\n        return NotImplemented\n    return (self.row, self.number) == (other.row, other.number)",
+      "example": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        if not isinstance(other, Seat):\n            return NotImplemented\n        return (self.row, self.number) == (other.row, other.number)\n\nleft = Seat('A', 7)\nright = Seat('A', 7)\nprint(left is right)\nprint(left == right)\n",
+      "explanation": "__eq__ defines value comparison; __repr__ builds a diagnostic state string.",
+      "mistake": "Comparing only row wrongly matches A7 and A8. Test one row with different seat numbers."
+    },
+    "practice": {
+      "strategy": "Decide what makes records equal and list the comparison fields.",
+      "diagnosis": "Test equal first attributes with unequal second ones."
+    },
+    "apply": {
+      "prompt": "Change right's number to eight. What happens to is and ==?",
+      "answer": "Both become False. The objects differ and seat numbers no longer match."
+    },
+    "application": {
+      "prompt": "Change right's number to eight. What happens to is and ==?",
+      "answer": "Both become False. The objects differ and seat numbers no longer match.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-composition",
+      "prompt": "Which operation shows that two requests hold the same Item instance?",
+      "answer": "Use left.item is right.item."
+    },
+    "bridge": {
+      "lessonId": "python.dataclass",
+      "prompt": "Next generate common methods from a field list.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-equality-repr.task-1",
+    "title": "Compare seats by value",
+    "task": "Compare by row and number. Print True or False for two seats.",
+    "hint": "Include both fields.",
+    "hints": [
+      "Include both fields.",
+      "Compare tuples of the fields.",
+      "Try one row with different seat numbers."
+    ],
+    "criteria": [
+      "Both fields participate in equality. Test changes to row and number independently."
+    ],
+    "steps": [],
+    "input": "Row, integer seat, row, integer seat on separate lines.",
+    "output": "One Boolean.",
+    "constraints": "Build independent instances.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        pass\n\nprint(Seat(input(), int(input())) == Seat(input(), int(input())))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "equality",
+    "stdin": "A\n7\nA\n7\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "A\n7\nA\n7\n",
+        "output": "True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "A\n7\nA\n8\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "A\n7\nB\n7\n",
+        "output": "False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-equality-repr.task-1",
+      "title": "Compare seats by value",
+      "task": "Compare by row and number. Print True or False for two seats.",
+      "hint": "Include both fields.",
+      "hints": [
+        "Include both fields.",
+        "Compare tuples of the fields.",
+        "Try one row with different seat numbers."
+      ],
+      "criteria": [
+        "Both fields participate in equality. Test changes to row and number independently."
+      ],
+      "steps": [],
+      "input": "Row, integer seat, row, integer seat on separate lines.",
+      "output": "One Boolean.",
+      "constraints": "Build independent instances.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Seat:\n    def __init__(self, row, number):\n        self.row = row\n        self.number = number\n\n    def __eq__(self, other):\n        pass\n\nprint(Seat(input(), int(input())) == Seat(input(), int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "equality",
+      "stdin": "A\n7\nA\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "A\n7\nA\n7\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "A\n7\nA\n8\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "A\n7\nB\n7\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-2",
+      "title": "Fix an identity comparison",
+      "task": "Repair the program to compare the two codes by the class's value rule.",
+      "hint": "The class already defines __eq__.",
+      "hints": [
+        "The class already defines __eq__.",
+        "Select the operator that uses that rule.",
+        "Two instances can compare equal."
+      ],
+      "criteria": [
+        "Separate objects with matching codes compare equal by value. A7 differs from a7; two blank codes compare equal."
+      ],
+      "steps": [],
+      "input": "Two code lines.",
+      "output": "True for matching codes or False otherwise.",
+      "constraints": "Match case exactly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Code:\n    def __init__(self, word):\n        self.word = word\n\n    def __eq__(self, other):\n        if not isinstance(other, Code):\n            return NotImplemented\n        return self.word == other.word\n\nprint(Code(input()) is Code(input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "A7\nA7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "A7\nA7\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "A7\na7\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-3",
+      "title": "Add a diagnostic representation",
+      "task": "Implement repr in the form Tag(label='…', count=…). Preserve spaces inside the label field.",
+      "hint": "Return a string from the method.",
+      "hints": [
+        "Return a string from the method.",
+        "!r in an f-string shows repr.",
+        "An empty label produces two quotes."
+      ],
+      "criteria": [
+        "The output follows the precise Tag(...) format, with quotes making leading and trailing spaces visible."
+      ],
+      "steps": [],
+      "input": "A label without quotes or a backslash on one line and a nonnegative integer on another.",
+      "output": "One Tag(label=..., count=...) line.",
+      "constraints": "Use repr for label.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Tag:\n    def __init__(self, label, count):\n        self.label = label\n        self.count = count\n\n    def __repr__(self):\n        pass\n\nprint(repr(Tag(input(), int(input()))))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "debug",
+      "stdin": "Blue bay\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "Blue bay\n7\n",
+          "output": "Tag(label='Blue bay', count=7)\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n0\n",
+          "output": "Tag(label='', count=0)\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": " A \n2\n",
+          "output": "Tag(label=' A ', count=2)\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-equality-repr.task-4",
+      "title": "Match a zone and slot",
+      "task": "Two passes match when their zone and slot match. Keep the holder's name for display. Print same or other.",
+      "hint": "Store three fields.",
+      "hints": [
+        "Store three fields.",
+        "Use only the two identity fields for equality.",
+        "Test a matching slot with differing holders."
+      ],
+      "criteria": [
+        "Different holders do not affect equality for the same zone and slot. Changing either zone or slot yields other."
+      ],
+      "steps": [],
+      "input": "Two three-line records: zone, integer slot, holder.",
+      "output": "same or other.",
+      "constraints": "Holder name is excluded from equality.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "X\n2\nSam\nX\n2\nLee\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "X\n2\nSam\nX\n2\nLee\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "X\n2\nSam\nY\n2\nSam\n",
+          "output": "other\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "X\n3\nSam\nX\n2\nSam\n",
+          "output": "other\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

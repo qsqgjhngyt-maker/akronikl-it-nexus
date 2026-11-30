@@ -6,7 +6,9 @@ import {nexusShellMarkup} from '../core/shell-presentation.js';
 import {memoryLabMarkup} from '../core/memory-lab.js';
 import {oopLabMarkup} from '../core/oop-lab.js';
 import {academyCatalogMarkup} from '../core/academy-catalog.js';
-import {availableCourseCards,academyCourseCards} from '../core/academy-course-cards.js';
+import {availableCourseCards,academyCourseCards,topicsCountLabel} from '../core/academy-course-cards.js';
+import {readAcademyCardCatalog} from '../tools/academy-card-catalog.mjs';
+import {fileURLToPath} from 'node:url';
 import {auditGuestPresentation} from '../tools/nexus-audit-guest.mjs';
 import {studyReviewMarkup,studyBridgeMarkup} from '../core/nexus-audit-study.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
@@ -59,17 +61,27 @@ for(const id of ['onec','1c-enterprise']){
  assert.equal(availableCourseCards[id].modules,curriculum.modules.length);
  assert.equal(availableCourseCards[id].topics,curriculum.modules.reduce((sum,module)=>sum+module.topics.length,0));
 }
-const cManifest=await json('courses/c/manifest.json');
-const cProfile=academyCourseCards(catalog).find(course=>course.id==='c').profile;
-assert.equal(cProfile.modules,cManifest.availableModuleIds.length);
-assert.equal(cProfile.topics,cManifest.availableTopicIds.length);
+const learnerCards=academyCourseCards(catalog).filter(course=>course.profile&&course.status==='available-alpha');
+assert.deepEqual(learnerCards.map(course=>course.id).sort(),['1c-enterprise','c','cpp','onec','python']);
+assert.deepEqual(JSON.parse(readAcademyCardCatalog(fileURLToPath(new URL('../',import.meta.url)))),catalog);
+for(const id of ['c','python']){
+ const manifest=await json('courses/'+id+'/manifest.json');
+ const curriculum=await json('courses/'+id+'/curriculum.json');
+ assert.deepEqual(manifest.availableTopicIds,curriculum.modules.flatMap(module=>module.topics.map(topic=>topic.id)));
+ assert.deepEqual(manifest.availableModuleIds,curriculum.modules.map(module=>module.id));
+ const card=learnerCards.find(course=>course.id===id);
+ assert.equal(card.route,'#course='+id);
+ assert.equal(card.profile.modules,manifest.availableModuleIds.length);
+ assert.equal(card.profile.topics,manifest.availableTopicIds.length);
+}
 const guest=await readFile(new URL('../server-access/public/entry.html',import.meta.url),'utf8');
 const decorated=auditGuestPresentation(guest,{generation:'ui1a-candidate-review',version:'0.1.7-alpha'});
 const loginMarkup=source=>source.match(/<aside class="access-card"[\s\S]*?<\/aside>/)?.[0];
 assert.ok(loginMarkup(guest));
 assert.equal(loginMarkup(decorated),loginMarkup(guest));
-assert.match(decorated,/151 тема · RU \/ EN/);
-assert.match(decorated,/assets\/audit-ux\/cpp-practice\.jpg/);
+const topics=learnerCards.reduce((sum,course)=>sum+course.profile.topics,0);
+assert.ok(decorated.includes(topicsCountLabel(topics,'ru')+' · RU / EN'));
+assert.match(decorated,/href="\/releases\/ui1a-candidate-review\/courses\/guest-cpp\/index\.html"/);
 for(const locale of ['ru','en']){
  for(const [markup,course,lesson] of [
   [studyReviewMarkup('cpp.variables-scope',locale),'cpp','cpp.data-types'],

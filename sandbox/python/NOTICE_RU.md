@@ -1,0 +1,9 @@
+# Источники браузерной среды Python
+
+Foundation 01 использует Pyodide 0.27.7, CPython 3.12.7 и компоненты Emscripten 3.1.58. Архив `pyodide-0.27.7.tgz` получен из реестра npm. SHA-256 архива `89d5d952675eb08e11286e52c7238f1248ce71726e896db9703e73bef23dc343`. [Архив npm](https://registry.npmjs.org/pyodide/-/pyodide-0.27.7.tgz) · [Исходная версия Pyodide](https://github.com/pyodide/pyodide/tree/0.27.7) · [Исходная версия CPython](https://github.com/python/cpython/tree/v3.12.7) · [Исходная версия Emscripten](https://github.com/emscripten-core/emscripten/tree/3.1.58)
+
+В набор входят пять ресурсов: загрузчик, связующий JavaScript, WebAssembly, стандартная библиотека и индекс пакетов. Большой архив WebAssembly доставляется двумя частями. Манифест фиксирует размеры и SHA-256 сохранённых и распакованных байтов. [Манифест](pack-manifest.mjs)
+
+Nexus меняет способ загрузки трёх ресурсов, ограничивает линейную память WebAssembly и убирает ссылки на карты исходников. Эти изменения применяются детерминированно к оригинальным файлам пакета в `buildWorkerSource`. Проверяются точные места подстановки. [Исходник изменений](bootstrap.mjs)
+
+Тексты лицензий и уведомления получены из закреплённых исходных версий. В дополнительном файле собраны уведомления Emscripten и его компонентов, libffi, zlib, bzip2, встроенных компонентов CPython и портов stackframe и error-stack-parser. Hiwire закреплён на `6a1e67280a15d929ebeceee54a6358c9c8d5f697` в сборке Pyodide. Его текст MPL 2.0 совпадает с приложенным текстом Pyodide. [Лицензия Pyodide](LICENSE-PYODIDE.txt) · [Лицензия Hiwire](https://github.com/pyodide/hiwire/blob/6a1e67280a15d929ebeceee54a6358c9c8d5f697/LICENSE) · [Лицензия CPython](LICENSE-CPYTHON.txt) · [Уведомления компонентов CPython](https://github.com/python/cpython/blob/v3.12.7/Doc/license.rst) · [Дополнительные уведомления](LICENSE-THIRD-PARTY.txt)

@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.virtual-environments",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "A Python virtual environment",
+  "goal": "Create a local environment and use sys.prefix to confirm which interpreter is running.",
+  "prerequisites": [
+    {
+      "text": "Distinguish the executable path from program arguments.",
+      "lessonId": "python.cli-arguments"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-venv-prefix",
+      "term": "Virtual environment detection",
+      "aliases": [
+        "venv",
+        "prefix",
+        "sys.prefix",
+        "sys.base_prefix"
+      ],
+      "definition": "An environment's active sys.prefix differs from sys.base_prefix.",
+      "simple": "An environment's active sys.prefix differs from sys.base_prefix.",
+      "purpose": "Create a local environment and use sys.prefix to confirm which interpreter is running.",
+      "conditions": "Confirm the intended project by comparing the absolute path with its expected folder.",
+      "form": "import sys\nprint(sys.prefix != sys.base_prefix)",
+      "example": "runs = [('/python', '/python'), ('/course/.venv', '/python')]\nfor prefix, base_prefix in runs:\n    print(prefix != base_prefix)\n",
+      "breakdown": [
+        "The two paths match in the first run.",
+        "In the second run the active path belongs to the environment while the base remains."
+      ],
+      "observation": "False\nTrue",
+      "mistake": "Matching paths may mean the base Python is running. Try the explicit interpreter path inside .venv and compare again.",
+      "lessons": [
+        "python.virtual-environments"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "venv module",
+        "url": "https://docs.python.org/3.12/library/venv.html#how-venvs-work"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "An environment gives a project its own package installation",
+      "paragraphs": [
+        "python -m venv .venv creates an environment in the training folder using the selected Python. Keep project code and input data alongside .venv, whose generated contents can be recreated.",
+        ".venv\\Scripts\\python.exe selects the interpreter directly on Windows. On macOS or Linux use .venv/bin/python. In an environment sys.prefix differs from sys.base_prefix. Browser exercises use sample values, while the actual environment is created locally."
+      ]
+    },
+    {
+      "id": "prefix",
+      "title": "Compare Python's two prefixes",
+      "paragraphs": [
+        "These are sample field values from two runs. In local Python read them from sys."
+      ],
+      "code": {
+        "source": "runs = [('/python', '/python'), ('/course/.venv', '/python')]\nfor prefix, base_prefix in runs:\n    print(prefix != base_prefix)\n",
+        "stdin": "",
+        "output": "False\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The two paths match in the first run.",
+        "In the second run the active path belongs to the environment while the base remains.",
+        "The first snapshot gives equal prefixes, so the comparison is False. In the second, the current prefix names the project environment while the base prefix names the Python installation. The example compares supplied records and does not create an environment."
+      ]
+    },
+    {
+      "id": "selection",
+      "title": "Check that the run selected the intended environment",
+      "paragraphs": [
+        "Compare the effective path with the path from the project plan."
+      ],
+      "code": {
+        "source": "target = '/course/alpha/.venv'\nfor active in ('/course/alpha/.venv', '/course/beta/.venv'):\n    print('ready' if active == target else 'different')\n",
+        "stdin": "",
+        "output": "ready\ndifferent\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Both folders may be environments. Matching the intended path is a separate check.",
+        "Both paths can denote environments, but only /course/alpha/.venv is intended. The complete admissible path produces ready. The beta path produces different even though it also ends in .venv."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "Matching paths may mean the base Python is running. Try the explicit interpreter path inside .venv and compare again.",
+        "If an environment is selected but its path points to another project, inspect the working directory and environment name.",
+        "If an import works in one project only, compare the actual interpreter and `sys.prefix` in the two runs. Equal prefixes identify the base; a different current prefix can still belong to the wrong project."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Distinguish two nearby environments",
+      "paragraphs": [
+        "Change target to /course/beta/.venv. How does the output order change?",
+        "The first run gives different and the second ready."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What is the conventional project-local environment folder name?",
+      "feedback": ".venv is a conventional directory beside the project. An environment can have another name, so verify the prefix of the Python interpreter that actually launched.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which comparison indicates a virtual environment?",
+      "correct": 0,
+      "options": [
+        "sys.prefix != sys.base_prefix",
+        "sys.prefix == sys.base_prefix",
+        "len(sys.prefix) == 0"
+      ],
+      "feedback": [
+        "The paths differ inside the environment.",
+        "Matching paths indicate the base installation.",
+        "The prefix path is populated."
+      ],
+      "recall": "prefix"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why is “environment active” insufficient when working with two projects?",
+      "feedback": "Knowing that some environment is active does not identify the chosen project. First compare current and base prefixes. Then match the current prefix to the intended project path. The browser exercise applies those checks to supplied path strings.",
+      "recall": "selection"
+    }
+  ],
+  "skill": {
+    "id": "python.virtual-environments-skill",
+    "prerequisites": [
+      "python.cli-arguments"
+    ]
+  },
+  "teaching": {
+    "scene": "Two projects need different releases of a library. Installing both into one Python can break one when updating the other. An environment gives each its own package set.",
+    "predict": {
+      "prompt": "What does comparing /course/.venv and /python produce?",
+      "answer": "True. The active and base paths differ."
+    },
+    "syntax": {
+      "termId": "python-venv-prefix",
+      "form": "import sys\nprint(sys.prefix != sys.base_prefix)",
+      "example": "runs = [('/python', '/python'), ('/course/.venv', '/python')]\nfor prefix, base_prefix in runs:\n    print(prefix != base_prefix)\n",
+      "explanation": "An environment's active sys.prefix differs from sys.base_prefix.",
+      "mistake": "Matching paths may mean the base Python is running. Try the explicit interpreter path inside .venv and compare again."
+    },
+    "practice": {
+      "strategy": "Check the selected executable before inspecting packages.",
+      "diagnosis": "Record which interpreter created the environment and which runs the project."
+    },
+    "apply": {
+      "prompt": "Change target to /course/beta/.venv. How does the output order change?",
+      "answer": "The first run gives different and the second ready."
+    },
+    "application": {
+      "prompt": "Change target to /course/beta/.venv. How does the output order change?",
+      "answer": "The first run gives different and the second ready.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.cli-arguments",
+      "prompt": "Where do command-line parameters come from?",
+      "answer": "From sys.argv or parse_args() in a local run."
+    },
+    "bridge": {
+      "lessonId": "python.dependency-versions",
+      "prompt": "Next compare dependency versions before running the program.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.virtual-environments.task-1",
+    "title": "Read an environment snapshot",
+    "task": "Print env for different prefixes or base for identical prefixes.",
+    "hint": "Their order identifies their roles.",
+    "hints": [
+      "Their order identifies their roles.",
+      "Compare the two values directly.",
+      "The path may not include the name .venv."
+    ],
+    "criteria": [
+      "Compare the two prefixes. The environment directory need not be named .venv."
+    ],
+    "steps": [],
+    "input": "Sample active and base paths on separate lines.",
+    "output": "env or base.",
+    "constraints": "Compare the strings exactly.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "prefix = input()\nbase_prefix = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "prefix",
+    "stdin": "/course/.venv\n/python\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "/course/.venv\n/python\n",
+        "output": "env\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "/python\n/python\n",
+        "output": "base\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "/course/env3\n/python\n",
+        "output": "env\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.virtual-environments.task-1",
+      "title": "Read an environment snapshot",
+      "task": "Print env for different prefixes or base for identical prefixes.",
+      "hint": "Their order identifies their roles.",
+      "hints": [
+        "Their order identifies their roles.",
+        "Compare the two values directly.",
+        "The path may not include the name .venv."
+      ],
+      "criteria": [
+        "Compare the two prefixes. The environment directory need not be named .venv."
+      ],
+      "steps": [],
+      "input": "Sample active and base paths on separate lines.",
+      "output": "env or base.",
+      "constraints": "Compare the strings exactly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "prefix = input()\nbase_prefix = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "prefix",
+      "stdin": "/course/.venv\n/python\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "/course/.venv\n/python\n",
+          "output": "env\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "/python\n/python\n",
+          "output": "base\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "/course/env3\n/python\n",
+          "output": "env\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.virtual-environments.task-2",
+      "title": "Repair a path check",
+      "task": "Repair the starter so ready requires the exact requested path.",
+      "hint": "Identify the substring check.",
+      "hints": [
+        "Identify the substring check.",
+        "Compare the entire strings.",
+        "/path and /path2 are different."
+      ],
+      "criteria": [
+        "Both env-old and the child env/local differ from env. The check must use exact equality."
+      ],
+      "steps": [],
+      "input": "The expected and active paths, one per line.",
+      "output": "ready or different.",
+      "constraints": "A nested folder is distinct.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "target = input()\nactive = input()\nprint('ready' if active.startswith(target) else 'different')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "selection",
+      "stdin": "/course/env\n/course/env\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "/course/env\n/course/env\n",
+          "output": "ready\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "/course/env\n/course/env-old\n",
+          "output": "different\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "/course/env\n/course/env/local\n",
+          "output": "different\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.virtual-environments.task-3",
+      "title": "Find the first intended run",
+      "task": "Find the earliest recorded run using the intended path.",
+      "hint": "Distinguish absence from the first position.",
+      "hints": [
+        "Distinguish absence from the first position.",
+        "Preserve the earliest matching number.",
+        "n=0 produces missing."
+      ],
+      "criteria": [
+        "If two paths match, report the first position. /x2 does not match /x."
+      ],
+      "steps": [],
+      "input": "The required path, n in 0–20, then n active paths one per line.",
+      "output": "The first 1-based index, or missing.",
+      "constraints": "Read later records without changing the result.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "target = input()\ncount = int(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "selection",
+      "stdin": "/x\n3\n/a\n/x\n/x\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "/x\n3\n/a\n/x\n/x\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "/x\n0\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "/x\n1\n/x2\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.virtual-environments.task-4",
+      "title": "Produce a run status",
+      "task": "Print base for the base install, ready for the required environment and wrong-env for another environment.",
+      "hint": "First identify whether an environment is active.",
+      "hints": [
+        "First identify whether an environment is active.",
+        "Then compare the expected name.",
+        "When all paths match, still print base."
+      ],
+      "criteria": [
+        "Identify base before matching the target. Only the intended active prefix gives ready."
+      ],
+      "steps": [],
+      "input": "Three supplied absolute paths on separate lines: expected, active and base.",
+      "output": "One of the three labels.",
+      "constraints": "Matching active and base paths produce base first.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "/x/env\n/x/env\n/python\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "/x/env\n/x/env\n/python\n",
+          "output": "ready\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "/x/env\n/y/env\n/python\n",
+          "output": "wrong-env\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "/python\n/python\n/python\n",
+          "output": "base\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Create and observe a local environment",
+    "requirements": [
+      "A local Python 3 installation.",
+      "A new empty exercise directory."
+    ],
+    "steps": [
+      "In the practice folder run python -m venv .venv.",
+      "Save the example as env_report.py and run python env_report.py.",
+      "On Windows run .\\.venv\\Scripts\\python.exe env_report.py. On macOS or Linux run .venv/bin/python env_report.py."
+    ],
+    "source": "import sys\nprint(sys.prefix != sys.base_prefix)\nprint(sys.prefix)\nprint(sys.base_prefix)",
+    "expected": "The new environment gives True and distinct paths. An already active environment can also give True in the first run. Compare the actual paths."
+  }
+}

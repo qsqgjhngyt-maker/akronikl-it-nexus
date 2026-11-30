@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Distinguish state from its printed form",
+      "paragraphs": [
+        "Make a state table before the first print: seats holds the integer 6, zone holds the character A, and time holds the fraction 1.5. The first printf reads all three values, but does not assign new ones. Record state separately from a line that has already been printed.",
+        "In seats = seats + 2 the right side reads the current 6 and computes 8. Only the seats object receives the result. The next printf reads A, 8, and 1.5. Previously emitted stdout is not edited retroactively: the second snapshot is appended.",
+        "Formatting does not replace the choice of type. An integer counter fits whole boxes, double fits durations with a fractional part, and char fits a sector mark. Single quotes make a character constant; double quotes delimit a string. These small values do not rely on the int width of any one machine.",
+        "To test the dependency, change one initializer and predict again before running. Changing only time changes the duration field in both lines while the counter still increases by 2. Any other change suggests that you edited more than the initial value or linked a printf argument incorrectly."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Obtain a value before reading it",
       "paragraphs": [
@@ -97,7 +107,8 @@
       "title": "Trace the inventory",
       "paragraphs": [
         "A loading line starts with a known number of boxes. Three are shipped, while the period and the line label stay the same. Use one output format and update the variable rather than typing a fixed second result.",
-        "Draw a small before-and-after table. It shows what stays constant even if you accidentally swap two printf arguments."
+        "Draw a small before-and-after table. It shows what stays constant even if you accidentally swap two printf arguments.",
+        "Once the program works, change only the starting box count and keep the reduction by three. Predict the two lines again. If one keeps the old count, check whether that printf reads the variable."
       ]
     }
   ],
@@ -226,6 +237,44 @@
     ],
     "exercises": [
       {
+        "title": "Exactly three boxes",
+        "task": "In your work change only the starting quantity to 3. Keep the other data and subtract 3 as before.",
+        "criteria": [
+          "First B: 3 / 0.5 h, then B: 0 / 0.5 h."
+        ],
+        "hints": [
+          "Predict state before and after assignment.",
+          "Only the counter should receive a new value."
+        ],
+        "answer": "3 − 3 = 0. The sector and duration are read again and stay the same."
+      },
+      {
+        "title": "New mark, same counter",
+        "task": "In a copy of the worked example change only A to Z and 1.5 to 2.0 in the initializers. Before running, give the seats values in both lines.",
+        "criteria": [
+          "Both lines show Z and 2.0.",
+          "The counter still changes 6 → 8."
+        ],
+        "hints": [
+          "Leave both prints unchanged.",
+          "Check that the edits happened before the first read."
+        ],
+        "answer": "The snapshots are Z: 6 / 2.0 h and Z: 8 / 2.0 h. The counter keeps its initializer and increment."
+      },
+      {
+        "title": "Computed but not stored",
+        "task": "Read seats + 2; in place of the assignment. Explain the result of both prints and what must be restored.",
+        "criteria": [
+          "Without assignment the second reported count is also 6.",
+          "The repair explicitly assigns the result."
+        ],
+        "hints": [
+          "Reading a value and writing it are separate actions.",
+          "Find the assignment target in the working example."
+        ],
+        "answer": "The sum 8 is evaluated but discarded. Restore seats = seats + 2; to write into seats."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Change only the period to 1.0, then change the line separately. Predict which parts of both lines change in each test.",
         "criteria": [
@@ -239,5 +288,29 @@
     "prerequisites": [
       "c.match-format-arguments"
     ]
+  },
+  "teaching": {
+    "scene": "A hall sector opens more seats. Trace the counter before and after the change. The sector label and duration serve as unchanged check values in both lines.",
+    "predict": {
+      "prompt": "Imagine moving seats = seats + 2 above the first printf. What seat count would each call print? Which data does the assignment leave alone?",
+      "answer": "seats becomes 8 before either call, so both calls read 8. zone and time retain 'A' and 1.5. Where the first print occurs determines whether it captures the original state."
+    },
+    "apply": {
+      "prompt": "Room D has four seats for 2.0 hours. It adds three seats. What messages should appear before and after the update?",
+      "answer": "Before assignment, expect D: 4 / 2.0 h. After adding three, the stored count is 7 and the line becomes D: 7 / 2.0 h."
+    },
+    "practice": {
+      "strategy": "Give each of the three facts its own variable and display the initial state. Update only the count and take a second reading with the same format.",
+      "diagnosis": "If both lines show 9, check whether the update happens before the first printf. If both show 12, inspect the assignment between the calls."
+    },
+    "syntax": {
+      "termId": "assignment",
+      "form": "int count = initial;\ncount = count + change;",
+      "example": "int seats = 4;\nseats = seats + 3;",
+      "explanation": "Initialization supplies the starting value. Assignment evaluates the right side using the current value and stores the result in the variable on the left.",
+      "mistake": "The expression `seats + 3;` computes a value and leaves seats unchanged. Assignment records the update.",
+      "application": "Use assignment to update a variable when the new state depends on its existing value."
+    },
+    "focus": "int main(void)\n{\n    int seats = 6;\n    char zone = 'A';\n    double time = 1.5;\n    printf(\"%c: %d / %.1f h\\n\", zone, seats, time);\n    seats = seats + 2;\n    printf(\"%c: %d / %.1f h\\n\", zone, seats, time);\n    return 0;\n}"
   }
 }

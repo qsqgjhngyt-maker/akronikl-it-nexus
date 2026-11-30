@@ -44,14 +44,17 @@
       "paragraphs": [
         "A list with two records can have capacity 2 or 6. The resize request sets the new number of slots. Existing records and their values follow a separate contract.",
         "For a positive request, realloc may return a new pointer or NULL. On NULL, the old allocation remains available. Store the result in a temporary variable and update pointer and metadata only after the check.",
-        "On success the previous allocation's lifetime ends. Use the returned pointer and derive element pointers from it again. Do not evaluate the old pointer, even for comparison. Initialize new slots before reading them."
+        "On success the previous allocation's lifetime ends. Use the returned pointer and derive element pointers from it again. Do not evaluate the old pointer, even for comparison. Initialize new slots before reading them.",
+        "Capacity limits storage, while used counts written entries. Additional slots stay outside the used range until they have been initialized.",
+        "Draw the list as two filled cells and the fields used and capacity. When requesting four slots, keep the original block diagram first. After success, redraw the capacity and use the pointer returned by realloc. The block may have stayed in the same place. On failure, leave the original diagram alone."
       ]
     },
     {
       "id": "example",
       "title": "Grow a list of two values",
       "paragraphs": [
-        "Predict used count, new capacity and the sum after resizing [8, 13] to four slots."
+        "Predict used count, new capacity and the sum after resizing [8, 13] to four slots.",
+        "Add the state before and after the call to your trace. Name the reason for the change separately. A request can succeed without allocating, succeed with a new capacity, or fail while preserving the old data."
       ],
       "code": {
         "language": "c",
@@ -79,6 +82,16 @@
           "After success",
           "used = 2, capacity = 4, sum = 21"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Change capacity without losing previous data",
+      "paragraphs": [
+        "The list separates used from capacity. The example has used = 2 and requests four slots, retaining both occupied elements. Increasing capacity does not create two additional readings.",
+        "Before resizing, check positive capacity, coverage of used, and the byte product. An unchanged capacity can return success immediately without calling realloc or consulting the refusal flag.",
+        "Keep the result of a positive-size realloc in temporary next. On failure the original block remains available through its existing owner. Direct assignment to items could lose that address.",
+        "On success, update both items and capacity while leaving used intact. Any borrowed interior pointers must not be relied on after a successful realloc."
       ]
     },
     {
@@ -275,6 +288,33 @@
     ],
     "exercises": [
       {
+        "title": "Classify three resize requests",
+        "task": "Starting capacity is two and the total is eleven. Predict 1 1, 2 0, and 4 0.",
+        "hints": [
+          "A capacity below used is invalid.",
+          "An unchanged size needs no realloc call."
+        ],
+        "answer": "Outputs are invalid 2 11, ok 2 11, and allocation-failed 2 11."
+      },
+      {
+        "title": "Restore capacity bookkeeping",
+        "task": "Run 4 1 in the starter and compare the reported capacity with the successful resize. Fill in the missing assignment.",
+        "hints": [
+          "The success path already adopts next.",
+          "The new capacity is requested."
+        ],
+        "answer": "Add list->capacity = requested after assigning items. Successful allocation then changes ok 2 11 to ok 4 11."
+      },
+      {
+        "title": "Trace a failed resize without losing the pointer",
+        "task": "A version directly assigns items = realloc(items, ...). The request fails. Why does this lose access to retained data, and how can it be avoided?",
+        "hints": [
+          "The positive-size request returned NULL.",
+          "The original pointer is still needed for use or release."
+        ],
+        "answer": "Store the result in a separate next. On NULL do not assign items; its old pointer and data remain available."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate copy, after resize add 3 only if the result is 1 and list.used < list.capacity. Increment used after storing the value at list.items[list.used]. Before free, print status, used, capacity, and the sum across all occupied slots.",
         "criteria": [
@@ -288,5 +328,29 @@
     "prerequisites": [
       "c.single-owner-cleanup"
     ]
+  },
+  "teaching": {
+    "scene": "The list needs more room while retaining the entries already present. Check the capacity and sum to see that the new block is adopted only on success.",
+    "predict": {
+      "prompt": "The list contains 8 and 13, with used and capacity both 2. If resize(&list, 4, 1) succeeds, which values change and what does main print?",
+      "answer": "capacity becomes 4 and used stays 2. The first two elements still hold 8 and 13, so the sum is 21 and the output is ok 4 21."
+    },
+    "apply": {
+      "prompt": "A list has two numbers, 8 and 13, and capacity 6. In separate runs, request 2 with permission, 1 with permission, and 4 without permission. Which requests can change the capacity, and what happens to the used elements?",
+      "answer": "If reallocation succeeds, the allowed request for 2 reduces capacity to 2, keeps used at 2 and the sum at 21. The request for 1 violates the used boundary. Policy rejects the forbidden request for 4. Both rejections leave capacity 6, both values and the sum 21."
+    },
+    "practice": {
+      "strategy": "Before the call, write a state row with used, capacity and the sum. Compare a request for the same capacity, an allowed change and a policy refusal. Check the address and metadata on the branch for successful change.",
+      "diagnosis": "If the sum is right on success but capacity is old, mark accepting the returned pointer and updating the block description separately. Which of these actions did the code reach?"
+    },
+    "syntax": {
+      "termId": "temporary-result",
+      "form": "int *next = realloc(list->items, bytes);\nif (next == NULL) {\n    return 0;\n}\nlist->items = next;",
+      "example": "int *next = realloc(list->items, requested * sizeof *list->items);\nif (next != NULL) {\n    list->items = next;\n    list->capacity = requested;\n}",
+      "explanation": "Keep the realloc result in a temporary pointer. On success it replaces the owner address and allows a capacity update. Failure for a positive size leaves the original block valid.",
+      "mistake": "Directly assigning list->items = realloc(...) can overwrite the only address on failure. Update the fields after checking the temporary result.",
+      "application": "Commit address and capacity together on success. On refusal retain the original length, capacity, and data."
+    },
+    "focus": "    int *next = realloc(list->items, requested * sizeof *list->items);\n    if (next == NULL) {\n        return 0;\n    }\n    list->items = next;\n    list->capacity = requested;"
   }
 }

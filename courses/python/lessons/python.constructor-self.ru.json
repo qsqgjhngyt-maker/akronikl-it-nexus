@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.constructor-self",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Инициализация экземпляра и self",
+  "goal": "Задайте обязательные поля через __init__ и установите начальное состояние каждого экземпляра.",
+  "prerequisites": [
+    {
+      "text": "Создавать несколько объектов с отдельными полями.",
+      "lessonId": "python.object-fields"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-init-self",
+      "term": "Инициализация экземпляра",
+      "aliases": [
+        "__init__",
+        "self",
+        "constructor",
+        "init"
+      ],
+      "definition": "Первая позиция __init__ получает подготавливаемый экземпляр.",
+      "simple": "Первая позиция __init__ получает подготавливаемый экземпляр.",
+      "purpose": "Задайте обязательные поля через __init__ и установите начальное состояние каждого экземпляра.",
+      "conditions": "__init__ подготавливает поля и не возвращает значение.",
+      "form": "def __init__(self, number):\n    self.number = number",
+      "example": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+      "breakdown": [
+        "Для Locker(12) Python подставляет новый объект в self, а число 12 передаёт в number.",
+        "Для Locker(7) self выбирает другой объект."
+      ],
+      "observation": "12 True\n7 False",
+      "mistake": "Если внутри __init__ написано number = number, состояние объекта не пополняется. Добавьте self перед полем, которое нужно позже.",
+      "lessons": [
+        "python.constructor-self"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Экземпляры классов",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#class-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Объект готовит __init__",
+      "paragraphs": [
+        "Вызов класса создаёт объект и автоматически вызывает его __init__, передавая новый объект в self. В Locker(12) число 12 приходит как number, а self подставляется автоматически.",
+        "Присваивание self.number = number переносит значение аргумента в поле. Обычная переменная number исчезает после вызова. Используйте self для данных, которые должны остаться."
+      ]
+    },
+    {
+      "id": "initialize",
+      "title": "Готовый экземпляр сразу после вызова",
+      "paragraphs": [
+        "Следите за тем, какие значения принадлежат каждому шкафчику."
+      ],
+      "code": {
+        "source": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+        "stdin": "",
+        "output": "12 True\n7 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Для Locker(12) Python подставляет новый объект в self, а число 12 передаёт в number.",
+        "Для Locker(7) self выбирает другой объект.",
+        "Первый вызов Locker(12) создаёт объект, и в __init__ self ссылается именно на него. Запись self.number сохраняет 12 как поле. При Locker(7) тот же код получает другой self. После изменения first.opened у second открытие остаётся False."
+      ]
+    },
+    {
+      "id": "independence",
+      "title": "У каждого объекта свой список",
+      "paragraphs": [
+        "Предскажите второй список, когда первый уже пополнен."
+      ],
+      "code": {
+        "source": "class Tray:\n    def __init__(self):\n        self.items = []\n\nfirst = Tray()\nsecond = Tray()\nfirst.items.append('bolt')\nprint(first.items, second.items)\n",
+        "stdin": "",
+        "output": "['bolt'] []\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Выражение [] выполняется при каждом вызове __init__.",
+        "Второй список остаётся пустым.",
+        "При каждом новом Tray() выражение [] выполняется в его __init__ заново. first.items и second.items хранят ссылки на разные списки. После append болт виден только слева; неизменённая пустая коллекция справа проверяет независимость."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если внутри __init__ написано number = number, состояние объекта не пополняется. Добавьте self перед полем, которое нужно позже.",
+        "Если один список виден у разных объектов, проверьте место его создания. Новый список должен создаваться внутри __init__ для каждого объекта.",
+        "Если имя доступно только внутри __init__, найдите присваивание `label = ...`: локальная переменная не создаёт поле. Для общего списка сравните создание внутри __init__ с единственным списком на уровне класса."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Задайте начальное положение от входа",
+      "paragraphs": [
+        "Измените Locker, чтобы его второй параметр после number задавал поле opened с обычным значением False. Что покажет Locker(2, True)?",
+        "Номер 2 и открытое положение True. Вызов Locker(2) по-прежнему оставит False."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Откуда __init__ получает self?",
+      "feedback": "Python передаёт новый экземпляр при вызове класса.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Как сохранить входное значение code для последующего чтения?",
+      "correct": 0,
+      "options": [
+        "self.code = code",
+        "code = code",
+        "return code"
+      ],
+      "feedback": [
+        "Так создаётся поле экземпляра.",
+        "Так меняется только локальное имя.",
+        "__init__ не должен возвращать это значение."
+      ],
+      "recall": "initialize"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему self.items = [] создаёт два независимых списка при двух вызовах Tray()?",
+      "feedback": "У каждого вызова свой self. Выражение [] вычисляется по разу на экземпляр, каждый раз создавая новый список, и сохраняется в его поле. Изменение одного списка поэтому не затрагивает второй.",
+      "recall": "independence"
+    }
+  ],
+  "skill": {
+    "id": "python.constructor-self-skill",
+    "prerequisites": [
+      "python.object-fields"
+    ]
+  },
+  "teaching": {
+    "scene": "При выдаче шкафчика иногда забывают задать номер или оставить его закрытым. Инициализация собирает обязательные действия в одном месте.",
+    "predict": {
+      "prompt": "Какой номер хранится у second после Locker(7)?",
+      "answer": "7. Его __init__ получает аргумент 7 и собственный self."
+    },
+    "syntax": {
+      "termId": "python-init-self",
+      "form": "def __init__(self, number):\n    self.number = number",
+      "example": "class Locker:\n    def __init__(self, number):\n        self.number = number\n        self.opened = False\n\nfirst = Locker(12)\nsecond = Locker(7)\nfirst.opened = True\nprint(first.number, first.opened)\nprint(second.number, second.opened)\n",
+      "explanation": "Первая позиция __init__ получает подготавливаемый экземпляр.",
+      "mistake": "Если внутри __init__ написано number = number, состояние объекта не пополняется. Добавьте self перед полем, которое нужно позже."
+    },
+    "practice": {
+      "strategy": "Выделите требуемые аргументы и поля с фиксированным начальным значением.",
+      "diagnosis": "Создайте два объекта и измените один список, чтобы проверить независимость."
+    },
+    "apply": {
+      "prompt": "Измените Locker, чтобы его второй параметр после number задавал поле opened с обычным значением False. Что покажет Locker(2, True)?",
+      "answer": "Номер 2 и открытое положение True. Вызов Locker(2) по-прежнему оставит False."
+    },
+    "application": {
+      "prompt": "Измените Locker, чтобы его второй параметр после number задавал поле opened с обычным значением False. Что покажет Locker(2, True)?",
+      "answer": "Номер 2 и открытое положение True. Вызов Locker(2) по-прежнему оставит False.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-fields",
+      "prompt": "Что меняет присваивание second = first?",
+      "answer": "Появляется новое имя для уже существующего объекта."
+    },
+    "bridge": {
+      "lessonId": "python.object-methods",
+      "prompt": "Дальше поместим действие прямо в класс.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.constructor-self.task-1",
+    "title": "Инициализируйте билет",
+    "task": "Сохраните номер и присвойте начальному полю checked значение False. Напечатайте номер и флаг.",
+    "hint": "В __init__ уже передан number.",
+    "hints": [
+      "В __init__ уже передан number.",
+      "Запишите два присваивания self.",
+      "Проверьте номер 0."
+    ],
+    "criteria": [
+      "При любом допустимом номере атрибут checked создан и начинается с False, в том числе для 0."
+    ],
+    "steps": [],
+    "input": "Один целый номер.",
+    "output": "Число и False через пробел.",
+    "constraints": "Оба поля должны быть доступны сразу после Ticket(...).",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Ticket:\n    def __init__(self, number):\n        pass\n\nticket = Ticket(int(input()))\nprint(ticket.number, ticket.checked)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "initialize",
+    "stdin": "12\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "12\n",
+        "output": "12 False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n",
+        "output": "0 False\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "503\n",
+        "output": "503 False\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.constructor-self.task-1",
+      "title": "Инициализируйте билет",
+      "task": "Сохраните номер и присвойте начальному полю checked значение False. Напечатайте номер и флаг.",
+      "hint": "В __init__ уже передан number.",
+      "hints": [
+        "В __init__ уже передан number.",
+        "Запишите два присваивания self.",
+        "Проверьте номер 0."
+      ],
+      "criteria": [
+        "При любом допустимом номере атрибут checked создан и начинается с False, в том числе для 0."
+      ],
+      "steps": [],
+      "input": "Один целый номер.",
+      "output": "Число и False через пробел.",
+      "constraints": "Оба поля должны быть доступны сразу после Ticket(...).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Ticket:\n    def __init__(self, number):\n        pass\n\nticket = Ticket(int(input()))\nprint(ticket.number, ticket.checked)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "initialize",
+      "stdin": "12\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "12\n",
+          "output": "12 False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n",
+          "output": "0 False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "503\n",
+          "output": "503 False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-2",
+      "title": "Восстановите поле",
+      "task": "Почините инициализацию NameTag. Напечатайте сохранённую метку.",
+      "hint": "Отличите локальное имя и поле.",
+      "hints": [
+        "Отличите локальное имя и поле.",
+        "self выбирает объект.",
+        "Сохраните исходный текст."
+      ],
+      "criteria": [
+        "Метка доступна после выхода из __init__ как поле объекта. Пустой текст остаётся пустым."
+      ],
+      "steps": [],
+      "input": "Одна строка метки, возможно с пробелами.",
+      "output": "Исходная строка целиком.",
+      "constraints": "Вывод читает tag.label.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class NameTag:\n    def __init__(self, label):\n        label = label\n\ntag = NameTag(input())\nprint(tag.label)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "Blue bay\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "Blue bay\n",
+          "output": "Blue bay\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "Мастерская\n",
+          "output": "Мастерская\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-3",
+      "title": "Лотки с разным наполнением",
+      "task": "Прочитайте два набора предметов. Сохраните списки в двух лотках и напечатайте длину каждого.",
+      "hint": "Создавайте список в __init__.",
+      "hints": [
+        "Создавайте список в __init__.",
+        "В каждую ёмкость добавляем свои строки.",
+        "Сверьте, что второй append меняет нужный объект."
+      ],
+      "criteria": [
+        "Для пустого первого и двух элементов во втором выход 0 2 подтверждает разные списки."
+      ],
+      "steps": [],
+      "input": "Сначала число предметов первого лотка и столько же строк названий. Затем число предметов второго лотка и их названия.",
+      "output": "Две длины через пробел.",
+      "constraints": "От 0 до 5 предметов в каждом лотке. Списки независимы.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Tray:\n    def __init__(self):\n        pass\n\ndef filled_tray():\n    tray = Tray()\n    count = int(input())\n    for step in range(count):\n        tray.items.append(input())\n    return tray\n\nfirst, second = filled_tray(), filled_tray()\nprint(len(first.items), len(second.items))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "independence",
+      "stdin": "2\nbolt\nnut\n1\nwasher\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "2\nbolt\nnut\n1\nwasher\n",
+          "output": "2 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "0\n2\ntape\ntape\n",
+          "output": "0 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "1\nкабель\n0\n",
+          "output": "1 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.constructor-self.task-4",
+      "title": "Обычная и срочная заявки",
+      "task": "Создайте класс Request с полями name и priority. У первой заявки используйте умолчание 1, у второй — заданный приоритет. Напечатайте обе.",
+      "hint": "В сигнатуре приоритет можно задать по умолчанию.",
+      "hints": [
+        "В сигнатуре приоритет можно задать по умолчанию.",
+        "Оба значения сохраняются в поля.",
+        "Для 0 должен сохраниться 0."
+      ],
+      "criteria": [
+        "В первом запросе действует значение по умолчанию 1, а явно переданный 0 во втором сохраняется."
+      ],
+      "steps": [],
+      "input": "Имя первой, имя второй и целый приоритет на трёх строках.",
+      "output": "Две строки вида имя приоритет.",
+      "constraints": "Не считайте 0 пропущенным приоритетом.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "card\nnote\n4\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "card\nnote\n4\n",
+          "output": "card 1\nnote 4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "pin\nscrew\n0\n",
+          "output": "pin 1\nscrew 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "a\na\n1\n",
+          "output": "a 1\na 1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

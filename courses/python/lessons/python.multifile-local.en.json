@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.multifile-local",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Modules and tools",
+  "locale": "en",
+  "title": "Multiple files and program boundaries",
+  "goal": "State what program parts pass to one another and test the boundary in one browser file and two local files.",
+  "prerequisites": [
+    {
+      "text": "Keep user-facing actions inside the entry point.",
+      "lessonId": "python.main-guard"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-module-interface",
+      "term": "Module interface",
+      "aliases": [
+        "module",
+        "interface",
+        "import",
+        "модуль"
+      ],
+      "definition": "A module interface defines the names and inputs its callers use and the values it returns.",
+      "simple": "A module interface defines the names and inputs its callers use and the values it returns.",
+      "purpose": "State what program parts pass to one another and test the boundary in one browser file and two local files.",
+      "conditions": "The module must be on the import search path.",
+      "form": "from report_parts import parse_record",
+      "example": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+      "breakdown": [
+        "The parser returns ('pen', 4) without depending on the report layout.",
+        "report takes data that can be tested independently."
+      ],
+      "observation": "pen 004",
+      "mistake": "ModuleNotFoundError means the imported module could not be located. Check the file name, .py suffix and placement alongside the entry script.",
+      "lessons": [
+        "python.multifile-local"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "The module search path",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#the-module-search-path"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "First define the interface between parts",
+      "paragraphs": [
+        "A parser takes a line and produces validated values. The computation consumes those values and returns a result. Formatting owns the line the user sees.",
+        "In Code Studio test this structure within one main.py. The local exercise puts calculation and display in separate files. Module imports use the file name without the .py suffix."
+      ]
+    },
+    {
+      "id": "boundaries",
+      "title": "Parser, rule and output",
+      "paragraphs": [
+        "Trace a record with spaces at the ends of its name."
+      ],
+      "code": {
+        "source": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+        "stdin": "",
+        "output": "pen 004\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The parser returns ('pen', 4) without depending on the report layout.",
+        "report takes data that can be tested independently.",
+        "Follow the handoff between functions. split yields ' pen ' and '4'. The parser strips surrounding spaces and int makes 4 a number. report receives ('pen', 4) and only there adds zero padding. Returning '4' as text breaks the contract before formatting."
+      ]
+    },
+    {
+      "id": "unit-check",
+      "title": "Test one stage separately",
+      "paragraphs": [
+        "Two small calls show which boundary would produce the discrepancy."
+      ],
+      "code": {
+        "source": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\nprint(parse_record(' pen |4') == ('pen', 4))\nprint(report('pen', 4) == 'pen 004')\n",
+        "stdin": "",
+        "output": "True\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first signal tests parsing and the second tests formatting.",
+        "If the first is True and the second False, inspect the formatting stage.",
+        "Two True lines check distinct boundaries. One checks the tuple, including quantity type, and the other checks the complete display string. These are separate function checks in one file. The local task can put the same functions in different files without changing their contracts."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "ModuleNotFoundError means the imported module could not be located. Check the file name, .py suffix and placement alongside the entry script.",
+        "If report gets '4' instead of 4, the mismatch already exists at the parser boundary. Inspect types at the boundary.",
+        "For an import error, inspect the working directory and module name. For a display error, call report independently first. This separates finding the function from running its logic."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Change one component only",
+      "paragraphs": [
+        "Suppose a supplier replaces | with ;. What changes while the pen 004 layout stays the same?",
+        "Change the delimiter in parse_record. report still receives string pen and integer 4."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Which name imports report_parts.py?",
+      "feedback": "report_parts, with no .py suffix.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What changes in parse_record when | becomes ;?",
+      "correct": 0,
+      "options": [
+        "The split argument",
+        "The 03d format",
+        "The comparison operator"
+      ],
+      "feedback": [
+        "The parser handles the delimiter.",
+        "03d is applied after data validation.",
+        "There is no comparison here."
+      ],
+      "recall": "boundaries"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "parse_record passes its test but the full output has the wrong width. Where do you look next?",
+      "feedback": "Call report('pen', 4) directly. If its result differs from 'pen 004', report has the formatting fault. If that direct result is correct, inspect the actual inputs and where the program connects parser and report.",
+      "recall": "unit-check"
+    }
+  ],
+  "skill": {
+    "id": "python.multifile-local-skill",
+    "prerequisites": [
+      "python.main-guard"
+    ]
+  },
+  "teaching": {
+    "scene": "A supplier changes how prices are entered. The report columns already have the right labels and widths. Separate parsing so an input change leaves output layout intact.",
+    "predict": {
+      "prompt": "What values does parse_record send to report for ' pen |4'?",
+      "answer": "The text pen without outside spaces and the integer 4."
+    },
+    "syntax": {
+      "termId": "python-module-interface",
+      "form": "from report_parts import parse_record",
+      "example": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+      "explanation": "A module interface defines the names and inputs its callers use and the values it returns.",
+      "mistake": "ModuleNotFoundError means the imported module could not be located. Check the file name, .py suffix and placement alongside the entry script."
+    },
+    "practice": {
+      "strategy": "Establish the output types of each stage before splitting files.",
+      "diagnosis": "Test each boundary with a separate call and then run the whole chain."
+    },
+    "apply": {
+      "prompt": "Suppose a supplier replaces | with ;. What changes while the pen 004 layout stays the same?",
+      "answer": "Change the delimiter in parse_record. report still receives string pen and integer 4."
+    },
+    "application": {
+      "prompt": "Suppose a supplier replaces | with ;. What changes while the pen 004 layout stays the same?",
+      "answer": "Change the delimiter in parse_record. report still receives string pen and integer 4.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.main-guard",
+      "prompt": "Why is user interaction guarded by __name__?",
+      "answer": "Importing lets tests call calculations without requesting stdin."
+    },
+    "bridge": {
+      "lessonId": "python.cli-arguments",
+      "prompt": "Next connect the operation mode to command-line arguments.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.multifile-local.task-1",
+    "title": "Connect two existing parts",
+    "task": "Call the starter's functions so item|quantity becomes the item and a number padded to at least three digits.",
+    "hint": "parse_record returns two values.",
+    "hints": [
+      "parse_record returns two values.",
+      "report uses the values in that order.",
+      "Print the return value of report."
+    ],
+    "criteria": [
+      "A record with surrounding spaces yields a cleaned name. Quantity 1000 stays wide without truncation."
+    ],
+    "steps": [],
+    "input": "One valid item|qty record.",
+    "output": "The item and quantity code separated by a space.",
+    "constraints": "Trim outside spaces from the item.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "boundaries",
+    "stdin": " pen |4\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": " pen |4\n",
+        "output": "pen 004\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "glue|0\n",
+        "output": "glue 000\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "tape|1000\n",
+        "output": "tape 1000\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.multifile-local.task-1",
+      "title": "Connect two existing parts",
+      "task": "Call the starter's functions so item|quantity becomes the item and a number padded to at least three digits.",
+      "hint": "parse_record returns two values.",
+      "hints": [
+        "parse_record returns two values.",
+        "report uses the values in that order.",
+        "Print the return value of report."
+      ],
+      "criteria": [
+        "A record with surrounding spaces yields a cleaned name. Quantity 1000 stays wide without truncation."
+      ],
+      "steps": [],
+      "input": "One valid item|qty record.",
+      "output": "The item and quantity code separated by a space.",
+      "constraints": "Trim outside spaces from the item.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": " pen |4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": " pen |4\n",
+          "output": "pen 004\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "glue|0\n",
+          "output": "glue 000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "tape|1000\n",
+          "output": "tape 1000\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-2",
+      "title": "Repair a boundary type",
+      "task": "Fix the bug. The parser should return an integer quantity and the report should zero-pad it.",
+      "hint": "input gives a string.",
+      "hints": [
+        "input gives a string.",
+        "d requires an integer.",
+        "Return the right type from parse_quantity."
+      ],
+      "criteria": [
+        "Convert the quantity before integer formatting; surrounding input spaces do not appear in the report."
+      ],
+      "steps": [],
+      "input": "One line containing a nonnegative integer quantity.",
+      "output": "Qty 05 for 5, using a minimum width of two.",
+      "constraints": "Keep the two functions.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse_quantity(text):\n    return text.strip()\n\ndef report(quantity):\n    return f'Qty {quantity:02d}'\n\nprint(report(parse_quantity(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n",
+          "output": "Qty 05\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "42\n",
+          "output": "Qty 42\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": " 123 \n",
+          "output": "Qty 123\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-3",
+      "title": "Validate a two-field boundary",
+      "task": "Parse city|minutes. For a valid record show the name and hours:minutes. For an invalid record print invalid.",
+      "hint": "Let the parser return None for invalid records.",
+      "hints": [
+        "Let the parser return None for invalid records.",
+        "Compute hours separately from display.",
+        "A count of 60 gives 01:00."
+      ],
+      "criteria": [
+        "Check an empty name, nonnumeric time and correct output for zero time separately."
+      ],
+      "steps": [],
+      "input": "One record line that may have invalid fields.",
+      "output": "city HH:MM or invalid. Both HH and MM are at least two digits.",
+      "constraints": "Exactly two fields, a nonblank name after strip, an integer minute count in 0–6000.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: parse one line, then format accepted data.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": "Rome|61\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "Rome|61\n",
+          "output": "Rome 01:01\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": " St. Ives |0\n",
+          "output": "St. Ives 00:00\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "|70\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "Paris|oops\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-4",
+      "title": "Totals from two shipments",
+      "task": "Read two shipments. Parsing returns quantities; the report prints total units and the name of the larger shipment, or equal.",
+      "hint": "Keep each shipment's two independent values.",
+      "hints": [
+        "Keep each shipment's two independent values.",
+        "Compare quantities before choosing a name.",
+        "Equal shipments still contribute to the total."
+      ],
+      "criteria": [
+        "The sum includes both shipments. Equal quantities yield equal, even when both are zero."
+      ],
+      "steps": [],
+      "input": "Four lines: each shipment's name and nonnegative quantity.",
+      "output": "Total on line one and the name or equal on line two.",
+      "constraints": "Names are nonempty. Handle equality separately.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "north\n3\nsouth\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "north\n3\nsouth\n7\n",
+          "output": "10\nsouth\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "first\n12\nsecond\n1\n",
+          "output": "13\nfirst\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "north\n4\nsouth\n4\n",
+          "output": "8\nequal\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "north\n0\nsouth\n0\n",
+          "output": "0\nequal\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Locally import a function from a neighbor file",
+    "requirements": [
+      "A separate empty directory and Python 3.",
+      "Place both files in the same directory."
+    ],
+    "steps": [
+      "In report_parts.py put def pad(n): on line one and four spaces followed by return f'{n:03d}' on line two.",
+      "Save the shown code as report_start.py and run python report_start.py in that directory.",
+      "Replace 7 in the call with 1200 and run again."
+    ],
+    "source": "from report_parts import pad\n\nif __name__ == '__main__':\n    print(pad(7))",
+    "expected": "First output: 007. Second: 1200. Width sets the minimum."
+  }
+}

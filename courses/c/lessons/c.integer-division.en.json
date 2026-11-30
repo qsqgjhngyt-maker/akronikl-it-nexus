@@ -89,6 +89,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Two numbers describe one partition",
+      "paragraphs": [
+        "Ask how many full groups fit first and then what is left. For 95 and 24, four full groups would require 96 items. The quotient is 3, the groups contain 72, and 23 are left. The output 3 23 is a pair of integers with different meanings.",
+        "Check two conditions on valid input: groups × capacity + remainder equals the original count, and the remainder is smaller than capacity. The sum alone is insufficient. The pair 2 47 also totals 95 at capacity 24, but 47 still contains another full group.",
+        "Capacity must be positive before either calculation. For 0 60 the contract permits no work and output 0 0. For 60 0 there is no valid unit of grouping and the rejection path prints only invalid. Do not evaluate a zero-divisor expression as a demonstration.",
+        "Nonnegative values are part of this task’s contract. In C, signed integer division truncates toward zero when the quotient is representable. Negative input here is rejected before calculation, so the claimed remainder range is specific to this task."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "What to check before dividing",
       "paragraphs": [
@@ -101,7 +111,8 @@
       "title": "Check the remainder",
       "paragraphs": [
         "Check the identity a == (a / b) * b + a % b for valid inputs. In the example 3 * 24 + 23 reconstructs 95.",
-        "When a is smaller than b, the quotient is 0 and the remainder is a. When the division is exact, its remainder is 0. Run those cases independently."
+        "When a is smaller than b, the quotient is 0 and the remainder is a. When the division is exact, its remainder is 0. Run those cases independently.",
+        "In the controller, zero pulses and a zero cycle size mean different things. Compare 0 60 with 60 0. The first has no work to do, while the second supplies no valid group size."
       ]
     }
   ],
@@ -279,6 +290,44 @@
     ],
     "exercises": [
       {
+        "title": "The full-group boundary",
+        "task": "Run your controller with 11 12 and 12 12. Predict both pairs first, then identify the first change to the quotient.",
+        "criteria": [
+          "11 12 gives 0 11; 12 12 gives 1 0."
+        ],
+        "hints": [
+          "The first count is one short of capacity.",
+          "The remainder resets to zero at that boundary."
+        ],
+        "answer": "The smaller count remains entirely pending. At 12 one full cycle completes with no remainder."
+      },
+      {
+        "title": "A correct sum is not sufficient",
+        "task": "For 25 7 compare the pairs 2 11 and 3 4. Prove which one is valid and verify it by running.",
+        "criteria": [
+          "Both pairs reconstruct 25.",
+          "Only 3 4 is accepted because 4 < 7."
+        ],
+        "hints": [
+          "Multiply the first number by capacity.",
+          "Are enough items still left for one more group?"
+        ],
+        "answer": "11 contains another group of 7. Moving it into the quotient gives 3 and reduces the remainder to 4."
+      },
+      {
+        "title": "Two different zeros",
+        "task": "Compare 0 7 and 7 0 with input validation still in place. Identify the branch that produces each result.",
+        "criteria": [
+          "0 7 prints 0 0.",
+          "7 0 prints only invalid."
+        ],
+        "hints": [
+          "The first field is the volume of work.",
+          "The second field gives the valid unit of work."
+        ],
+        "answer": "Zero items is valid and yields two zeros after calculation. Zero capacity is rejected before division."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Find the smallest positive pulse count for a cycle size of 7 which gives both a nonzero cycle count and a nonzero remainder. Run and explain it.",
         "criteria": [
@@ -293,5 +342,29 @@
     "prerequisites": [
       "c.arithmetic-conversion"
     ]
+  },
+  "teaching": {
+    "scene": "There are 95 labels on the bench and each full roll holds 24. Produce two whole-number answers and check that they account for every label.",
+    "predict": {
+      "prompt": "A roll holds 24 labels. One run starts with 23 labels and a separate run starts with 24. Give the quotient and remainder for each run. What calculation checks each pair?",
+      "answer": "For 23 the result is 0 23. For 24 it is 1 0. The checks 0 × 24 + 23 = 23 and 1 × 24 + 0 = 24 recover the original counts. Both remainders are smaller than the roll capacity."
+    },
+    "apply": {
+      "prompt": "Pack 50 stickers into rolls of 16. Predict the output and verify it by reconstructing the total.",
+      "answer": "3 × 16 = 48, with 2 remaining, so expect 3 2. The remainder lies from 0 through 15 and 48 + 2 returns 50."
+    },
+    "practice": {
+      "strategy": "Keep input validation before the calculations. For accepted values, compute full cycles and the remainder separately. Test an exact multiple and a count below capacity.",
+      "diagnosis": "If 260 and 60 give 4 4, the second value repeats the quotient. Compare 260 with 4 × 60 and print the computed remainder."
+    },
+    "syntax": {
+      "termId": "remainder",
+      "form": "int whole = total / capacity;\nint left = total % capacity;",
+      "example": "int total = 50, capacity = 16;\nint rolls = total / capacity;\nint loose = total % capacity;",
+      "explanation": "With nonnegative total and positive capacity, % gives a remainder from 0 through capacity − 1. Together with `/`, it reconstructs total.",
+      "mistake": "Reject capacity 0 before `%` or `/`. Both operators require a nonzero divisor.",
+      "application": "Use / and % together to count full groups and leftover items on validated integer data. Check the divisor before either operation."
+    },
+    "focus": "int main(void)\n{\n    int values[2];\n    const int maxima[] = {1000, 1000};\n    if (!read_numbers(values, maxima, 2) || values[1] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int total = values[0];\n    int per_roll = values[1];\n    int rolls = total / per_roll;\n    int left = total % per_roll;\n    printf(\"%d %d\\n\", rolls, left);\n    return 0;\n}"
   }
 }

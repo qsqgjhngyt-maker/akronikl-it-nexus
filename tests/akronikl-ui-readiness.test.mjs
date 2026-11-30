@@ -78,17 +78,23 @@ const offline=await readFile(new URL('../pwa/offline-entry.js',import.meta.url),
 const renderSource=offline.slice(offline.indexOf('async function render(){'),offline.indexOf('async function renderCurrent(seq){'));
 function offlineRenderer(renderCurrent){
  const env={root:{dataset:{akroniklRoute:'#view=old'},querySelector:()=>({})},location:{hash:'#view=old'},assistantBridge:{invalidate(){}},renderCurrent};
- const render=Function('env',`const {root,location,assistantBridge,renderCurrent}=env;let renderSequence=0;${renderSource};return render;`)(env);
+ const render=Function('env',`const {root,location,assistantBridge,renderCurrent}=env;let renderSequence=0,clarityController=null;${renderSource};return render;`)(env);
  return{...env,render};
 }
 test('offline: смена hash до hashchange не объявляет старый DOM готовым',async()=>{
- const pending=deferred(),f=offlineRenderer(()=>pending.promise),run=f.render();
+ const pending=deferred(),started=deferred();
+ const f=offlineRenderer(()=>{started.resolve();return pending.promise;}),run=f.render();
+ // The source awaits a Clarity route check before entering renderCurrent.
+ await started.promise;
  assert.equal(f.root.dataset.akroniklRoute,undefined);f.location.hash='#view=new';pending.resolve();await run;
  assert.equal(f.root.dataset.akroniklRoute,undefined);
 });
 test('offline: только последний завершённый render выставляет готовность',async()=>{
- const jobs=[deferred(),deferred()];let next=0;const f=offlineRenderer(()=>jobs[next++].promise);
- const a=f.render();f.location.hash='#view=new';const b=f.render();jobs[0].resolve();await a;assert.equal(f.root.dataset.akroniklRoute,undefined);
+ const jobs=[deferred(),deferred()],started=[deferred(),deferred()];let next=0;
+ const f=offlineRenderer(()=>{const index=next++;started[index].resolve();return jobs[index].promise;});
+ const a=f.render();await started[0].promise;
+ f.location.hash='#view=new';const b=f.render();await started[1].promise;
+ jobs[0].resolve();await a;assert.equal(f.root.dataset.akroniklRoute,undefined);
  jobs[1].resolve();await b;assert.equal(f.root.dataset.akroniklRoute,'#view=new');
 });
 test('offline: ошибочный render не открывает доступ помощнику',async()=>{
@@ -99,7 +105,7 @@ test('offline: блокировка копии закрывает готовно
  const body=offline.slice(start,offline.indexOf('\nfunction connection()',start)).replace(/};\s*$/,'');
  const pending=deferred();let invalidated=false,locked=false;
  const env={root:{dataset:{akroniklRoute:'#view=old'}},assistantBridge:{invalidate(){invalidated=true}},graphics:null,settled:()=>pending.promise,session:{async lock(){locked=true}},data:{},saved:{},document:{querySelector:()=>({})},location:{hash:'#view=old'}};
- const run=Function('env',`let {root,assistantBridge,graphics,settled,session,data,saved,document,location}=env;return(async()=>{${body}})();`)(env);
+ const run=Function('env',`let {root,assistantBridge,graphics,settled,session,data,saved,document,location}=env;let clarityController=null;return(async()=>{${body}})();`)(env);
  assert.equal(env.root.dataset.akroniklRoute,undefined);assert.equal(invalidated,true);assert.equal(locked,false);
  pending.resolve();await run;assert.equal(locked,true);assert.equal(env.location.hash,'#view=unlock');
 });

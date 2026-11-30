@@ -1,0 +1,469 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m12-v1",
+  "id": "python.project-rebuild-clean",
+  "courseId": "python",
+  "moduleId": "python.m12",
+  "course": "Python",
+  "module": "Project development",
+  "locale": "en",
+  "title": "Reproduce a run in a clean directory",
+  "goal": "Write independent run instructions with the version, input files and exact output.",
+  "prerequisites": [
+    {
+      "lessonId": "python.project-comparison-checks",
+      "text": "Compare approaches against the same contract and isolate their first divergence."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-project-rebuild-clean",
+      "term": "Reproduce a run in a clean directory",
+      "aliases": [
+        "project-rebuild-clean"
+      ],
+      "definition": "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them.",
+      "simple": "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them.",
+      "purpose": "Write independent run instructions with the version, input files and exact output.",
+      "conditions": "List the files and specify the command and working directory. A hash or byte comparison confirms you used the same input. Put only the declared files in a fresh directory.",
+      "form": "digest = hashlib.sha256(content_bytes).hexdigest()\n",
+      "example": "import hashlib\n\nfirst = b'2 3\\n'\nsecond = b'2 3'\nprint(first == second)\nprint(hashlib.sha256(first).hexdigest() == hashlib.sha256(second).hexdigest())\n",
+      "breakdown": [
+        "List the files and specify the command and working directory. A hash or byte comparison confirms you used the same input. Put only the declared files in a fresh directory.",
+        "No. Restore the declared set of files, then record the output of the new run."
+      ],
+      "observation": "False\nFalse",
+      "mistake": "A relative path often resolves from the working directory, not the script's directory. Document where the command runs.",
+      "lessons": [
+        "python.project-rebuild-clean"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Reproduce a run in a clean directory",
+        "url": "https://docs.python.org/3.12/library/hashlib.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "List the files and specify the command and working directory. A hash or byte comparison confirms you used the same input. Put only the declared files in a fresh directory.",
+        "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A report runs in its author's editor. A reviewer opens it elsewhere and cannot find a required file. Prepare a minimal package that can be checked from scratch."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import hashlib\n\nfirst = b'2 3\\n'\nsecond = b'2 3'\nprint(first == second)\nprint(hashlib.sha256(first).hexdigest() == hashlib.sha256(second).hexdigest())\n",
+        "stdin": "",
+        "output": "False\nFalse\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "No. Restore the declared set of files, then record the output of the new run.",
+        "A relative path often resolves from the working directory, not the script's directory. Document where the command runs."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "The sample expects data.txt. If a fresh directory lacks it, can old output count as evidence of the new run?",
+          "False\nFalse",
+          "No. Restore the declared set of files, then record the output of the new run."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "A relative path often resolves from the working directory, not the script's directory. Document where the command runs."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "Two packages share the same filenames. How can you show they use identical inputs?",
+        "Compare the bytes or hashes of each required file. Names alone do not establish contents."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Find a dependency on the launch directory",
+      "paragraphs": [
+        "Relative paths resolve against the current working directory. Launching inside the project can hide that dependency. Give an explicit way to find data: a required working directory, a supplied path, or a file beside the script."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Launch from the project and from its parent",
+      "paragraphs": [
+        "In this model, a single ‘guide.txt’ sits beside the script. A mapping stands in for disk files, so the run creates no directories. Compare two bases for path resolution."
+      ],
+      "code": {
+        "language": "python",
+        "source": "from pathlib import PurePosixPath\n\n\nscript = PurePosixPath(\"/course/demo/read.py\")\nfiles = {str(script.with_name(\"guide.txt\")): \"ready\"}\nfor working_directory in [script.parent, script.parent.parent]:\n    relative_to_launch = str(working_directory / \"guide.txt\")\n    relative_to_script = str(script.with_name(\"guide.txt\"))\n    print(working_directory.name,\n          files.get(relative_to_launch, \"missing\"),\n          files.get(relative_to_script, \"missing\"))\n",
+        "stdin": "",
+        "output": "demo ready ready\ncourse missing ready\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "From ‘demo’, both approaches resolve to the same path and find ‘ready’.",
+        "Launching from ‘course’ looks for a different ‘guide.txt’ when using the current directory. The path based on the script stays the same.",
+        "A regular script can get its path from ‘__file__’. The fixed script name models that value here, including in environments without these files."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "A clean launch tests the source bundle",
+      "paragraphs": [
+        "Do not bring files from a prior run. The program could otherwise read old state that another person does not have. Record the interpreter version and the required files."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Deliberately remove one file",
+      "paragraphs": [
+        "Remove the ‘guide.txt’ key from the model. Compare with a run from ‘course’ before deletion. After deletion both approaches report ‘missing’. Earlier the script-based path found the data."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "Two packages share the same filenames. How can you show they use identical inputs?",
+      "feedback": "Compare the bytes or hashes of each required file. Names alone do not establish contents.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "The sample expects data.txt. If a fresh directory lacks it, can old output count as evidence of the new run?",
+      "options": [
+        "Accept the old output",
+        "Re-run with the declared input first"
+      ],
+      "correct": 1,
+      "recall": "worked",
+      "feedback": [
+        "A relative path often resolves from the working directory, not the script's directory. Document where the command runs.",
+        "No. Restore the declared set of files, then record the output of the new run."
+      ]
+    },
+    {
+      "id": "gold-launch-directory",
+      "kind": "explain",
+      "prompt": "A script works from ‘demo’ but loses ‘guide.txt’ from ‘course’. Why did a single successful launch hide the issue?",
+      "feedback": "From ‘demo’, the working directory matched the script directory. After the change that coincidence disappeared and the relative path resolved elsewhere.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-reproducible-start",
+      "kind": "explain",
+      "prompt": "The first run in a new directory fails, but a rerun works. What should be recorded so someone else can see the failure?",
+      "feedback": "Record the initial file list, exact directory and command, interpreter version, and output of the first run. Record files created by that run separately. The rerun may depend on one of them.",
+      "recall": "gold-diagnosis"
+    }
+  ],
+  "skill": {
+    "id": "python.project-rebuild-clean-skill",
+    "prerequisites": [
+      "python.project-comparison-checks"
+    ]
+  },
+  "teaching": {
+    "scene": "A report runs in its author's editor. A reviewer opens it elsewhere and cannot find a required file. Prepare a minimal package that can be checked from scratch.",
+    "predict": {
+      "prompt": "The sample expects data.txt. If a fresh directory lacks it, can old output count as evidence of the new run?",
+      "answer": "No. Restore the declared set of files, then record the output of the new run."
+    },
+    "syntax": {
+      "termId": "python-project-rebuild-clean",
+      "form": "digest = hashlib.sha256(content_bytes).hexdigest()\n",
+      "example": "import hashlib\n\nfirst = b'2 3\\n'\nsecond = b'2 3'\nprint(first == second)\nprint(hashlib.sha256(first).hexdigest() == hashlib.sha256(second).hexdigest())\n",
+      "explanation": "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them.",
+      "mistake": "A relative path often resolves from the working directory, not the script's directory. Document where the command runs."
+    },
+    "practice": {
+      "strategy": "List the files and specify the command and working directory. A hash or byte comparison confirms you used the same input. Put only the declared files in a fresh directory.",
+      "diagnosis": "A relative path often resolves from the working directory, not the script's directory. Document where the command runs."
+    },
+    "apply": {
+      "prompt": "Two packages share the same filenames. How can you show they use identical inputs?",
+      "answer": "Compare the bytes or hashes of each required file. Names alone do not establish contents."
+    }
+  },
+  "practice": {
+    "id": "python.project-rebuild-clean.task-1",
+    "title": "Check a minimal package",
+    "task": "Read a line of space-separated filenames. Only main.py, data.txt and notes.txt are allowed and each may appear once. Print ready if main.py and data.txt are both present; otherwise print missing and list absent required names in that order. Invalid or duplicate names produce invalid.",
+    "hints": [
+      "Use the declared required-file order, independently of input order.",
+      "notes.txt is optional and cannot replace the program or its input. Reject duplicates.",
+      "When only notes.txt is present, list both required files in the specified order."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Use the declared required-file order, independently of input order.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "required = ['main.py', 'data.txt']\n# TODO: check exact visible names, then report what is missing.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "data.txt main.py\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "data.txt main.py\n",
+        "output": "ready\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "notes.txt\n",
+        "output": "missing main.py data.txt\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "main.py\n",
+        "output": "missing data.txt\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "main.py main.py\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.project-rebuild-clean.task-1",
+      "title": "Check a minimal package",
+      "task": "Read a line of space-separated filenames. Only main.py, data.txt and notes.txt are allowed and each may appear once. Print ready if main.py and data.txt are both present; otherwise print missing and list absent required names in that order. Invalid or duplicate names produce invalid.",
+      "hints": [
+        "Use the declared required-file order, independently of input order.",
+        "notes.txt is optional and cannot replace the program or its input. Reject duplicates.",
+        "When only notes.txt is present, list both required files in the specified order."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Use the declared required-file order, independently of input order.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "required = ['main.py', 'data.txt']\n# TODO: check exact visible names, then report what is missing.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "data.txt main.py\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "data.txt main.py\n",
+          "output": "ready\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "notes.txt\n",
+          "output": "missing main.py data.txt\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "main.py\n",
+          "output": "missing data.txt\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "main.py main.py\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-rebuild-clean.task-2",
+      "title": "Do input contents match",
+      "task": "Read two data lines preserving whitespace within and around each. Compare their exact UTF-8 encodings apart from the separating newlines. Print same or different. Missing input produces invalid.",
+      "hints": [
+        "Use input() without strip to preserve spaces.",
+        "Read both rows before comparing them. A missing second row differs from a supplied empty row.",
+        "Compare two identical rows with a variant adding one trailing space. They may look alike."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Use input() without strip to preserve spaces.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: compare the UTF-8 text including any spaces.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "2 3\n2 3\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "2 3\n2 3\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "2 3 \n2 3\n",
+          "output": "different\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "Я\nЯ\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-rebuild-clean.task-3",
+      "title": "Two-run record",
+      "task": "Read three exit status values in 0–125: the expected code and two observations. Print repeatable when both observations match the expectation and output-diff otherwise. Invalid input yields invalid.",
+      "hints": [
+        "Compare each code with the expected one. Two identical failures may violate the contract.",
+        "Check each run against the expected code. Out-of-range input is not a mismatch between completed runs.",
+        "For 0 1 1 the observations agree with each other and both disagree with the contract."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "The same program can produce different results on different inputs. Record the input filename and contents, including a final blank line or encoding when the contract depends on them."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Compare each code with the expected one. Two identical failures may violate the contract.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: check both run results against the declared result.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "0 0 0\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "0 0 0\n",
+          "output": "repeatable\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "0 1 1\n",
+          "output": "output-diff\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "1 1 1\n",
+          "output": "repeatable\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "0 126 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Run from a fresh directory",
+    "requirements": [
+      "Local Python 3.12, two files and a new empty directory."
+    ],
+    "steps": [
+      "Save the code below as main.py. Save a UTF-8 data.txt beside it containing 2 3 and a newline.",
+      "Open a terminal in that directory and run python main.py. Record the version with python --version.",
+      "Copy both files into a second empty directory. Repeat the command there and compare the exact output."
+    ],
+    "source": "from pathlib import Path\n\nnumbers = [int(value) for value in Path('data.txt').read_text(encoding='utf-8').split()]\nprint('total', sum(numbers))\n",
+    "expected": "Both directories print total 5. Omitting data.txt produces FileNotFoundError."
+  }
+}

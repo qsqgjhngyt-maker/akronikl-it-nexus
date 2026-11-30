@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m9-v1",
+  "id": "python.assert-and-unittest",
+  "courseId": "python",
+  "moduleId": "python.m9",
+  "course": "Python",
+  "module": "Надёжность и тестирование",
+  "locale": "ru",
+  "title": "assert и unittest",
+  "goal": "Различите проверку инварианта и автоматический тест. Запустите заданный набор тестов и сравните число ошибок и несоответствий.",
+  "prerequisites": [
+    {
+      "lessonId": "python.boundary-test-tables",
+      "text": "Умеете заранее записать ожидаемый результат для граничного случая."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-assert-and-unittest",
+      "term": "Утверждение в тесте",
+      "aliases": [
+        "assert",
+        "AssertionError",
+        "unittest",
+        "TestResult"
+      ],
+      "definition": "assert выражает допущение программы. unittest организует независимые тестовые случаи и отдельно считает несоответствия и непредвиденные ошибки.",
+      "simple": "assert проверяет предположение разработчика. Штатный отказ пользовательских данных выразите обычным условием либо предусмотренным исключением. В оптимизированном запуске отдельные assert могут быть убраны.",
+      "purpose": "Различите проверку инварианта и автоматический тест. Запустите заданный набор тестов и сравните число ошибок и несоответствий.",
+      "conditions": "Пустой набор с нулём ошибок не доказывает работу кода. Проверяйте testsRun и ожидаемое число тестов.",
+      "form": "self.assertEqual(actual, expected)\nself.assertRaises(ValueError, parse, raw)",
+      "example": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+      "breakdown": [
+        "Оба имени начинаются с test_.",
+        "TestResult содержит счётчики, а не напечатанные диагностические строки."
+      ],
+      "observation": "run 2\nfailed 0\n",
+      "mistake": "failures означает неудачное утверждение, errors обычно означает исключение, которое тест не ожидал. Если тестов 0, сначала проверьте имена методов и загрузчик.",
+      "lessons": [
+        "python.assert-and-unittest"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "unittest TestCase и TestResult",
+        "url": "https://docs.python.org/3.12/library/unittest.html#unittest.TestResult"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Инвариант, входной отказ и тест",
+      "paragraphs": [
+        "assert проверяет предположение разработчика. Штатный отказ пользовательских данных выразите обычным условием либо предусмотренным исключением. В оптимизированном запуске отдельные assert могут быть убраны.",
+        "В unittest методы с префиксом test_ обнаруживает загрузчик. assertEqual сравнивает фактический и ожидаемый результат, а assertRaises проверяет конкретный тип отказа.",
+        "В браузерных примерах создаём TestResult и смотрим его поля. Это даёт стабильный вывод без зависящего от запуска времени."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Два конкретных теста порога",
+      "paragraphs": [
+        "Проверяем только значения 19 и 20. Найдите тест, который поймает ошибку <= в classify."
+      ],
+      "code": {
+        "source": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+        "stdin": "",
+        "output": "run 2\nfailed 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Оба имени начинаются с test_.",
+        "TestResult содержит счётчики, а не напечатанные диагностические строки."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Почему не assert для входного отказа",
+      "paragraphs": [
+        "Если функция выдачи должна всегда отклонять число < 0, запишите if value < 0: raise ValueError(...). Покажите это отдельным тестом.",
+        "Допущение о внутреннем счётчике можно записать assert 0 <= count <= capacity в режиме разработки. Рабочий контракт живёт независимо от режима запуска."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Прочитайте сводку",
+      "paragraphs": [
+        "failures означает неудачное утверждение, errors обычно означает исключение, которое тест не ожидал. Если тестов 0, сначала проверьте имена методов и загрузчик.",
+        "Пустой набор с нулём ошибок не доказывает работу кода. Проверяйте testsRun и ожидаемое число тестов."
+      ]
+    },
+    {
+      "id": "errors-vs-failures",
+      "title": "Разберите отдельно неверный ответ и сбой теста",
+      "paragraphs": [
+        "Готовый набор тестов запустился. В одном тесте известен результат, но он расходится с ожидаемым. В другом проверка ещё не состоялась: обращение к отсутствующему ключу остановило выполнение. Предскажите, как unittest разнесёт эти события по двум спискам.",
+        "При просмотре отчёта сначала убедитесь, что запущены нужные тесты. Затем разберите обе категории: расхождение с ожиданием и неожиданное исключение. Для отчёта о прохождении всего набора используйте result.wasSuccessful() и отдельно задайте, как обрабатывать ноль запусков."
+      ],
+      "code": {
+        "source": "import unittest\n\nclass Checks(unittest.TestCase):\n    def test_wrong_value(self):\n        self.assertEqual(4, 5)\n\n    def test_missing_setting(self):\n        settings = {}\n        self.assertEqual(settings[\"limit\"], 5)\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)\nresult = suite.run(unittest.TestResult())\nprint(result.testsRun, len(result.failures), len(result.errors))\n",
+        "stdin": "",
+        "output": "2 1 1\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "test_wrong_value дошёл до сравнения. Оно завершилось AssertionError, поэтому появилась одна запись в failures.",
+        "В test_missing_setting выражение settings[\"limit\"] подняло KeyError до вызова assertEqual. Эта запись попала в errors."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос проверки исключения",
+      "paragraphs": [
+        "Тест должен принять ValueError для «abc». Что произойдёт, если функция вместо него вызовет KeyError?",
+        "assertRaises(ValueError) не признает такой запуск успехом. Неожиданное исключение попадёт в errors."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Как проверить нижнюю границу 20 именно в тесте?",
+      "feedback": "Вызвать функцию с 20 и сравнить ответ с ready, полученным из контракта.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Результат run 0, failed 0. Что проверить первым?",
+      "options": [
+        "Время работы",
+        "Вход не встретил границу",
+        "Обнаружение методов test_"
+      ],
+      "correct": 2,
+      "feedback": [
+        "Время не объясняет число запусков.",
+        "Как минимум ни один тест не был запущен.",
+        "Верно. Убедитесь в правильных именах и class TestCase."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Тест должен принять ValueError для «abc». Что произойдёт, если функция вместо него вызовет KeyError?",
+      "feedback": "assertRaises(ValueError) не признает такой запуск успехом. Неожиданное исключение попадёт в errors.",
+      "recall": "example"
+    },
+    {
+      "id": "unreported-test-errors",
+      "kind": "explain",
+      "prompt": "Отчёт показал run 2 и failed 0. При этом проверка настройки выбросила KeyError. Какого числа не хватает для вывода о результате и где искать причину?",
+      "feedback": "Нужен счётчик errors, здесь он равен 1. Откройте ошибку теста настройки и найдите обращение к отсутствующему ключу. По нулю failures можно судить лишь о проверках, дошедших до сравнения.",
+      "recall": "errors-vs-failures"
+    }
+  ],
+  "skill": {
+    "id": "python.assert-and-unittest-skill",
+    "prerequisites": [
+      "python.boundary-test-tables"
+    ]
+  },
+  "teaching": {
+    "scene": "После правки порога редактор показал правильное состояние для 42. Тест на 20 всё равно нужен, и лучше запускать его одинаково после каждой правки.",
+    "predict": {
+      "prompt": "Сколько запустится тестов и сколько упадёт с верным порогом?",
+      "answer": "Два запуска, ноль отказов. Если <= 20, тест на ровно 20 упадёт один."
+    },
+    "syntax": {
+      "termId": "python-assert-and-unittest",
+      "form": "self.assertEqual(actual, expected)\nself.assertRaises(ValueError, parse, raw)",
+      "example": "import unittest\n\ndef classify(level):\n    return \"low\" if level < 20 else \"ready\"\n\nclass BatteryTests(unittest.TestCase):\n    def test_below_threshold(self):\n        self.assertEqual(classify(19), \"low\")\n\n    def test_at_threshold(self):\n        self.assertEqual(classify(20), \"ready\")\n\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(BatteryTests)\nresult = suite.run(unittest.TestResult())\nprint(\"run\", result.testsRun)\nprint(\"failed\", len(result.failures))\n",
+      "explanation": "assert выражает допущение программы. unittest организует независимые тестовые случаи и отдельно считает несоответствия и непредвиденные ошибки.",
+      "mistake": "failures означает неудачное утверждение, errors обычно означает исключение, которое тест не ожидал. Если тестов 0, сначала проверьте имена методов и загрузчик."
+    },
+    "practice": {
+      "strategy": "Назовите каждый тест по условию. Оставьте отдельный случай для исключения.",
+      "diagnosis": "failures означает неудачное утверждение, errors обычно означает исключение, которое тест не ожидал. Если тестов 0, сначала проверьте имена методов и загрузчик."
+    },
+    "apply": {
+      "prompt": "Тест должен принять ValueError для «abc». Что произойдёт, если функция вместо него вызовет KeyError?",
+      "answer": "assertRaises(ValueError) не признает такой запуск успехом. Неожиданное исключение попадёт в errors."
+    },
+    "application": {
+      "prompt": "Тест должен принять ValueError для «abc». Что произойдёт, если функция вместо него вызовет KeyError?",
+      "answer": "assertRaises(ValueError) не признает такой запуск успехом. Неожиданное исключение попадёт в errors.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.boundary-test-tables",
+      "prompt": "Как проверить нижнюю границу 20 именно в тесте?",
+      "answer": "Вызвать функцию с 20 и сравнить ответ с ready, полученным из контракта."
+    },
+    "bridge": {
+      "lessonId": "python.observable-behavior-tests",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.assert-and-unittest.task-1",
+    "title": "Проверьте инвариант",
+    "task": "Проверьте в отладочной функции, что счётчик не выходит за вместимость. Отдельный демонстрационный обработчик переводит AssertionError в вывод.",
+    "input": "Целые count capacity.",
+    "output": "within или broken.",
+    "constraints": "Допустимый инвариант 0 <= count <= capacity. Оба числа даны.",
+    "hint": "Инвариант можно записать цепочкой сравнений.",
+    "hints": [
+      "Инвариант можно записать цепочкой сравнений.",
+      "assert внутри функции проверки.",
+      "До печати within функция должна вернуться."
+    ],
+    "criteria": [
+      "Обе границы важны."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def check(count, capacity):\n    pass\n\ncount, capacity = map(int, input().split())\ntry:\n    check(count, capacity)\nexcept AssertionError:\n    print(\"broken\")\nelse:\n    print(\"within\")\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "3 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "3 3\n",
+        "output": "within\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Точная граница"
+      },
+      {
+        "input": "-1 5\n",
+        "output": "broken\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Отрицательное"
+      },
+      {
+        "input": "4 3\n",
+        "output": "broken\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Переполнение"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.assert-and-unittest.task-1",
+      "title": "Проверьте инвариант",
+      "task": "Проверьте в отладочной функции, что счётчик не выходит за вместимость. Отдельный демонстрационный обработчик переводит AssertionError в вывод.",
+      "input": "Целые count capacity.",
+      "output": "within или broken.",
+      "constraints": "Допустимый инвариант 0 <= count <= capacity. Оба числа даны.",
+      "hint": "Инвариант можно записать цепочкой сравнений.",
+      "hints": [
+        "Инвариант можно записать цепочкой сравнений.",
+        "assert внутри функции проверки.",
+        "До печати within функция должна вернуться."
+      ],
+      "criteria": [
+        "Обе границы важны."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def check(count, capacity):\n    pass\n\ncount, capacity = map(int, input().split())\ntry:\n    check(count, capacity)\nexcept AssertionError:\n    print(\"broken\")\nelse:\n    print(\"within\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 3\n",
+          "output": "within\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Точная граница"
+        },
+        {
+          "input": "-1 5\n",
+          "output": "broken\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отрицательное"
+        },
+        {
+          "input": "4 3\n",
+          "output": "broken\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Переполнение"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-2",
+      "title": "Имена тестов",
+      "task": "Исправьте имена методов. Запустите набор для correct и buggy и напечатайте counts.",
+      "input": "correct либо buggy.",
+      "output": "run 2 и failed N отдельными строками.",
+      "constraints": "Функция buggy использует > 5 вместо правильного >= 5.",
+      "hint": "Тесты обнаруживаются по test_.",
+      "hints": [
+        "Тесты обнаруживаются по test_.",
+        "Нижнее значение 4 остаётся отказом.",
+        "Ровно 5 отличает варианты."
+      ],
+      "criteria": [
+        "Число запущенных методов всегда 2."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\nmode = input()\ndef accepted(count):\n    return count > 5 if mode == \"buggy\" else count >= 5\n\nclass Tests(unittest.TestCase):\n    def checks_low(self):\n        self.assertFalse(accepted(4))\n\n    def checks_edge(self):\n        self.assertTrue(accepted(5))\n\nr = unittest.defaultTestLoader.loadTestsFromTestCase(Tests).run(unittest.TestResult())\nprint(\"run\", r.testsRun)\nprint(\"failed\", len(r.failures))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "correct\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "correct\n",
+          "output": "run 2\nfailed 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Верная программа"
+        },
+        {
+          "input": "buggy\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Мутация"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-3",
+      "title": "Проверьте тип отказа",
+      "task": "Используйте assertRaises в одном тесте, чтобы проверить parse.",
+      "input": "Режим value, key или normal.",
+      "output": "failures N, errors N на отдельных строках.",
+      "constraints": "В режиме value parse вызывает ValueError, в key — KeyError, в normal возвращает 1.",
+      "hint": "Внутри теста ожидайте ValueError.",
+      "hints": [
+        "Внутри теста ожидайте ValueError.",
+        "Отсутствующее исключение — провал утверждения.",
+        "Чужой KeyError остаётся ошибкой."
+      ],
+      "criteria": [
+        "Разделите ошибку исполнения и непройденное утверждение."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\nmode = input()\n\ndef parse():\n    if mode == \"value\":\n        raise ValueError(\"value\")\n    if mode == \"key\":\n        raise KeyError(\"key\")\n    return 1\n\n# TODO: add a test and report counts\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "value\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "value\n",
+          "output": "failures 0\nerrors 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Предусмотренный отказ"
+        },
+        {
+          "input": "key\n",
+          "output": "failures 0\nerrors 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Чужой тип"
+        },
+        {
+          "input": "normal\n",
+          "output": "failures 1\nerrors 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Отказа не было"
+        }
+      ]
+    },
+    {
+      "id": "python.assert-and-unittest.task-4",
+      "title": "Разделите проверки состояния",
+      "task": "Проверьте скидку для 0 и 10 заказов. Подготовьте два независимых метода.",
+      "input": "Размер скидки для 10 заказов — целое значение кандидата.",
+      "output": "run 2 и failed N.",
+      "constraints": "Контракт даёт 0 для 0 заказов и скидку 3 для 10. Кандидат может ошибаться на второй границе.",
+      "hint": "Сохраните фиксированные ожидания.",
+      "hints": [
+        "Сохраните фиксированные ожидания.",
+        "Проверяйте discount(0) и discount(10) раздельно.",
+        "Выведите счётчики из TestResult."
+      ],
+      "criteria": [
+        "Кандидат не определяет собственное ожидание."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import unittest\ncandidate = int(input())\n\ndef discount(count):\n    return 0 if count < 10 else candidate\n\n# TODO: create and run two tests\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3\n",
+          "output": "run 2\nfailed 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Допустимая скидка"
+        },
+        {
+          "input": "4\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Завышенная"
+        },
+        {
+          "input": "0\n",
+          "output": "run 2\nfailed 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Скидка потерялась"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m12-v1",
+  "id": "python.project-acceptance-contract",
+  "courseId": "python",
+  "moduleId": "python.m12",
+  "course": "Python",
+  "module": "Project development",
+  "locale": "en",
+  "title": "Specification and acceptance criteria",
+  "goal": "Turn a request into a verifiable contract with boundaries and rejections.",
+  "prerequisites": [
+    {
+      "lessonId": "python.local-import-export",
+      "text": "Preserve the original data and validate a working copy before output."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-project-acceptance-contract",
+      "term": "Specification and acceptance criteria",
+      "aliases": [
+        "project-acceptance-contract"
+      ],
+      "definition": "A successful run covers only part of acceptance. Test below, at and above a threshold. On an invalid record, separately verify output and preserved state.",
+      "simple": "A successful run covers only part of acceptance. Test below, at and above a threshold. On an invalid record, separately verify output and preserved state.",
+      "purpose": "Turn a request into a verifiable contract with boundaries and rejections.",
+      "conditions": "Record the input, allowed values, expected output and behavior beyond the bounds. Find two nearby examples for each ambiguous phrase. An exact result on those examples is evidence.",
+      "form": "label = 'large' if size >= threshold else 'small'\n",
+      "example": "threshold = 10\nfor size in (9, 10, 11):\n    print(size, 'large' if size >= threshold else 'small')\n",
+      "breakdown": [
+        "Record the input, allowed values, expected output and behavior beyond the bounds. Find two nearby examples for each ambiguous phrase. An exact result on those examples is evidence.",
+        "9 gives small and 10 gives large. This pair catches the wrong comparison operator."
+      ],
+      "observation": "9 small\n10 large\n11 large",
+      "mistake": "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately.",
+      "lessons": [
+        "python.project-acceptance-contract"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Specification and acceptance criteria",
+        "url": "https://docs.python.org/3.12/library/unittest.html#basic-example"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "Record the input, allowed values, expected output and behavior beyond the bounds. Find two nearby examples for each ambiguous phrase. An exact result on those examples is evidence.",
+        "A successful run covers only part of acceptance. Test below, at and above a threshold. On an invalid record, separately verify output and preserved state."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "Two developers read \"show large requests.\" One starts at 10, the other at 11. Settle the boundary before writing code."
+      ],
+      "code": {
+        "language": "python",
+        "source": "threshold = 10\nfor size in (9, 10, 11):\n    print(size, 'large' if size >= threshold else 'small')\n",
+        "stdin": "",
+        "output": "9 small\n10 large\n11 large\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "9 gives small and 10 gives large. This pair catches the wrong comparison operator.",
+        "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "A large request starts at 10 inclusive. What results should 9 and 10 produce?",
+          "9 small\n10 large\n11 large",
+          "9 gives small and 10 gives large. This pair catches the wrong comparison operator."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "In another project free delivery begins at 80. Which three inputs establish the boundary?",
+        "79, 80 and 81. State whether 80 qualifies for free delivery."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Give each rule an observable outcome",
+      "paragraphs": [
+        "Record which input is valid, what success looks like, and how rejection appears. 'Accepts a suitable box' allows different implementations. A boundary case with an expected response removes ambiguity."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "A box for a library cabinet",
+      "paragraphs": [
+        "The cabinet fits boxes from 4 to 9 marked units long, inclusive. We will check two implementations. The expected decisions come from the cabinet measurements before running."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def accepts(length):\n    return 4 <= length <= 9\n\n\ndef mistaken(length):\n    return 4 < length <= 9\n\n\ncases = [(3, False), (4, True), (6, True), (9, True), (10, False)]\nfor length, expected in cases:\n    print(length, expected, accepts(length) == expected, mistaken(length) == expected)\n",
+        "stdin": "",
+        "output": "3 False True True\n4 True True False\n6 True True True\n9 True True True\n10 False True True\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Each row prints the size, expected decision, and two comparisons. For ‘4’, the expected decision is ‘True’, and the second implementation yields a failed comparison.",
+        "An interior size and sizes outside confirm the broad meaning of the rule. Both endpoints show exactly what is included."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "A claim and its measurement",
+      "paragraphs": [
+        "The table above checks integer sizes. If project input arrives as text, give empty and malformed input observable outcomes too. A parsing error and an out-of-range size may have different explanations."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Change one condition",
+      "paragraphs": [
+        "Change only the comparison sign at 4 in ‘mistaken’. Run the same table. Then introduce a mistake at 9 and name the row that exposes it."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "In another project free delivery begins at 80. Which three inputs establish the boundary?",
+      "feedback": "79, 80 and 81. State whether 80 qualifies for free delivery.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "A large request starts at 10 inclusive. What results should 9 and 10 produce?",
+      "options": [
+        "9 small, 10 large",
+        "9 small, 10 small"
+      ],
+      "correct": 0,
+      "recall": "worked",
+      "feedback": [
+        "9 gives small and 10 gives large. This pair catches the wrong comparison operator.",
+        "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately."
+      ]
+    },
+    {
+      "id": "gold-contract-clarity",
+      "kind": "explain",
+      "prompt": "'Fits up to 9 units' can be read in two ways. Which example should be agreed first, and why?",
+      "feedback": "Agree what to do with size 9. Both readings usually behave the same at 8 and 10. The decision at 9 says whether the upper endpoint is included.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-invalid-input-case",
+      "kind": "explain",
+      "prompt": "The lab receives the string ‘four’ instead of a number. Why does a list of integer cases not establish what happens to this input?",
+      "feedback": "Integers arrive after parsing. Specify an outcome such as ‘invalid input’ for the string, and test it through the entire program entry point.",
+      "recall": "gold-diagnosis"
+    }
+  ],
+  "skill": {
+    "id": "python.project-acceptance-contract-skill",
+    "prerequisites": [
+      "python.local-import-export"
+    ]
+  },
+  "teaching": {
+    "scene": "Two developers read \"show large requests.\" One starts at 10, the other at 11. Settle the boundary before writing code.",
+    "predict": {
+      "prompt": "A large request starts at 10 inclusive. What results should 9 and 10 produce?",
+      "answer": "9 gives small and 10 gives large. This pair catches the wrong comparison operator."
+    },
+    "syntax": {
+      "termId": "python-project-acceptance-contract",
+      "form": "label = 'large' if size >= threshold else 'small'\n",
+      "example": "threshold = 10\nfor size in (9, 10, 11):\n    print(size, 'large' if size >= threshold else 'small')\n",
+      "explanation": "A successful run covers only part of acceptance. Test below, at and above a threshold. On an invalid record, separately verify output and preserved state.",
+      "mistake": "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately."
+    },
+    "practice": {
+      "strategy": "Record the input, allowed values, expected output and behavior beyond the bounds. Find two nearby examples for each ambiguous phrase. An exact result on those examples is evidence.",
+      "diagnosis": "Acceptance without an observed output can confuse success with a process that merely finished. Compare output and exit status separately."
+    },
+    "apply": {
+      "prompt": "In another project free delivery begins at 80. Which three inputs establish the boundary?",
+      "answer": "79, 80 and 81. State whether 80 qualifies for free delivery."
+    }
+  },
+  "practice": {
+    "id": "python.project-acceptance-contract.task-1",
+    "title": "Exact request threshold",
+    "task": "Read an integer from 0 to 20. Print small below 10 and large from 10 upward. Invalid input produces invalid.",
+    "hints": [
+      "Predict 9, 10 and 11 before changing the code.",
+      "Validate the range and classify the value separately.",
+      "Compare 9, 10, 11 and 21. The first three test classification and the last tests validity."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "A successful run covers only part of acceptance. Test below, at and above a threshold. On an invalid record, separately verify output and preserved state."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Predict 9, 10 and 11 before changing the code.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO: include 10 in the large group.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "9\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "9\n",
+        "output": "small\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "10\n",
+        "output": "large\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "11\n",
+        "output": "large\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "21\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.project-acceptance-contract.task-1",
+      "title": "Exact request threshold",
+      "task": "Read an integer from 0 to 20. Print small below 10 and large from 10 upward. Invalid input produces invalid.",
+      "hints": [
+        "Predict 9, 10 and 11 before changing the code.",
+        "Validate the range and classify the value separately.",
+        "Compare 9, 10, 11 and 21. The first three test classification and the last tests validity."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Test values below, at, and above 10. The input 10 yields large, and invalid input yields invalid."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Predict 9, 10 and 11 before changing the code.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: include 10 in the large group.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "9\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "9\n",
+          "output": "small\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "10\n",
+          "output": "large\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "11\n",
+          "output": "large\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "21\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-acceptance-contract.task-2",
+      "title": "Verify package boundaries",
+      "task": "Read three space-separated integers: minimum, maximum and package size. All are in 0–99 and minimum must be at most maximum. Print ok inside the inclusive interval, small below it, or large above it. Invalid input gives invalid.",
+      "hints": [
+        "Both endpoints may be equal. In that case exactly one size is valid.",
+        "Include both endpoints. Emit exactly one status according to where size lies.",
+        "For 4 4 4 both endpoints and the size match. This is still valid."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Both endpoints of a valid interval yield ok. Output invalid if the minimum exceeds the maximum or a value violates the input contract."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Both endpoints may be equal. In that case exactly one size is valid.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def classify(low, high, size):\n    # TODO: compare against both endpoints.\n    return 'ok'\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "4 4 4\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "4 4 4\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "4 6 3\n",
+          "output": "small\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "4 6 7\n",
+          "output": "large\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "8 3 4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-acceptance-contract.task-3",
+      "title": "Acceptance across several criteria",
+      "task": "Read three space-separated pass or fail statuses. If all are pass print accepted. Otherwise print fix N for the first failing criterion, numbered from 1. Other values or a wrong count produce invalid.",
+      "hints": [
+        "Validate all report fields before finding the first fail.",
+        "Require exactly three values from the two allowed words. Convert the first failure to a one-based index.",
+        "pass fail fail points to the second criterion, but fail pass wrong is malformed."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Output accepted for three pass values. Otherwise report the one-based index of the first fail. Reject an unknown status or an incorrect field count."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Validate all report fields before finding the first fail.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: validate the three check results before classifying acceptance.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "pass pass pass\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "pass pass pass\n",
+          "output": "accepted\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "pass fail fail\n",
+          "output": "fix 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "fail pass pass\n",
+          "output": "fix 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "fail pass wrong\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

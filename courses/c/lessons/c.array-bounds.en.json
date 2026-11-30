@@ -41,7 +41,8 @@
       "paragraphs": [
         "A control panel has three zones numbered 0, 1 and 2. The levels array stores the setting for each zone in that order: 8, 4 and 9. A request for zone 2 selects the third position, which holds 9.",
         "The list in braces supplies the initial values and fixes the length of levels. Dividing sizeof levels by sizeof levels[0] gives the element count while levels names the array itself.",
-        "Before evaluating levels[index], the program must establish that index is between 0 and length − 1. Check both bounds while index has the signed int type."
+        "Before evaluating levels[index], the program must establish that index is between 0 and length − 1. Check both bounds while index has the signed int type.",
+        "A boundary rejection is a control-flow check: `return` must happen before values[index] is read. A coincidental displayed value beyond the boundary cannot verify the program."
       ]
     },
     {
@@ -85,6 +86,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Guard access before reading",
+      "paragraphs": [
+        "Three sensors might be numbered 1 through 3 on the display. The first array element has index 0, so sensor number 3 has index 2. Distinct names for the display number and the index make the guard easier to place.",
+        "At index 2, the first condition in show_level is false. The second comparison, 2 >= 3, is also false, so accessing the third slot yields 9. At -1, the first comparison is true, and the function returns before accessing the array.",
+        "Index 3 equals the length. The last admissible index is 2. A guard using index > length misses the first invalid value on the right. Write the valid range as 0 ≤ index < length.",
+        "Reading adjacent memory and then checking the index is too late: evaluating levels[index] out of bounds has undefined behavior. Its effect can vary by build and run. Predict results only for a version that validates before access."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Why test the exact boundary?",
       "paragraphs": [
@@ -96,7 +107,8 @@
       "id": "transfer",
       "title": "Recalculate the boundary for a different panel",
       "paragraphs": [
-        "Imagine two zones with settings 6 and 10. Write down the valid indices. Choose tests for the last zone and the first position to its right, before evaluating any array access."
+        "Imagine two zones with settings 6 and 10. Write down the valid indices. Choose tests for the last zone and the first position to its right, before evaluating any array access.",
+        "In the practice task the input numbers are already zero-based indices, so do not subtract one. Test index 3 separately: it denotes the fourth installation and must be accepted. Index 4 belongs to the rejection path even though it is only one higher."
       ]
     }
   ],
@@ -272,6 +284,33 @@
     ],
     "exercises": [
       {
+        "title": "Read or reject",
+        "task": "The array holds 12, 9, 15, and 4. For indices −1, 0, 3, and 4, identify which requests read an element and which return before reading.",
+        "hints": [
+          "The lower bound is 0.",
+          "The highest valid index is one less than the length."
+        ],
+        "answer": "−1 and 4 give invalid before any access. Index 0 gives 12 and index 3 gives 4."
+      },
+      {
+        "title": "Repair the starter guard",
+        "task": "Write two tests for indices 3 and 4 before editing. Repair the starter guard to satisfy both. Do not run an unguarded variant with index 4.",
+        "hints": [
+          "Index 3 is valid.",
+          "Equality with the length must trigger rejection."
+        ],
+        "answer": "Use index < 0 || index >= length. The exact output is 4, then invalid on the separate run."
+      },
+      {
+        "title": "Convert the displayed number",
+        "task": "A device accepts display numbers from 1 to 4 for four machines. State the safe order of validation and subtraction. What happens for display numbers 0, 4, and 5?",
+        "hints": [
+          "Validate the number before subtracting one.",
+          "Number 4 refers to the fourth slot."
+        ],
+        "answer": "First reject numbers below 1 or above 4. Then compute index = number - 1. Inputs 0 and 5 are rejected; 4 maps to index 3."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a local copy of your code in a text file. In the lesson editor, replace the power array with readings 20, 14, 6, 22 and 9. Find the last valid index and the first invalid one to its right. Restore your saved code after testing.",
         "criteria": [
@@ -286,5 +325,29 @@
     "prerequisites": [
       "c.function-boundary-driver"
     ]
+  },
+  "teaching": {
+    "scene": "A panel has three sectors with different levels. The operator enters a number and the program should show a level or report an invalid sector. Check both bounds before reading a cell.",
+    "predict": {
+      "prompt": "The levels are 8, 4 and 9, then the calls use 2, −1 and 3. Which call can read a cell, which are stopped, and which three lines appear?",
+      "answer": "Index 2 selects the third cell, holding 9. Both −1 and 3 are outside 0…2 and print invalid. The lines in order are 9, invalid, invalid."
+    },
+    "apply": {
+      "prompt": "Another panel labels its four zones 5, 6, 2, and 8 with numbers 1 through 4, while the array still starts at index 0. What index does label 4 map to? How do you handle label 0 before reading an element?",
+      "answer": "First check that the label is between 1 and 4. A valid label of 4 maps to index 3 by subtracting 1, so the value is 8. Reject label 0 before calculating the index or reading an element."
+    },
+    "practice": {
+      "strategy": "List the first and last valid indices and the nearest rejection at each end. Compare the starter condition with those four values before indexing the array.",
+      "diagnosis": "The starter gives invalid for index 3. For a four-value array, check whether the upper guard excludes the last valid position."
+    },
+    "syntax": {
+      "termId": "index",
+      "form": "if (index < 0 || index >= length) {\n    puts(\"invalid\");\n    return;\n}\nprintf(\"%d\\n\", values[index]);",
+      "example": "const int levels[] = {8, 4, 9};\nint last_index = 2;",
+      "explanation": "With positive length, valid indices run from 0 through length − 1. Checking both bounds before indexing keeps the operation within the array.",
+      "mistake": "The condition `index > length` allows index equal to length. Trace it on paper and reject that index before reading.",
+      "application": "When looking up a record by index, check both bounds on the incoming signed int. Convert a display number to an index only after verifying it lies between 1 and the length."
+    },
+    "focus": "static void show_level(int index)\n{\n    const int levels[] = {8, 4, 9};\n    int length = (int)(sizeof levels / sizeof levels[0]);\n    if (index < 0 || index >= length) {\n        puts(\"invalid\");\n        return;\n    }\n    printf(\"%d\\n\", levels[index]);\n}\n\nint main(void)\n{\n    show_level(2);\n    show_level(-1);\n    show_level(3);\n    return 0;\n}"
   }
 }

@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.text-files-local",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "Text files, encoding and with",
+  "goal": "Separate input from processing and run the same kind of analysis in the browser and on a local exercise file.",
+  "prerequisites": [
+    {
+      "text": "Parse text into Python data and verify its shape.",
+      "lessonId": "python.json-in-memory"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-with-open-text",
+      "term": "A UTF-8 reading context",
+      "aliases": [
+        "open",
+        "with",
+        "read",
+        "encoding"
+      ],
+      "definition": "with closes the stream at block exit. encoding defines how bytes become text.",
+      "simple": "with closes the stream at block exit. encoding defines how bytes become text.",
+      "purpose": "Separate input from processing and run the same kind of analysis in the browser and on a local exercise file.",
+      "conditions": "Use a local exercise file for the path. In the browser pass text through stdin.",
+      "form": "with open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()",
+      "example": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+      "breakdown": [
+        "The first read moves the position to EOF. The second returns an empty string.",
+        "Leaving the with block closes the stream."
+      ],
+      "observation": "['tape', 'bolt']\n''\nTrue",
+      "mistake": "FileNotFoundError indicates no file at the chosen path. Check the working directory, file name and extension.",
+      "lessons": [
+        "python.text-files-local"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Reading and writing files",
+        "url": "https://docs.python.org/3.12/tutorial/inputoutput.html#reading-and-writing-files"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "The source matters to the input step",
+      "paragraphs": [
+        "Separate reading the source from computing the result. The report function should take an already decoded str. Browser input comes from stdin, and local Python can read an exercise file.",
+        "with open('supplies.txt', encoding='utf-8') as handle opens a local text file and closes it when the block exits, including on exceptions. A relative path is resolved from the current working directory."
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Read to the end, then read again",
+      "paragraphs": [
+        "StringIO has a read position like an open text file. Predict both read results before running."
+      ],
+      "code": {
+        "source": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+        "stdin": "",
+        "output": "['tape', 'bolt']\n''\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first read moves the position to EOF. The second returns an empty string.",
+        "Leaving the with block closes the stream.",
+        "The first read takes everything from the current position to end of input, so splitlines exposes tape and bolt. The second read starts at the end and repr makes its empty result visible as ''. After the block closed is True, a separate fact about the resource."
+      ]
+    },
+    {
+      "id": "decoding",
+      "title": "Decode bytes using the declared encoding",
+      "paragraphs": [
+        "This example uses a memory object. For a local file, open with encoding='utf-8' performs the conversion."
+      ],
+      "code": {
+        "source": "for data in (bytes([208, 175]), bytes([255])):\n    try:\n        print(data.decode('utf-8'))\n    except UnicodeDecodeError:\n        print('invalid-utf8')\n",
+        "stdin": "",
+        "output": "Я\ninvalid-utf8\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "D0 AF encodes Я. A lone FF is not valid UTF-8.",
+        "The first byte sequence, D0 AF, is the complete UTF-8 encoding of Я. FF cannot begin a valid sequence. The handler prints invalid-utf8, distinct from successfully decoding empty text."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "FileNotFoundError indicates no file at the chosen path. Check the working directory, file name and extension.",
+        "UnicodeDecodeError occurs when the bytes do not match the selected encoding. Determine the file's source encoding. Do not silently discard bytes when data loss is unacceptable.",
+        "If no-record appears, distinguish absence of a first record from an empty first record. A leading LF provides an empty record. An empty stream supplies none, and a missing local path fails to open."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "One algorithm for two sources",
+      "paragraphs": [
+        "Extract record_count(text). Compare running it on 'tape\\nbolt\\n' read from StringIO and the same string passed directly.",
+        "Both paths give the function the same string and therefore 2. Test the source-reading step separately."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What exception indicates a missing path?",
+      "feedback": "FileNotFoundError. Check the working directory and file name first.",
+      "recall": "diagnostics"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does handle.closed show after leaving with?",
+      "correct": 0,
+      "options": [
+        "True",
+        "False",
+        "None"
+      ],
+      "feedback": [
+        "The context has closed the stream.",
+        "It would be False inside the block before closing.",
+        "closed is a Boolean property."
+      ],
+      "recall": "stream"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "How does an empty file differ from a missing file?",
+      "feedback": "For an existing empty file, open succeeds and read returns ''. For a missing file, open raises FileNotFoundError before any reads. A length check only applies after a source opens successfully.",
+      "recall": "idea"
+    }
+  ],
+  "skill": {
+    "id": "python.text-files-local-skill",
+    "prerequisites": [
+      "python.json-in-memory"
+    ]
+  },
+  "teaching": {
+    "scene": "A report is first tested on text pasted into Code Studio. The same logic then reads a local file, whose path, encoding or line endings may differ.",
+    "predict": {
+      "prompt": "The first read reached the end. What does a second read return on the same stream?",
+      "answer": "An empty string. The read position is at EOF even though the source was not empty."
+    },
+    "syntax": {
+      "termId": "python-with-open-text",
+      "form": "with open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()",
+      "example": "import io\n\nwith io.StringIO('tape\\nbolt\\n') as handle:\n    print(handle.read().splitlines())\n    print(repr(handle.read()))\nprint(handle.closed)\n",
+      "explanation": "with closes the stream at block exit. encoding defines how bytes become text.",
+      "mistake": "FileNotFoundError indicates no file at the chosen path. Check the working directory, file name and extension."
+    },
+    "practice": {
+      "strategy": "Write and test the rule on str before connecting a source.",
+      "diagnosis": "Check empty input, a missing file and invalid encoding separately."
+    },
+    "apply": {
+      "prompt": "Extract record_count(text). Compare running it on 'tape\\nbolt\\n' read from StringIO and the same string passed directly.",
+      "answer": "Both paths give the function the same string and therefore 2. Test the source-reading step separately."
+    },
+    "application": {
+      "prompt": "Extract record_count(text). Compare running it on 'tape\\nbolt\\n' read from StringIO and the same string passed directly.",
+      "answer": "Both paths give the function the same string and therefore 2. Test the source-reading step separately.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.json-in-memory",
+      "prompt": "What comes after reading JSON text from a file?",
+      "answer": "Decode it with json.loads, then validate shape and values."
+    }
+  },
+  "practice": {
+    "id": "python.text-files-local.task-1",
+    "title": "First text record",
+    "task": "Print the first record, or no-record if there are no records.",
+    "hint": "Read the full text.",
+    "hints": [
+      "Read the full text.",
+      "splitlines provides the record list.",
+      "Distinguish [] from ['']."
+    ],
+    "criteria": [
+      "An empty stream gives no-record. An initial LF supplies a blank first line even if more text follows."
+    ],
+    "steps": [],
+    "input": "Text on stdin, at most 20 lines.",
+    "output": "The first line with spaces preserved, or no-record.",
+    "constraints": "Print a blank first record as a blank line.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "stream",
+    "stdin": "tape\nbolt\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "tape\nbolt\n",
+        "output": "tape\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "",
+        "output": "no-record\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "\nsecond\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.text-files-local.task-1",
+      "title": "First text record",
+      "task": "Print the first record, or no-record if there are no records.",
+      "hint": "Read the full text.",
+      "hints": [
+        "Read the full text.",
+        "splitlines provides the record list.",
+        "Distinguish [] from ['']."
+      ],
+      "criteria": [
+        "An empty stream gives no-record. An initial LF supplies a blank first line even if more text follows."
+      ],
+      "steps": [],
+      "input": "Text on stdin, at most 20 lines.",
+      "output": "The first line with spaces preserved, or no-record.",
+      "constraints": "Print a blank first record as a blank line.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stream",
+      "stdin": "tape\nbolt\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tape\nbolt\n",
+          "output": "tape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "no-record\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "\nsecond\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-2",
+      "title": "Repair the double read",
+      "task": "Fix the starter to print the record count and number of nonempty records from one input.",
+      "hint": "Locate the cursor after the first read.",
+      "hints": [
+        "Locate the cursor after the first read.",
+        "Keep the text or list before the first computation.",
+        "Preserve whitespace."
+      ],
+      "criteria": [
+        "Compute both counts from one read. tape, a blank line, and bolt give 3 and 2."
+      ],
+      "steps": [],
+      "input": "Up to 20 lines of text.",
+      "output": "Two counts on separate lines.",
+      "constraints": "A spaces-only record is nonempty.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nprint(len(sys.stdin.read().splitlines()))\nprint(len([row for row in sys.stdin.read().splitlines() if row]))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stream",
+      "stdin": "tape\n\nbolt\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tape\n\nbolt\n",
+          "output": "3\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": " \n",
+          "output": "1\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-3",
+      "title": "Check a byte message",
+      "task": "Read hexadecimal bytes and decode UTF-8. If decoding fails, print invalid-utf8.",
+      "hint": "bytes.fromhex converts pairs to bytes.",
+      "hints": [
+        "bytes.fromhex converts pairs to bytes.",
+        "Put only the decode operation in the try block.",
+        "FF or a lone D0 must be rejected."
+      ],
+      "criteria": [
+        "D0 AF decodes to Я. FF and incomplete D0 yield invalid-utf8, while empty bytes are valid."
+      ],
+      "steps": [],
+      "input": "One line of space-separated hexadecimal byte pairs, or an empty line.",
+      "output": "The decoded string or invalid-utf8.",
+      "constraints": "Valid UTF-8 inputs contain no line breaks.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "data = bytes.fromhex(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decoding",
+      "stdin": "D0 AF\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "D0 AF\n",
+          "output": "Я\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "FF\n",
+          "output": "invalid-utf8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "D0\n",
+          "output": "invalid-utf8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.text-files-local.task-4",
+      "title": "One computation for two sources",
+      "task": "Write summarize(text) to count records and measure the UTF-8 bytes of those records joined with one | between each pair. Call it using stdin and print both counts.",
+      "hint": "Keep input reading outside summarize.",
+      "hints": [
+        "Keep input reading outside summarize.",
+        "Apply splitlines inside the function.",
+        "Two one-letter records include a one-byte separator."
+      ],
+      "criteria": [
+        "Я, a blank line and A give three records and five joined UTF-8 bytes. Keep reading outside summarize."
+      ],
+      "steps": [],
+      "input": "Text of up to 20 lines.",
+      "output": "Record count and byte size on two lines.",
+      "constraints": "Both values are zero for an empty stream. Include interior blank records.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n# TODO: write summarize(text) separately from reading.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "tape\nbolt\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tape\nbolt\n",
+          "output": "2\n9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "Я\n\nA\n",
+          "output": "3\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "\n",
+          "output": "1\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m5.lab",
+    "title": "Lab. Batch intake report",
+    "task": "Validate the header item,unit. Check each record and report the first erroneous line number. If all records are valid, emit a short report with the count and total.",
+    "hint": "Write down the header check and the shape of a data row separately.",
+    "hints": [
+      "Write down the header check and the shape of a data row separately.",
+      "csv.reader([line], strict=True) handles a comma inside quotes. Keep the physical number with each line.",
+      "Verify that a later invalid record produces no partial report."
+    ],
+    "criteria": [
+      "Report the physical line of the first failure.",
+      "Quoted commas preserve the name and correct count.",
+      "Results match all control cases."
+    ],
+    "steps": [
+      "Write down the expected first failure number for two invalid rows.",
+      "Verify quoting, quantity and line number separately.",
+      "Produce the report only after all lines validate.",
+      "Add your own pair of cases with a zero quantity and a blank name. Compare exact output."
+    ],
+    "input": "CSV on stdin: header followed by up to 20 single-line records. Each record has two columns: name and quantity. The header is line 1.",
+    "output": "On failure output only invalid NUMBER. Otherwise output a line such as accepted=02 total=12. Use two digits for the record count.",
+    "constraints": "Require the exact header and apply CSV quoting. A name must have a character left after strip. A quantity convertible with int must be in 0–99. A line with no fields is invalid. Empty input has an invalid header. Fields do not contain line breaks.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import csv\nimport sys\n\ndef summarize(text):\n    # TODO: validate header, parse individual records, then format the report.\n    pass\n\nprint(summarize(sys.stdin.read()))\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "idea",
+    "stdin": "item,unit\n\"bolt, small\",7\nwasher,5\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "item,unit\n\"bolt, small\",7\nwasher,5\n",
+        "output": "accepted=02 total=12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "item,unit\n",
+        "output": "accepted=00 total=0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "item,unit\nzero,0\nlimit,99\n",
+        "output": "accepted=02 total=99\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "item,unit\nfirst,3\nsecond,100\nthird,no\n",
+        "output": "invalid 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "item,unit\n\nok,2\n",
+        "output": "invalid 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "unit,item\n1,drill\n",
+        "output": "invalid 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "",
+        "output": "invalid 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Rejection case",
+        "input": "item,unit\n\"unclosed,3\n",
+        "output": "invalid 2\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "localWork": {
+    "title": "Local exercise. Read your own exercise file",
+    "requirements": [
+      "A local Python 3 installation and a text editor.",
+      "A separate empty practice directory. Use only exercise files."
+    ],
+    "steps": [
+      "Save supplies.txt as UTF-8. Put “лента” on the first line and “винт” on the second without quotation marks.",
+      "Save the example as count.py next to it. Open a terminal in this directory and run python count.py.",
+      "Insert a blank line between the records, run again and explain the result.",
+      "Temporarily change the example's input name to missing.txt. Read the error and restore the name."
+    ],
+    "source": "def record_count(text):\n    return len(text.splitlines())\n\nwith open('supplies.txt', encoding='utf-8') as handle:\n    text = handle.read()\n\nprint(record_count(text))",
+    "expected": "Initial output is 2. With an interior blank record it is 3. A missing file raises FileNotFoundError."
+  }
+}

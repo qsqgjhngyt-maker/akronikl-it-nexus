@@ -2,6 +2,21 @@
 export const INTRO_KEY='akronikl:it-nexus:startup-intro:v1';
 export const INTRO_VERSION='cinematic-v2';
 export const INTRO_MEDIA=Object.freeze({desktop:{version:'cinematic-v3',mp4Codec:'avc1.4D4028',seconds:10},mobile:{version:'cinematic-v3',mp4Codec:'avc1.4D4028',seconds:8}});
+export const INTRO_ENTRY_AUTOPLAY_KEY='akronikl:it-nexus:entry-intro-autoplay:v1';
+export function readEntryIntroAutoplay(storage){
+ try{
+  const value=storage.getItem(INTRO_ENTRY_AUTOPLAY_KEY);
+  return {enabled:value===null||value==='1',writable:true};
+ }
+ catch{return {enabled:false,writable:false}}
+}
+export function saveEntryIntroAutoplay(storage,enabled){
+ try{storage.setItem(INTRO_ENTRY_AUTOPLAY_KEY,enabled?'1':'0');return true}
+ catch{return false}
+}
+export function shouldAutoplayEntryIntro({enabled,handoff=false,authIntent=false,hash='',navigationType=''}={}){
+ return enabled===true&&!handoff&&!authIntent&&hash!=='#lesson-preview'&&!skipAutomaticIntro({hash,navigationType});
+}
 export const INTRO_HANDOFF_KEY='akronikl:it-nexus:startup-intro:auth-handoff:v1';
 const defaults=()=>({schema:1,enabled:true,simplified:false,seen:''});
 export function readIntroPreference(storage){

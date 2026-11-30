@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.operation-count",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Оценка числа операций",
+  "goal": "Выберите измеряемое действие, посчитайте его на одинаковой работе и объясните границы вывода.",
+  "prerequisites": [
+    {
+      "lessonId": "python.queue-and-stack",
+      "text": "Различаете состояние очереди, стека и списка после операции."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-operation-count",
+      "term": "Счётчик операции",
+      "aliases": [
+        "complexity",
+        "operation count",
+        "сложность",
+        "счётчик"
+      ],
+      "definition": "Счётчик увеличивается в конкретной точке реализации и измеряет число операций выбранного вида. Сравнивать можно реализации с одинаковым договором и определением операции.",
+      "simple": "В этой задаче считаем только сложение входного значения с накопленной суммой. Присваивания, обращение к списку и печать не входят в показатель.",
+      "purpose": "Выберите измеряемое действие, посчитайте его на одинаковой работе и объясните границы вывода.",
+      "conditions": "Сначала докажите одинаковые результаты. В счётчик включаются реальное действие и условия остановки, которые могут его пропускать.",
+      "form": "additions = 0\nfor value in values:\n    total += value\n    additions += 1",
+      "example": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+      "breakdown": [
+        "Для трёх отчётов на свежем подсчёте длины префиксов 1, 2 и 3.",
+        "Один накопитель прибавляет по одному значению."
+      ],
+      "observation": "fresh 6\nrunning 3\n",
+      "mistake": "Если один счётчик учитывает вывод, а другой только вычисление, приведите их к одному договору. Добавьте размер входа к каждому результату.",
+      "lessons": [
+        "python.operation-count"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Справочник timeit и измерения",
+        "url": "https://docs.python.org/3.12/library/timeit.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Договоритесь, что считать одной операцией",
+      "paragraphs": [
+        "В этой задаче считаем только сложение входного значения с накопленной суммой. Присваивания, обращение к списку и печать не входят в показатель.",
+        "Для n первых отчётов пересчёт даёт 1 + 2 + … + n сложений. При обновлении итог один раз меняется на каждый вход, получается n.",
+        "Сравнение счётчиков объясняет рост нагрузки, но не гарантирует точное время на любом устройстве. Кампания измерения времени требует отдельно фиксировать среду и вход."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Три промежуточных итога",
+      "paragraphs": [
+        "Проверяем [4, 2, 3]. В обоих способах отчёт даёт 4, 6, 9."
+      ],
+      "code": {
+        "source": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+        "stdin": "",
+        "output": "fresh 6\nrunning 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Для трёх отчётов на свежем подсчёте длины префиксов 1, 2 и 3.",
+        "Один накопитель прибавляет по одному значению."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Оплата подготовки при повторных запросах",
+      "paragraphs": [
+        "Подготовка массива префиксов делает ровно n сложений. Ответ на запрос длины k — чтение суммы по позиции k.",
+        "При единственном коротком запросе пересчёт может сделать меньше сложений. При многих длинных запросах подготовка распределяется на все ответы."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Что показывает число",
+      "paragraphs": [
+        "Если один счётчик учитывает вывод, а другой только вычисление, приведите их к одному договору. Добавьте размер входа к каждому результату.",
+        "Сначала докажите одинаковые результаты. В счётчик включаются реальное действие и условия остановки, которые могут его пропускать."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на поиск пары",
+      "paragraphs": [
+        "Для четырёх элементов программа проверяет каждую неупорядоченную пару один раз. Сколько сравнений и какие индексы?",
+        "Шесть: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). Проверка i < j исключает повторы."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Сколько извлечений реально произойдёт для пустой очереди, если вызывающий трижды просит NEXT и получает empty?",
+      "feedback": "Ноль извлечений. Выполняются три проверки пустоты.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Почему к счётчику нужно добавлять размер входа?",
+      "options": [
+        "Чтобы результат можно было сравнить на другой длине",
+        "Чтобы измерить секунды",
+        "Чтобы заменить правильность ответа оценкой скорости"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Верно. Рост оценивается при смене размера.",
+        "Число действий измеряет другую величину.",
+        "Правильность проверяется отдельно."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Для четырёх элементов программа проверяет каждую неупорядоченную пару один раз. Сколько сравнений и какие индексы?",
+      "feedback": "Шесть: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). Проверка i < j исключает повторы.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.operation-count-skill",
+    "prerequisites": [
+      "python.queue-and-stack"
+    ]
+  },
+  "teaching": {
+    "scene": "На экране нужно показать сумму продаж после каждого поступления. Первый расчёт каждый раз складывает всю историю, второй держит текущий итог. Секундомер на малом примере их не различает.",
+    "predict": {
+      "prompt": "Сколько сложений впервые приходится на третий отчёт в обоих способах?",
+      "answer": "Пересчёт выполняет 3 сложения, обновление одно. Всего 6 против 3."
+    },
+    "syntax": {
+      "termId": "python-operation-count",
+      "form": "additions = 0\nfor value in values:\n    total += value\n    additions += 1",
+      "example": "def measure(values):\n    fresh_additions = sum(range(1, len(values) + 1))\n    running = 0\n    update_additions = 0\n    for value in values:\n        running += value\n        update_additions += 1\n    return fresh_additions, update_additions\n\nvalues = [4, 2, 3]\nfresh, running = measure(values)\nprint(\"fresh\", fresh)\nprint(\"running\", running)\n",
+      "explanation": "Счётчик увеличивается в конкретной точке реализации и измеряет число операций выбранного вида. Сравнивать можно реализации с одинаковым договором и определением операции.",
+      "mistake": "Если один счётчик учитывает вывод, а другой только вычисление, приведите их к одному договору. Добавьте размер входа к каждому результату."
+    },
+    "practice": {
+      "strategy": "Отдельно проверьте результат. Затем опишите счётчик одним предложением и посчитайте обычный и пограничный вход.",
+      "diagnosis": "Если один счётчик учитывает вывод, а другой только вычисление, приведите их к одному договору. Добавьте размер входа к каждому результату."
+    },
+    "apply": {
+      "prompt": "Для четырёх элементов программа проверяет каждую неупорядоченную пару один раз. Сколько сравнений и какие индексы?",
+      "answer": "Шесть: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). Проверка i < j исключает повторы."
+    },
+    "application": {
+      "prompt": "Для четырёх элементов программа проверяет каждую неупорядоченную пару один раз. Сколько сравнений и какие индексы?",
+      "answer": "Шесть: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3). Проверка i < j исключает повторы.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.queue-and-stack",
+      "prompt": "Сколько извлечений реально произойдёт для пустой очереди, если вызывающий трижды просит NEXT и получает empty?",
+      "answer": "Ноль извлечений. Выполняются три проверки пустоты."
+    },
+    "bridge": {
+      "lessonId": "python.choose-data-structure",
+      "prompt": "Проверьте, как это правило меняется в следующей теме.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.operation-count.task-1",
+    "title": "Посчитайте цену всех префиксов",
+    "task": "Выведите число сложений с нуля и с готовой суммой при отчёте после каждой записи.",
+    "input": "Одна строка из 0–20 целых.",
+    "output": "fresh N и running M отдельными строками.",
+    "constraints": "Для префикса длины k считаются k сложений начиная с нуля.",
+    "hint": "Выпишите список размеров префиксов.",
+    "hints": [
+      "Выпишите список размеров префиксов.",
+      "Сложите длины для пересчёта.",
+      "Для running прибавление одно на запись."
+    ],
+    "criteria": [
+      "Число вычислений определяется длиной, а не размером значений."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "values = list(map(int, input().split()))\n# TODO: compute both addition counts\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "4 2 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "4 2 3\n",
+        "output": "fresh 6\nrunning 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Три записи"
+      },
+      {
+        "input": "\n",
+        "output": "fresh 0\nrunning 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пусто"
+      },
+      {
+        "input": "-4 -4\n",
+        "output": "fresh 3\nrunning 2\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Повторы и знак"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.operation-count.task-1",
+      "title": "Посчитайте цену всех префиксов",
+      "task": "Выведите число сложений с нуля и с готовой суммой при отчёте после каждой записи.",
+      "input": "Одна строка из 0–20 целых.",
+      "output": "fresh N и running M отдельными строками.",
+      "constraints": "Для префикса длины k считаются k сложений начиная с нуля.",
+      "hint": "Выпишите список размеров префиксов.",
+      "hints": [
+        "Выпишите список размеров префиксов.",
+        "Сложите длины для пересчёта.",
+        "Для running прибавление одно на запись."
+      ],
+      "criteria": [
+        "Число вычислений определяется длиной, а не размером значений."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\n# TODO: compute both addition counts\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4 2 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4 2 3\n",
+          "output": "fresh 6\nrunning 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Три записи"
+        },
+        {
+          "input": "\n",
+          "output": "fresh 0\nrunning 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        },
+        {
+          "input": "-4 -4\n",
+          "output": "fresh 3\nrunning 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повторы и знак"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-2",
+      "title": "Пары без двойного счёта",
+      "task": "Для каждого i сравните его только с j > i. Посчитайте проверки и число равных пар.",
+      "input": "До 10 целых одной строкой.",
+      "output": "pairs N, then equal M.",
+      "constraints": "Позиции различны. Порядок пары не учитывается.",
+      "hint": "Внутренний цикл начинается на i + 1.",
+      "hints": [
+        "Внутренний цикл начинается на i + 1.",
+        "Учитывайте проверку перед равенством.",
+        "У одинаковых значений разные позиции образуют пары."
+      ],
+      "criteria": [
+        "Пары одного индекса с собой отсутствуют."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = list(map(int, input().split()))\npairs = equal = 0\n# TODO: compare every unordered pair once\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "3 1 3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "3 1 3 3\n",
+          "output": "pairs 6\nequal 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Четыре с повтором"
+        },
+        {
+          "input": "4 6 8\n",
+          "output": "pairs 3\nequal 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Разные значения"
+        },
+        {
+          "input": "7\n",
+          "output": "pairs 0\nequal 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Один элемент"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-3",
+      "title": "Пакет запросов к префиксам",
+      "task": "Постройте накопленные суммы и сравните модель подсчёта с пересчётом для тех же запросов.",
+      "input": "Первая строка — 0–12 целых. Вторая — длины запрашиваемых префиксов, 0…n.",
+      "output": "answers и суммы запросов; fresh N и prepared M отдельными строками.",
+      "constraints": "Пересчёт стоит k на запрос длины k. Подготовка стоит n, запросы из массива не добавляют сложений.",
+      "hint": "Заведите префикс 0 с суммой 0.",
+      "hints": [
+        "Заведите префикс 0 с суммой 0.",
+        "Ответ на k читается из sums[k].",
+        "fresh — сумма длин запрошенных префиксов."
+      ],
+      "criteria": [
+        "Сравниваются методы для одних и тех же запросов."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def all_totals(values):\n    sums = [0]\n    additions = 0\n    for value in values:\n        sums.append(sums[-1] + value)\n        additions += 1\n    return sums, additions\n\n# TODO: read prefix requests and compare costs\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4 2 -1\n3 0 2 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4 2 -1\n3 0 2 3\n",
+          "output": "answers 5 0 6 5\nfresh 8\nprepared 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Запросы повторяются"
+        },
+        {
+          "input": "4 2 1\n1\n",
+          "output": "answers 4\nfresh 1\nprepared 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Один короткий запрос"
+        },
+        {
+          "input": "\n0 0\n",
+          "output": "answers 0 0\nfresh 0\nprepared 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пустой набор"
+        }
+      ]
+    },
+    {
+      "id": "python.operation-count.task-4",
+      "title": "Сколько средних позиций",
+      "task": "Реализуйте счётчик проб в lower_bound: одно сравнение среднего значения с целью на шаг.",
+      "input": "Неубывающие числа, затем цель.",
+      "output": "position I и probes N отдельными строками.",
+      "constraints": "До 30 чисел. Пустой список даёт позицию 0 и 0 проб.",
+      "hint": "Проверьте условие цикла до выбора середины.",
+      "hints": [
+        "Проверьте условие цикла до выбора середины.",
+        "Каждая итерация выполняет одну пробу.",
+        "Левая граница при равенстве продолжает поиски слева."
+      ],
+      "criteria": [
+        "Число проб проверяется независимо от позиции."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def lower_bound(values, target):\n    return 0, 0\n\n# TODO: read input and report the position and cost\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 5\n3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 5\n3\n",
+          "output": "position 1\nprobes 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Первый повтор"
+        },
+        {
+          "input": "1 3 5 7\n8\n",
+          "output": "position 4\nprobes 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Сразу за последним"
+        },
+        {
+          "input": "\n8\n",
+          "output": "position 0\nprobes 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет значений"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-bridge-v1",
+  "id": "python.type-hints",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Аннотации типов и проверка данных",
+  "goal": "Прочитайте типы входа и результата функции, обозначьте отсутствие результата и отдельно проверьте фактический ввод.",
+  "prerequisites": [
+    {
+      "text": "Различать элементы списка и позиции, вызывать функцию и использовать возвращённое значение.",
+      "lessonId": "python.iteration-value-position"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-type-hints",
+      "term": "Аннотации типов и проверка данных",
+      "aliases": [
+        "typing",
+        "type hints",
+        "annotation",
+        "list[int]",
+        "None"
+      ],
+      "definition": "Аннотация типа описывает предполагаемый вид аргумента или результата. Проверку фактического значения выполняет программа либо отдельный анализатор по своим правилам.",
+      "simple": "Аннотация типа описывает предполагаемый вид аргумента или результата. Проверку фактического значения выполняет программа либо отдельный анализатор по своим правилам.",
+      "purpose": "Прочитайте типы входа и результата функции, обозначьте отсутствие результата и отдельно проверьте фактический ввод.",
+      "conditions": "Передавайте номер после проверки. Если строка \"7\" дошла до форматирования :02d, причина находится в месте вызова, а не в слишком простой аннотации.",
+      "form": "def label(zone: str, seat: int) -> str:\n    return ...",
+      "example": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+      "breakdown": [
+        "Первый аргумент становится зоной B. Второй форматируется как 07.",
+        "В словаре __annotations__ отдельно сохранено описание результата. Его имя str не доказывает, что все исполнения возвращают строку."
+      ],
+      "observation": "B-07\nstr",
+      "mistake": "Подсказка int не читает цифры из строки и не устанавливает диапазон допустимых значений.",
+      "lessons": [
+        "python.type-hints"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Runtime behavior and function annotations",
+        "url": "https://docs.python.org/3.12/library/typing.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Договор функции на этикетке билета",
+      "paragraphs": [
+        "В ticket_label имя zone означает строку, seat — целое, а -> str описывает результат. Эти записи помогают читать вызов и дают статическому анализатору сведения для проверки.",
+        "Python выполняет тело функции с тем значением, которое вы передали. Аннотация seat: int сама не превращает строку в число и не отвергает неверный тип. Преобразуйте и проверяйте ввод отдельно.",
+        "Для списка чисел напишите list[int]. Если функция либо возвращает целое, либо сообщает об отсутствии результата, напишите int | None. Допустимое число 0 сохраняет собственный смысл."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Типы описывают результат",
+      "paragraphs": [
+        "Предскажите две строки для ticket_label(\"B\", 7). Зачем нужна вторая строка?"
+      ],
+      "code": {
+        "source": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+        "stdin": "",
+        "output": "B-07\nstr\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первый аргумент становится зоной B. Второй форматируется как 07.",
+        "В словаре __annotations__ отдельно сохранено описание результата. Его имя str не доказывает, что все исполнения возвращают строку.",
+        "В вызове zone получает строку 'B', seat — целое 7. `:02d` форматирует 7 как 07, а функция возвращает B-07. Вторая строка str получена из метаданных __annotations__, она проверяет объявленную аннотацию, а не результат какого-либо разбора stdin."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Где проверяется настоящий ввод",
+      "paragraphs": [
+        "Передавайте номер после проверки. Если строка \"7\" дошла до форматирования :02d, причина находится в месте вызова, а не в слишком простой аннотации.",
+        "Проверка if result смешивает 0 и None. Используйте result is None, если 0 допустим.",
+        "Соглашение о типах не отменяет проверку диапазона. Число может уже быть int и всё равно не подходить по договору задачи.",
+        "Если код с `list[int]` получает токен x и падает в int, аннотация сама ничего не проверяет. Преобразуйте и проверьте все токены в слое ввода, затем передайте подготовленный список в функцию."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте на другом входе",
+      "paragraphs": [
+        "Для parse_units(\"0\") при допустимом нуле ожидайте 0. Для parse_units(\"20\") в договоре 0…19 ожидайте None. В вызывающем коде проверьте is None."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что проверяет сам Python при вызове аннотированной ticket_label?",
+      "options": [
+        "Проверяет все аннотации",
+        "Исполняет тело функции с переданными значениями",
+        "Преобразует seat в int"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Аннотации не добавляют такую проверку.",
+        "Верно. Необходимые проверки и преобразования пишет автор.",
+        "Преобразование int нужно записать явно."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему list[int] не заменяет проверку строки \"7 x\" из stdin?",
+      "feedback": "list[int] описывает ожидаемый тип элементов, но строка stdin ещё должна быть разобрана. Для '7 x' число 7 преобразуется, а x не является целым и приводит к отказу до вызова вычисления.",
+      "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "Почему замена `value is None` на `not value` может сломать задание parse_units?",
+      "feedback": "Обе проверки истинны для None, но `not 0` также истинно. Значение 0 входит в допустимый диапазон, поэтому его надо напечатать, а не отклонить.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.type-hints-skill",
+    "prerequisites": [
+      "python.iteration-value-position"
+    ]
+  },
+  "teaching": {
+    "scene": "Печать этикеток получает секцию и номер места. Читателю нужно понять, какой параметр уже число и что вернёт функция.",
+    "predict": {
+      "prompt": "Предскажите две строки для ticket_label(\"B\", 7). Зачем нужна вторая строка?",
+      "answer": "Первая строка B-07, вторая str. Вторая читает объявленную подсказку, а не тип фактического результата."
+    },
+    "syntax": {
+      "termId": "python-type-hints",
+      "form": "def label(zone: str, seat: int) -> str:\n    return ...",
+      "example": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+      "explanation": "Аннотация типа описывает предполагаемый вид аргумента или результата. Проверку фактического значения выполняет программа либо отдельный анализатор по своим правилам.",
+      "mistake": "Подсказка int не читает цифры из строки и не устанавливает диапазон допустимых значений."
+    },
+    "practice": {
+      "strategy": "Отдельно запишите ожидаемые типы, допустимые значения и явное условие отказа. Проверьте случай 0 помимо неверного текста.",
+      "diagnosis": "Подсказка int не читает цифры из строки и не устанавливает диапазон допустимых значений."
+    },
+    "apply": {
+      "prompt": "Почему list[int] не заменяет проверку строки \"7 x\" из stdin?",
+      "answer": "list[int] описывает ожидаемый тип элементов, но строка stdin ещё должна быть разобрана. Для '7 x' число 7 преобразуется, а x не является целым и приводит к отказу до вызова вычисления."
+    },
+    "application": {
+      "prompt": "Почему list[int] не заменяет проверку строки \"7 x\" из stdin?",
+      "answer": "list[int] описывает ожидаемый тип элементов, но строка stdin ещё должна быть разобрана. Для '7 x' число 7 преобразуется, а x не является целым и приводит к отказу до вызова вычисления.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.iteration-value-position",
+      "prompt": "Чем значение элемента отличается от его позиции при переборе?",
+      "answer": "Позиция указывает, где элемент находится. Значение хранит сами данные."
+    }
+  },
+  "practice": {
+    "id": "python.type-hints.task-1",
+    "title": "Отчёт о вместимости коробок",
+    "task": "Завершите item_count. Она принимает boxes типа int и возвращает boxes × 6 как int. Программа выводит итог, затем объявленные имена типов boxes и результата через пробел. Неверный вход даёт invalid.",
+    "hint": "Проверьте, где объявляются типы аргумента и результата.",
+    "hints": [
+      "Проверьте, где объявляются типы аргумента и результата.",
+      "Напишите boxes: int и -> int в заголовке.",
+      "Число коробок умножается на 6. Случай 0 должен давать 0."
+    ],
+    "criteria": [
+      "Для 7 результат 42 и int int.",
+      "Неверный ввод не печатает типы.",
+      "При 7 выводятся 42 и int int из фактических аннотаций; 21 и 7x отклоняются."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "До запуска запишите вывод для первого контрольного входа."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Проверьте, где объявляются типы аргумента и результата."
+      },
+      {
+        "where": "Code Studio",
+        "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+      }
+    ],
+    "input": "На первой строке 1–2 цифры ASCII, число 0…20. Внешние пробелы допустимы.",
+    "output": "Результат на первой строке и int int на второй, либо только invalid.",
+    "constraints": "Имя параметра boxes. Проверку ввода оставьте в вызывающем коде.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\n\n\ndef item_count(boxes):\n    return boxes\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and len(raw) <= 2 and int(raw) <= 20:\n    annotations = item_count.__annotations__\n    print(item_count(int(raw)))\n    print(annotations.get('boxes', type(None)).__name__, annotations.get('return', type(None)).__name__)\nelse:\n    print('invalid')\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "7\n",
+    "cases": [
+      {
+        "label": "Обычное число",
+        "input": "7\n",
+        "output": "42\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ноль",
+        "input": "0\n",
+        "output": "0\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Граница",
+        "input": "20\n",
+        "output": "120\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Выше предела",
+        "input": "21\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Лишняя буква",
+        "input": "7x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.type-hints.task-1",
+      "title": "Отчёт о вместимости коробок",
+      "task": "Завершите item_count. Она принимает boxes типа int и возвращает boxes × 6 как int. Программа выводит итог, затем объявленные имена типов boxes и результата через пробел. Неверный вход даёт invalid.",
+      "hint": "Проверьте, где объявляются типы аргумента и результата.",
+      "hints": [
+        "Проверьте, где объявляются типы аргумента и результата.",
+        "Напишите boxes: int и -> int в заголовке.",
+        "Число коробок умножается на 6. Случай 0 должен давать 0."
+      ],
+      "criteria": [
+        "Для 7 результат 42 и int int.",
+        "Неверный ввод не печатает типы.",
+        "При 7 выводятся 42 и int int из фактических аннотаций; 21 и 7x отклоняются."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Проверьте, где объявляются типы аргумента и результата."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "На первой строке 1–2 цифры ASCII, число 0…20. Внешние пробелы допустимы.",
+      "output": "Результат на первой строке и int int на второй, либо только invalid.",
+      "constraints": "Имя параметра boxes. Проверку ввода оставьте в вызывающем коде.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef item_count(boxes):\n    return boxes\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and len(raw) <= 2 and int(raw) <= 20:\n    annotations = item_count.__annotations__\n    print(item_count(int(raw)))\n    print(annotations.get('boxes', type(None)).__name__, annotations.get('return', type(None)).__name__)\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7\n",
+      "cases": [
+        {
+          "label": "Обычное число",
+          "input": "7\n",
+          "output": "42\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ноль",
+          "input": "0\n",
+          "output": "0\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Граница",
+          "input": "20\n",
+          "output": "120\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Выше предела",
+          "input": "21\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Лишняя буква",
+          "input": "7x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.type-hints.task-2",
+      "title": "Отличите ноль от отсутствия",
+      "task": "Завершите обработку результата parse_units. Она возвращает целое 0…19 или None. Печатайте целое как есть, а для None только invalid.",
+      "hint": "Сравните два разных результата: 0 и None.",
+      "hints": [
+        "Сравните два разных результата: 0 и None.",
+        "Условие if not result отклонит оба варианта.",
+        "Используйте result is None."
+      ],
+      "criteria": [
+        "Ноль проходит, отсутствие цифр не проходит.",
+        "20 отклоняется, 19 принимается.",
+        "Ноль — допустимое целое, None сигнализирует отказ. Сравнение с None не теряет 0."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Сравните два разных результата: 0 и None."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая строка, 1–2 цифры ASCII, пробелы по краям допустимы.",
+      "output": "Одно целое или invalid.",
+      "constraints": "Ноль законен. Не печатайте None.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef parse_units(raw: str) -> int | None:\n    if raw.isascii() and raw.isdecimal() and len(raw) <= 2:\n        count = int(raw)\n        if count <= 19:\n            return count\n    return None\n\nresult = parse_units(sys.stdin.readline().strip())\nprint('invalid' if not result else result)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "0\n",
+      "cases": [
+        {
+          "label": "Законный ноль",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Верхняя граница",
+          "input": "19\n",
+          "output": "19\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "После границы",
+          "input": "20\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустая строка",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пробелы по краям",
+          "input": " 7 \n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.type-hints.task-3",
+      "title": "Сводка списка с необязательным минимумом",
+      "task": "Завершите summarize. Для списка возвращайте сумму и минимум. Для пустого списка верните 0 и None, чтобы вызывающий код напечатал 0 empty.",
+      "hint": "Проверьте пустоту до вызова min.",
+      "hints": [
+        "Проверьте пустоту до вызова min.",
+        "Для непустого списка вычислите sum и min независимо.",
+        "Возвращайте пару, а не печатайте внутри функции."
+      ],
+      "criteria": [
+        "Пустой ввод даёт 0 empty.",
+        "Нулевой минимум остаётся 0.",
+        "Для пустого списка выводится 0 empty. Для [2, −2] сумма тоже 0, но минимум −2 существует."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Проверьте пустоту до вызова min."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая строка содержит до 6 значений от -9 до 9 через пробелы. Пустой ввод даёт пустой список. Записывайте ноль как 0, остальные числа без ведущих нулей и без плюса.",
+      "output": "Сумма, пробел, минимум или empty. Вне договора только invalid.",
+      "constraints": "Сохраните аннотацию tuple[int, int | None]. Минимум может равняться 0.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef summarize(values: list[int]) -> tuple[int, int | None]:\n    return sum(values), None\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(p not in tuple(str(n) for n in range(-9, 10)) for p in parts):\n    print('invalid')\nelse:\n    total, lowest = summarize([int(p) for p in parts])\n    print(total, 'empty' if lowest is None else lowest)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7 -3 2\n",
+      "cases": [
+        {
+          "label": "Отрицательное значение",
+          "input": "7 -3 2\n",
+          "output": "6 -3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нулевой минимум",
+          "input": "0 4\n",
+          "output": "4 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой список",
+          "input": "\n",
+          "output": "0 empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Посторонний символ",
+          "input": "2 x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нулевой итог при непустом списке",
+          "input": "2 -2\n",
+          "output": "0 -2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

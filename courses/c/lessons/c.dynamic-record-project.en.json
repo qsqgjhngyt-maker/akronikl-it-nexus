@@ -44,14 +44,16 @@
       "paragraphs": [
         "A Record pairs a sequential id with a value. The Queue keeps a pointer to the array, occupied count, and capacity. If no slot is free, append requests growth. On success it writes both fields of the new record and only then increments used.",
         "reserve checks capacity and byte count. After these checks the counter records the growth attempt. A controlled refusal happens before realloc. If realloc itself fails, the old block remains live as well. After success, the list uses the returned pointer.",
-        "The && operator skips the second insertion if the first fails. The sum includes only the value fields of occupied records. Different records can yield the same sum, so check preservation with id:value. destroy frees the current block and resets the list fields."
+        "The && operator skips the second insertion if the first fails. The sum includes only the value fields of occupied records. Different records can yield the same sum, so check preservation with id:value. destroy frees the current block and resets the list fields.",
+        "Picture the list as two log rows: the items, used and capacity state, and a separate attempt counter. A refusal may change the counter because an attempt occurred. It cannot add a record or report available space that has not been obtained. Check these two rows separately."
       ]
     },
     {
       "id": "example",
       "title": "Testing a controlled second growth failure",
       "paragraphs": [
-        "The list starts with record 1:5. First append the value 8 and then try 13. The teaching policy refuses the second growth. Predict the summary and each id:value line."
+        "The list starts with record 1:5. First append the value 8 and then try 13. The teaching policy refuses the second growth. Predict the summary and each id:value line.",
+        "After each append, record what the next step can see: identifiers, sums, used and capacity. Start with one record on paper. Successful growth changes capacity before insertion, and used changes only after both fields are written."
       ],
       "code": {
         "language": "c",
@@ -79,6 +81,16 @@
           "Value 13 refused",
           "used 2, capacity 2, [1:5, 2:8]"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Commit a record only after capacity is available",
+      "paragraphs": [
+        "The queue stores its record pointer, active length, and capacity. Append needs at least one empty slot. When full, reserve attempts growth without committing any new record or changing used before success.",
+        "The policy covers two successive growth attempts. Capacity first grows from one to two. The next append requests four. Flag two refuses that second attempt, leaving both existing records and capacity two.",
+        "The count tracks admitted growth attempts rather than every append call. After size validation, increment attempts and compare it with fail_at. The controlled refusal happens before realloc.",
+        "Check each ID and value in addition to the total. Different data can produce identical sums. A post-failure state trace confirms that processing stops on the first refusal without losing earlier records."
       ]
     },
     {
@@ -268,6 +280,33 @@
     ],
     "exercises": [
       {
+        "title": "Distinguish the two growth attempts",
+        "task": "For 20 30 2, give capacity before the first append, after it, and after the second is refused. Which records remain?",
+        "hints": [
+          "Begin with 1:10 at capacity one.",
+          "The second growth is refused before writing a record."
+        ],
+        "answer": "Capacities are 1, 2, and 2, with 1:10 and 2:20 retained. Summary: allocation-failed 2 2 30."
+      },
+      {
+        "title": "Increment before comparison",
+        "task": "The starter compares attempts with fail_at without incrementing it. Complete the logic and compare 20 30 1 and 20 30 2.",
+        "hints": [
+          "Increment after validating the size.",
+          "The first comparison must see attempts equal to one."
+        ],
+        "answer": "After the size guard, add ++policy->attempts. Flag one leaves allocation-failed 1 1 10; flag two leaves allocation-failed 2 2 30."
+      },
+      {
+        "title": "Check the records, not just their total",
+        "task": "With 20 30 0, three records hold 10, 20, and 30. Give one incorrect set with the same sum and explain which test catches it.",
+        "hints": [
+          "Different triples can add to 60.",
+          "Compare each ID:value pair in order."
+        ],
+        "answer": "10, 21, and 29 also total 60. Comparing 1:10, 2:20, 3:30 exposes the mismatch."
+      },
+      {
         "title": "Transfer the idea",
         "task": "In a separate copy of the corrected program, insert this loop after the summary printf and before destroy(&queue): for (size_t i = 0; i < queue.used; ++i) { printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value); } Run 20 30 2 and then 20 30 0 separately. Compare the record ids and values.",
         "criteria": [
@@ -275,7 +314,125 @@
           "For 20 30 0, ok 3 4 60 is followed by lines 1:10, 2:20, and 3:30. Both fields of the first two records match. The refusal run omits 3:30."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · record log under three growth attempts",
+      "goal": "Append four values to a dynamic log. Distinguish append numbers from growth attempts and verify which records survive a refusal.",
+      "steps": [
+        "Open this lab as separate work in Code Studio. It has its own draft and reports the fields of every retained record.",
+        "On one line of up to 63 bytes, enter four values from 0 to 9999 and a controlled refusal number 0–3. Zero allows each growth attempt. Every run begins with 1:10 in a single allocated slot.",
+        "Complete the assignment in append after checking capacity. Use the next ID, current slot index, and actual input value. Increment used only after writing the record.",
+        "For 20 30 40 50 3, trace capacity after the four append attempts: 2, 4, 4, and 4. The fourth append triggers the third growth attempt and is rejected. Verify all earlier records, their order, and the summary.",
+        "Repeat with flag zero. Five records remain, capacity becomes eight, and three growth attempts are reported. Test an appended zero as ordinary data.",
+        "Check cleared 1 after destruction. It verifies that the owner's fields were reset. Inspect free in destroy to verify the actual release operation."
+      ],
+      "evidence": [
+        "Save the lab source and a table of inputs, expected reports, and observed reports.",
+        "For refusals one, two, and three identify which append triggered that growth attempt.",
+        "Compare every retained id:value line after refusal and the owner state after destroy."
+      ],
+      "check": "For 20 30 40 50 3, output starts with allocation-failed 4 4 100 3, followed by 1:10, 2:20, 3:30, 4:40, and cleared 1. With flag zero the first line is ok 5 8 150 3 and 5:50 is present.",
+      "criteria": [
+        "The first line contains status, used, capacity, sum, and attempts separated by single spaces. Each id:value then has its own line in insertion order. cleared 1 means the owner state was cleared.",
+        "Invalid required input prints only invalid. An actual failure of initial allocation prints only allocation-failed.",
+        "Stop appending when growth fails. Do not read beyond the active prefix on rejection or cleanup. Ignore input after the first line."
+      ],
+      "hint": "A successful record gets id = used + 1. Write the provided value after ensuring capacity, then increment used exactly once.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdint.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum { MAX_CAPACITY = 8 };\n\nstruct Record {\n    size_t id;\n    int value;\n};\n\nstruct Queue {\n    struct Record *items;\n    size_t used;\n    size_t capacity;\n};\n\nstruct GrowthPolicy {\n    unsigned attempts;\n    unsigned fail_at;\n};\n\nstatic int reserve(struct Queue *queue, struct GrowthPolicy *policy)\n{\n    if (queue->capacity == 0 || queue->capacity > MAX_CAPACITY / 2) {\n        return 0;\n    }\n    size_t next_capacity = queue->capacity * 2;\n    if (next_capacity > SIZE_MAX / sizeof *queue->items) {\n        return 0;\n    }\n    ++policy->attempts;\n    if (policy->attempts == policy->fail_at) {\n        return 0;\n    }\n    struct Record *next = realloc(queue->items, next_capacity * sizeof *queue->items);\n    if (next == NULL) {\n        return 0;\n    }\n    queue->items = next;\n    queue->capacity = next_capacity;\n    return 1;\n}\n\nstatic int append(struct Queue *queue, struct GrowthPolicy *policy, int value)\n{\n    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    (void)value; /* TODO: use the validated input when writing the record. */\n    queue->items[queue->used] = (struct Record){.id = 0, .value = 0};\n    ++queue->used;\n    return 1;\n}\n\nstatic long total(const struct Queue *queue)\n{\n    long sum = 0;\n    for (size_t i = 0; i < queue->used; ++i) {\n        sum += queue->items[i].value;\n    }\n    return sum;\n}\n\nstatic void destroy(struct Queue *queue)\n{\n    free(queue->items);\n    *queue = (struct Queue){0};\n}\n\nint main(void)\n{\n    int input[5];\n    const int minimum[] = {0, 0, 0, 0, 0};\n    const int maximum[] = {9999, 9999, 9999, 9999, 3};\n    if (!read_values(input, minimum, maximum, 5)) {\n        puts(\"invalid\");\n        return 0;\n    }\n    struct Queue queue = {malloc(sizeof(struct Record)), 1, 1};\n    if (queue.items == NULL) {\n        puts(\"allocation-failed\");\n        return 0;\n    }\n    queue.items[0] = (struct Record){.id = 1, .value = 10};\n    struct GrowthPolicy policy = {.attempts = 0, .fail_at = (unsigned)input[4]};\n    int ok = 1;\n    for (size_t i = 0; i < 4 && ok; ++i) {\n        ok = append(&queue, &policy, input[i]);\n    }\n    printf(\"%s %zu %zu %ld %u\\n\", ok ? \"ok\" : \"allocation-failed\",\n           queue.used, queue.capacity, total(&queue), policy.attempts);\n    for (size_t i = 0; i < queue.used; ++i) {\n        printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value);\n    }\n    destroy(&queue);\n    printf(\"cleared %d\\n\", queue.items == NULL && queue.used == 0 && queue.capacity == 0);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "20 30 40 50 0\n",
+      "cases": [
+        {
+          "label": "All four appends",
+          "input": "20 30 40 50 0\n",
+          "output": "ok 5 8 150 3\n1:10\n2:20\n3:30\n4:40\n5:50\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "First growth refused",
+          "input": "20 30 40 50 1\n",
+          "output": "allocation-failed 1 1 10 1\n1:10\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Second growth refused",
+          "input": "20 30 40 50 2\n",
+          "output": "allocation-failed 2 2 30 2\n1:10\n2:20\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Third growth refused",
+          "input": "20 30 40 50 3\n",
+          "output": "allocation-failed 4 4 100 3\n1:10\n2:20\n3:30\n4:40\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zeros and unchanged total",
+          "input": "0 0 0 0 0\n",
+          "output": "ok 5 8 10 3\n1:10\n2:0\n3:0\n4:0\n5:0\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Maximum values",
+          "input": "9999 9999 9999 9999 0\n",
+          "output": "ok 5 8 40006 3\n1:10\n2:9999\n3:9999\n4:9999\n5:9999\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Invalid flag",
+          "input": "20 30 40 50 4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing fourth value",
+          "input": "20 30 40 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Negative value",
+          "input": "20 -30 40 50 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Extra line",
+          "input": "1 2 3 4 0\nextra\n",
+          "output": "ok 5 8 20 3\n1:10\n2:1\n3:2\n4:3\n5:4\ncleared 1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdint.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic int read_values(int values[], const int minimum[], const int maximum[], size_t count)\n{\n    char line[64];\n    size_t length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == sizeof line - 1) {\n            return 0;\n        }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) {\n        return 0;\n    }\n    line[length] = '\\0';\n\n    char *cursor = line;\n    for (size_t i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < minimum[i] || value > maximum[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) {\n            return 0;\n        }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) {\n        ++cursor;\n    }\n    return *cursor == '\\0';\n}\n\nenum { MAX_CAPACITY = 8 };\n\nstruct Record {\n    size_t id;\n    int value;\n};\n\nstruct Queue {\n    struct Record *items;\n    size_t used;\n    size_t capacity;\n};\n\nstruct GrowthPolicy {\n    unsigned attempts;\n    unsigned fail_at;\n};\n\nstatic int reserve(struct Queue *queue, struct GrowthPolicy *policy)\n{\n    if (queue->capacity == 0 || queue->capacity > MAX_CAPACITY / 2) {\n        return 0;\n    }\n    size_t next_capacity = queue->capacity * 2;\n    if (next_capacity > SIZE_MAX / sizeof *queue->items) {\n        return 0;\n    }\n    ++policy->attempts;\n    if (policy->attempts == policy->fail_at) {\n        return 0;\n    }\n    struct Record *next = realloc(queue->items, next_capacity * sizeof *queue->items);\n    if (next == NULL) {\n        return 0;\n    }\n    queue->items = next;\n    queue->capacity = next_capacity;\n    return 1;\n}\n\nstatic int append(struct Queue *queue, struct GrowthPolicy *policy, int value)\n{\n    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    queue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = value};\n    ++queue->used;\n    return 1;\n}\n\nstatic long total(const struct Queue *queue)\n{\n    long sum = 0;\n    for (size_t i = 0; i < queue->used; ++i) {\n        sum += queue->items[i].value;\n    }\n    return sum;\n}\n\nstatic void destroy(struct Queue *queue)\n{\n    free(queue->items);\n    *queue = (struct Queue){0};\n}\n\nint main(void)\n{\n    int input[5];\n    const int minimum[] = {0, 0, 0, 0, 0};\n    const int maximum[] = {9999, 9999, 9999, 9999, 3};\n    if (!read_values(input, minimum, maximum, 5)) {\n        puts(\"invalid\");\n        return 0;\n    }\n    struct Queue queue = {malloc(sizeof(struct Record)), 1, 1};\n    if (queue.items == NULL) {\n        puts(\"allocation-failed\");\n        return 0;\n    }\n    queue.items[0] = (struct Record){.id = 1, .value = 10};\n    struct GrowthPolicy policy = {.attempts = 0, .fail_at = (unsigned)input[4]};\n    int ok = 1;\n    for (size_t i = 0; i < 4 && ok; ++i) {\n        ok = append(&queue, &policy, input[i]);\n    }\n    printf(\"%s %zu %zu %ld %u\\n\", ok ? \"ok\" : \"allocation-failed\",\n           queue.used, queue.capacity, total(&queue), policy.attempts);\n    for (size_t i = 0; i < queue.used; ++i) {\n        printf(\"%zu:%d\\n\", queue.items[i].id, queue.items[i].value);\n    }\n    destroy(&queue);\n    printf(\"cleared %d\\n\", queue.items == NULL && queue.used == 0 && queue.capacity == 0);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.resizable-record-invariant",
@@ -284,5 +441,29 @@
       "c.checked-size-product",
       "c.record-operation-invariants"
     ]
+  },
+  "teaching": {
+    "scene": "A task queue can accept one record and refuse the next. Read the length, capacity and sum to identify which records were actually committed.",
+    "predict": {
+      "prompt": "The queue starts at 1:5 with used = capacity = 1. Growth for appending 8 succeeds, and the next growth for appending 13 is refused. Which report and records remain after both attempts?",
+      "answer": "The first growth sets capacity to 2 and appends 2:8, bringing used to 2. The second returns before writing. The report gives allocation-failed 2 2 13 and lists 1:5 and 2:8."
+    },
+    "apply": {
+      "prompt": "Starting with 1:10, compare 0 17 1 and 0 17 2. Assume initial allocation and any growth permitted by the policy succeed. How can you show that a zero-valued record was added in the second case even though the final sums are equal?",
+      "answer": "The first run gives allocation-failed 1 1 10. In the second, the first growth succeeded and added 2:0, so the output is allocation-failed 2 2 10. Equal sums do not prove equal lists. Observe length and capacity separately."
+    },
+    "practice": {
+      "strategy": "Mark only the points where the list needs to grow. For a failure at each attempt, predict which record has committed and the state of the list. Compare the reported length as well as the sum.",
+      "diagnosis": "If both inserts succeeded with failure attempt 2, trace the counter between the two calls to reserve. How many requests passed the size check, and when does the program compare the attempt number with the failure policy?"
+    },
+    "syntax": {
+      "termId": "committed-prefix",
+      "form": "if (queue->used == queue->capacity && !reserve(queue, policy)) {\n    return 0;\n}\nqueue->items[queue->used] = record;\n++queue->used;",
+      "example": "if (queue->used == queue->capacity && !reserve(queue, policy)) {\n    return 0;\n}\nqueue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = 8};\n++queue->used;",
+      "explanation": "The first used records form the committed prefix. Appending changes it only after a space check and successful growth when needed.",
+      "mistake": "Incrementing used before reserve would expose an unwritten slot. Refusal must also preserve the ownership pointer and capacity.",
+      "application": "Commit data only when capacity is available. After a refusal compare used, capacity, identifiers, and values before and after the attempt."
+    },
+    "focus": "    if (queue->used == queue->capacity && !reserve(queue, policy)) {\n        return 0;\n    }\n    queue->items[queue->used] = (struct Record){.id = queue->used + 1, .value = value};\n    ++queue->used;"
   }
 }

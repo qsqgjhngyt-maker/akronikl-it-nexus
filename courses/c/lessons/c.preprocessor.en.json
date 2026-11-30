@@ -44,14 +44,16 @@
       "paragraphs": [
         "A pickup station uses two shelving profiles. The profile determines the capacity, while input determines the number of groups after launch. A build-time setting is appropriate when the deployment configuration is known in advance and stays fixed for the run.",
         "The #if expression is evaluated by the preprocessor. Its result determines which CAPACITY definition is kept. For an unsupported profile, #error stops the build with the specified diagnostic.",
-        "TOTAL(1 + 2) expands to ((1 + 2) * 8). Keep parentheses around a macro parameter and around the full result. Repeating a parameter in a macro can also repeat side effects in its argument."
+        "TOTAL(1 + 2) expands to ((1 + 2) * 8). Keep parentheses around a macro parameter and around the full result. Repeating a parameter in a macro can also repeat side effects in its argument.",
+        "Changing a macro in a header requires another build. It does not create a switch the running program can read from stdin."
       ]
     },
     {
       "id": "example",
       "title": "Calculate pickup capacity",
       "paragraphs": [
-        "The header sets DELIVERY_MODE to 1. Predict the capacity of three shelves written as 1 + 2. Leave stdin empty."
+        "The header sets DELIVERY_MODE to 1. Predict the capacity of three shelves written as 1 + 2. Leave stdin empty.",
+        "For a new build, record two things separately: the CAPACITY left by the header and the expression the compiler receives after TOTAL expands. If the first is right and the second is wrong, change the expression while keeping the profile. This tests one hypothesis per rebuild."
       ],
       "steps": [
         "First, #include makes the definitions from delivery_policy.h available to the source.",
@@ -91,6 +93,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Which substitutions happen before compilation",
+      "paragraphs": [
+        "The example includes delivery_policy.h first. The preprocessor sees the profile setting and keeps the branch with CAPACITY equal to eight. Tokens from the inactive branch do not reach the compiler.",
+        "TOTAL receives 1 + 2 and its parentheses retain it as one quantity. The resulting computation is (1 + 2) × 8, giving 24 rather than 17.",
+        "Select profile one in packing_config.h before building. boxes is read only at run time, so the same build accepts different box counts without changing its profile.",
+        "A macro substitutes tokens. When another macro repeats a parameter, a side effect such as ++boxes may run more than once. Pass a simple value or use a function for the calculation."
+      ]
     },
     {
       "id": "diagnostics",
@@ -238,7 +250,7 @@
       "For 3, 0 and 9 print 18, 0 and 54 with the items= prefix. stderr stays empty.",
       "Two digits or x produce invalid and exit code 1. Use the macro instead of a literal multiplier in main."
     ],
-    "hint": "Check both changes. The directives select the box size, and main must actually use BOX_AMOUNT.",
+    "hint": "Write down the chosen capacity and the number of boxes arriving through stdin separately. Find the first place in the source where the two values meet.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdio.h>\n#include \"packing_config.h\"\n\nstatic int read_digit(void)\n{\n    int symbol = getchar();\n    if (symbol < '0' || symbol > '9') {\n        return -1;\n    }\n    int tail = getchar();\n    return tail == '\\n' || tail == EOF ? symbol - '0' : -1;\n}\n\nint main(void)\n{\n    int boxes = read_digit();\n    if (boxes < 0) {\n        puts(\"invalid\");\n        return 1;\n    }\n    printf(\"items=%d\\n\", BOX_AMOUNT(boxes));\n    return 0;\n}\n",
@@ -273,6 +285,33 @@
     ],
     "exercises": [
       {
+        "title": "Expand one expression",
+        "task": "With CAPACITY equal to eight, expand the parenthesized TOTAL(1 + 2) expression and evaluate it.",
+        "hints": [
+          "The argument contains an addition.",
+          "The parentheses keep it as a single factor."
+        ],
+        "answer": "The expansion preserves (1 + 2) * 8, giving 24."
+      },
+      {
+        "title": "Repair two selection points",
+        "task": "Select profile one in the header. In main.c print BOX_AMOUNT(boxes) instead of boxes. Try 0 and 3.",
+        "hints": [
+          "Profile one holds six per box.",
+          "Pass the number of boxes rather than the item count."
+        ],
+        "answer": "Expect items=0 and items=18. Keep the original syntax checks."
+      },
+      {
+        "title": "Explain when the choice is made",
+        "task": "A student enters 2 expecting another profile. Which values depend on stdin, and how is the profile changed?",
+        "hints": [
+          "stdin is read at run time.",
+          "The header is processed before compilation."
+        ],
+        "answer": "Input changes boxes. The profile comes from the header and requires editing the configuration and rebuilding."
+      },
+      {
         "title": "Check the earlier profile",
         "task": "In a copy of your solution set PACK_KIND to 0 and run with 3 again. Restore profile 1 afterward.",
         "criteria": [
@@ -286,5 +325,29 @@
     "prerequisites": [
       "c.read-compiler-diagnostics"
     ]
+  },
+  "teaching": {
+    "scene": "A warehouse builds the same program for different box sizes. Determine how a build-time selection changes the capacity and the calculation.",
+    "predict": {
+      "prompt": "DELIVERY_MODE is 1 in the header, and main calls TOTAL(1 + 2). What line does the program print? Show the replacement expression.",
+      "answer": "Mode 1 defines CAPACITY as 8. TOTAL(1 + 2) becomes ((1 + 2) * 8). The result is capacity=8 total=24."
+    },
+    "apply": {
+      "prompt": "In a copy, keep DELIVERY_MODE at 1. Change only the TOTAL argument to 2 + 3 and rebuild. What output do you expect, and how would it differ if the argument lost its parentheses?",
+      "answer": "The output capacity=8 total=40 comes from ((2 + 3) * 8). Expanding the expression mentally without those parentheses would give (2 + 3 * 8) = 26. The profile is the same in both calculations."
+    },
+    "practice": {
+      "strategy": "Check which profile the header selects. Then trace how the box count read in main reaches the calculation. Test 3, 0, and a malformed line.",
+      "diagnosis": "If items is wrong for 3, separate two possibilities: the build selected the other profile or main bypassed the macro. Inspect both files before changing the input rules."
+    },
+    "syntax": {
+      "termId": "macro",
+      "form": "#define NAME value\n#define FORMULA(argument) ((argument) * (value))",
+      "example": "#define CAPACITY 8\n#define TOTAL(count) ((count) * CAPACITY)",
+      "explanation": "The preprocessor replaces sequences of tokens before compilation. Parentheses preserve the intended grouping when an argument is an expression.",
+      "mistake": "If TOTAL(count) expands to count * CAPACITY, the input 1 + 2 gives 1 + 2 * 8, or 17. Keep parentheses around both the argument and the replacement.",
+      "application": "Verify the selected configuration branch, then trace the parenthesized replacement. Distinguish build-time values from input supplied after launch."
+    },
+    "focus": "int main(void)\n{\n    printf(\"capacity=%d total=%d\\n\", CAPACITY, TOTAL(1 + 2));\n    return 0;\n}"
   }
 }

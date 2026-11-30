@@ -1,3 +1,4 @@
+import {openClarityWorkspace} from './helpers/open-clarity-workspace.mjs';
 import {REFERENCE_IDS} from '../core/reference-course-routes.mjs';
 import assert from 'node:assert/strict';import {readFile,mkdir,writeFile} from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import {clarityLocalFixture} from './helpers/cpp-clarity-local-fixture.mjs';import {B1_NEW,B1_IDS,B2_NEW,B2_IDS,b1Lesson,authoredPrograms} from './helpers/cpp-clarity-b1-content.mjs';
 const algorithmization=process.argv.includes('--b2');
@@ -11,6 +12,15 @@ const out=path.resolve(process.env.NEXUS_CLARITY_EVIDENCE);
 await mkdir(out,{recursive:true});
 const f=await clarityLocalFixture(path.join(out,block.toLowerCase()+'-vault'));
 const p=f.page,prefix='/releases/'+f.generation,checks=[],observations=[],requests=[],timings=[];
+const openWork=async page=>{
+ await openClarityWorkspace(page);
+ return page.locator('#editor');
+};
+async function closeWork(page){
+ await page.keyboard.press('Escape');
+ await page.locator('.gold-work-dialog').waitFor({state:'detached'});
+ assert.equal(await page.locator('#editor').isVisible(),false);
+}
 let failure;
 const before=process.argv.includes('--before');
 const go=async(id,locale='ru',stage='explanation')=>{const start=Date.now();await p.evaluate(({id,locale,stage})=>location.hash='#'+new URLSearchParams({course:'cpp',lesson:id,locale,stage}),{id,locale,stage});await p.locator('[data-r3-topic="'+id+'"][lang="'+locale+'"]').waitFor();await p.locator('[data-r3-panel="'+stage+'"]:visible').waitFor();timings.push({id,locale,stage,ms:Date.now()-start});};
@@ -44,9 +54,30 @@ try{
   const own=block+' '+id+' '+locale+' — собственное объяснение';await p.locator('[data-answer="explain"]').fill(own);await saved();await p.locator('[data-answer="explain"]').focus();
   await p.locator('[data-question="explain"] [data-recall]').click();await p.locator('dialog.r3-dialog[open]').waitFor();
   assert.ok(!(await p.locator('dialog.r3-dialog[open]').textContent()).includes(g.teachingEdition.referenceProgram));await p.keyboard.press('Escape');await p.locator('dialog.r3-dialog').waitFor({state:'detached'});assert.equal(await p.locator('[data-answer="explain"]').inputValue(),own);assert.ok(await p.locator('[data-answer="explain"]').evaluate(e=>e===document.activeElement));
-  await go(id,locale,'practice');await p.locator('#editor').waitFor();const ownCode='// '+block+' '+id+'\nint main(){}\n';await p.locator('#editor').fill(ownCode);await p.locator('#stdin').fill('own input');await p.locator('#editor').focus();await p.locator('#editor').evaluate(e=>e.setSelectionRange(3,7));const ed=await p.locator('#editor').elementHandle();
-  await p.locator('.work-actions [data-recall]').click();await p.locator('dialog.r3-dialog[open]').waitFor();await p.keyboard.press('Escape');await p.locator('dialog.r3-dialog').waitFor({state:'detached'});assert.deepEqual(await p.locator('#editor').evaluate(e=>[e.selectionStart,e.selectionEnd,e===document.activeElement]),[3,7,true]);
-  await p.locator('[data-stage="explanation"]').click();await p.locator('[data-stage="practice"]').click();assert.ok(await p.locator('#editor').evaluate((e,old)=>e===old,ed));assert.equal(await p.locator('#editor').inputValue(),ownCode);assert.equal(await p.locator('#stdin').inputValue(),'own input');await saved();
+  await go(id,locale,'practice');
+  const ownCode='// '+block+' '+id+'\nint main(){}\n';
+  const editor=await openWork(p);
+  await editor.fill(ownCode);
+  await p.locator('#stdin').fill('own input');
+  await editor.evaluate(e=>e.setSelectionRange(3,7));
+  const ed=await editor.elementHandle();
+  await closeWork(p);
+  const recallOpener=p.locator('.work-actions [data-recall]');
+  await recallOpener.click();
+  await p.locator('dialog.r3-dialog[open]').waitFor();
+  await p.keyboard.press('Escape');
+  await p.locator('dialog.r3-dialog').waitFor({state:'detached'});
+  assert.ok(await recallOpener.evaluate(e=>e===document.activeElement));
+  await p.locator('[data-action="lab-window"]').click();
+  await editor.waitFor();
+  assert.deepEqual(await editor.evaluate(e=>[e.selectionStart,e.selectionEnd,e===document.activeElement]),[3,7,true]);
+  await closeWork(p);
+  await p.locator('[data-stage="explanation"]').click();
+  await p.locator('[data-stage="practice"]').click();
+  assert.ok(await editor.evaluate((e,old)=>e===old,ed));
+  assert.equal(await editor.inputValue(),ownCode);
+  assert.equal(await p.locator('#stdin').inputValue(),'own input');
+  await saved();
   checks.push({id,locale,status:'PASS',scope:'DOM, prediction, retry, own answer, recall, editor identity and selection, three widths'});
   console.log(block+' UI '+id+' '+locale);
  }
@@ -147,7 +178,7 @@ try{
   }
   const good=observations.filter(r=>!r.expectCompileFailure),other=good.find(r=>r.expected!==good[0].expected);assert.throws(()=>assert.equal(good[0].stdout,other.expected));checks.push({negativeControl:'Swapped expected rejected',status:'PASS'});
   // Реальная кнопка запуска и сохранение привязаны к условию задачи, а не к демонстрационному тексту.
-  const{g}=await b1Lesson(runCase.id,'ru');await go(runCase.id,'ru','practice');await p.locator('#editor').fill(g.teachingEdition.referenceProgram);await p.locator('#stdin').fill(runCase.stdin);await p.locator('#runCode').click();await p.waitForFunction(()=>/(?:Код завершения|Exit code): 0/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:300000});assert.match(await p.locator('#output').textContent(),runCase.output);await saved();
+  const{g}=await b1Lesson(runCase.id,'ru');await go(runCase.id,'ru','practice');await (await openWork(p)).fill(g.teachingEdition.referenceProgram);await p.locator('#stdin').fill(runCase.stdin);await p.locator('#runCode').click();await p.waitForFunction(()=>/(?:Код завершения|Exit code): 0/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:300000});assert.match(await p.locator('#output').textContent(),runCase.output);await saved();
   await f.closeBrowser();f.networkDown();const cold=await f.launch();await cold.context().setOffline(true);await cold.goto(f.origin+'/offline.html#copy='+f.id);await cold.waitForFunction(()=>document.querySelector('#offlineApp')?.dataset.akroniklRoute===location.hash);await cold.evaluate(phrase=>{const i=document.querySelector('#localPhrase');i.value=phrase;i.form.requestSubmit()},f.phrase);await cold.locator('#psNewProject').waitFor();
   for(const id of moduleIds)for(const locale of ['ru','en']){
    await cold.evaluate(({id,locale})=>location.hash='#'+new URLSearchParams({course:'cpp',lesson:id,locale,stage:'explanation'}),{id,locale});
@@ -163,7 +194,7 @@ try{
     assert.ok(await lesson.locator('.prediction-reveal .example-layout').isVisible());
    }
   }
-  await cold.evaluate(id=>location.hash='#course=cpp&lesson='+id+'&locale=en&stage=practice',runCase.id);await cold.locator('#editor').waitFor();assert.equal(await cold.locator('#editor').inputValue(),g.teachingEdition.referenceProgram);assert.equal(await cold.locator('#stdin').inputValue(),runCase.stdin);await cold.locator('#runCode').click();await cold.waitForFunction(()=>/(?:Код завершения|Exit code): 0/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:300000});assert.match(await cold.locator('#output').textContent(),runCase.output);checks.push({status:'PASS',scope:'Cold offline: all '+moduleIds.length+' topics RU/EN; work, input and actual C++ run restored'});
+  await cold.evaluate(id=>location.hash='#course=cpp&lesson='+id+'&locale=en&stage=practice',runCase.id);assert.equal(await (await openWork(cold)).inputValue(),g.teachingEdition.referenceProgram);assert.equal(await cold.locator('#stdin').inputValue(),runCase.stdin);await cold.locator('#runCode').click();await cold.waitForFunction(()=>/(?:Код завершения|Exit code): 0/i.test(document.querySelector('#output')?.textContent||''),{},{timeout:300000});assert.match(await cold.locator('#output').textContent(),runCase.output);checks.push({status:'PASS',scope:'Cold offline: all '+moduleIds.length+' topics RU/EN; work, input and actual C++ run restored'});
  }
  assert.deepEqual(f.errors,[]);
 }catch(e){failure={message:e.message,stack:e.stack};console.error(e);try{console.error((await p.locator('body').innerText()).slice(-900));await p.screenshot({path:path.join(out,block+'_FAIL.png')});}catch{}}

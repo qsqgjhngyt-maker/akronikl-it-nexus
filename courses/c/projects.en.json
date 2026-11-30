@@ -1,0 +1,322 @@
+[
+  {
+    "id": "c.project.measurement-digest",
+    "lessonId": "c.capstone-delivery",
+    "section": "c-project-measurement-digest",
+    "final": true,
+    "title": "Measurement log digest",
+    "task": "Stations A–D log signed measurement deviations. Build one report row for each station with readings: its count, sum and minimum. Read input/measurements.tsv in binary mode. Complete record parsing in parser.c and aggregation in report.c. The supplied main.c owns the files and reports the outcome.",
+    "criterion": "A valid run writes digest.tsv. A repeated station increases its count, a minimum can be negative, and a malformed final row leaves a previous digest intact.",
+    "input": "Leave stdin empty. input/measurements.tsv contains 0–64 records. A record has one letter A–D, TAB, one to three ASCII digits with an optional leading minus, then LF. Values must be in −99 through 99. A blank row, CR, NUL, extra characters, or missing LF are invalid.",
+    "output": "Write the header station TAB count TAB sum TAB min LF to digest.tsv and print rows in station order. Success prints ok and returns 0. A malformed row prints invalid line N and returns 1, using one-based line numbers. A file I/O failure prints io-error and returns 1.",
+    "steps": [
+      "Calculate the two groups in the sample by hand. Include a negative value and a station with no readings.",
+      "Implement read_record. Check field boundaries and distinguish EOF before a record from EOF partway through one.",
+      "Update the minimum independently of the sum. Predict it for a single positive reading.",
+      "Run the late-failure scenario and verify that an existing digest.tsv is preserved.",
+      "Design a test file missing from the list. Save the sources, input, stdout, exit status and report bytes."
+    ],
+    "criteria": [
+      "The path, header, row order, TAB, LF and exit status match the contract.",
+      "The first reading initializes its station minimum, and zero counts as a reading.",
+      "The output file is opened only after the entire input has been validated.",
+      "A clean C17 build reproduces the normal case, record 64, record 65 and a student-designed test."
+    ],
+    "hint": "A station’s first reading is the one before count increases from zero. In the parser, check the digit count and numeric range before assigning through the result pointer.",
+    "environment": "C17 · Clang/WASI",
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include \"report.h\"\n\nint main(void)\n{\n    FILE *input = fopen(\"input/measurements.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"io-error\");\n        return 1;\n    }\n\n    Report report = {0};\n    unsigned invalid_line = 0;\n    ReadStatus status = collect_report(input, &report, &invalid_line);\n    int close_failed = fclose(input) == EOF;\n    if (status == READ_IO_ERROR || close_failed) {\n        puts(\"io-error\");\n        return 1;\n    }\n    if (status == READ_INVALID) {\n        printf(\"invalid line %u\\n\", invalid_line);\n        return 1;\n    }\n\n    FILE *output = fopen(\"digest.tsv\", \"wb\");\n    if (output == NULL) {\n        puts(\"io-error\");\n        return 1;\n    }\n    int written = write_report(output, &report);\n    close_failed = fclose(output) == EOF;\n    if (!written || close_failed) {\n        puts(\"io-error\");\n        return 1;\n    }\n\n    puts(\"ok\");\n    return 0;\n}\n"
+      },
+      {
+        "path": "report.h",
+        "content": "#ifndef REPORT_H\n#define REPORT_H\n\n#include \"parser.h\"\n\nenum { STATION_COUNT = 4, RECORD_LIMIT = 64 };\n\ntypedef struct {\n    int count;\n    int sum;\n    int minimum;\n} Station;\n\ntypedef struct {\n    Station stations[STATION_COUNT];\n} Report;\n\nReadStatus collect_report(FILE *input, Report *report, unsigned *invalid_line);\nint write_report(FILE *output, const Report *report);\n\n#endif\n"
+      },
+      {
+        "path": "parser.h",
+        "content": "#ifndef PARSER_H\n#define PARSER_H\n\n#include <stdio.h>\n\ntypedef enum {\n    READ_RECORD,\n    READ_END,\n    READ_INVALID,\n    READ_IO_ERROR\n} ReadStatus;\n\ntypedef struct {\n    unsigned station;\n    int value;\n} Reading;\n\nReadStatus read_record(FILE *input, Reading *reading);\n\n#endif\n"
+      },
+      {
+        "path": "parser.c",
+        "content": "#include \"parser.h\"\n\nReadStatus read_record(FILE *input, Reading *reading)\n{\n    int letter = fgetc(input);\n    if (letter == EOF) {\n        return ferror(input) ? READ_IO_ERROR : READ_END;\n    }\n\n    /* TODO: Check the station, tab, signed reading and final newline. */\n    (void)reading;\n    return READ_INVALID;\n}\n"
+      },
+      {
+        "path": "report.c",
+        "content": "#include \"report.h\"\n\nstatic void add_reading(Report *report, Reading reading)\n{\n    /* TODO: Update exactly one station's minimum, sum and count. */\n    (void)report;\n    (void)reading;\n}\n\nReadStatus collect_report(FILE *input, Report *report, unsigned *invalid_line)\n{\n    for (unsigned line = 1;; ++line) {\n        Reading reading;\n        ReadStatus status = read_record(input, &reading);\n        if (status == READ_END || status == READ_IO_ERROR) {\n            return status;\n        }\n        if (status == READ_INVALID || line > RECORD_LIMIT) {\n            *invalid_line = line;\n            return READ_INVALID;\n        }\n        add_reading(report, reading);\n    }\n}\n\nint write_report(FILE *output, const Report *report)\n{\n    if (fputs(\"station\\tcount\\tsum\\tmin\\n\", output) == EOF) {\n        return 0;\n    }\n    for (unsigned i = 0; i < STATION_COUNT; ++i) {\n        Station station = report->stations[i];\n        if (station.count != 0 &&\n            fprintf(output, \"%c\\t%d\\t%d\\t%d\\n\", \"ABCD\"[i], station.count,\n                    station.sum, station.minimum) < 0) {\n            return 0;\n        }\n    }\n    return 1;\n}\n"
+      },
+      {
+        "path": "input/measurements.tsv",
+        "content": "C\t12\nA\t3\nC\t-4\nA\t0\n"
+      }
+    ],
+    "stdin": "",
+    "cases": [
+      {
+        "label": "Repeats, a negative reading and station order",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "C\t12\nA\t3\nC\t-4\nA\t0\n"
+        },
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "outputFiles": {
+          "digest.tsv": "station\tcount\tsum\tmin\nA\t2\t3\t0\nC\t2\t8\t-4\n"
+        }
+      },
+      {
+        "label": "Empty log",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": ""
+        },
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "outputFiles": {
+          "digest.tsv": "station\tcount\tsum\tmin\n"
+        }
+      },
+      {
+        "label": "One positive reading",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "B\t99\n"
+        },
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "outputFiles": {
+          "digest.tsv": "station\tcount\tsum\tmin\nB\t1\t99\t99\n"
+        }
+      },
+      {
+        "label": "64 valid records",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "D\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\nD\t-99\n"
+        },
+        "output": "ok\n",
+        "stderr": "",
+        "exitCode": 0,
+        "outputFiles": {
+          "digest.tsv": "station\tcount\tsum\tmin\nD\t64\t-6336\t-99\n"
+        }
+      },
+      {
+        "label": "Record 65 rejected",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "D\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\nD\t1\n"
+        },
+        "output": "invalid line 65\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "Late extra text preserves prior digest",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "A\t3\nB\t12x\n",
+          "digest.tsv": "previous\n"
+        },
+        "output": "invalid line 2\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "Missing final LF",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "A\t7"
+        },
+        "output": "invalid line 1\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "Out-of-range reading",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "C\t100\n"
+        },
+        "output": "invalid line 1\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "Invalid station",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "E\t0\n"
+        },
+        "output": "invalid line 1\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "NUL in a record",
+        "input": "",
+        "inputFiles": {
+          "input/measurements.tsv": "A\t2\u0000\n"
+        },
+        "output": "invalid line 1\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      },
+      {
+        "label": "Missing input file",
+        "input": "",
+        "inputFiles": {},
+        "output": "io-error\n",
+        "stderr": "",
+        "exitCode": 1,
+        "outputFiles": {}
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include \"report.h\"\n\nint main(void)\n{\n    FILE *input = fopen(\"input/measurements.tsv\", \"rb\");\n    if (input == NULL) {\n        puts(\"io-error\");\n        return 1;\n    }\n\n    Report report = {0};\n    unsigned invalid_line = 0;\n    ReadStatus status = collect_report(input, &report, &invalid_line);\n    int close_failed = fclose(input) == EOF;\n    if (status == READ_IO_ERROR || close_failed) {\n        puts(\"io-error\");\n        return 1;\n    }\n    if (status == READ_INVALID) {\n        printf(\"invalid line %u\\n\", invalid_line);\n        return 1;\n    }\n\n    FILE *output = fopen(\"digest.tsv\", \"wb\");\n    if (output == NULL) {\n        puts(\"io-error\");\n        return 1;\n    }\n    int written = write_report(output, &report);\n    close_failed = fclose(output) == EOF;\n    if (!written || close_failed) {\n        puts(\"io-error\");\n        return 1;\n    }\n\n    puts(\"ok\");\n    return 0;\n}\n",
+      "files": {
+        "report.h": "#ifndef REPORT_H\n#define REPORT_H\n\n#include \"parser.h\"\n\nenum { STATION_COUNT = 4, RECORD_LIMIT = 64 };\n\ntypedef struct {\n    int count;\n    int sum;\n    int minimum;\n} Station;\n\ntypedef struct {\n    Station stations[STATION_COUNT];\n} Report;\n\nReadStatus collect_report(FILE *input, Report *report, unsigned *invalid_line);\nint write_report(FILE *output, const Report *report);\n\n#endif\n",
+        "parser.h": "#ifndef PARSER_H\n#define PARSER_H\n\n#include <stdio.h>\n\ntypedef enum {\n    READ_RECORD,\n    READ_END,\n    READ_INVALID,\n    READ_IO_ERROR\n} ReadStatus;\n\ntypedef struct {\n    unsigned station;\n    int value;\n} Reading;\n\nReadStatus read_record(FILE *input, Reading *reading);\n\n#endif\n",
+        "parser.c": "#include \"parser.h\"\n\nReadStatus read_record(FILE *input, Reading *reading)\n{\n    int letter = fgetc(input);\n    if (letter == EOF) {\n        return ferror(input) ? READ_IO_ERROR : READ_END;\n    }\n    if (letter < 'A' || letter > 'D' || fgetc(input) != '\\t') {\n        return ferror(input) ? READ_IO_ERROR : READ_INVALID;\n    }\n\n    int current = fgetc(input);\n    int negative = current == '-';\n    if (negative) {\n        current = fgetc(input);\n    }\n\n    int count = 0;\n    int value = 0;\n    while (current >= '0' && current <= '9') {\n        if (++count > 3) {\n            return READ_INVALID;\n        }\n        value = value * 10 + (current - '0');\n        current = fgetc(input);\n    }\n\n    if (ferror(input)) {\n        return READ_IO_ERROR;\n    }\n    if (count == 0 || value > 99 || current != '\\n') {\n        return READ_INVALID;\n    }\n\n    reading->station = (unsigned)(letter - 'A');\n    reading->value = negative ? -value : value;\n    return READ_RECORD;\n}\n",
+        "report.c": "#include \"report.h\"\n\nstatic void add_reading(Report *report, Reading reading)\n{\n    Station *station = &report->stations[reading.station];\n    if (station->count == 0 || reading.value < station->minimum) {\n        station->minimum = reading.value;\n    }\n    station->sum += reading.value;\n    ++station->count;\n}\n\nReadStatus collect_report(FILE *input, Report *report, unsigned *invalid_line)\n{\n    for (unsigned line = 1;; ++line) {\n        Reading reading;\n        ReadStatus status = read_record(input, &reading);\n        if (status == READ_END || status == READ_IO_ERROR) {\n            return status;\n        }\n        if (status == READ_INVALID || line > RECORD_LIMIT) {\n            *invalid_line = line;\n            return READ_INVALID;\n        }\n        add_reading(report, reading);\n    }\n}\n\nint write_report(FILE *output, const Report *report)\n{\n    if (fputs(\"station\\tcount\\tsum\\tmin\\n\", output) == EOF) {\n        return 0;\n    }\n    for (unsigned i = 0; i < STATION_COUNT; ++i) {\n        Station station = report->stations[i];\n        if (station.count != 0 &&\n            fprintf(output, \"%c\\t%d\\t%d\\t%d\\n\", \"ABCD\"[i], station.count,\n                    station.sum, station.minimum) < 0) {\n            return 0;\n        }\n    }\n    return 1;\n}\n"
+      },
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    }
+  },
+  {
+    "id": "c.project.dispatch-queue",
+    "lessonId": "c.capstone-delivery",
+    "section": "c-project-dispatch-queue",
+    "final": true,
+    "title": "Workshop dispatch queue",
+    "task": "The workshop serves requests in arrival order. Build a console application with a four-entry queue. Keep an array, the head index and the active item count in a struct. main.c handles command parsing. Implement push, pop and reading by logical position in queue.c so removing the first request frees a slot for reuse.",
+    "criterion": "After filling all four slots, removing two requests and adding two more, SHOW prints the remaining values in arrival order. Overflow and an active duplicate preserve state.",
+    "input": "Each stdin row is PUSH N, NEXT or SHOW. N has 1–3 ASCII digits, values 1–999, and may have leading zeros. Use one space after PUSH. Read ASCII lines up to 24 bytes until EOF. The final LF is optional. Reject malformed and overlong rows as a whole.",
+    "output": "PUSH prints added, duplicate or full. Check for active duplicates before capacity. NEXT prints served N or empty. SHOW prints waiting N N … or empty. An invalid command prints invalid. A served number can be added again. Write one line per command and exit successfully with 0.",
+    "steps": [
+      "Trace the first four pushes and two NEXT operations on paper. Note both queue order and physical slots.",
+      "Read the k-th active item at (head + k) % CAPACITY.",
+      "Implement enqueue after duplicate and capacity checks. Implement dequeue, including the empty case.",
+      "Run overflow, reinserting a served number and wrap-around checks. Add a case that mutates the queue after a rejected operation.",
+      "Rebuild main.c and queue.c in a fresh directory. Save stdout and explain why a rejected command never moves the head."
+    ],
+    "criteria": [
+      "Results match the checked cases from an empty queue through wrap-around.",
+      "A rejected operation preserves order, length and head.",
+      "A served ID can be enqueued again when no longer active.",
+      "The queue struct owns its state, with no hidden state in main.c."
+    ],
+    "hint": "Check exactly count active entries starting at head. Wrap head after removal, and change only count after insertion.",
+    "environment": "C17 · Clang/WASI",
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <stdio.h>\n#include <string.h>\n#include \"queue.h\"\n\nenum { MAX_LINE = 24 };\n\nstatic int read_command(char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    int rejected = 0;\n    int byte;\n\n    while ((byte = getchar()) != EOF && byte != '\\n') {\n        if (byte < ' ' || byte > '~' || length == MAX_LINE) {\n            rejected = 1;\n        } else {\n            line[length++] = (char)byte;\n        }\n    }\n    if (ferror(stdin)) {\n        return -2;\n    }\n    if (byte == EOF && length == 0 && !rejected) {\n        return 0;\n    }\n    line[length] = '\\0';\n    return rejected ? -1 : 1;\n}\n\nstatic int parse_id(const char *text)\n{\n    int id = 0;\n    unsigned digits = 0;\n    for (; *text != '\\0'; ++text) {\n        if (++digits > 3 || *text < '0' || *text > '9') {\n            return 0;\n        }\n        id = id * 10 + (*text - '0');\n    }\n    return id;\n}\n\nstatic void handle_command(Queue *queue, const char *line)\n{\n    if (strncmp(line, \"PUSH \", 5) == 0) {\n        int id = parse_id(line + 5);\n        if (id == 0) {\n            puts(\"invalid\");\n            return;\n        }\n        PushResult result = queue_push(queue, id);\n        if (result == PUSH_ADDED) {\n            puts(\"added\");\n        } else if (result == PUSH_DUPLICATE) {\n            puts(\"duplicate\");\n        } else {\n            puts(\"full\");\n        }\n    } else if (strcmp(line, \"NEXT\") == 0) {\n        int id;\n        if (queue_pop(queue, &id)) {\n            printf(\"served %d\\n\", id);\n        } else {\n            puts(\"empty\");\n        }\n    } else if (strcmp(line, \"SHOW\") == 0) {\n        if (queue->count == 0) {\n            puts(\"empty\");\n        } else {\n            fputs(\"waiting\", stdout);\n            for (size_t index = 0; index < queue->count; ++index) {\n                printf(\" %d\", queue_at(queue, index));\n            }\n            putchar('\\n');\n        }\n    } else {\n        puts(\"invalid\");\n    }\n}\n\nint main(void)\n{\n    Queue queue = {0};\n    char line[MAX_LINE + 1];\n    int status;\n    while ((status = read_command(line)) != 0) {\n        if (status == -2) {\n            puts(\"io-error\");\n            return 1;\n        }\n        if (status == -1) {\n            puts(\"invalid\");\n        } else {\n            handle_command(&queue, line);\n        }\n    }\n    return 0;\n}\n"
+      },
+      {
+        "path": "queue.h",
+        "content": "#ifndef QUEUE_H\n#define QUEUE_H\n\n#include <stddef.h>\n\nenum { CAPACITY = 4 };\n\ntypedef struct {\n    int slots[CAPACITY];\n    size_t head;\n    size_t count;\n} Queue;\n\ntypedef enum {\n    PUSH_ADDED,\n    PUSH_DUPLICATE,\n    PUSH_FULL\n} PushResult;\n\nPushResult queue_push(Queue *queue, int id);\nint queue_pop(Queue *queue, int *id);\n/* The caller supplies a logical index less than queue->count. */\nint queue_at(const Queue *queue, size_t index);\n\n#endif\n"
+      },
+      {
+        "path": "queue.c",
+        "content": "#include \"queue.h\"\n\nint queue_at(const Queue *queue, size_t index)\n{\n    /* TODO: Map the logical index to a physical slot. */\n    (void)queue;\n    (void)index;\n    return 0;\n}\n\nPushResult queue_push(Queue *queue, int id)\n{\n    /* TODO: Validate and append the ID in arrival order. */\n    (void)queue;\n    (void)id;\n    return PUSH_FULL;\n}\n\nint queue_pop(Queue *queue, int *id)\n{\n    /* TODO: Return the oldest ID and update the head and count. */\n    (void)queue;\n    (void)id;\n    return 0;\n}\n"
+      }
+    ],
+    "stdin": "PUSH 7\nPUSH 8\nPUSH 9\nPUSH 10\nNEXT\nNEXT\nPUSH 11\nPUSH 12\nSHOW\n",
+    "cases": [
+      {
+        "label": "Remove twice, then refill",
+        "input": "PUSH 7\nPUSH 8\nPUSH 9\nPUSH 10\nNEXT\nNEXT\nPUSH 11\nPUSH 12\nSHOW\n",
+        "output": "added\nadded\nadded\nadded\nserved 7\nserved 8\nadded\nadded\nwaiting 9 10 11 12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Duplicate before capacity",
+        "input": "PUSH 1\nPUSH 2\nPUSH 3\nPUSH 4\nPUSH 4\nPUSH 5\nSHOW\n",
+        "output": "added\nadded\nadded\nadded\nduplicate\nfull\nwaiting 1 2 3 4\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty and reinsertion",
+        "input": "NEXT\nSHOW\nPUSH 015\nNEXT\nPUSH 15\nSHOW\n",
+        "output": "empty\nempty\nadded\nserved 15\nadded\nwaiting 15\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Malformed fields preserve state",
+        "input": "PUSH 2\nPUSH  2\nPUSH 0\nPUSH 1000\nPUSH +1\nSHOW extra\nNEX\nSHOW\n",
+        "output": "added\ninvalid\ninvalid\ninvalid\ninvalid\ninvalid\ninvalid\nwaiting 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Recover after an overlong line",
+        "input": "PUSH 1                         \nPUSH 999\nSHOW\n",
+        "output": "invalid\nadded\nwaiting 999\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Final command without LF",
+        "input": "PUSH 7\nNEXT",
+        "output": "added\nserved 7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Repeated wrap-around",
+        "input": "PUSH 6\nNEXT\nPUSH 7\nNEXT\nPUSH 8\nNEXT\nPUSH 9\nNEXT\nPUSH 10\nSHOW\nNEXT\nSHOW\n",
+        "output": "added\nserved 6\nadded\nserved 7\nadded\nserved 8\nadded\nserved 9\nadded\nwaiting 10\nserved 10\nempty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "No commands",
+        "input": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <stdio.h>\n#include <string.h>\n#include \"queue.h\"\n\nenum { MAX_LINE = 24 };\n\nstatic int read_command(char line[MAX_LINE + 1])\n{\n    size_t length = 0;\n    int rejected = 0;\n    int byte;\n\n    while ((byte = getchar()) != EOF && byte != '\\n') {\n        if (byte < ' ' || byte > '~' || length == MAX_LINE) {\n            rejected = 1;\n        } else {\n            line[length++] = (char)byte;\n        }\n    }\n    if (ferror(stdin)) {\n        return -2;\n    }\n    if (byte == EOF && length == 0 && !rejected) {\n        return 0;\n    }\n    line[length] = '\\0';\n    return rejected ? -1 : 1;\n}\n\nstatic int parse_id(const char *text)\n{\n    int id = 0;\n    unsigned digits = 0;\n    for (; *text != '\\0'; ++text) {\n        if (++digits > 3 || *text < '0' || *text > '9') {\n            return 0;\n        }\n        id = id * 10 + (*text - '0');\n    }\n    return id;\n}\n\nstatic void handle_command(Queue *queue, const char *line)\n{\n    if (strncmp(line, \"PUSH \", 5) == 0) {\n        int id = parse_id(line + 5);\n        if (id == 0) {\n            puts(\"invalid\");\n            return;\n        }\n        PushResult result = queue_push(queue, id);\n        if (result == PUSH_ADDED) {\n            puts(\"added\");\n        } else if (result == PUSH_DUPLICATE) {\n            puts(\"duplicate\");\n        } else {\n            puts(\"full\");\n        }\n    } else if (strcmp(line, \"NEXT\") == 0) {\n        int id;\n        if (queue_pop(queue, &id)) {\n            printf(\"served %d\\n\", id);\n        } else {\n            puts(\"empty\");\n        }\n    } else if (strcmp(line, \"SHOW\") == 0) {\n        if (queue->count == 0) {\n            puts(\"empty\");\n        } else {\n            fputs(\"waiting\", stdout);\n            for (size_t index = 0; index < queue->count; ++index) {\n                printf(\" %d\", queue_at(queue, index));\n            }\n            putchar('\\n');\n        }\n    } else {\n        puts(\"invalid\");\n    }\n}\n\nint main(void)\n{\n    Queue queue = {0};\n    char line[MAX_LINE + 1];\n    int status;\n    while ((status = read_command(line)) != 0) {\n        if (status == -2) {\n            puts(\"io-error\");\n            return 1;\n        }\n        if (status == -1) {\n            puts(\"invalid\");\n        } else {\n            handle_command(&queue, line);\n        }\n    }\n    return 0;\n}\n",
+      "files": {
+        "queue.h": "#ifndef QUEUE_H\n#define QUEUE_H\n\n#include <stddef.h>\n\nenum { CAPACITY = 4 };\n\ntypedef struct {\n    int slots[CAPACITY];\n    size_t head;\n    size_t count;\n} Queue;\n\ntypedef enum {\n    PUSH_ADDED,\n    PUSH_DUPLICATE,\n    PUSH_FULL\n} PushResult;\n\nPushResult queue_push(Queue *queue, int id);\nint queue_pop(Queue *queue, int *id);\n/* The caller supplies a logical index less than queue->count. */\nint queue_at(const Queue *queue, size_t index);\n\n#endif\n",
+        "queue.c": "#include \"queue.h\"\n\nint queue_at(const Queue *queue, size_t index)\n{\n    return queue->slots[(queue->head + index) % CAPACITY];\n}\n\nPushResult queue_push(Queue *queue, int id)\n{\n    for (size_t index = 0; index < queue->count; ++index) {\n        if (queue_at(queue, index) == id) {\n            return PUSH_DUPLICATE;\n        }\n    }\n    if (queue->count == CAPACITY) {\n        return PUSH_FULL;\n    }\n\n    size_t next = (queue->head + queue->count) % CAPACITY;\n    queue->slots[next] = id;\n    ++queue->count;\n    return PUSH_ADDED;\n}\n\nint queue_pop(Queue *queue, int *id)\n{\n    if (queue->count == 0) {\n        return 0;\n    }\n\n    *id = queue_at(queue, 0);\n    queue->head = (queue->head + 1) % CAPACITY;\n    --queue->count;\n    return 1;\n}\n"
+      },
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    }
+  }
+]

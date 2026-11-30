@@ -71,6 +71,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "One calculation and one data route",
+      "paragraphs": [
+        "Input 1 and 2 is two minutes and produces 120 seconds. Input 2 and 3 is three kilometres and produces 3000 metres. Check function selection, its result, and the unit label separately.",
+        "Before integration write down direct calls for a separate driver. You can compute 2 * 60 and 3 * 1000 independently of the parser. Then supply those inputs through main and compare exact stdout.",
+        "At the kilometre maximum of 30, the result 30000 fits even C17’s minimum int range. Input 31 is rejected before calling the function, although 31000 could also fit.",
+        "One successful branch does not cover the other, and rejection of choice 3 does not test a multiplier. State which possible defect each case exposes: multiplier, branch, label, or validation."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -82,7 +92,8 @@
       "id": "transfer",
       "title": "Transfer to practice",
       "paragraphs": [
-        "Choice 1 converts minutes to seconds, and choice 2 converts kilometers to meters. At the maximum 30, 30 × 1000 = 30000 fits the minimum C17 int range."
+        "Choice 1 converts minutes to seconds, and choice 2 converts kilometers to meters. At the maximum 30, 30 × 1000 = 30000 fits the minimum C17 int range.",
+        "If a direct conversion call returns the right number but the display labels it with the other unit, check branch selection and output formatting separately. With an unknown code, calculation should never start."
       ]
     }
   ],
@@ -271,6 +282,33 @@
     ],
     "exercises": [
       {
+        "title": "What the number proves",
+        "hints": [
+          "Mode 2 means kilometres.",
+          "A correct number with a wrong unit points to the interface."
+        ],
+        "answer": "Directly converting 4 km returns 4000. The end-to-end output must be meters 4000; its number is correct and its label is wrong.",
+        "task": "Input 2 and 4 produces seconds 4000. Give one direct-call expectation and one exact end-to-end output to separate calculation from printing."
+      },
+      {
+        "title": "Contract boundary",
+        "hints": [
+          "The contract allows 0–30.",
+          "The range guard runs before multiplication."
+        ],
+        "answer": "30 gives meters 30000; 31 gives only invalid. Rejection checks the allowed input range, not overflow.",
+        "task": "Compare mode 2 with 30 and 31. What precisely does rejecting the second input establish?"
+      },
+      {
+        "title": "Two valid zeros",
+        "hints": [
+          "Zero is valid only for admitted modes.",
+          "The unit labels must differ."
+        ],
+        "answer": "The cases yield seconds 0, meters 0 and invalid. The equal values isolate display labels and rejection from the multipliers.",
+        "task": "Test zero in both modes, then mode 3 with zero. What do equal numbers with different labels verify?"
+      },
+      {
         "title": "Independent transfer",
         "task": "Create two direct calls before integration and check an unknown code through the main interface. Label what each test measures.",
         "criteria": [
@@ -278,12 +316,152 @@
           "An invalid choice is rejected before calculation."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · three independent conversions",
+      "goal": "Add a third conversion function. Check formulas through direct calls and verify mode selection and labels with end-to-end inputs.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Enter mode one, two, or three, then an integer from zero through thirty on the next line. Mode one converts minutes to seconds, two kilometers to meters, and three meters to centimeters.",
+        "Implement meters_to_centimeters separately from main. Return the number without printing it within the function.",
+        "In a temporary copy of main, directly call the three functions with argument two and no stdin. Check 120, 2000, and 200, then restore the normal main.",
+        "Run modes one, two, and three with input four on separate lines. Then test mode three with 30 and 31 and the invalid mode four.",
+        "In a temporary copy, change only the centimeters label. Identify which test layer catches the error, restore the proper label, and rerun."
+      ],
+      "evidence": [
+        "Save the lab source and expectations for three direct calls.",
+        "Record all three modes, the upper boundary, and rejection in end-to-end tests.",
+        "Explain how to separate a formula defect from a wrong label."
+      ],
+      "check": "Modes one, two, and three with four give seconds 240, meters 4000, and centimeters 400. Mode three with thirty gives centimeters 3000. Input thirty-one and mode four are rejected.",
+      "hint": "A meter contains one hundred centimeters. The result 30 × 100 fits the C17 guaranteed int range.",
+      "criteria": [
+        "Valid input prints one line with the proper unit and number separated by one space. Calculation functions print nothing.",
+        "A missing, malformed, or out-of-range mode or number prints only invalid. Ignore later lines."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int minutes_to_seconds(int minutes)\n{\n    return minutes * 60;\n}\n\nstatic int kilometers_to_meters(int kilometers)\n{\n    return kilometers * 1000;\n}\n\nstatic int meters_to_centimeters(int meters)\n{\n    return meters; /* TODO: convert the unit. */\n}\n\nint main(void)\n{\n    int unit;\n    int magnitude;\n    if (read_integer(1, 3, &unit) != READ_OK ||\n        read_integer(0, 30, &magnitude) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (unit == 1) {\n        printf(\"seconds %d\\n\", minutes_to_seconds(magnitude));\n    } else if (unit == 2) {\n        printf(\"meters %d\\n\", kilometers_to_meters(magnitude));\n    } else {\n        printf(\"centimeters %d\\n\", meters_to_centimeters(magnitude));\n    }\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "1\n4\n",
+      "cases": [
+        {
+          "label": "Minutes",
+          "input": "1\n4\n",
+          "output": "seconds 240\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Kilometers",
+          "input": "2\n4\n",
+          "output": "meters 4000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Meters",
+          "input": "3\n4\n",
+          "output": "centimeters 400\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero centimeters",
+          "input": "3\n0\n",
+          "output": "centimeters 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Maximum meters",
+          "input": "3\n30\n",
+          "output": "centimeters 3000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Value above limit",
+          "input": "3\n31\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Unknown mode",
+          "input": "4\n4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing number",
+          "input": "3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Trailing text after value",
+          "input": "3\n7x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ignore the third line",
+          "input": "3\n2\n1\n",
+          "output": "centimeters 200\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int minutes_to_seconds(int minutes)\n{\n    return minutes * 60;\n}\n\nstatic int kilometers_to_meters(int kilometers)\n{\n    return kilometers * 1000;\n}\n\nstatic int meters_to_centimeters(int meters)\n{\n    return meters * 100;\n}\n\nint main(void)\n{\n    int unit;\n    int magnitude;\n    if (read_integer(1, 3, &unit) != READ_OK ||\n        read_integer(0, 30, &magnitude) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    if (unit == 1) {\n        printf(\"seconds %d\\n\", minutes_to_seconds(magnitude));\n    } else if (unit == 2) {\n        printf(\"meters %d\\n\", kilometers_to_meters(magnitude));\n    } else {\n        printf(\"centimeters %d\\n\", meters_to_centimeters(magnitude));\n    }\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.function-decomposition-project",
     "prerequisites": [
       "c.function-boundary-driver"
     ]
+  },
+  "teaching": {
+    "scene": "A receiving station converts time and mass, then shows labels on its display. Separate the numbers returned by the functions from the lines assembled by the caller.",
+    "predict": {
+      "prompt": "main supplies 3 hours and 2 kilograms. What does each converter return, and where are the labels attached?",
+      "answer": "hours_to_minutes returns 3 × 60 = 180. kilograms_to_grams returns 2 × 1000 = 2000. main adds the labels, producing minutes 180 and grams 2000."
+    },
+    "apply": {
+      "prompt": "Both branches of the new converter receive 0. Can the matching numbers confirm the choice of units and both multipliers? Name one extra observation for each property.",
+      "answer": "The zero results must have distinct labels: seconds 0 and meters 0. The numeric result does not test the multipliers. Give both branches a nonzero value such as 4 to check the calculation: expect seconds 240 and meters 4000."
+    },
+    "practice": {
+      "strategy": "State each function’s input and output units. Test both formulas with direct calls in a local copy. In the working program, separately check dispatch and rejection of an unknown code.",
+      "diagnosis": "An output of meters 3 for three kilometers shows input and dispatch reached the meter branch. Check the multiplier in the distance conversion function."
+    },
+    "syntax": {
+      "termId": "decomposition",
+      "form": "static int convert(int value)\n{\n    return value * factor;\n}\n\n/* In the caller: choose the unit and print the result. */",
+      "example": "static int hours_to_minutes(int hours)\n{\n    return hours * 60;\n}",
+      "explanation": "A conversion function takes a number and returns the value in another unit. Dispatch and the printed unit remain the caller’s responsibility.",
+      "mistake": "When a converter prints its own label, the numeric result is harder to test in isolation. Compare the returned value separately.",
+      "application": "Keep calculation, dispatch, and printing separate so direct calls can verify the formula and the full program can verify output."
+    },
+    "focus": "static int hours_to_minutes(int hours)\n{\n    return hours * 60;\n}\n\nstatic int kilograms_to_grams(int kilograms)\n{\n    return kilograms * 1000;\n}\n\nint main(void)\n{\n    printf(\"minutes %d\\n\", hours_to_minutes(3));\n    printf(\"grams %d\\n\", kilograms_to_grams(2));\n    return 0;\n}"
   }
 }

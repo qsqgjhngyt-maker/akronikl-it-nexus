@@ -41,7 +41,8 @@
       "paragraphs": [
         "В журнале измерения записаны по времени. Для отчёта удобна отдельная строка по возрастанию. Сохраните исходный журнал и переставьте значения в копии.",
         "Сортировка выбором ставит очередной минимум в позицию next. Справа от неё остаются значения, которые предстоит упорядочить. До первого прохода отсортированная часть пуста.",
-        "У результата два наблюдаемых свойства. Соседние значения идут по неубыванию. Каждое значение встречается столько же раз, сколько в исходной строке."
+        "У результата два наблюдаемых свойства. Соседние значения идут по неубыванию. Каждое значение встречается столько же раз, сколько в исходной строке.",
+        "Доказательства независимы: порядок показывает, что значения стоят по возрастанию, а кратности показывают, что копия содержит тот же набор измерений. Проверка только одной характеристики оставляет ошибки незамеченными."
       ]
     },
     {
@@ -87,6 +88,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Что гарантирует каждый проход",
+      "paragraphs": [
+        "Исходник 4, 1, 4, 2 нужен для отчёта в порядке времени. Скопируйте значения по индексам. После прохода с next = 0 копия равна 1, 4, 4, 2, и левая единица на своём окончательном месте.",
+        "На втором проходе рассматриваются только индексы 1, 2, 3. Минимум 2 стоит на индексе 3. Обмен превращает копию в 1, 2, 4, 4. Последний просмотр сравнивает одинаковые 4; после обмена с той же позицией состав не меняется.",
+        "После каждого прохода зафиксируйте две вещи. Готовый префикс находится в окончательном порядке, а каждый обмен сохраняет число вхождений каждого значения. Временная переменная удерживает вытесняемое значение, пока второе перемещается вперёд.",
+        "Для одной записи и для пустого префикса обменов нет. Уже отсортированный ряд позволяет проверить сохранение результатов, ряд с повтором — состав. Сумма по строке слабее проверки частот: у 0, 2, 2 и 0, 1, 3 она совпадает."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Диагностика",
       "paragraphs": [
@@ -100,7 +111,8 @@
       "title": "Перенос в практику",
       "paragraphs": [
         "Разобранный пример сортирует показанные данные на месте. В практике исходная строка остаётся отдельным массивом, а функция сортировки получает только её копию.",
-        "Для входного ряда 3, -1, 3, 2 строка -1 2 3 9 уже упорядочена. Сверка количества вхождений выявляет подмену второй тройки девяткой."
+        "Для входного ряда 3, -1, 3, 2 строка -1 2 3 9 уже упорядочена. Сверка количества вхождений выявляет подмену второй тройки девяткой.",
+        "Сумма элементов может совпасть у разных наборов. Например, 0, 2, 2 и 0, 1, 3 оба дают 4. А оба ряда уже упорядочены. Помимо порядка проверяйте вхождения каждого значения и сначала убедитесь, что отдельная исходная строка не изменилась."
       ]
     }
   ],
@@ -328,6 +340,33 @@
     ],
     "exercises": [
       {
+        "title": "Только первый обмен",
+        "task": "Выпишите значения 6, 3, 6, 1 после первого прохода. Какую проверку не пройдёт вариант, заменивший первое значение единицей без обмена?",
+        "hints": [
+          "Минимум находится на последней позиции.",
+          "Сравните числа повторов 1 и 6."
+        ],
+        "answer": "Ряд равен 1, 3, 6, 6. Переход к 1, 3, 6, 1 теряет одну 6 и добавляет лишнюю 1, поэтому проверка частот не пройдёт."
+      },
+      {
+        "title": "Исправьте направление сравнения",
+        "task": "Запустите заготовку с длиной 2 и числами 7 и −1. Определите, какая строка сохранит вход. Исправьте выбор экстремума в копии.",
+        "hints": [
+          "Индекс least должен стать индексом −1.",
+          "Первая строка берётся из отдельного исходного массива."
+        ],
+        "answer": "Используйте sorted[i] < sorted[least]. Первая строка равна 7 -1, вторая равна -1 7."
+      },
+      {
+        "title": "Строка верной длины, неверный отчёт",
+        "task": "Для исходника 0, 2, 2 проверьте ответ 0, 1, 3 по длине, порядку, сумме и частотам. Назовите проверку, способную различить строки.",
+        "hints": [
+          "Обе строки упорядочены.",
+          "Сколько раз значение 2 встречается в каждой строке?"
+        ],
+        "answer": "Длина, порядок и сумма совпадают. Частота 2 равна двум для исходника и нулю для ответа, поэтому ответ неверен."
+      },
+      {
         "title": "Собственная сверка порядка и состава",
         "task": "Подайте строки 5, 2, -2, 2, 0, -2. Запишите ожидаемые строки, затем сравните порядок соседей и количество вхождений каждого значения с выводом.",
         "criteria": [
@@ -335,12 +374,146 @@
           "В обеих строках два значения -2, один ноль и два значения 2."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · проверяемый отчёт измерений",
+      "goal": "Соберите обработку журнала измерений с проверкой длины, подсчётом и сортировкой копии. Сохраните исходный порядок и объясните результаты пограничных тестов.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. Обычное задание сохраняется в своём черновике. У лабораторной свой черновик и своя заготовка.",
+        "Вводите длину от 0 до 8 на первой строке и по одному числу от −99 до 99 на следующих. На нуле ожидается только empty, при неверной длине или значении — только invalid. В остальных случаях выводятся три строки: исходные числа, отсортированная копия и минимум с числом его вхождений. Числа в каждой строке разделяются ровно одним пробелом.",
+        "Сохраните отдельные проверки длины и чтения. Используйте готовую функцию сортировки для копии. Исправьте определение первого элемента отсортированной копии и заполните функцию подсчёта в исходной строке.",
+        "Предскажите все строки для 4, затем 3, −1, 3, 2. После запуска проверьте исходную строку, сортированную копию и минимум. Повторите для 5, затем 2, −2, 2, 0, −2: у минимума два вхождения.",
+        "Сравните длины 0, 1, 8 и 9. Для 9 достаточно первой строки. В копии поменяйте один знак сравнения сортировки, проверьте дефект на коротком входе и верните исходное сравнение."
+      ],
+      "evidence": [
+        "Сохранённый исходник и отдельная таблица минимум из пяти проверок.",
+        "В таблице видны исходная строка, отсортированная копия и итоговый минимум с его частотой.",
+        "Краткое объяснение, почему проверка частот обнаруживает потерянный повтор, даже когда строка выглядит отсортированной."
+      ],
+      "check": "Для строк 4, 3, −1, 3, 2 ожидаются три строки: 3 -1 3 2, -1 2 3 3 и -1 1. Для строк 5, 2, −2, 2, 0, −2 ожидаются 2 -2 2 0 -2, -2 -2 0 2 2 и -2 2. Двухстрочный пример задания относится к другой программе.",
+      "criteria": [
+        "Первая строка повторяет значения исходного порядка. Во второй те же значения идут по возрастанию с сохранением повторов.",
+        "Третья строка показывает минимум и число его вхождений. Для пустого и неверного входа печатается только соответствующий статус.",
+        "Проверьте одно значение, максимальную длину, повтор минимума и потерю обязательной строки."
+      ],
+      "hint": "После сортировки минимум — на первом месте копии. Для каждого исходного элемента сравните его с минимумом и увеличьте счётчик при совпадении.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic void sort_ascending(int sorted[], int length)\n{\n    for (int next = 0; next + 1 < length; ++next) {\n        int least = next;\n        for (int i = next + 1; i < length; ++i) {\n            if (sorted[i] < sorted[least]) {\n                least = i;\n            }\n        }\n        int saved = sorted[next];\n        sorted[next] = sorted[least];\n        sorted[least] = saved;\n    }\n}\n\nstatic void print_row(const int values[], int length)\n{\n    for (int i = 0; i < length; ++i) {\n        if (i > 0) {\n            putchar(' ');\n        }\n        printf(\"%d\", values[i]);\n    }\n    putchar('\\n');\n}\n\nstatic int count_occurrences(const int readings[], int length, int target)\n{\n    (void)readings;\n    (void)length;\n    (void)target;\n    return 0; /* TODO: count all matches. */\n}\n\nenum { CAPACITY = 8 };\n\nint main(void)\n{\n    int original[CAPACITY];\n    int sorted[CAPACITY];\n    int length;\n    if (read_integer(0, CAPACITY, &length) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (length == 0) {\n        puts(\"empty\");\n        return 0;\n    }\n\n    for (int i = 0; i < length; ++i) {\n        if (read_integer(-99, 99, &original[i]) != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n    }\n    for (int i = 0; i < length; ++i) {\n        sorted[i] = original[i];\n    }\n\n    sort_ascending(sorted, length);\n    print_row(original, length);\n    print_row(sorted, length);\n    int minimum = 0; /* TODO: read the minimum from the sorted copy. */\n    printf(\"%d %d\\n\", minimum, count_occurrences(original, length, minimum));\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "4\n3\n-1\n3\n2\n",
+      "cases": [
+        {
+          "label": "Отрицательное число и повтор другого значения",
+          "input": "4\n3\n-1\n3\n2\n",
+          "output": "3 -1 3 2\n-1 2 3 3\n-1 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Повтор минимума",
+          "input": "5\n2\n-2\n2\n0\n-2\n",
+          "output": "2 -2 2 0 -2\n-2 -2 0 2 2\n-2 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой журнал",
+          "input": "0\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Одно измерение на нижней границе",
+          "input": "1\n-99\n",
+          "output": "-99\n-99\n-99 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Максимальная длина",
+          "input": "8\n9\n-99\n0\n9\n99\n-99\n4\n2\n",
+          "output": "9 -99 0 9 99 -99 4 2\n-99 -99 0 2 4 9 9 99\n-99 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Длина выше вместимости",
+          "input": "9\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нет третьего значения",
+          "input": "3\n4\n2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Не целое число",
+          "input": "1\n8x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Длина ниже нуля",
+          "input": "-1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic void sort_ascending(int sorted[], int length)\n{\n    for (int next = 0; next + 1 < length; ++next) {\n        int least = next;\n        for (int i = next + 1; i < length; ++i) {\n            if (sorted[i] < sorted[least]) {\n                least = i;\n            }\n        }\n        int saved = sorted[next];\n        sorted[next] = sorted[least];\n        sorted[least] = saved;\n    }\n}\n\nstatic void print_row(const int values[], int length)\n{\n    for (int i = 0; i < length; ++i) {\n        if (i > 0) {\n            putchar(' ');\n        }\n        printf(\"%d\", values[i]);\n    }\n    putchar('\\n');\n}\n\nstatic int count_occurrences(const int readings[], int length, int target)\n{\n    int count = 0;\n    for (int index = 0; index < length; ++index) {\n        if (readings[index] == target) {\n            ++count;\n        }\n    }\n    return count;\n}\n\nenum { CAPACITY = 8 };\n\nint main(void)\n{\n    int original[CAPACITY];\n    int sorted[CAPACITY];\n    int length;\n    if (read_integer(0, CAPACITY, &length) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n    if (length == 0) {\n        puts(\"empty\");\n        return 0;\n    }\n\n    for (int i = 0; i < length; ++i) {\n        if (read_integer(-99, 99, &original[i]) != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n    }\n    for (int i = 0; i < length; ++i) {\n        sorted[i] = original[i];\n    }\n\n    sort_ascending(sorted, length);\n    print_row(original, length);\n    print_row(sorted, length);\n    int minimum = sorted[0];\n    printf(\"%d %d\\n\", minimum, count_occurrences(original, length, minimum));\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.array-sorted-copy",
     "prerequisites": [
       "c.array-statistics-traversal"
     ]
+  },
+  "teaching": {
+    "scene": "Измерения нужны в двух видах: по порядку поступления и по возрастанию. Проследите первые перестановки и проверьте, что повторяющееся значение осталось в обоих отчётах.",
+    "predict": {
+      "prompt": "Представьте первый шаг сортировки ряда 6, 3, 6, 1. Выберите индекс минимума и выпишите ряд сразу после одного обмена. Какие данные потеряются, если только скопировать минимум на первую позицию?",
+      "answer": "Минимум 1 находится на индексе 3. После обмена получаем 1, 3, 6, 6. Если просто записать 1 в первую ячейку, исходное значение 6 в ней потеряется, а единиц станет две."
+    },
+    "apply": {
+      "prompt": "Новый журнал: 5, −2, 5, 0. Какие две строки проверят сохранность исходника, порядок копии и повторы?",
+      "answer": "Первая строка должна остаться 5 -2 5 0. Копия должна дать -2 0 5 5. Порядок не убывает и каждое значение встречается столько же раз."
+    },
+    "practice": {
+      "strategy": "Сохраните исходную последовательность и сделайте копию по индексам. На каждом шаге отмечайте готовый префикс, затем проверьте возрастающий порядок и количество повторов.",
+      "diagnosis": "Если копия 3 3 2 -1 вместо -1 2 3 3, сравнение выбирает другой край. Проверьте, какой кандидат перемещается в начало оставшейся части."
+    },
+    "syntax": {
+      "termId": "swap",
+      "form": "int saved = values[first];\nvalues[first] = values[second];\nvalues[second] = saved;",
+      "example": "int values[] = {4, 1};\nint saved = values[0];\nvalues[0] = values[1];\nvalues[1] = saved;",
+      "explanation": "Временная переменная хранит старое первое значение перед перезаписью. Обмен меняет позиции и оставляет все исходные элементы.",
+      "mistake": "Два присваивания без временной копии могут продублировать одно число и потерять другое. Проверяйте повторы в результате.",
+      "application": "Сортируйте копию, если оригинальный порядок значим. Проверяйте сохранение первой строки, порядок соседних значений и число вхождений в отдельности."
+    },
+    "focus": "static void sort_ascending(int sorted[], int length)\n{\n    for (int next = 0; next + 1 < length; ++next) {\n        int least = next;\n        for (int i = next + 1; i < length; ++i) {\n            if (sorted[i] < sorted[least]) {\n                least = i;\n            }\n        }\n        int saved = sorted[next];\n        sorted[next] = sorted[least];\n        sorted[least] = saved;\n    }\n}"
   }
 }

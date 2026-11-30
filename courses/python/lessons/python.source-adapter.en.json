@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.source-adapter",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Application data and contracts",
+  "locale": "en",
+  "title": "Boundary between source and model",
+  "goal": "Build a pure function over data and two ways of supplying the records.",
+  "prerequisites": [
+    {
+      "lessonId": "python.json-response-schema",
+      "text": "Separate decoding JSON from validating required keys and types."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-source-adapter",
+      "term": "Boundary between source and model",
+      "aliases": [
+        "source-adapter"
+      ],
+      "definition": "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors.",
+      "simple": "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors.",
+      "purpose": "Build a pure function over data and two ways of supplying the records.",
+      "conditions": "An adapter converts concrete input into the model's contract. Replacing the source leaves the balance rules and calculation in place. You can test the model by passing a list.",
+      "form": "def summarize(records):\n    return len(records), sum(records)\n",
+      "example": "def summarize(records):\n    return len(records), sum(records)\n\nfixture = [2, 0, 5]\nparsed = [int(field) for field in '2,0,5'.split(',')]\nprint(*summarize(fixture))\nprint(*summarize(parsed))\n",
+      "breakdown": [
+        "An adapter converts concrete input into the model's contract. Replacing the source leaves the balance rules and calculation in place. You can test the model by passing a list.",
+        "The report is identical. This shows that the calculation is independent of how records were obtained."
+      ],
+      "observation": "3 7\n3 7",
+      "mistake": "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter.",
+      "lessons": [
+        "python.source-adapter"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Boundary between source and model",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#defining-functions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "An adapter converts concrete input into the model's contract. Replacing the source leaves the balance rules and calculation in place. You can test the model by passing a list.",
+        "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "At an exhibition, attendance records arrive from a table and a temporary file. Both use the same calculation, which needs only a list of integers."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def summarize(records):\n    return len(records), sum(records)\n\nfixture = [2, 0, 5]\nparsed = [int(field) for field in '2,0,5'.split(',')]\nprint(*summarize(fixture))\nprint(*summarize(parsed))\n",
+        "stdin": "",
+        "output": "3 7\n3 7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The report is identical. This shows that the calculation is independent of how records were obtained.",
+        "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "What changes in the report if a test supplies the same list [2, 0, 5] instead of reading a file?",
+          "3 7\n3 7",
+          "The report is identical. This shows that the calculation is independent of how records were obtained."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "Suppose the source switches to JSON. Which part changes if the model still accepts the same numbers?",
+        "Replace the source adapter. The sum and its tests keep accepting a list of numbers."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Agree on the data before connecting a source",
+      "paragraphs": [
+        "Here the calculation receives only a list of readings. A source may be unavailable. The adapter turns valid text into a list and reports damaged text separately. A list with zero items is still valid data.",
+        "State the boundary: the adapter returns a status and data, and the caller runs the calculation only after ready. A prepared fixture can replace the source under the same calculation contract."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Two equal reports and two different failures",
+      "paragraphs": [
+        "Predict the outcomes for an empty row, malformed text and an unavailable source. Mark which ones run summarize."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def summarize(readings):\n    return len(readings), sum(readings)\n\ndef from_text(text):\n    if text is None:\n        return 'unavailable', None\n    try:\n        return 'ready', [int(word) for word in text.split()]\n    except ValueError:\n        return 'invalid', None\n\ndef report(result):\n    status, readings = result\n    if status != 'ready':\n        print(status)\n        return\n    print(*summarize(readings))\n\nreport(('ready', [3, 0, 2]))\nfor text in ('3 0 2', '', '3 invalid 2', None):\n    report(from_text(text))\n",
+        "stdin": "",
+        "output": "3 5\n3 5\n0 0\ninvalid\nunavailable\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The fixture and text supply the same list to summarize. Zero contributes to the item count.",
+        "An empty line becomes []. The calculation runs and returns 0 0.",
+        "A damaged value stops at the adapter. An unavailable source gets a distinct label. Neither invokes the model."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Find where the status was lost",
+      "paragraphs": [
+        "If a conversion failure prints 0 0, compare from_text for '' and '3 invalid 2'. The malformed row needs invalid. Returning [] from except makes it look like a valid empty report.",
+        "If a total test depends on a file being present, locate the open call. Move reading to the adapter and pass prepared data to the calculation. Test the calculation independently with [2, 0]."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Replace one source representation",
+      "paragraphs": [
+        "Design another adapter for the text '3,0,2'. Choose inputs that prove agreement with the first adapter and prevent partial reporting. Keep one valid and one malformed case."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "Suppose the source switches to JSON. Which part changes if the model still accepts the same numbers?",
+      "feedback": "Replace the source adapter. The sum and its tests keep accepting a list of numbers.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What changes in the report if a test supplies the same list [2, 0, 5] instead of reading a file?",
+      "options": [
+        "The model gives the same report for the same list.",
+        "Changing the source must change the result."
+      ],
+      "correct": 0,
+      "recall": "worked",
+      "feedback": [
+        "The report is identical. This shows that the calculation is independent of how records were obtained.",
+        "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
+      ]
+    },
+    {
+      "id": "adapter-decide-layer",
+      "kind": "explain",
+      "prompt": "The source returns '2,x,4'. Which layer should report invalid, and may the application sum 2 and 4?",
+      "feedback": "The adapter reports malformed input. Under this example's contract a bad field rejects the entire dataset, so summarize never runs and no partial sum is produced.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "adapter-same-model",
+      "kind": "explain",
+      "prompt": "Both adapters produce [4, 0]. Which outcomes agree, and which failure needs its own check?",
+      "feedback": "Both calls to the model report two readings and total 4. Check source absence separately as unavailable. A valid empty list goes through the model and produces 0 0.",
+      "recall": "gold-decision"
+    }
+  ],
+  "skill": {
+    "id": "python.source-adapter-skill",
+    "prerequisites": [
+      "python.json-response-schema"
+    ]
+  },
+  "teaching": {
+    "scene": "At an exhibition, attendance records arrive from a table and a temporary file. Both use the same calculation, which needs only a list of integers.",
+    "predict": {
+      "prompt": "What changes in the report if a test supplies the same list [2, 0, 5] instead of reading a file?",
+      "answer": "The report is identical. This shows that the calculation is independent of how records were obtained."
+    },
+    "syntax": {
+      "termId": "python-source-adapter",
+      "form": "def summarize(records):\n    return len(records), sum(records)\n",
+      "example": "def summarize(records):\n    return len(records), sum(records)\n\nfixture = [2, 0, 5]\nparsed = [int(field) for field in '2,0,5'.split(',')]\nprint(*summarize(fixture))\nprint(*summarize(parsed))\n",
+      "explanation": "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors.",
+      "mistake": "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
+    },
+    "practice": {
+      "strategy": "An adapter converts concrete input into the model's contract. Replacing the source leaves the balance rules and calculation in place. You can test the model by passing a list.",
+      "diagnosis": "If the model opens a file itself, an empty directory breaks even a sum test. Pass parsed records as a parameter."
+    },
+    "apply": {
+      "prompt": "Suppose the source switches to JSON. Which part changes if the model still accepts the same numbers?",
+      "answer": "Replace the source adapter. The sum and its tests keep accepting a list of numbers."
+    }
+  },
+  "practice": {
+    "id": "python.source-adapter.task-1",
+    "title": "Walk a list without input",
+    "task": "Read a line of space-separated integers. An empty line means an empty list. Accept at most 20 values from −9 to 9. Count positive values in a separate function and print the count. Otherwise print invalid.",
+    "hints": [
+      "Validate input before passing the list to the function.",
+      "Increment the count only for a value strictly greater than zero.",
+      "Compare a row containing 0 with an empty row. Zero is a record but is not positive."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Validate input before passing the list to the function.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def count_positive(rows):\n    # TODO: accept a list and count positive entries.\n    return 0\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "0 1 -2 3\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "0 1 -2 3\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "0\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "1 10\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.source-adapter.task-1",
+      "title": "Walk a list without input",
+      "task": "Read a line of space-separated integers. An empty line means an empty list. Accept at most 20 values from −9 to 9. Count positive values in a separate function and print the count. Otherwise print invalid.",
+      "hints": [
+        "Validate input before passing the list to the function.",
+        "Increment the count only for a value strictly greater than zero.",
+        "Compare a row containing 0 with an empty row. Zero is a record but is not positive."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Validate input before passing the list to the function.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def count_positive(rows):\n    # TODO: accept a list and count positive entries.\n    return 0\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "0 1 -2 3\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "0 1 -2 3\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "1 10\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.source-adapter.task-2",
+      "title": "Two representations, one calculation",
+      "task": "Read a first-line mode of text or fixed. In text, read 0 to 10 integers in 0 to 99 on the next line. In fixed use [2, 0, 5] and ignore remaining lines. Use one function to produce count N total M. Invalid mode or data produces invalid.",
+      "hints": [
+        "Select an adapter, then call report once.",
+        "report needs only a count and a sum. It should not read the mode or textual input.",
+        "Using 2 0 5 in both modes should produce identical reports."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Select an adapter, then call report once.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def report(values):\n    # TODO: produce counts for both adapters.\n    return 0, 0\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "fixed\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "fixed\n",
+          "output": "count 3 total 7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "text\n2 0 5\n",
+          "output": "count 3 total 7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "text\n\n",
+          "output": "count 0 total 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "file\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.source-adapter.task-3",
+      "title": "Tell empty data from source failure",
+      "task": "Read one line. '-' means the source failed and produces unavailable. An empty line represents a valid empty batch and produces count 0. Otherwise count up to 10 space-separated integers from 0 to 99, producing count N. Malformed data produces invalid.",
+      "hints": [
+        "Represent source failure as None. An empty list is a separate, valid value.",
+        "Treat '-' as a refusal immediately. For numeric input, validate the entire list.",
+        "Test an empty line, '-', and a malformed word. They represent three different outcomes."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Distinguish a valid empty list from a source error. The model never has to guess which happened. The input boundary handles errors."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Represent source failure as None. An empty list is a separate, valid value.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def read_source(text):\n    # TODO: distinguish a source failure from a valid empty list.\n    return []\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "-\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "-\n",
+          "output": "unavailable\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "\n",
+          "output": "count 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "0 5\n",
+          "output": "count 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "broken\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

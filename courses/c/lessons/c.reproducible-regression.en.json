@@ -92,18 +92,30 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Keep the input that distinguishes the versions",
+      "paragraphs": [
+        "For 7x the example’s strtol reads prefix 7 and leaves x. invalid shows that the whole line is checked. Surrounding spaces are allowed in ' 7 ', which prints 7.",
+        "The assignment starter ignores a numeric suffix and emits slots 12 for 12x. Save the exact input, output, and status, then change the check next to end.",
+        "Replay 12x after the change rather than replacing it with a new example. Run 12 and ' 12 ' to show valid forms survive. Also check a negative value and the upper pair 30/31.",
+        "Exit status zero follows the contract even for a rejected input because the program completed its reporting. The record needs exit status, stdout, and empty stderr, not merely whether it ran."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Record the phase that stopped",
       "paragraphs": [
         "The separate _Static_assert rejection is an expected build outcome. There is no program stdout for that build. A launch environment failure is also separate from invalid printed by a running program.",
-        "Log the source, compiler version, C17 mode, exact input, expected and observed stdout, stderr and exit status. Keep inputs and expected program output independent of random values, compiler message localisation and time."
+        "Log the source, compiler version, C17 mode, exact input, expected and observed stdout, stderr and exit status. Keep inputs and expected program output independent of random values, compiler message localisation and time.",
+        "Make the log reproducible. Use a short input, and write down its exact spaces and LF. Use the same compiler version and the identical line before and after the fix. Keep at least one normal case alongside it to ensure the fix did not turn every answer into invalid."
       ]
     },
     {
       "id": "transfer",
       "title": "Capture a booking regression",
       "paragraphs": [
-        "The practice accepts a seat count from 0 through 30 and prints slots with the number. Pin 12x, which incorrectly gives slots 12 in the starter. After the repair, repeat it and a valid input with surrounding spaces. Record the exact output lines so the comparison is reproducible."
+        "The practice accepts a seat count from 0 through 30 and prints slots with the number. Pin 12x, which incorrectly gives slots 12 in the starter. After the repair, repeat it and a valid input with surrounding spaces. Record the exact output lines so the comparison is reproducible.",
+        "When sharing the run record, identify the source version or include a copy. Describe a line ending as LF or explicitly note that it was absent."
       ]
     }
   ],
@@ -259,7 +271,7 @@
       "0 and 30 are accepted, while 31 gives invalid. A normal result has empty stderr and status 0.",
       "Keep the source or revision, the input with its exact line ending and separate before-and-after observations."
     ],
-    "hint": "Keep 12x unchanged between runs. After skipping whitespace, *end must be the terminating zero byte.",
+    "hint": "Keep the input where the versions disagree. Compare where number parsing stopped with where a valid complete line should end. Run a nearby valid input separately.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value) || value < 0 || value > 30) {\n        puts(\"invalid\");\n        return 0;\n    }\n    printf(\"slots %ld\\n\", value);\n    return 0;\n}\n",
@@ -292,13 +304,171 @@
     ],
     "exercises": [
       {
+        "title": "Compare three closely related inputs",
+        "task": "For 12x, 12, and ' 12 ', give starter and repaired stdout. Why do matching outputs on the controls matter?",
+        "hints": [
+          "12x has a numeric prefix and an invalid suffix.",
+          "Both other forms are valid."
+        ],
+        "answer": "The starter gives slots 12 on all three. After repair the first gives invalid and both controls keep slots 12."
+      },
+      {
+        "title": "Restore suffix rejection",
+        "task": "The starter has an empty *end != '\\0' branch. Which inputs should you compare before and after adding return 0?",
+        "hints": [
+          "A digit with a letter exposes the smallest case.",
+          "The parser skips allowed trailing spaces before checking."
+        ],
+        "answer": "Keep 12x and 12 or ' 12 '. After repair 12x prints invalid while the valid form still prints slots 12."
+      },
+      {
+        "title": "Record the whole observation",
+        "task": "Input 31 prints invalid and returns 0. Is zero an error here? Record the expected contract for 30 and 31.",
+        "hints": [
+          "An input rejection is part of normal reporting.",
+          "Thirty is included."
+        ],
+        "answer": "Both expect exit 0. 30 yields slots 30 and 31 yields invalid, with empty stderr in both."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, use 0–9 and save one minimal input with a suffix, a valid boundary and its outer neighbour.",
         "criteria": [
           "For example, 9x gives invalid, 9 gives slots 9 and 10 gives invalid. The log records exact stdin bytes, stdout and status for every run."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · regression tests for two independent faults",
+      "goal": "Isolate a parsing defect from an upper-bound defect. Retain the same fixtures and record stdout, stderr, and exit status before and after fixing them.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Read its first-line contract: integer 10–18, optional sign and surrounding whitespace, at most 63 bytes before LF. Reject suffixes and out-of-range values.",
+        "Before editing, write expectations for 12x and 18. The first should produce parse-rejected and the second accepted. Run the starter and record actual stdout, stderr, and exit code before locating the first divergence.",
+        "Repair complete-line parsing first. Repeat 12x and valid ' 12 '. Then fix the upper bound and rerun the exact same 18, 19, and 17 cases.",
+        "Check 9 and 10, a whitespace-only line, and the admitted upper limit without LF. For each rejection identify whether parsing produced an integer before the range check.",
+        "Run the whole suite after fixing. If a native instrumented build is available, record it separately with the actual inputs. Browser checks verify the input/output contract."
+      ],
+      "evidence": [
+        "Save both original failures and observations after fixing each one.",
+        "Keep the same inputs before and after, with separate stdout, stderr, and exit code columns.",
+        "State which tests prove whitespace handling and adjacent valid inputs still work."
+      ],
+      "check": "12x gives invalid on stdout and parse-rejected on stderr. 18 gives slots 18 and accepted. 19 gives invalid and range-rejected. All three exit with status zero.",
+      "criteria": [
+        "For valid input write slots N to stdout and accepted to stderr, with code zero.",
+        "For a malformed line write invalid to stdout and parse-rejected to stderr. A parsed number outside the range uses range-rejected instead. Both exit with code zero.",
+        "Each output is one line ending in LF. Ignore all lines after the first."
+      ],
+      "hint": "The suffix check belongs in read_value. The range accepts 18 itself, so main should reject a value strictly above 18.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        /* TODO: reject leftover bytes before returning a parsed integer. */\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value)) {\n        puts(\"invalid\");\n        fputs(\"parse-rejected\\n\", stderr);\n        return 0;\n    }\n    if (value < 10 || value >= 18 /* TODO: the limit is inclusive. */) {\n        puts(\"invalid\");\n        fputs(\"range-rejected\\n\", stderr);\n        return 0;\n    }\n    printf(\"slots %ld\\n\", value);\n    fputs(\"accepted\\n\", stderr);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "12x\n",
+      "cases": [
+        {
+          "label": "Minimal invalid suffix",
+          "input": "12x\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Inclusive upper limit",
+          "input": "18\n",
+          "output": "slots 18\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Above the upper limit",
+          "input": "19\n",
+          "output": "invalid\n",
+          "stderr": "range-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Below the lower limit",
+          "input": "9\n",
+          "output": "invalid\n",
+          "stderr": "range-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Lower limit",
+          "input": "10\n",
+          "output": "slots 10\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Upper neighbor inside range",
+          "input": "17\n",
+          "output": "slots 17\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Sign and whitespace",
+          "input": " \t+12 \t\n",
+          "output": "slots 12\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Valid EOF without LF",
+          "input": "18",
+          "output": "slots 18\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty line",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Long line with spaces",
+          "input": "12                                                              \n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Embedded zero byte",
+          "input": "1\u00008\n",
+          "output": "invalid\n",
+          "stderr": "parse-rejected\n",
+          "exitCode": 0
+        },
+        {
+          "label": "Ignore later lines",
+          "input": "12\nanything\n",
+          "output": "slots 12\n",
+          "stderr": "accepted\n",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    long value;\n    if (!read_value(&value)) {\n        puts(\"invalid\");\n        fputs(\"parse-rejected\\n\", stderr);\n        return 0;\n    }\n    if (value < 10 || value > 18) {\n        puts(\"invalid\");\n        fputs(\"range-rejected\\n\", stderr);\n        return 0;\n    }\n    printf(\"slots %ld\\n\", value);\n    fputs(\"accepted\\n\", stderr);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.pin-reproducible-regression",
@@ -308,5 +478,29 @@
       "c.distinguish-c17-diagnostics",
       "c.review-bounds-lifetime-conversion"
     ]
+  },
+  "teaching": {
+    "scene": "An operator found that a number with an extra letter can sometimes be accepted. Make a short record another person can use to reproduce the failure and verify the fix.",
+    "predict": {
+      "prompt": "The example receives 7x followed by LF. What part does strtol convert? What stops the remaining processing, and what will stdout contain?",
+      "answer": "strtol consumes 7 and leaves end at x. The x is neither whitespace nor the end of the string. read_value rejects the input, and main prints invalid."
+    },
+    "apply": {
+      "prompt": "Make a pair with the number 12 and a plus sign: put the sign before the number on one line and after it on the other. Add LF to both. Which new input catches a version that checks only the numeric prefix?",
+      "answer": "+12 parses through the end of the line, so the output is 12. After 12+, end is left at the plus sign, so the answer should be invalid. A version that accepts a numeric prefix would incorrectly also print 12 for the second line."
+    },
+    "practice": {
+      "strategy": "Preserve the exact input 12x followed by LF and record stdout, stderr, and exit status. After the fix, use the same bytes and add a valid control with 12 and permitted whitespace.",
+      "diagnosis": "If both cases are rejected after the change, check whether the parser still permits trailing whitespace. If it accepts 12 3, inspect the end-of-string check after skipping whitespace."
+    },
+    "syntax": {
+      "termId": "regression-case",
+      "form": "long value = strtol(line, &end, 10);\n/* Check whether a number was consumed and inspect its suffix. */",
+      "example": "while (isspace((unsigned char)*end)) {\n    ++end;\n}\nif (*end != '\\0') {\n    return 0;\n}",
+      "explanation": "strtol consumes the numeric prefix and reports where it stopped. The check after skipping whitespace enforces the contract for the rest of the line.",
+      "mistake": "A successful example alone does not reproduce the original defect. Keep the original failing input alongside a control that must remain accepted.",
+      "application": "Keep the original failure as a reproducible test. After editing rerun it alongside independent valid-input controls."
+    },
+    "focus": "    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;"
   }
 }

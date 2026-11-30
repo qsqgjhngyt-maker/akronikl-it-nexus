@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.dataclass",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Data classes and dataclass",
+  "goal": "Declare a record with dataclass, choose comparison fields and create independent mutable fields.",
+  "prerequisites": [
+    {
+      "text": "Understand the distinct roles of __init__, __eq__ and __repr__.",
+      "lessonId": "python.object-equality-repr"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-dataclass",
+      "term": "Data class",
+      "aliases": [
+        "dataclass",
+        "field",
+        "default_factory",
+        "compare"
+      ],
+      "definition": "dataclass generates common methods from annotated fields.",
+      "simple": "dataclass generates common methods from annotated fields.",
+      "purpose": "Declare a record with dataclass, choose comparison fields and create independent mutable fields.",
+      "conditions": "Use default_factory for mutable fields and compare=False to exclude fields from equality.",
+      "form": "@dataclass\nclass Ticket:\n    zone: str\n    seat: int",
+      "example": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+      "breakdown": [
+        "Annotations specify fields and their order.",
+        "With the defaults the decorator generates __init__, __repr__ and __eq__."
+      ],
+      "observation": "Ticket(zone='A', seat=7)\nTrue",
+      "mistake": "An items: list = [] default is rejected as mutable. Use a list factory instead.",
+      "lessons": [
+        "python.dataclass"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "dataclasses module",
+        "url": "https://docs.python.org/3.12/library/dataclasses.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A decorator adds common methods from declared fields",
+      "paragraphs": [
+        "@dataclass processes the class definition. By default annotated fields participate in __init__, repr and equality. Their declaration order is preserved.",
+        "seat: int documents the intended type. The generated initializer does not validate it. Validate the input yourself and use field(default_factory=...) for mutable defaults."
+      ]
+    },
+    {
+      "id": "fields",
+      "title": "Declare data and get methods",
+      "paragraphs": [
+        "Identify where the displayed field names come from."
+      ],
+      "code": {
+        "source": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+        "stdin": "",
+        "output": "Ticket(zone='A', seat=7)\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Annotations specify fields and their order.",
+        "With the defaults the decorator generates __init__, __repr__ and __eq__.",
+        "The annotations zone and seat declare fields. @dataclass uses them to generate initialization, representation, and equality, so equal values rather than identity determine the match. The first line exposes field names, and the separate Ticket('A', 7) records compare True."
+      ]
+    },
+    {
+      "id": "factory",
+      "title": "Start each list separately",
+      "paragraphs": [
+        "Add a value to only the first cart."
+      ],
+      "code": {
+        "source": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    items: list = field(default_factory=list)\n\nleft, right = Cart(), Cart()\nleft.items.append('pen')\nprint(left.items, right.items)\n",
+        "stdin": "",
+        "output": "['pen'] []\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "default_factory=list calls list on each new Cart.",
+        "The lists have independent state.",
+        "default_factory stores list to call separately for each Cart created without an explicit list. Appending pen changes the left cart only; the right stays empty. `default_factory=list` supplies the function, not a prebuilt list."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "An items: list = [] default is rejected as mutable. Use a list factory instead.",
+        "Ticket('A', '7') stores a string. Pass int(input()) or add your own validation.",
+        "If a field unexpectedly stops affecting equality, check its compare option independently of representation. If lists share state, inspect the factory and whether the caller explicitly supplied the same list twice."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Exclude a field from equality",
+      "paragraphs": [
+        "Add note: str = field(default='', compare=False) to Ticket. Compare Ticket('A', 7, 'old') with Ticket('A', 7, 'new').",
+        "Equality stays True because it uses only zone and seat."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Does seat: int guarantee that the field stores an int?",
+      "feedback": "No. Your code converts or validates values.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How do you give each instance a fresh list?",
+      "correct": 1,
+      "options": [
+        "items: list = []",
+        "items: list = field(default_factory=list)",
+        "items: list = field(default_factory=list())"
+      ],
+      "feedback": [
+        "A mutable default is rejected.",
+        "The field receives a callable factory.",
+        "list() produces a list immediately; a factory must be callable later."
+      ],
+      "recall": "factory"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does compare=False keep note stored in the object?",
+      "feedback": "compare=False excludes note from generated equality only. The field remains accessible on an instance. Two records with equal codes and different notes compare equal, while both notes remain readable.",
+      "recall": "transfer"
+    }
+  ],
+  "skill": {
+    "id": "python.dataclass-skill",
+    "prerequisites": [
+      "python.object-equality-repr"
+    ]
+  },
+  "teaching": {
+    "scene": "A seating log stores zone and number. Handwritten methods repeat the field definitions. dataclass can shorten that code. See which rules it generates and how to adjust one.",
+    "predict": {
+      "prompt": "Does == match two Tickets with the same zone and seat?",
+      "answer": "Yes. The generated method compares fields of two records of the same type."
+    },
+    "syntax": {
+      "termId": "python-dataclass",
+      "form": "@dataclass\nclass Ticket:\n    zone: str\n    seat: int",
+      "example": "from dataclasses import dataclass\n\n@dataclass\nclass Ticket:\n    zone: str\n    seat: int\n\nfirst = Ticket('A', 7)\nsecond = Ticket('A', 7)\nprint(first)\nprint(first == second)\n",
+      "explanation": "dataclass generates common methods from annotated fields.",
+      "mistake": "An items: list = [] default is rejected as mutable. Use a list factory instead."
+    },
+    "practice": {
+      "strategy": "Separate required fields from defaults.",
+      "diagnosis": "Test converted input, equality and list independence in separate cases."
+    },
+    "apply": {
+      "prompt": "Add note: str = field(default='', compare=False) to Ticket. Compare Ticket('A', 7, 'old') with Ticket('A', 7, 'new').",
+      "answer": "Equality stays True because it uses only zone and seat."
+    },
+    "application": {
+      "prompt": "Add note: str = field(default='', compare=False) to Ticket. Compare Ticket('A', 7, 'old') with Ticket('A', 7, 'new').",
+      "answer": "Equality stays True because it uses only zone and seat.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.object-equality-repr",
+      "prompt": "Which useful methods did we write by hand?",
+      "answer": "We initialized fields, compared values and defined repr."
+    },
+    "bridge": {
+      "lessonId": "python.object-invariants",
+      "prompt": "Next enforce rules that must remain true after actions.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.dataclass.task-1",
+    "title": "Declare an item record",
+    "task": "Complete a data class Item with name and count. Build an instance and print its fields.",
+    "hint": "Add the decorator and annotations.",
+    "hints": [
+      "Add the decorator and annotations.",
+      "Convert the count explicitly.",
+      "Check count=0."
+    ],
+    "criteria": [
+      "Construction keeps the text and integer. Zero count and a name with spaces are valid."
+    ],
+    "steps": [],
+    "input": "An item name and a nonnegative integer on two lines.",
+    "output": "The name and count on separate lines.",
+    "constraints": "Preserve field order name, count.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    pass\n\nitem = Item(input(), int(input()))\nprint(item.name)\nprint(item.count)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "fields",
+    "stdin": "tape\n7\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "tape\n7\n",
+        "output": "tape\n7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "empty box\n0\n",
+        "output": "empty box\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "Клей\n2\n",
+        "output": "Клей\n2\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.dataclass.task-1",
+      "title": "Declare an item record",
+      "task": "Complete a data class Item with name and count. Build an instance and print its fields.",
+      "hint": "Add the decorator and annotations.",
+      "hints": [
+        "Add the decorator and annotations.",
+        "Convert the count explicitly.",
+        "Check count=0."
+      ],
+      "criteria": [
+        "Construction keeps the text and integer. Zero count and a name with spaces are valid."
+      ],
+      "steps": [],
+      "input": "An item name and a nonnegative integer on two lines.",
+      "output": "The name and count on separate lines.",
+      "constraints": "Preserve field order name, count.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass\n\n@dataclass\nclass Item:\n    pass\n\nitem = Item(input(), int(input()))\nprint(item.name)\nprint(item.count)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "tape\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tape\n7\n",
+          "output": "tape\n7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "empty box\n0\n",
+          "output": "empty box\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "Клей\n2\n",
+          "output": "Клей\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-2",
+      "title": "Repair the default list",
+      "task": "Fix the class. Add an entry to the first list and print that entry and the length of the second list.",
+      "hint": "A list needs a factory.",
+      "hints": [
+        "A list needs a factory.",
+        "Pass list without parentheses.",
+        "A blank input is still one item."
+      ],
+      "criteria": [
+        "Append to the first cart only. The second still has length 0, even if the first stored label is an empty string."
+      ],
+      "steps": [],
+      "input": "One item line, possibly empty.",
+      "output": "The item on the first line, 0 on the second.",
+      "constraints": "The two instances must have independent lists.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass, field\n\n@dataclass\nclass Cart:\n    items: list = []\n\nleft, right = Cart(), Cart()\nleft.items.append(input())\nprint(left.items[0])\nprint(len(right.items))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "factory",
+      "stdin": "pen\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "pen\n",
+          "output": "pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "blue pen\n",
+          "output": "blue pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-3",
+      "title": "Compare codes independently of notes",
+      "task": "Compare two cards by code while ignoring notes. Print True or False.",
+      "hint": "Read note from input.",
+      "hints": [
+        "Read note from input.",
+        "Set compare=False on the field.",
+        "Equal codes still match with different notes."
+      ],
+      "criteria": [
+        "Equality uses the case-sensitive code, and the note remains stored separately."
+      ],
+      "steps": [],
+      "input": "Two pairs of lines: code and note.",
+      "output": "One Boolean.",
+      "constraints": "Compare codes exactly.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from dataclasses import dataclass, field\n\n@dataclass\nclass Card:\n    code: str\n    note: str\n\nprint(Card(input(), input()) == Card(input(), input()))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "doc\nleft\ndoc\nright\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "doc\nleft\ndoc\nright\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "Doc\nleft\ndoc\nleft\n",
+          "output": "False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "a-1\n\na-1\n\n",
+          "output": "True\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.dataclass.task-4",
+      "title": "Calculate from a data record",
+      "task": "Build a dataclass for an item and add a total method. Multiply unit price by quantity and print name and cost.",
+      "hint": "Declare fields in input order.",
+      "hints": [
+        "Declare fields in input order.",
+        "Define the method after the fields.",
+        "Test zero price and zero count."
+      ],
+      "criteria": [
+        "The method multiplies price and count fields. A zero factor yields zero while keeping the name."
+      ],
+      "steps": [],
+      "input": "Name, nonnegative price and quantity on three lines.",
+      "output": "Name and cost on separate lines.",
+      "constraints": "Keep price and count as integers.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "washers\n7\n8\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "washers\n7\n8\n",
+          "output": "washers\n56\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "blank label\n0\n4\n",
+          "output": "blank label\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "pen\n2\n0\n",
+          "output": "pen\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

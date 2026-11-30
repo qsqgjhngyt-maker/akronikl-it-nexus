@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-methods",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Объекты и классы",
+  "locale": "ru",
+  "title": "Методы, запросы и изменение состояния",
+  "goal": "Вызовите метод нужного экземпляра и отделите изменение от запроса состояния.",
+  "prerequisites": [
+    {
+      "text": "Сохранять исходное состояние в полях через self.",
+      "lessonId": "python.constructor-self"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-bound-method",
+      "term": "Метод экземпляра",
+      "aliases": [
+        "method",
+        "self",
+        "query",
+        "метод"
+      ],
+      "definition": "Вызов через объект передаёт этот объект параметру self.",
+      "simple": "Вызов через объект передаёт этот объект параметру self.",
+      "purpose": "Вызовите метод нужного экземпляра и отделите изменение от запроса состояния.",
+      "conditions": "Следите отдельно за возвращаемым значением и полями после вызова.",
+      "form": "stock.add(3)",
+      "example": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+      "breakdown": [
+        "При stock.add(3) self — stock; amount равен 3.",
+        "Второй вызов начинает с 7, потому что первый записал состояние в поле."
+      ],
+      "observation": "7\n9",
+      "mistake": "Если следующий вызов видит старое количество, поищите присваивание локальной переменной вместо self.count.",
+      "lessons": [
+        "python.object-methods"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Объекты методов",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#method-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Метод получает экземпляр первым аргументом",
+      "paragraphs": [
+        "Вызов bin.add(2) передаёт bin в self, а 2 в amount. Среди входов для метода уже есть состояние выбранного объекта.",
+        "Метод изменения записывает новый self.count. Метод-запрос возвращает результат из текущих полей без присваивания. Перед вызовом определите, что должно измениться."
+      ]
+    },
+    {
+      "id": "update",
+      "title": "От команды к состоянию",
+      "paragraphs": [
+        "Проследите два вызова метода после начального числа 4."
+      ],
+      "code": {
+        "source": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+        "stdin": "",
+        "output": "7\n9\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "При stock.add(3) self — stock; amount равен 3.",
+        "Второй вызов начинает с 7, потому что первый записал состояние в поле.",
+        "Когда вызывается stock.add(3), self указывает на stock, а amount равно 3. `self.count += amount` записывает 7 в объект. Следующий вызов начинает с нового состояния 7 и сохраняет 9, поэтому два вывода отличаются."
+      ]
+    },
+    {
+      "id": "query",
+      "title": "Запрос, который не меняет количество",
+      "paragraphs": [
+        "Предскажите count после вызова seats_left."
+      ],
+      "code": {
+        "source": "class Booking:\n    def __init__(self, count):\n        self.count = count\n\n    def seats_left(self, capacity):\n        return capacity - self.count\n\nentry = Booking(3)\nprint(entry.seats_left(8))\nprint(entry.count)\n",
+        "stdin": "",
+        "output": "5\n3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "seats_left только вычисляет число и возвращает его.",
+        "В методе не присваивается новое значение self.count.",
+        "В seats_left аргумент capacity даёт 8 и читается self.count = 3. Выражение возвращает 5, но поле не переназначается. Второй print по-прежнему показывает 3. Это различает запрос состояния и его изменение."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "Если следующий вызов видит старое количество, поищите присваивание локальной переменной вместо self.count.",
+        "Если `print(stock.add(3))` показывает None, этот метод меняет поле, но ничего не возвращает. Печатайте поле или вызов запроса.",
+        "Если первый вычисленный итог верен, но второй снова начинает с исходного значения, вычисление могло уйти только в return или локальную переменную. Запишите поле до вызова, возвращаемый результат и поле после вызова отдельно."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Разделите действие и просмотр",
+      "paragraphs": [
+        "Добавьте к Bin метод total, который возвращает self.count. Поменяет ли два последовательных вызова total сохранённый запас?",
+        "В обоих случаях возвращается одно число, состояние не меняется."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Что получает self в вызове left.add(5)?",
+      "feedback": "self получает ссылку на объект, связанный с left. Число 5 идёт в amount; поэтому запись в self.count меняет поле left, а не другого экземпляра.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Что вернёт Bin(4).add(3) из примера?",
+      "correct": 0,
+      "options": [
+        "None",
+        "7",
+        "3"
+      ],
+      "feedback": [
+        "В коде нет return со значением.",
+        "7 останется в поле count.",
+        "3 — входной amount."
+      ],
+      "recall": "update"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Как доказать, что seats_left не меняет count?",
+      "feedback": "Вызов seats_left с вместимостью 8 даёт 5 при count=3. После этого прочитайте count напрямую: он должен остаться 3. Повтор с другой вместимостью меняет результат запроса, но сохраняет то же состояние.",
+      "recall": "query"
+    }
+  ],
+  "skill": {
+    "id": "python.object-methods-skill",
+    "prerequisites": [
+      "python.constructor-self"
+    ]
+  },
+  "teaching": {
+    "scene": "На складе поступление увеличивает запас, а запрос остатка только показывает число. Если отчёт случайно меняет запас, цифрам нельзя доверять.",
+    "predict": {
+      "prompt": "Что напечатает первый пример после add(2)?",
+      "answer": "9. Поле уже содержит 7 после первого вызова."
+    },
+    "syntax": {
+      "termId": "python-bound-method",
+      "form": "stock.add(3)",
+      "example": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+      "explanation": "Вызов через объект передаёт этот объект параметру self.",
+      "mistake": "Если следующий вызов видит старое количество, поищите присваивание локальной переменной вместо self.count."
+    },
+    "practice": {
+      "strategy": "Запишите таблицу с полями до и после каждого метода.",
+      "diagnosis": "У запроса проверьте результат и повторный вызов на том же состоянии."
+    },
+    "apply": {
+      "prompt": "Добавьте к Bin метод total, который возвращает self.count. Поменяет ли два последовательных вызова total сохранённый запас?",
+      "answer": "В обоих случаях возвращается одно число, состояние не меняется."
+    },
+    "application": {
+      "prompt": "Добавьте к Bin метод total, который возвращает self.count. Поменяет ли два последовательных вызова total сохранённый запас?",
+      "answer": "В обоих случаях возвращается одно число, состояние не меняется.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.constructor-self",
+      "prompt": "Для чего в __init__ пишут self.count?",
+      "answer": "Чтобы сохранённое значение оставалось доступно методам объекта."
+    },
+    "bridge": {
+      "lessonId": "python.object-composition",
+      "prompt": "Следующая модель объединит в одном объекте несколько частей.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-methods.task-1",
+    "title": "Увеличьте запас",
+    "task": "Добавьте к исходному запасу одну партию вызовом add. Напечатайте итог.",
+    "hint": "Передайте партию аргументом.",
+    "hints": [
+      "Передайте партию аргументом.",
+      "Прочитайте поле после вызова.",
+      "Для добавки 0 итог прежний."
+    ],
+    "criteria": [
+      "Поставка увеличивает поле существующего объекта. Нулевая поставка оставляет исходное число."
+    ],
+    "steps": [],
+    "input": "Два неотрицательных целых по строке.",
+    "output": "Итоговый запас.",
+    "constraints": "Меняйте count через метод.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        pass\n\nstock = Bin(int(input()))\nstock.add(int(input()))\nprint(stock.count)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "update",
+    "stdin": "4\n3\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "4\n3\n",
+        "output": "7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "0\n5\n",
+        "output": "5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "9\n0\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-methods.task-1",
+      "title": "Увеличьте запас",
+      "task": "Добавьте к исходному запасу одну партию вызовом add. Напечатайте итог.",
+      "hint": "Передайте партию аргументом.",
+      "hints": [
+        "Передайте партию аргументом.",
+        "Прочитайте поле после вызова.",
+        "Для добавки 0 итог прежний."
+      ],
+      "criteria": [
+        "Поставка увеличивает поле существующего объекта. Нулевая поставка оставляет исходное число."
+      ],
+      "steps": [],
+      "input": "Два неотрицательных целых по строке.",
+      "output": "Итоговый запас.",
+      "constraints": "Меняйте count через метод.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        pass\n\nstock = Bin(int(input()))\nstock.add(int(input()))\nprint(stock.count)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "update",
+      "stdin": "4\n3\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n3\n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n5\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "9\n0\n",
+          "output": "9\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-2",
+      "title": "Почините два вызова",
+      "task": "Исправьте метод, чтобы оба вызова сохранили изменения. Напечатайте результат после каждого.",
+      "hint": "Возвращённое значение уже вычисляется.",
+      "hints": [
+        "Возвращённое значение уже вычисляется.",
+        "Сохраняйте новое значение в объекте.",
+        "Второй вызов должен начать с результата первого."
+      ],
+      "criteria": [
+        "После двух вызовов для 4, 3, 2 поля дают 7 и 9. Второй вызов использует новое состояние."
+      ],
+      "steps": [],
+      "input": "Начало и две добавки, по целому на строку.",
+      "output": "Два результата, по одному на строку.",
+      "constraints": "Добавки неотрицательны.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Counter:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        return self.count + amount\n\ncounter = Counter(int(input()))\nprint(counter.add(int(input())))\nprint(counter.add(int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "4\n3\n2\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "4\n3\n2\n",
+          "output": "7\n9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n0\n5\n",
+          "output": "0\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "12\n2\n0\n",
+          "output": "14\n14\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-3",
+      "title": "Два запроса о местах",
+      "task": "По числу занятых мест и двум вместимостям напечатайте доступные места для каждой схемы, затем число занятых.",
+      "hint": "Метод принимает вместимость, но не хранит её.",
+      "hints": [
+        "Метод принимает вместимость, но не хранит её.",
+        "Верните разность.",
+        "Напоследок повторно выведите поле."
+      ],
+      "criteria": [
+        "Два результата зависят от вместимости, но последним печатается прежнее booked."
+      ],
+      "steps": [],
+      "input": "Три неотрицательных целых по одному: занято и две вместимости не меньше занятого.",
+      "output": "Три числа на отдельных строках.",
+      "constraints": "Состояние Booking не меняйте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Booking:\n    def __init__(self, count):\n        self.count = count\n\n    def seats_left(self, capacity):\n        pass\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "query",
+      "stdin": "3\n8\n9\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "3\n8\n9\n",
+          "output": "5\n6\n3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "5\n5\n8\n",
+          "output": "0\n3\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n0\n0\n",
+          "output": "0\n0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-4",
+      "title": "К счёту добавили время",
+      "task": "Создайте два счётчика минут. По номеру 1 или 2 вызовите изменение одного, затем запросите оба итога.",
+      "hint": "Храните счётчики как два объекта.",
+      "hints": [
+        "Храните счётчики как два объекта.",
+        "Вызовите изменение только у выбранного.",
+        "Проверяйте оба номера выбора и нулевую добавку."
+      ],
+      "criteria": [
+        "Начисление для одного аккаунта не меняет второй. В обеих ветвях вывод сохраняет исходный порядок аккаунтов."
+      ],
+      "steps": [],
+      "input": "Два начальных значения, номер счётчика и добавка, по целому на строку.",
+      "output": "Два итога через пробел в исходном порядке.",
+      "constraints": "Начало и добавка неотрицательны.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: define a minute account.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "7\n9\n1\n4\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "7\n9\n1\n4\n",
+          "output": "11 9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "7\n9\n2\n4\n",
+          "output": "7 13\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "0\n4\n2\n0\n",
+          "output": "0 4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

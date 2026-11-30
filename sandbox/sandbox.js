@@ -13,6 +13,10 @@ export const runtimeRouter=new NexusRuntimeRouter(sandboxProviders);
 
 export async function pickProvider(input='',options={}){
   const request=normalizeRuntimeRequest(typeof input==='string'?{languageId:options.languageId||'cpp',source:input}:input);
+  if(request.languageId==='python'){
+    const {pythonRuntimeProvider}=await import('./providers/python-runtime.mjs');
+    return new NexusRuntimeRouter([pythonRuntimeProvider]).route(request);
+  }
   return runtimeRouter.route(request);
 }
 
@@ -179,6 +183,18 @@ export function createSandboxController({editor,stdin,output,engine,status,route
     }
   };
   const selfTest=async()=>{
+    if(language==='python'){
+      const request={languageId:'python',source:'print(6 * 7)'};
+      try{
+        const route=await pickProvider(request), result=await route.provider.run(route.request);
+        if(result.stdout!=='42\n')throw Error('PYTHON_SELF_TEST_FAILED');
+        setRouteInfo(route);setRuntimeState('ok',en?'Python check passed':'Проверка Python пройдена');
+        output.textContent=result.stdout;return {ok:true,route,result};
+      }catch(error){
+        setRuntimeState('bad',en?'Python check failed':'Проверка Python не пройдена');
+        output.textContent=error.message;throw error;
+      }
+    }
     clearRuntimeEvidence(codeStudio); // self-test компилирует не проект пользователя.
     lastErrorLine=null;codeStudio?.clearRuntimeDiagnostics?.();setRuntimeState('busy',en?'Runtime: self-test':'Runtime: самопроверка');setEngine('busy',en?'Nexus Runtime · self-test':'Nexus Runtime · самопроверка');output.className='output';output.textContent=en?'Testing routed runtime…':'Проверяем маршрутизируемую среду…';
     try{

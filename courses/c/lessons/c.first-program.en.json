@@ -48,6 +48,7 @@
       "id": "example",
       "title": "A queue display with quotation marks",
       "paragraphs": [
+        "First mark each literal boundary in the listing and write down which quotes you expect to see in the output. Check that prediction after running your own copy.",
         "Type the program into a new main.c. Predict the two lines of output, ignoring the delimiters of each literal."
       ],
       "code": {
@@ -85,6 +86,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "A literal, a character, and a finished line",
+      "paragraphs": [
+        "Read the skeleton from top to bottom: the header describes the library function, main marks the start and end of our execution, and the two puts statements are the actions. The outer quotes around the argument are not part of the value. To supply a quote as data, write a backslash followed by a quote.",
+        "The first line has two representations. In the source, the two characters around A are escaped. In the output, only the quotes themselves surround A. Then puts adds a newline. The second line has only outer quotes, so no quotes appear in its output.",
+        "Trace a mistake from the source to the output. An unescaped quote before A ends the literal too soon. The compiler then tries to read the following characters as separate program tokens. Its diagnostic may point near the letter even though the boundary is what needs fixing.",
+        "For a check, write the line the visitor should see separately from the corresponding puts argument. Count the printed quotes and the calls. Changing A to B changes the data but keeps the escaping rule and adds no new statement."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "When a quote ends the text too early",
       "paragraphs": [
@@ -97,7 +108,9 @@
       "title": "Print a new card of your own",
       "paragraphs": [
         "A new printer issues a three-line check-in card. It differs from the queue display in purpose, lettering, number and number of lines. Break the request into three independent calls.",
-        "If everything fits on one line, check how many puts calls you have and their arguments. Compare output character by character before opening the solution."
+        "If everything fits on one line, check how many puts calls you have and their arguments. Compare output character by character before opening the solution.",
+        "For a separate check, print Room 2 and Room \"2\" on two lines in a learning copy. Mark where quotes belong to the text before you run. Compare source and output character by character: the source contains delimiters the visitor never sees.",
+        "For the transfer use your three-line practice program: CHECK IN, Desk \"B\", Ticket 8. Leave CHECK IN and its first printing call in place. Change the desk and ticket number in the next two calls."
       ]
     }
   ],
@@ -226,6 +239,45 @@
     ],
     "exercises": [
       {
+        "title": "A label with one visible quote",
+        "task": "Use three calls to print Entry, Desk 5\", and Next. Exactly one quote follows 5 in the second line.",
+        "criteria": [
+          "Output has three lines.",
+          "Exactly one visible quote appears on the second line."
+        ],
+        "hints": [
+          "Keep the outer quotes in the source.",
+          "Use a backslash before the single inner quote."
+        ],
+        "answer": "The second line contains Desk 5 and one escaped quote. The closing literal delimiter follows it."
+      },
+      {
+        "title": "Two labels, different boundaries",
+        "task": "Make the first line Gate \"D\" and the second Gate E. Predict two quotes in the first and zero in the second.",
+        "criteria": [
+          "The first line has exactly two quotes.",
+          "Gate E has no quotes in the output."
+        ],
+        "hints": [
+          "Mark the data before entering the code.",
+          "The second line needs only the literal delimiters."
+        ],
+        "answer": "Escape two inner quotes in the first literal and none in the second. puts adds a newline in each case."
+      },
+      {
+        "title": "An accidental blank line",
+        "task": "In a learning copy append a \\n escape to the end of the example’s first label text. Compare the number of lines with the original.",
+        "criteria": [
+          "A blank line becomes visible after the first label.",
+          "Both sources of newlines are identified."
+        ],
+        "hints": [
+          "One newline is part of the value of the new literal.",
+          "Recall what puts adds after the text."
+        ],
+        "answer": "The first newline is supplied in the argument and puts appends the next one. Remove \\n from the argument if the blank line is unwanted."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Make a copy for a different desk. Print Desk \"C\" and Ticket 11 while leaving the first line alone. Explain why the number of lines stays the same.",
         "criteria": [
@@ -250,5 +302,29 @@
     "prerequisites": [
       "c.separate-build-run"
     ]
+  },
+  "teaching": {
+    "scene": "At a hall entrance, a sign displays a queue name in quotes and the next ticket number. Build both lines and check which quotation marks the visitor actually sees.",
+    "predict": {
+      "prompt": "The first puts source line contains backslashes next to A. Which characters are visible around A, and which message appears on the second line?",
+      "answer": "Inside the literal, each \\\" sequence encodes one quote. The visible lines are Queue \"A\" and Next: ticket 3. The outer quotation marks delimit the source text."
+    },
+    "apply": {
+      "prompt": "The check-in clerk needs Counter \"6\" on the first line and plain Counter 7 on the second. How many quotation marks will the visitor see on each line and how do the two call arguments differ?",
+      "answer": "The first line shows two quotation marks around 6. They are written as \\\" inside the first literal. The second line contains no printed quotes because its two outside quotes only delimit the literal."
+    },
+    "practice": {
+      "strategy": "Set up the header and main first. Add the three calls one at a time and build after adding the line with quotes.",
+      "diagnosis": "A build error near B can point to a literal closed too early. Inspect both literal delimiters and the escape before each printed quote."
+    },
+    "syntax": {
+      "termId": "escape",
+      "form": "puts(\"prefix \\\"mark\\\"\");",
+      "example": "puts(\"Line \\\"C\\\"\");",
+      "explanation": "The opening and closing `\"` delimit the literal. The `\\\"` sequences inside those delimiters encode the two visible double-quote characters.",
+      "mistake": "Outer quotes surround the argument. Printed double quotes inside that argument require `\\\"`.",
+      "application": "Escape quotes inside a string literal when the quotes must appear as part of the printed label."
+    },
+    "focus": "int main(void)\n{\n    puts(\"Queue \\\"A\\\"\");\n    puts(\"Next: ticket 3\");\n    return 0;\n}"
   }
 }

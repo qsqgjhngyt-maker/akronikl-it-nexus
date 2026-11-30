@@ -41,14 +41,16 @@
       "paragraphs": [
         "Two counters need the same increment. A pointer lets the program select a counter first and then use one shared assignment.",
         "In the declaration int *p, the asterisk is part of the declaration of a pointer. The expression *p dereferences p and accesses the object it points to. &value computes the address of the live variable value, which p stores after assignment.",
-        "Before access, establish which live object the pointer targets. In the example the initial assignment proves it. In the exercise the selection is checked before dereferencing."
+        "Before access, establish which live object the pointer targets. In the example the initial assignment proves it. In the exercise the selection is checked before dereferencing.",
+        "Draw three cells: value holding 8, a second counter with its own number, and p. Draw an arrow from p to value. In *p += 3, the number at the arrow's target changes. In p = &other, the arrow itself moves and both numbers stay put."
       ]
     },
     {
       "id": "example",
       "title": "One write and two ways to read it",
       "paragraphs": [
-        "Predict both output numbers. The stored integer changes and p continues to point to the same object."
+        "Predict both output numbers. The stored integer changes and p continues to point to the same object.",
+        "Read each expression aloud. 'Store an address in p' and 'write through p' change different objects. After the addition in the full example, ask which operation could change the number in value."
       ],
       "steps": [
         "The declaration of value creates an object holding 8.",
@@ -80,6 +82,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Follow the write to its object",
+      "paragraphs": [
+        "value holds 8 in its own storage. &value gives that location’s address. p points to value, so reading *p and reading value give the same number.",
+        "Before the addition, p points to value. *p += 3 changes value from 8 to 11. The address stored in p stays the same. Both displayed values are now 11.",
+        "Two counters are two objects. For selection 2 the starter wrongly sets selected to left. The correct addition then updates the wrong object. Track both the selected object and its new value.",
+        "A pointer must refer to a live object of a suitable type at the time of its access. Both counters exist in main throughout selection and update."
+      ]
     },
     {
       "id": "diagnostics",
@@ -276,6 +288,33 @@
     ],
     "exercises": [
       {
+        "title": "Two expressions, one slot",
+        "task": "For int count = 5; int *p = &count; *p += 2;, give count and *p. Which address changed?",
+        "hints": [
+          "&count obtains the live object’s address.",
+          "The addition writes to the object designated by *p."
+        ],
+        "answer": "Both readings are 7. p still holds &count."
+      },
+      {
+        "title": "Correct the selected pointer",
+        "task": "Run the starter for selection 2 and explain the result. Fix only the selection of selected, then retry 1 and 2.",
+        "hints": [
+          "Both branches currently select left.",
+          "For 2 only the right counter should change."
+        ],
+        "answer": "For 2 the starter prints 7 10. Assign &right in branch 2. Then 1 gives 7 10 and 2 gives 4 13."
+      },
+      {
+        "title": "Trace two successive actions",
+        "task": "For left = 4 and right = 10, trace selected = &left; *selected += 3; selected = &right; *selected += 3;. Give the two final values.",
+        "hints": [
+          "selected is reassigned after the first write.",
+          "Only later writes use the new target."
+        ],
+        "answer": "The results are 7 and 13. Reassigning the pointer does not undo the first write."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. Set the counters to 20 and -1 and the increment to 5. Predict and verify the result for selection 2, then restore your exercise code.",
         "criteria": [
@@ -290,5 +329,29 @@
       "c.array-index-range",
       "c.local-scope-lived-object"
     ]
+  },
+  "teaching": {
+    "scene": "A panel has two counters and one increment button. Select the address of the intended counter, then check both printed values to see which object received the write.",
+    "predict": {
+      "prompt": "value is 8 and p receives &value. What two numbers print after *p += 3? Where does p point afterward?",
+      "answer": "It prints 11 11. p first stores the address of value. *p denotes that same object, so adding 3 changes its integer from 8 to 11. The address held by p stays the same."
+    },
+    "apply": {
+      "prompt": "Two counters left and right hold 6 and 20. Work through p = &left, then *p += 2, then p = &right and *p += 3. What numbers are left, and which assignment changes p itself?",
+      "answer": "After the first write, left is 8. Changing the address makes p point at right and leaves the numbers alone. The next write gives 8 23. The assignment p = &right gives p its new value."
+    },
+    "practice": {
+      "strategy": "Before adding, mark the selected object in each allowed branch. Pick inputs for both branches and for rejection. Use the other number staying unchanged to verify which object received the write.",
+      "diagnosis": "If the addition ran once but the wrong number changed, put the arithmetic aside. Which object does selected refer to immediately before the write for this choice?"
+    },
+    "syntax": {
+      "termId": "indirection",
+      "form": "int *pointer = &object;\n*pointer = new_value;",
+      "example": "int count = 8;\nint *chosen = &count;\n*chosen += 3;",
+      "explanation": "& computes an address. In an expression, * denotes the object at a valid address. A write through * changes that object.",
+      "mistake": "With int *p = value, an integer is supplied where an address is needed. &value obtains the address of the live value object.",
+      "application": "Use a pointer when one shared update targets one of several objects chosen by validated input."
+    },
+    "focus": "    int value = 8;\n    int *p = &value;\n\n    *p += 3;\n    printf(\"%d %d\\n\", value, *p);"
   }
 }

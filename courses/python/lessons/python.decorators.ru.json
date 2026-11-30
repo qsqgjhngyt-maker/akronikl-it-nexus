@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-bridge-v1",
+  "id": "python.decorators",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Перебор и преобразования данных",
+  "locale": "ru",
+  "title": "Декораторы и обёртка функции",
+  "goal": "Передайте функцию в обёртку, сохраните аргументы и возвращаемое значение и проверьте имя через wraps.",
+  "prerequisites": [
+    {
+      "text": "Передавать функцию как значение, как при выборе ключа сортировки.",
+      "lessonId": "python.sorting-keys"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-decorators",
+      "term": "Декораторы и обёртка функции",
+      "aliases": [
+        "wrapper",
+        "decorator",
+        "wraps",
+        "functools",
+        "*args",
+        "**kwargs"
+      ],
+      "definition": "Декоратор строит новое вызываемое значение на основе исходной функции. wraps копирует сведения о ней, а обёртка задаёт поведение вызова.",
+      "simple": "Декоратор строит новое вызываемое значение на основе исходной функции. wraps копирует сведения о ней, а обёртка задаёт поведение вызова.",
+      "purpose": "Передайте функцию в обёртку, сохраните аргументы и возвращаемое значение и проверьте имя через wraps.",
+      "conditions": "Если после обёрнутого вызова печатается None, проверьте наличие return перед func(...). Отдельно проверьте, что возвращаемая функция, а не её результат, стоит после return wrapper.",
+      "form": "@wraps(func)\ndef wrapper(*args, **kwargs):\n    return func(*args, **kwargs)",
+      "example": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+      "breakdown": [
+        "Вызов crate_label проходит в wrapper.",
+        "wrapper печатает start и возвращает строку исходной функции.",
+        "wraps позволяет отдельно увидеть имя crate_label. Обёртка не хранит накопительные данные между вызовами."
+      ],
+      "observation": "start\ncrate-7\ncrate_label",
+      "mistake": "wraps не передаёт аргументы и не возвращает результат вместо вас. Сохраняйте kwargs и return там, где это требуется.",
+      "lessons": [
+        "python.decorators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "functools.wraps",
+        "url": "https://docs.python.org/3.12/library/functools.html#functools.wraps"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Общее действие возле расчёта",
+      "paragraphs": [
+        "Декоратор получает функцию и возвращает новую вызываемую обёртку. Запись @announce над def по смыслу связывает имя с announce(исходная_функция). Само тело обёртки запускается только при вызове.",
+        "Внутри wrapper передайте *args и **kwargs, чтобы сохранить позиционные и именованные аргументы. Верните то, что вернула исходная функция, если по договору значение не меняется.",
+        "functools.wraps переносит, среди прочего, имя и документацию исходной функции на обёртку. Он не восстанавливает аргументы или return автоматически: это работа тела wrapper."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Одна отметка на каждый вызов",
+      "paragraphs": [
+        "Какие строки появятся при crate_label(7)? Что меняется, если убрать wraps, но сохранить обёртку?"
+      ],
+      "code": {
+        "source": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+        "stdin": "",
+        "output": "start\ncrate-7\ncrate_label\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Вызов crate_label проходит в wrapper.",
+        "wrapper печатает start и возвращает строку исходной функции.",
+        "wraps позволяет отдельно увидеть имя crate_label. Обёртка не хранит накопительные данные между вызовами.",
+        "Запись @announce заменяет привязку crate_label результатом announce(crate_label) после определения. При вызове уже запускается wrapper: сначала печатает start, затем передаёт 7 исходной функции и возвращает строку crate-7. @wraps копирует имя, поэтому последний вывод crate_label, хотя вызов прошёл через wrapper."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Где теряются аргументы и результат",
+      "paragraphs": [
+        "Если после обёрнутого вызова печатается None, проверьте наличие return перед func(...). Отдельно проверьте, что возвращаемая функция, а не её результат, стоит после return wrapper.",
+        "Передача только *args теряет именованный параметр. Выберите опыт, где именованный аргумент отличается от значения по умолчанию.",
+        "Если служебное сообщение появилось, но основной вывод стал None, найдите потерянный return. Если вывод верен, но имя wrapper неожиданно видно в диагностике, проверьте wraps отдельно: метаданные и передача вызова проверяются разными наблюдениями."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Проверьте на другом входе",
+      "paragraphs": [
+        "Примените одну обёртку к двум малым функциям с разными аргументами. Запустите их по очереди. Проверьте две одинаковые отметки и разные результаты."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Как сохранить имя функции и результат?",
+      "options": [
+        "Только добавить wraps",
+        "Поставить wraps и вернуть результат func",
+        "Вызвать wrapper при определении"
+      ],
+      "correct": 1,
+      "feedback": [
+        "wraps сохраняет метаданные, но не создаёт return результата.",
+        "Верно. Метаданные и возврат проверяются отдельно.",
+        "Вызывать нужно после определения, с реальными аргументами."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "label(\"blue\", prefix=\"rack\") печатает ID-BLUE вместо RACK-BLUE. Где искать расхождение?",
+      "feedback": "Сравните `label('blue', prefix='rack')` напрямую и через wrapper. Если напрямую выходит RACK-BLUE, обёртка, вероятно, отбросила именованные аргументы и оставила значение prefix по умолчанию. Передайте исходному вызову и *args, и **kwargs.",
+      "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "Обёртка печатает start, но убрали return перед вызовом исходной функции. Что выдаст print(crate_label(7)) после start?",
+      "feedback": "Напечатает None: исходная строка была вычислена, но wrapper её не вернул. Метаданные от wraps могут при этом остаться верными.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.decorators-skill",
+    "prerequisites": [
+      "python.sorting-keys"
+    ]
+  },
+  "teaching": {
+    "scene": "В журнале упаковки перед каждой этикеткой нужен одинаковый маркер запуска. Функции уже считают своё значение; переписывать их нет необходимости.",
+    "predict": {
+      "prompt": "Какие строки появятся при crate_label(7)? Что меняется, если убрать wraps, но сохранить обёртку?",
+      "answer": "Печатаются start, crate-7, crate_label. Без wraps третья строка станет wrapper."
+    },
+    "syntax": {
+      "termId": "python-decorators",
+      "form": "@wraps(func)\ndef wrapper(*args, **kwargs):\n    return func(*args, **kwargs)",
+      "example": "from functools import wraps\n\ndef announce(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('start')\n        return func(*args, **kwargs)\n    return wrapper\n\n@announce\ndef crate_label(number):\n    return f'crate-{number}'\n\nprint(crate_label(7))\nprint(crate_label.__name__)\n",
+      "explanation": "Декоратор строит новое вызываемое значение на основе исходной функции. wraps копирует сведения о ней, а обёртка задаёт поведение вызова.",
+      "mistake": "wraps не передаёт аргументы и не возвращает результат вместо вас. Сохраняйте kwargs и return там, где это требуется."
+    },
+    "practice": {
+      "strategy": "Сначала напишите отдельную функцию и её тест. Затем добавьте обёртку и проверьте результат, вывод и имя по отдельности.",
+      "diagnosis": "wraps не передаёт аргументы и не возвращает результат вместо вас. Сохраняйте kwargs и return там, где это требуется."
+    },
+    "apply": {
+      "prompt": "label(\"blue\", prefix=\"rack\") печатает ID-BLUE вместо RACK-BLUE. Где искать расхождение?",
+      "answer": "Сравните `label('blue', prefix='rack')` напрямую и через wrapper. Если напрямую выходит RACK-BLUE, обёртка, вероятно, отбросила именованные аргументы и оставила значение prefix по умолчанию. Передайте исходному вызову и *args, и **kwargs."
+    },
+    "application": {
+      "prompt": "label(\"blue\", prefix=\"rack\") печатает ID-BLUE вместо RACK-BLUE. Где искать расхождение?",
+      "answer": "Сравните `label('blue', prefix='rack')` напрямую и через wrapper. Если напрямую выходит RACK-BLUE, обёртка, вероятно, отбросила именованные аргументы и оставила значение prefix по умолчанию. Передайте исходному вызову и *args, и **kwargs.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.sorting-keys",
+      "prompt": "В sorted(..., key=rule) в key передают число или функцию?",
+      "answer": "Передают функцию. Сортировка сама вызывает её для элементов."
+    }
+  },
+  "practice": {
+    "id": "python.decorators.task-1",
+    "title": "Сохраните результат после общей проверки",
+    "task": "Обёртка checked печатает checked один раз, затем вызывает boxes и возвращает её результат. Завершите возврат. Для неверной строки сам вызов не выполняется.",
+    "hint": "Функция boxes сама вычисляет результат.",
+    "hints": [
+      "Функция boxes сама вычисляет результат.",
+      "Вызов исходной функции уже есть в wrapper.",
+      "Чтобы число дошло до print, добавьте return перед вызовом."
+    ],
+    "criteria": [
+      "7 даёт checked и 14.",
+      "Неверный ввод не печатает checked.",
+      "Для валидного числа checked появляется один раз и затем идёт возвращённое число. Неверный ввод даёт только invalid."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "До запуска запишите вывод для первого контрольного входа."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Функция boxes сама вычисляет результат."
+      },
+      {
+        "where": "Code Studio",
+        "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+      }
+    ],
+    "input": "Первая строка, 1–2 цифры ASCII. Внешние пробелы допустимы.",
+    "output": "checked и удвоенное число на двух строках или только invalid.",
+    "constraints": "Сохраните @wraps и не храните счётчик.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\nfrom functools import wraps\n\ndef checked(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('checked')\n        func(*args, **kwargs)  # TODO: forward the result.\n    return wrapper\n\n@checked\ndef boxes(n):\n    return n * 2\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(boxes(int(raw)))\nelse:\n    print('invalid')\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "7\n",
+    "cases": [
+      {
+        "label": "Рабочее число",
+        "input": "7\n",
+        "output": "checked\n14\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ноль",
+        "input": "0\n",
+        "output": "checked\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Две цифры",
+        "input": "99\n",
+        "output": "checked\n198\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Неверная запись",
+        "input": "3x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.decorators.task-1",
+      "title": "Сохраните результат после общей проверки",
+      "task": "Обёртка checked печатает checked один раз, затем вызывает boxes и возвращает её результат. Завершите возврат. Для неверной строки сам вызов не выполняется.",
+      "hint": "Функция boxes сама вычисляет результат.",
+      "hints": [
+        "Функция boxes сама вычисляет результат.",
+        "Вызов исходной функции уже есть в wrapper.",
+        "Чтобы число дошло до print, добавьте return перед вызовом."
+      ],
+      "criteria": [
+        "7 даёт checked и 14.",
+        "Неверный ввод не печатает checked.",
+        "Для валидного числа checked появляется один раз и затем идёт возвращённое число. Неверный ввод даёт только invalid."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Функция boxes сама вычисляет результат."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая строка, 1–2 цифры ASCII. Внешние пробелы допустимы.",
+      "output": "checked и удвоенное число на двух строках или только invalid.",
+      "constraints": "Сохраните @wraps и не храните счётчик.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef checked(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print('checked')\n        func(*args, **kwargs)  # TODO: forward the result.\n    return wrapper\n\n@checked\ndef boxes(n):\n    return n * 2\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(boxes(int(raw)))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7\n",
+      "cases": [
+        {
+          "label": "Рабочее число",
+          "input": "7\n",
+          "output": "checked\n14\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ноль",
+          "input": "0\n",
+          "output": "checked\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Две цифры",
+          "input": "99\n",
+          "output": "checked\n198\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Неверная запись",
+          "input": "3x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.decorators.task-2",
+      "title": "Передайте именованный префикс",
+      "task": "Обёртка upper_result приводит возвращённую строку к верхнему регистру. Исправьте передачу именованного prefix в label.",
+      "hint": "Проверьте вызов label с префиксом rack.",
+      "hints": [
+        "Проверьте вызов label с префиксом rack.",
+        "Позиционные аргументы лежат в args, именованные в kwargs.",
+        "Вызовите func(*args, **kwargs) перед upper()."
+      ],
+      "criteria": [
+        "rack blue даёт RACK-BLUE.",
+        "Неверная строка не превращается в этикетку.",
+        "Именованный prefix доходит до исходной функции. Для rack blue требуется RACK-BLUE."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Проверьте вызов label с префиксом rack."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Два слова из латинских букв через пробелы: префикс и имя.",
+      "output": "PREFIX-NAME, либо invalid.",
+      "constraints": "У label prefix — именованный параметр.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef upper_result(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args).upper()\n    return wrapper\n\n@upper_result\ndef label(name, *, prefix='id'):\n    return f'{prefix}-{name}'\n\nparts = sys.stdin.readline().split()\nif len(parts) == 2 and all(part.isascii() and part.isalpha() for part in parts):\n    print(label(parts[1], prefix=parts[0]))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "rack blue\n",
+      "cases": [
+        {
+          "label": "Новый префикс",
+          "input": "rack blue\n",
+          "output": "RACK-BLUE\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Смешанный регистр",
+          "input": "pArT small\n",
+          "output": "PART-SMALL\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Только одно слово",
+          "input": "blue\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Цифра в префиксе",
+          "input": "a9 blue\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.decorators.task-3",
+      "title": "Верните имя и документацию",
+      "task": "В pass_result добавьте wraps. Обёрнутая report должна сохранить имя report и документацию items. Затем вызовите report для введённого числа и для 0.",
+      "hint": "Сравните __name__ и __doc__ заготовки.",
+      "hints": [
+        "Сравните __name__ и __doc__ заготовки.",
+        "Функция wraps уже импортирована.",
+        "Поставьте @wraps(func) непосредственно над def wrapper."
+      ],
+      "criteria": [
+        "Оба вызова независимы.",
+        "Имя и документация сохранены.",
+        "Имя report и строка документации items остаются видимыми. Оба вызова возвращают результат независимо."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "До запуска запишите вывод для первого контрольного входа."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Сравните __name__ и __doc__ заготовки."
+        },
+        {
+          "where": "Code Studio",
+          "action": "После правки сравните свой результат отдельно с граничным и обычным случаем."
+        }
+      ],
+      "input": "Первая строка, 1–2 цифры ASCII. Краевые пробелы пропускаются.",
+      "output": "Три строки: report items, items N, items 0. Для неверного ввода только invalid.",
+      "constraints": "Не переписывайте __name__ вручную. Не запоминайте предыдущий вызов.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nfrom functools import wraps\n\ndef pass_result(func):\n    # TODO: retain the wrapped function metadata.\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper\n\n@pass_result\ndef report(number):\n    \"\"\"items\"\"\"\n    return f'items {number}'\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and 1 <= len(raw) <= 2:\n    print(report.__name__, report.__doc__)\n    print(report(int(raw)))\n    print(report(0))\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Обычное число",
+          "input": "5\n",
+          "output": "report items\nitems 5\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Два нулевых вызова",
+          "input": "0\n",
+          "output": "report items\nitems 0\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Две цифры",
+          "input": "12\n",
+          "output": "report items\nitems 12\nitems 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой ввод",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

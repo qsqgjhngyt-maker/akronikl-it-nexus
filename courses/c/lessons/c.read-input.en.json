@@ -51,7 +51,8 @@
         "A charging rack accepts between 1 and 48 cells. An operator enters a line and might accidentally append a unit or press Enter without supplying data. Separate reading a record, recognising a number and checking the rule for the rack.",
         "A 64-byte buffer holds 63 text bytes and a terminating null byte. The newline is consumed but not stored. A line that exceeds capacity is rejected as a whole, even if its prefix would be valid.",
         "READ_OK, READ_END and READ_BAD mean “value ready”, “no new record” and “record rejected”. The library uses end as a bookmark in the string. The later pointers module explains its representation.",
-        "The read_line and read_integer functions are provided. Follow the result from the line to the number and its remainder, then to the range check and status. In main, decide what to print for each status."
+        "The read_line and read_integer functions are provided. Follow the result from the line to the number and its remainder, then to the range check and status. In main, decide what to print for each status.",
+        "Each validation answers a separate question. `end == line` detects missing digits, the range checks the value, and the tail check detects extra text. A range check alone gives no information about the tail."
       ]
     },
     {
@@ -59,7 +60,8 @@
       "title": "A valid cell count",
       "paragraphs": [
         "The input contains a space and a tab before 18 and a space after it. Trace this input in the listing and predict what will be stored in cells.",
-        "read_line limits and records bytes. strtol reads a decimal integer and marks the position after the digits. Only after all checks does read_integer store the integer and return READ_OK."
+        "read_line limits and records bytes. strtol reads a decimal integer and marks the position after the digits. Only after all checks does read_integer store the integer and return READ_OK.",
+        "First trace only strtol: the number it finds and where the digits end. Then open the full program. read_line reads the whole record. After resetting errno, the program converts the number and checks for conversion errors and the rack's range. Only then does it inspect the tail and store the value in cells."
       ],
       "code": {
         "language": "c",
@@ -97,6 +99,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "When a line becomes an integer",
+      "paragraphs": [
+        "The output cells 18 came from a record with a space and a tab. The helper first read the raw line, then parsed the numeric part, and assigned cells only after checking the range. Distinguish three levels: what the user sent, what parsing recognized, and what became a valid value for this task.",
+        "Leading whitespace can be accepted, but the rest of the line cannot be ignored. In 12C the prefix 12 can be parsed, yet C violates the whole-line contract. In 12 13 the second token causes the same problem. For +5 with surrounding whitespace, only the allowed delimiters remain.",
+        "No input and a line with no number are different read events: end-of-stream arrives without a record, while an empty line has already been read. Both yield invalid in this task. A later collection may legitimately end with no measurements. Do not substitute 0 for an unreadable number: that would change its meaning.",
+        "Large inputs can exceed the permissible range before value is used. The supplied helper uses C string conversion and an explicit tail check. Reading the first number does not certify the whole line. This differs from merely extracting a token with a C++ input stream."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "The number parses but the record fails",
       "paragraphs": [
@@ -110,7 +122,8 @@
       "title": "Separate numeric syntax from the input contract",
       "paragraphs": [
         "Trace the listing again with 0 in place of 18. The numeric syntax still parses, but the rack rule rejects zero.",
-        "A blank record differs from an empty stream. Both produce invalid here, but in an empty stream the program has not read a record."
+        "A blank record differs from an empty stream. Both produce invalid here, but in an empty stream the program has not read a record.",
+        "In the practice task the number can be negative. Test a valid negative reading, the same reading with a letter suffix, and an out-of-range reading separately. The latter two both print invalid for different reasons."
       ]
     }
   ],
@@ -216,6 +229,43 @@
       }
     ],
     "exercises": [
+      {
+        "title": "Three spellings of 5",
+        "task": "Compare 5, +5 with surrounding whitespace, and 5C. For each line record what numerical prefix is recognized and the final output.",
+        "criteria": [
+          "The first two produce temperature 5, the third produces invalid."
+        ],
+        "hints": [
+          "A sign and whitespace at the end are allowed.",
+          "A letter after the number is not a delimiter."
+        ],
+        "answer": "All three prefixes represent 5, but only the first two full lines meet the contract."
+      },
+      {
+        "title": "One side of the boundary",
+        "task": "Run -40, -41, 60, and 61. Explain why rounding or clamping would violate the task.",
+        "criteria": [
+          "-40 and 60 are accepted; -41 and 61 are rejected."
+        ],
+        "hints": [
+          "Both boundary values are included.",
+          "The criterion is acceptance or rejection without modifying the value."
+        ],
+        "answer": "The closed interval from -40 through 60 is valid. The adjacent values outside it produce only invalid."
+      },
+      {
+        "title": "Demonstrate that the tail is checked",
+        "task": "Choose two runs with the same first number, one followed by a tab and the other by a second number. Record the observable difference.",
+        "criteria": [
+          "For example, 3 followed by a tab gives temperature 3; 3 0 gives invalid.",
+          "The explanation identifies the surplus token."
+        ],
+        "hints": [
+          "The check starts just after parsing the first integer.",
+          "After skipping whitespace, the record must end."
+        ],
+        "answer": "The tab is skipped as whitespace. The second record still contains the token 0, so the end of the line has not been reached."
+      },
       {
         "title": "Transfer a boundary check",
         "task": "Give a line containing -1 that is rejected because of its tail, then a line with the same number that is accepted. Explain the difference.",
@@ -370,5 +420,29 @@
     "prerequisites": [
       "c.integer-quotient-remainder"
     ]
+  },
+  "teaching": {
+    "scene": "An operator enters the number of charging cells on one line. The result should make clear whether the program accepted the entire record, including any spaces after the number.",
+    "predict": {
+      "prompt": "Compare two short records: “27 ” and “27 cells”. What number does strtol recognise in both? Where does the end bookmark land in each case once the space is skipped? For this paper exercise, the number itself is already within the rack's 1–48 range.",
+      "answer": "Both records yield 27 and initially leave end at the space. After the space, end points to the terminating '\\0' in the first record and to c in the second. The value is in range, but only the first record is valid as a whole."
+    },
+    "apply": {
+      "prompt": "Consider two inputs: “47r” and “49 ”. Which rule does each break? Explain why the same invalid message does not by itself locate the cause.",
+      "answer": "In “47r” the number parses and is in range, but r remains. In “49 ” the number parses and a whitespace tail is allowed on its own, but 49 exceeds the upper bound of 48. To locate the cause, identify which check each input failed."
+    },
+    "practice": {
+      "strategy": "Choose two in-range readings and imagine appending a letter to one of them. Write three observations: what number was read, where the bookmark lands after spaces, and what may be printed. Then check the boundaries of the separate temperature rule.",
+      "diagnosis": "If `12C` gives temperature 12, the numeric prefix already parsed. Inspect the byte at end after skipping whitespace. A complete record reaches '\\0'."
+    },
+    "syntax": {
+      "termId": "remainder",
+      "form": "char *end;\nlong value = strtol(line, &end, 10);\nwhile (isspace((unsigned char)*end)) {\n    ++end;\n}",
+      "example": "char line[] = \"18 units\";\nchar *end;\nlong value = strtol(line, &end, 10);",
+      "explanation": "strtol sets end to the first unparsed byte. After whitespace is skipped, the byte at that address reveals whether part of the record remains.",
+      "mistake": "An allowed numeric value establishes only the number. In `18 units`, the remaining text contains letters.",
+      "application": "Validate an entire record when the input contract permits exactly one integer on a line."
+    },
+    "focus": "    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);"
   }
 }

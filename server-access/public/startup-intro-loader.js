@@ -1,6 +1,8 @@
 // Публичный UI: нет credentials, cookie, auth решений или ожидания видео.
 import {prepareIntroCover,releaseIntroCover} from '../../core/startup-intro-cover.js';
+import {observeEntryIntroAuthIntent} from '../../core/startup-intro-entry-return.js';
 export function startPublicIntro(){
+ observeEntryIntroAuthIntent();
  prepareIntroCover();
  requestAnimationFrame(()=>setTimeout(()=>{
   void fetch('/startup-intro.json',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(4000)})

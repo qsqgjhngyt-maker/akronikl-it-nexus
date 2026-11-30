@@ -92,6 +92,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Check the contract with independent invariants",
+      "paragraphs": [
+        "Divide the solution into receiving the fields, computing the values, and formatting the output. The provided read_numbers defines the boundary of accepted input. When it rejects a line or capacity is zero, there is no need for division or a price calculation. A separate invalid line distinguishes rejection from a valid empty order.",
+        "Check boxes with the inverse calculation: boxes × capacity + loose = quantity, and loose is strictly smaller than capacity. Verify price independently as quantity × unit_cost. For 7 125 3, packing accounts for 6 and 1 while price accounts for all 7. A result of 750 means only packed items were used in the formula.",
+        "Convert quantity to long before multiplying. Both operands then participate in a long multiplication. At the 500 × 1000 boundary the result must be 500000, and printf consumes a long for %ld. Casting a product after it was calculated does not enlarge the range used for that operation.",
+        "Choose tests for distinct purposes. Order 0 350 4 checks valid zeros. Input 12 0 4 checks full boxes and a zero price. The upper bound checks the type. An extra field checks that only the specified structure is accepted. After the numbers, compare order, labels, spaces, and each newline."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Cases that are easy to miss",
       "paragraphs": [
@@ -104,7 +114,8 @@
       "title": "From a compact report to a receipt",
       "paragraphs": [
         "The warehouse report uses two lines and the next screen expects three with exact labels. Check the calculations and the output format separately.",
-        "Write down expectations for normal, boundary, and invalid input. Reject zero capacity before calculating and accept an order containing zero parts."
+        "Write down expectations for normal, boundary, and invalid input. Reject zero capacity before calculating and accept an order containing zero parts.",
+        "Try a separate check: 3 parts at 40 cents each and a box capacity of 8. Decide whether an order with no full box is valid, then predict the three lines and compare the run. This catches rounding the box count up and charging only for packed parts."
       ]
     }
   ],
@@ -296,6 +307,45 @@
     ],
     "exercises": [
       {
+        "title": "Calculation with a partially filled box",
+        "task": "Predict and verify the card for input 10 35 4. Check both packing values by reconstructing the input, then calculate the price.",
+        "criteria": [
+          "The result is boxes: 2, loose: 2, total: 350 cents.",
+          "The price includes the two loose items."
+        ],
+        "hints": [
+          "Two full boxes account for eight pieces.",
+          "Multiply the price by the original count, not the packed count."
+        ],
+        "answer": "2 × 4 + 2 = 10. Price is 10 × 35 = 350 cents. A result of 280 would omit the loose items."
+      },
+      {
+        "title": "Valid zeros and rejection",
+        "task": "Check 0 125 3, then 7 0 3, then 7 125 0. Explain in your log why zero means something different in each field.",
+        "criteria": [
+          "The first input gives all zero values. The second gives 2 boxes, 1 loose item, and price 0.",
+          "The third prints only invalid."
+        ],
+        "hints": [
+          "Zero quantity or price fits the contract.",
+          "Capacity must be positive before division."
+        ],
+        "answer": "The first two cases are valid because the grouping unit remains 3. The final case cannot be divided, so the program stops at validation."
+      },
+      {
+        "title": "A surplus field and a type boundary",
+        "task": "Compare 500 1000 100 and 500 1000 100 1. Identify where the type conversion occurs in the first case and why the second gives no partial result.",
+        "criteria": [
+          "The first result is boxes: 5, loose: 0, total: 500000 cents.",
+          "In the second case stdout contains only invalid."
+        ],
+        "hints": [
+          "The cast applies to the operand before multiplication.",
+          "No additional number may remain after the expected fields."
+        ],
+        "answer": "Multiplication in long produces 500000; output uses %ld. A surplus field violates the contract before any part of the card is printed."
+      },
+      {
         "title": "Transfer the idea",
         "task": "Choose two valid inputs with the same quantity and price but different box capacities. Find two different packaging results and explain why the total remains the same.",
         "criteria": [
@@ -304,7 +354,116 @@
           "Explain the dependence on quantity and price."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · an order packing card",
+      "goal": "Compute full boxes, loose items, cost, and boxes to ship. Verify the calculations on partial and empty orders.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Enter at most 79 bytes on the first line: quantity 0–500, price 0–1000 cents, and box capacity 1–100, separated by whitespace. Ignore later lines.",
+        "Find the integer quotient and remainder first. Keep those values separate in the card. For boxes to ship, add one to the count of full boxes only when the remainder is nonzero.",
+        "Try 7 125 3 and 4 125 2 in the starter. Only the first has loose pieces. Correct the ship calculation while keeping cost arithmetic in long.",
+        "Test zero, the maximum price and quantity, and a box capacity of zero. Compare all lines for accepted cases and ensure rejection prints no card.",
+        "Find two orders with equal cost and different packaging: one with loose pieces and one without. Explain which line distinguishes them."
+      ],
+      "evidence": [
+        "Save the separate lab source and a table of predicted and actual output.",
+        "Record full boxes, loose items, cost, and shipping boxes for each accepted case.",
+        "Include a malformed input that is rejected before any calculation."
+      ],
+      "check": "7 125 3 gives boxes: 2, loose: 1, total: 875 cents, and ship: 3. 4 125 2 gives boxes: 2, loose: 0, total: 500 cents, and ship: 2.",
+      "hint": "A zero remainder needs no additional box. Otherwise add one. The expression bundles + (loose != 0) captures the rule.",
+      "criteria": [
+        "Print four lines in this order: boxes, loose, total, ship. Each label is followed by a colon and a space. Append a space and cents after the cost.",
+        "For invalid input print only invalid. A valid zero quantity gives zero for the count, remainder, cost, and shipping boxes."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdlib.h>\n\nstatic int read_numbers(int values[], const int maxima[], int count);\n\nint main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"boxes: %d\\n\", bundles);\n    printf(\"loose: %d\\n\", loose);\n    printf(\"total: %ld cents\\n\", cents);\n    int shipped = bundles /* TODO: include a partial box. */;\n    printf(\"ship: %d\\n\", shipped);\n    return 0;\n}\n\nstatic int read_numbers(int values[], const int maxima[], int count)\n{\n    char line[80];\n    int length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == (int)sizeof line - 1) { return 0; }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) { return 0; }\n    line[length] = '\\0';\n    char *cursor = line;\n    for (int i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < 0 || value > maxima[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) { return 0; }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) { ++cursor; }\n    return *cursor == '\\0';\n}\n"
+        }
+      ],
+      "stdin": "7 125 3\n",
+      "cases": [
+        {
+          "label": "Partial final box",
+          "input": "7 125 3\n",
+          "output": "boxes: 2\nloose: 1\ntotal: 875 cents\nship: 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "All boxes full",
+          "input": "4 125 2\n",
+          "output": "boxes: 2\nloose: 0\ntotal: 500 cents\nship: 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty order",
+          "input": "0 999 8\n",
+          "output": "boxes: 0\nloose: 0\ntotal: 0 cents\nship: 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Maximum count and price",
+          "input": "500 1000 100\n",
+          "output": "boxes: 5\nloose: 0\ntotal: 500000 cents\nship: 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "A free item",
+          "input": "1 0 100\n",
+          "output": "boxes: 0\nloose: 1\ntotal: 0 cents\nship: 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Capacity zero",
+          "input": "7 125 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Extra field",
+          "input": "7 125 3 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Price above limit",
+          "input": "7 1001 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Ignore later lines",
+          "input": "5 2 2\nextra\n",
+          "output": "boxes: 2\nloose: 1\ntotal: 10 cents\nship: 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include <ctype.h>\n#include <errno.h>\n#include <stdlib.h>\n\nstatic int read_numbers(int values[], const int maxima[], int count);\n\nint main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"boxes: %d\\n\", bundles);\n    printf(\"loose: %d\\n\", loose);\n    printf(\"total: %ld cents\\n\", cents);\n    int shipped = bundles + (loose != 0);\n    printf(\"ship: %d\\n\", shipped);\n    return 0;\n}\n\nstatic int read_numbers(int values[], const int maxima[], int count)\n{\n    char line[80];\n    int length = 0;\n    int ch;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || length == (int)sizeof line - 1) { return 0; }\n        line[length++] = (char)ch;\n    }\n    if (ferror(stdin)) { return 0; }\n    line[length] = '\\0';\n    char *cursor = line;\n    for (int i = 0; i < count; ++i) {\n        char *end;\n        errno = 0;\n        long value = strtol(cursor, &end, 10);\n        if (end == cursor || errno == ERANGE || value < 0 || value > maxima[i]) {\n            return 0;\n        }\n        if (i + 1 < count && !isspace((unsigned char)*end)) { return 0; }\n        values[i] = (int)value;\n        cursor = end;\n    }\n    while (isspace((unsigned char)*cursor)) { ++cursor; }\n    return *cursor == '\\0';\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.first-console-project",
@@ -313,5 +472,29 @@
       "c.read-compiler-diagnostics",
       "c.output-formatting"
     ]
+  },
+  "teaching": {
+    "scene": "A warehouse needs to pack every part and charge for every part. Derive both packing and price in cents from one input line, then test them independently.",
+    "predict": {
+      "prompt": "The sample reads 5, 80 and 2. How many full bundles and loose parts appear on the first line? What price appears on the second?",
+      "answer": "At capacity 2, two bundles use four parts and one is loose. All five cost 5 × 80 = 400 cents. The two lines are 2 bundles, 1 loose and 400 cents."
+    },
+    "apply": {
+      "prompt": "With quantity 8, price 45 and capacity 3, predict the two packing figures and the total. Which test separately checks the zero-capacity rule?",
+      "answer": "Two bundles use six parts, two remain loose and the cost is 360 cents. Repeat the input with capacity 0 and expect only invalid."
+    },
+    "practice": {
+      "strategy": "Make two columns on paper: the calculated numbers and the labels for the three lines. Start with a valid order that leaves a partial box. Then test an order with zero parts and one with invalid capacity.",
+      "diagnosis": "If the total for seven parts charges for only the six packed ones, inspect which quantity is multiplied. Any output for capacity 0 calls for checking the early rejection before division."
+    },
+    "syntax": {
+      "termId": "contract",
+      "form": "int full = quantity / capacity;\nint loose = quantity % capacity;\nlong cents = (long)quantity * price;",
+      "example": "int quantity = 8, capacity = 3, price = 45;\nlong cents = (long)quantity * price;",
+      "explanation": "Accepted input supplies three values in order. Packing uses capacity, and multiplication prices every part. Conversion before `*` makes the product a long.",
+      "mistake": "Multiplying by the number of boxes or packed parts gives another price. Use the original quantity.",
+      "application": "Write explicit input and output contracts for a program with multiple results and verify each calculation independently."
+    },
+    "focus": "int main(void)\n{\n    int values[3];\n    const int maxima[] = {500, 1000, 100};\n    if (!read_numbers(values, maxima, 3) || values[2] == 0) {\n        puts(\"invalid\");\n        return 0;\n    }\n    int quantity = values[0];\n    int unit_cost = values[1];\n    int capacity = values[2];\n    int bundles = quantity / capacity;\n    int loose = quantity % capacity;\n    long cents = (long)quantity * unit_cost;\n    printf(\"%d bundles, %d loose\\n\", bundles, loose);\n    printf(\"%ld cents\\n\", cents);\n    return 0;\n}"
   }
 }

@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.iterators",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Iterators, next and exhaustion",
+  "goal": "Consume values one at a time and distinguish an exhausted pass from its source collection.",
+  "prerequisites": [
+    {
+      "text": "Understand when an operation builds a separate result.",
+      "lessonId": "python.sorting-keys"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-iterator-next",
+      "term": "Iterator and exhaustion",
+      "aliases": [
+        "iter",
+        "next",
+        "StopIteration",
+        "iterator"
+      ],
+      "definition": "An iterator remembers a pass and yields values one at a time.",
+      "simple": "An iterator remembers a pass and yields values one at a time.",
+      "purpose": "Consume values one at a time and distinguish an exhausted pass from its source collection.",
+      "conditions": "Supply a default when end-of-stream is a normal outcome you need to handle.",
+      "form": "stream = iter(source)\nfirst = next(stream, None)",
+      "example": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+      "breakdown": [
+        "A next call consumes one item and advances the cursor.",
+        "When exhausted, the supplied default replaces StopIteration."
+      ],
+      "observation": "east\nwest\nend",
+      "mistake": "If a second loop yields nothing, check whether it reuses an exhausted iterator. Start a new pass over a retained source or recreate the source.",
+      "lessons": [
+        "python.iterators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Iterators",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#iterators"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "iter starts a pass and next takes an item",
+      "paragraphs": [
+        "iter(source) obtains an iterator. It keeps track of items already yielded. next requests another item and raises StopIteration after exhaustion.",
+        "next(stream, default) returns the default at the end. for pulls items until StopIteration. A list supports fresh passes, while an individual iterator can be exhausted."
+      ]
+    },
+    {
+      "id": "next",
+      "title": "Iterator position after next",
+      "paragraphs": [
+        "Record the items remaining after each call."
+      ],
+      "code": {
+        "source": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+        "stdin": "",
+        "output": "east\nwest\nend\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "A next call consumes one item and advances the cursor.",
+        "When exhausted, the supplied default replaces StopIteration.",
+        "iter(source) creates one pass. The first next yields east and advances, the second yields west, and the third reaches exhaustion and returns fallback end. The fallback does not become an item in the source."
+      ]
+    },
+    {
+      "id": "fresh",
+      "title": "A fresh pass from the source",
+      "paragraphs": [
+        "Compare reusing the consumed iterator with calling iter on the source again."
+      ],
+      "code": {
+        "source": "source = [5, 8, 3]\nstream = iter(source)\nprint(next(stream))\nprint(list(stream))\nprint(list(stream))\nprint(list(iter(source)))\n",
+        "stdin": "",
+        "output": "5\n[8, 3]\n[]\n[5, 8, 3]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "list(stream) consumes only what remains and exhausts stream.",
+        "The original list can create a fresh independent pass.",
+        "After next(stream), five has already been taken. The first list(stream) consumes eight and three, and the second is empty. Only a new iter from the original list starts again at five."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If a second loop yields nothing, check whether it reuses an exhausted iterator. Start a new pass over a retained source or recreate the source.",
+        "If next raises StopIteration on empty input, handle exhaustion. Pick a default distinguishable from input values.",
+        "If east prints twice, look for another iter(source) before the second next. If a later operation is unexpectedly empty, check whether list or sum has already exhausted the same pass."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check what remains after two steps",
+      "paragraphs": [
+        "Add a second next before list(stream) for [5, 8, 3]. What remains?",
+        "After 5 and 8, only [3] remains."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What does for do at StopIteration?",
+      "feedback": "for requests the next value. StopIteration signals exhaustion and ends the loop normally. It does not erase the original list.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does next(iter([]), 'end') return?",
+      "correct": 0,
+      "options": [
+        "'end'",
+        "[]",
+        "StopIteration"
+      ],
+      "feedback": [
+        "A default result is supplied.",
+        "The empty list is the source.",
+        "The default handles exhaustion."
+      ],
+      "recall": "next"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does a fresh iter(source) yield five again?",
+      "feedback": "source is a list that keeps every number. iter(source) creates a new iterator positioned at the start. It yields five again; the old stream remains exhausted and next has not changed the list.",
+      "recall": "fresh"
+    }
+  ],
+  "skill": {
+    "id": "python.iterators-skill",
+    "prerequisites": [
+      "python.sorting-keys"
+    ]
+  },
+  "teaching": {
+    "scene": "A scanner produces labels in order. One check consumes the first label. The next check should continue from there, while a full replay starts from the retained list.",
+    "predict": {
+      "prompt": "What does the third next(stream, 'end') return for two labels?",
+      "answer": "It returns end because both values were consumed."
+    },
+    "syntax": {
+      "termId": "python-iterator-next",
+      "form": "stream = iter(source)\nfirst = next(stream, None)",
+      "example": "source = ['east', 'west']\nstream = iter(source)\nprint(next(stream))\nprint(next(stream))\nprint(next(stream, 'end'))\n",
+      "explanation": "An iterator remembers a pass and yields values one at a time.",
+      "mistake": "If a second loop yields nothing, check whether it reuses an exhausted iterator. Start a new pass over a retained source or recreate the source."
+    },
+    "practice": {
+      "strategy": "Mark iterator position after each request.",
+      "diagnosis": "Test an empty source and running exactly out of items."
+    },
+    "apply": {
+      "prompt": "Add a second next before list(stream) for [5, 8, 3]. What remains?",
+      "answer": "After 5 and 8, only [3] remains."
+    },
+    "application": {
+      "prompt": "Add a second next before list(stream) for [5, 8, 3]. What remains?",
+      "answer": "After 5 and 8, only [3] remains.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.sorting-keys",
+      "prompt": "Why can retaining the input order matter?",
+      "answer": "It ties records to their capture times and allows a replay."
+    },
+    "bridge": {
+      "lessonId": "python.generators-yield",
+      "prompt": "Next build an iterator that remembers where it paused.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.iterators.task-1",
+    "title": "Read the first entry",
+    "task": "Print the first word or empty using next.",
+    "hint": "Call iter on the word list.",
+    "hints": [
+      "Call iter on the word list.",
+      "Provide a default.",
+      "Two words still produce one answer."
+    ],
+    "criteria": [
+      "A nonempty input prints its first entry. An absent entry gives exactly empty."
+    ],
+    "steps": [],
+    "input": "A line of space-separated words.",
+    "output": "First word or empty.",
+    "constraints": "The source may be empty.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "words = input().split()\nstream = iter(words)\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "next",
+    "stdin": "east west\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "east west\n",
+        "output": "east\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "\n",
+        "output": "empty\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "a a\n",
+        "output": "a\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.iterators.task-1",
+      "title": "Read the first entry",
+      "task": "Print the first word or empty using next.",
+      "hint": "Call iter on the word list.",
+      "hints": [
+        "Call iter on the word list.",
+        "Provide a default.",
+        "Two words still produce one answer."
+      ],
+      "criteria": [
+        "A nonempty input prints its first entry. An absent entry gives exactly empty."
+      ],
+      "steps": [],
+      "input": "A line of space-separated words.",
+      "output": "First word or empty.",
+      "constraints": "The source may be empty.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "words = input().split()\nstream = iter(words)\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "next",
+      "stdin": "east west\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "east west\n",
+          "output": "east\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "a a\n",
+          "output": "a\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-2",
+      "title": "Handle exhaustion",
+      "task": "Print two successive results from one pass. Once values run out print end in place of the next word.",
+      "hint": "Reuse the original pass for the second item.",
+      "hints": [
+        "Reuse the original pass for the second item.",
+        "Use end as the default.",
+        "Empty input prints end twice."
+      ],
+      "criteria": [
+        "Both next calls use one iterator. One word gives that word and end; empty input gives two end lines."
+      ],
+      "steps": [],
+      "input": "One line of words.",
+      "output": "Two word-or-end lines.",
+      "constraints": "Use one iterator and exactly two requests.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "stream = iter(input().split())\nprint(next(stream))\nprint(next(stream))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "north south east\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "north south east\n",
+          "output": "north\nsouth\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "north\n",
+          "output": "north\nend\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "end\nend\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-3",
+      "title": "Print the remainder of a pass",
+      "task": "Skip the first word and print the remainder separated by spaces.",
+      "hint": "One next advances the cursor.",
+      "hints": [
+        "One next advances the cursor.",
+        "Consume the same iterator.",
+        "Handle empty input."
+      ],
+      "criteria": [
+        "Skip the first entry only, not all identical entries. An empty source is handled without error."
+      ],
+      "steps": [],
+      "input": "A line of space-separated words.",
+      "output": "A line of remaining words.",
+      "constraints": "Output a blank line for an empty remainder.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "stream = iter(input().split())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fresh",
+      "stdin": "a b c\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "a b c\n",
+          "output": "b c\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "a\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.iterators.task-4",
+      "title": "Compare remainder with a fresh pass",
+      "task": "Skip k items. Print the remainder first and the full source list second.",
+      "hint": "Keep the source separate from the iterator.",
+      "hints": [
+        "Keep the source separate from the iterator.",
+        "Handle large k with next(..., None).",
+        "The second line always preserves the source order."
+      ],
+      "criteria": [
+        "Skipping beyond exhaustion leaves an empty remainder and the full source on the second line."
+      ],
+      "steps": [],
+      "input": "A nonnegative k in 0–20 followed by one line of words.",
+      "output": "Two space-separated lines.",
+      "constraints": "k can exceed the source length.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "2\na b c d\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "2\na b c d\n",
+          "output": "c d\na b c d\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "4\nx y\n",
+          "output": "\nx y\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "0\na b\n",
+          "output": "a b\na b\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

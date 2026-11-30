@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.json-in-memory",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Объекты и массивы JSON",
+  "goal": "Прочитайте JSON и отдельно проверьте форму и типы полей.",
+  "prerequisites": [
+    {
+      "text": "Разделять чтение формата и проверку значений.",
+      "lessonId": "python.csv-in-memory"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-json-loads",
+      "term": "Разбор JSON",
+      "aliases": [
+        "json",
+        "loads",
+        "JSONDecodeError",
+        "object"
+      ],
+      "definition": "json.loads переводит текст JSON в данные Python.",
+      "simple": "json.loads переводит текст JSON в данные Python.",
+      "purpose": "Прочитайте JSON и отдельно проверьте форму и типы полей.",
+      "conditions": "Проверьте форму после разбора формата.",
+      "form": "value = json.loads(text)",
+      "example": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+      "breakdown": [
+        "Кавычки вокруг 4 обозначают строку.",
+        "JSON true становится Python True, тип bool."
+      ],
+      "observation": "int True\nstr False\nbool False",
+      "mistake": "JSONDecodeError возникает при неверном синтаксисе. Начните проверку с кавычек, запятых и скобок.",
+      "lessons": [
+        "python.json-in-memory"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Функция json.loads",
+        "url": "https://docs.python.org/3.12/library/json.html#json.loads"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "У формата и у данных разные правила",
+      "paragraphs": [
+        "json.loads принимает текст и возвращает значение Python. Объект даёт dict, массив list, true True, null None. Ошибка синтаксиса вызывает JSONDecodeError.",
+        "После чтения проверьте тип документа, нужные ключи и типы значений. Для количества, которое должно быть точно int, применяйте type(value) is int: isinstance(value, int) принимает и bool."
+      ]
+    },
+    {
+      "id": "decode",
+      "title": "Число, строка и логическое",
+      "paragraphs": [
+        "Предскажите точный тип значения qty."
+      ],
+      "code": {
+        "source": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+        "stdin": "",
+        "output": "int True\nstr False\nbool False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Кавычки вокруг 4 обозначают строку.",
+        "JSON true становится Python True, тип bool.",
+        "Прочитайте каждую строку после loads. Число 4 без кавычек даёт int; \"4\" даёт str; true даёт bool. Отображение похожих значений не доказывает нужный тип. Выражение `type(value) is int` подтверждается только для первого."
+      ]
+    },
+    {
+      "id": "validate",
+      "title": "Синтаксис и форма",
+      "paragraphs": [
+        "Сравните повреждённый текст и корректный массив. Для журнала нужен объект."
+      ],
+      "code": {
+        "source": "import json\n\nfor text in ('{\"qty\": 4,}', '[]', '{\"qty\": 4}'):\n    try:\n        value = json.loads(text)\n    except json.JSONDecodeError:\n        print('syntax')\n    else:\n        print('object' if isinstance(value, dict) else 'shape')\n",
+        "stdin": "",
+        "output": "syntax\nshape\nobject\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Запятая перед } нарушает синтаксис.",
+        "[] даёт законный list. Он не подходит по форме.",
+        "Запятая перед закрывающей скобкой прерывает загрузку: дальнейшая проверка формы не запускается. `[]` успешно разбирается, но становится списком. Только третий документ проходит синтаксис и имеет вид объекта."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "JSONDecodeError возникает при неверном синтаксисе. Начните проверку с кавычек, запятых и скобок.",
+        "KeyError или TypeError после успешного разбора может указывать на неверную форму. Проверьте тип верхнего уровня до извлечения полей.",
+        "Если true неожиданно стал принятой единицей, проверьте точный тип значения до вычисления. Если [] классифицирован как синтаксическая ошибка, проверьте, не объединены ли исключение декодирования и проверка формы."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Различите false и 0",
+      "paragraphs": [
+        "Проверьте {\"qty\": 0} и {\"qty\": false}. Укажите, какой заказ проходит правило неотрицательного целого.",
+        "Только 0 имеет тип int и входит в диапазон. false становится bool."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Какой тип даёт null?",
+      "feedback": "NoneType. Для точного сравнения со значением используйте is None.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какая запись корректна как JSON, но не становится словарём?",
+      "correct": 1,
+      "options": [
+        "{'qty': 4}",
+        "[]",
+        "{\"qty\": 4}"
+      ],
+      "feedback": [
+        "Для ключа нужны двойные кавычки.",
+        "Это массив, результат list.",
+        "Это объект, результат dict."
+      ],
+      "recall": "validate"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему isinstance(True, int) не гарантирует отсутствие флагов?",
+      "feedback": "bool в Python — подкласс int, поэтому isinstance(True, int) возвращает True. Здесь договор допускает только точное целое, так что сначала убедитесь, что документ является объектом, затем проверьте `type(qty) is int` и диапазон.",
+      "recall": "decode"
+    }
+  ],
+  "skill": {
+    "id": "python.json-in-memory-skill",
+    "prerequisites": [
+      "python.csv-in-memory"
+    ]
+  },
+  "teaching": {
+    "scene": "Клуб получает заявки в JSON. В одной количество записано как \"4\", в другой как true. Документы разбираются, но в журнале эти значения не годятся как количества.",
+    "predict": {
+      "prompt": "Что пройдёт проверку type(value) is int — 4, \"4\" или true?",
+      "answer": "Только 4. Остальные имеют тип str или bool."
+    },
+    "syntax": {
+      "termId": "python-json-loads",
+      "form": "value = json.loads(text)",
+      "example": "import json\n\nfor text in ('{\"qty\": 4}', '{\"qty\": \"4\"}', '{\"qty\": true}'):\n    value = json.loads(text)['qty']\n    print(type(value).__name__, type(value) is int)\n",
+      "explanation": "json.loads переводит текст JSON в данные Python.",
+      "mistake": "JSONDecodeError возникает при неверном синтаксисе. Начните проверку с кавычек, запятых и скобок."
+    },
+    "practice": {
+      "strategy": "Сначала разбирайте текст, потом оценивайте форму и поля.",
+      "diagnosis": "Отдельно проверьте ноль, true и отсутствующий ключ."
+    },
+    "apply": {
+      "prompt": "Проверьте {\"qty\": 0} и {\"qty\": false}. Укажите, какой заказ проходит правило неотрицательного целого.",
+      "answer": "Только 0 имеет тип int и входит в диапазон. false становится bool."
+    },
+    "application": {
+      "prompt": "Проверьте {\"qty\": 0} и {\"qty\": false}. Укажите, какой заказ проходит правило неотрицательного целого.",
+      "answer": "Только 0 имеет тип int и входит в диапазон. false становится bool.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.csv-in-memory",
+      "prompt": "Почему '4' из CSV нужно преобразовать?",
+      "answer": "CSV отдаёт поле строкой. JSON различает 4 и \"4\" в записи."
+    },
+    "bridge": {
+      "lessonId": "python.text-files-local",
+      "prompt": "Примените тот же разбор к тексту, прочитанному из файла.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.json-in-memory.task-1",
+    "title": "Число полей объекта",
+    "task": "Выведите число ключей входного JSON-объекта.",
+    "hint": "Разберите текст через loads.",
+    "hints": [
+      "Разберите текст через loads.",
+      "Вызовите len у словаря.",
+      "Пустой словарь даёт 0."
+    ],
+    "criteria": [
+      "Считаются только ключи верхнего уровня; вложенный stock — один ключ."
+    ],
+    "steps": [],
+    "input": "Один корректный объект с уникальными ключами.",
+    "output": "Количество ключей верхнего уровня.",
+    "constraints": "Ключи вложенных значений отдельно не считайте.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\nrecord = json.loads(input())\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "decode",
+    "stdin": "{\"tool\":\"awl\",\"qty\":2}\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "{\"tool\":\"awl\",\"qty\":2}\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "{}\n",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Проверка переноса",
+        "input": "{\"stock\":{\"a\":1,\"b\":2}}\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.json-in-memory.task-1",
+      "title": "Число полей объекта",
+      "task": "Выведите число ключей входного JSON-объекта.",
+      "hint": "Разберите текст через loads.",
+      "hints": [
+        "Разберите текст через loads.",
+        "Вызовите len у словаря.",
+        "Пустой словарь даёт 0."
+      ],
+      "criteria": [
+        "Считаются только ключи верхнего уровня; вложенный stock — один ключ."
+      ],
+      "steps": [],
+      "input": "Один корректный объект с уникальными ключами.",
+      "output": "Количество ключей верхнего уровня.",
+      "constraints": "Ключи вложенных значений отдельно не считайте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\nrecord = json.loads(input())\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decode",
+      "stdin": "{\"tool\":\"awl\",\"qty\":2}\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "{\"tool\":\"awl\",\"qty\":2}\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "{}\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "{\"stock\":{\"a\":1,\"b\":2}}\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-2",
+      "title": "Исправьте правило допуска",
+      "task": "Напечатайте accepted только для объекта с qty точного типа int от 0 до 99, иначе invalid.",
+      "hint": "Сначала проверьте тип документа.",
+      "hints": [
+        "Сначала проверьте тип документа.",
+        "Пустой объект не содержит qty. Используйте get после проверки.",
+        "Выберите точное сравнение типа."
+      ],
+      "criteria": [
+        "0 входит в допустимый диапазон. true, строка \"4\" и массив не засчитываются."
+      ],
+      "steps": [],
+      "input": "Одна строка корректного JSON.",
+      "output": "accepted или invalid.",
+      "constraints": "Булевы значения отклоняйте. Лишние ключи разрешены.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\nrow = json.loads(input())\nqty = row.get('qty')\nprint('accepted' if isinstance(qty, int) and 0 <= qty <= 99 else 'invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "decode",
+      "stdin": "{\"qty\":4}\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "{\"qty\":4}\n",
+          "output": "accepted\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "{\"qty\":0}\n",
+          "output": "accepted\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "{\"qty\":true}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "[4]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "{\"qty\":\"4\"}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-3",
+      "title": "Назовите причину отказа",
+      "task": "Напечатайте syntax при ошибке JSON, shape для корректного JSON без массива на верхнем уровне, иначе длину массива.",
+      "hint": "Перехватывайте JSONDecodeError при чтении.",
+      "hints": [
+        "Перехватывайте JSONDecodeError при чтении.",
+        "Проверяйте list после успешного разбора.",
+        "Корректный объект даёт shape."
+      ],
+      "criteria": [
+        "Хвостовая запятая даёт syntax, корректный объект вместо массива — shape, пустой массив даёт 0."
+      ],
+      "steps": [],
+      "input": "Одна строка, возможно неверный JSON.",
+      "output": "Метка или число.",
+      "constraints": "Типы элементов массива не проверяйте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "validate",
+      "stdin": "[1,2]\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "[1,2]\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "[1,]\n",
+          "output": "syntax\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "{\"qty\":1}\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "[]\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.json-in-memory.task-4",
+      "title": "Сумма целых значений",
+      "task": "Для массива напечатайте сумму его целых и число пропущенных элементов. Для другого корректного значения напечатайте shape.",
+      "hint": "Определите форму до обхода.",
+      "hints": [
+        "Определите форму до обхода.",
+        "Учитывайте только точный int.",
+        "Вложенный массив — один пропуск."
+      ],
+      "criteria": [
+        "Учитывайте отрицательные и нулевые целые. Булевы, числа с точкой, строки и вложенные значения не входят в сумму."
+      ],
+      "steps": [],
+      "input": "Строка корректного JSON длиной до 500 символов.",
+      "output": "Два целых на разных строках либо shape.",
+      "constraints": "Проверяйте только верхний массив. bool и числа вида 4.0 пропускайте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "[1,\"2\",-3,true]\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "[1,\"2\",-3,true]\n",
+          "output": "-2\n2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "[]\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "[4.0,[2],0,null]\n",
+          "output": "0\n3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "{}\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

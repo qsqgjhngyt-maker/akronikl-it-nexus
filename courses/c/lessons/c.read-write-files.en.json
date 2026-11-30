@@ -57,7 +57,9 @@
       "id": "example",
       "title": "Why two one-digit numbers take four bytes",
       "paragraphs": [
-        "The file input.txt contains 3, LF, 6, LF. Leave stdin empty. Before running, list the four bytes that should reach copy.txt."
+        "The file input.txt contains 3, LF, 6, LF. Leave stdin empty. Before running, list the four bytes that should reach copy.txt.",
+        "Writing begins only after the input has been read and its stream closed successfully. For a file over the limit, also check that no new copy appears, even if its first 64 bytes look valid.",
+        "At the buffer limit, track two things: how many bytes you have kept, and what the next read returned. A full buffer is allowed. After storing 64 bytes, EOF ends the read, while a 65th data byte has no space left."
       ],
       "steps": [
         "Keep every byte, including LF. After fgetc returns EOF, check ferror before closing the input stream.",
@@ -122,6 +124,16 @@
           }
         ]
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "End of stream is distinct from a line ending",
+      "paragraphs": [
+        "fgetc returns an int that distinguishes a byte from EOF. '\\n' is an ordinary byte read from the stream. A copy must preserve it just as it preserves digits.",
+        "The fixture 18 LF 21 LF contains six bytes. If the loop stops at its first LF, it stores only the two bytes 18. The report must not treat that as a complete copy.",
+        "Store at most 64 bytes but check whether a 65th exists. Resolve that before opening copy.txt. After EOF, test ferror: an error can also end a read.",
+        "Write to a separate destination only after reading and closing the source successfully. Check the number of bytes written and fclose. Verify exact bytes in copy.txt even when stdout is short."
+      ]
     },
     {
       "id": "diagnostics",
@@ -313,7 +325,7 @@
       "An empty input/route.txt yields written 0 and an empty copy.txt. A missing input/route.txt yields open-input-error, exit code 1, and no new file.",
       "Compare length and bytes. The source stays unchanged. A run file does not enter the editor without an explicit action."
     ],
-    "hint": "In while, keep the condition (byte = fgetc(input)) != EOF. LF is a byte to copy. Keep the existing ferror check after the loop.",
+    "hint": "Trace what fgetc returns for LF and at the end of the file. Preserve the byte for writing and compare it with the stop signal in the loop condition. The ferror check has a separate job.",
     "referenceSolution": {
       "language": "c",
       "source": "#include <stdio.h>\n\nint main(void)\n{\n    FILE *input = fopen(\"input/route.txt\", \"rb\");\n    if (input == NULL) {\n        puts(\"open-input-error\");\n        return 1;\n    }\n\n    unsigned char bytes[64];\n    size_t length = 0;\n    const char *problem = NULL;\n    int byte;\n    while ((byte = fgetc(input)) != EOF) {\n        if (length == sizeof bytes) {\n            problem = \"input-too-long\";\n            break;\n        }\n        bytes[length++] = (unsigned char)byte;\n    }\n    if (problem == NULL && ferror(input)) {\n        problem = \"read-error\";\n    }\n    if (fclose(input) == EOF && problem == NULL) {\n        problem = \"close-input-error\";\n    }\n    if (problem != NULL) {\n        puts(problem);\n        return 1;\n    }\n\n    FILE *output = fopen(\"copy.txt\", \"wb\");\n    if (output == NULL) {\n        puts(\"open-output-error\");\n        return 1;\n    }\n    if (fwrite(bytes, 1, length, output) != length) {\n        problem = \"write-error\";\n    }\n    if (fclose(output) == EOF && problem == NULL) {\n        problem = \"close-output-error\";\n    }\n    if (problem != NULL) {\n        puts(problem);\n        return 1;\n    }\n\n    printf(\"written %zu\\n\", length);\n    return 0;\n}\n",
@@ -340,6 +352,33 @@
     ],
     "exercises": [
       {
+        "title": "Count every byte",
+        "task": "The file contains 18, LF, 21, LF. Give the correct byte count and the observable difference in the starter.",
+        "hints": [
+          "Each digit occupies one byte here.",
+          "Both LF bytes belong in the result."
+        ],
+        "answer": "The correct report is written 6 with all six bytes in copy.txt. The starter stops before the first LF and reports written 2."
+      },
+      {
+        "title": "Remove the premature stop",
+        "task": "Repair the fgetc loop. Test a two-line file and another fixture containing only one LF.",
+        "hints": [
+          "A newline does not end the loop.",
+          "EOF remains the distinct stop signal."
+        ],
+        "answer": "Keep only (byte = fgetc(input)) != EOF. A single-LF file yields written 1 and copies that byte."
+      },
+      {
+        "title": "Differentiate empty input from missing input",
+        "task": "Compare a present zero-byte fixture with a missing input/route.txt. List status, exit code, and output artifact.",
+        "hints": [
+          "An empty file can still open successfully.",
+          "Missing input is detected before output creation."
+        ],
+        "answer": "An empty fixture produces written 0, code 0, and an empty copy.txt. Missing input gives open-input-error and code 1 without an output file."
+      },
+      {
         "title": "Empty input and input without a trailing LF",
         "task": "In a separate copy, clear input/route.txt without removing it. Run and download copy.txt. Then write 18 and 21 on two lines in that copy, without an LF after 21. Run and download again. Wait until the comparison is complete before saving output files to the project.",
         "criteria": [
@@ -354,5 +393,29 @@
       "c.open-close-file-stream",
       "c.complete-line-input"
     ]
+  },
+  "teaching": {
+    "scene": "Make a route copy that a dispatcher can compare byte for byte. Check that the copy counts digits and line feeds alike.",
+    "predict": {
+      "prompt": "input.txt contains lines 3 and 6, each ending in LF. What number follows written, and why? How can you confirm that the copy is correct?",
+      "answer": "There are four bytes: the digit 3, LF, the digit 6, LF. fgetc returns EOF after the final byte is read. written 4 confirms the length. The contents of copy.txt confirm the byte values and their order."
+    },
+    "apply": {
+      "prompt": "Take a clean copy of the example. Put 63 letters A and one LF in input.txt. Predict the status and the length of the result. Repeat with one extra A before LF. Which observations distinguish a full buffer from an input that is too long?",
+      "answer": "The first sequence uses 64 bytes, so the result is written 64 and copy.txt ends in LF. The second uses 65 bytes. After the buffer fills, the next read finds another byte, so the program reports input-too-long before it opens copy.txt."
+    },
+    "practice": {
+      "strategy": "Mark where the loop reads, checks capacity, and stores the byte. Compare copies with and without the final LF, then check what happens at byte 64 and at byte 65.",
+      "diagnosis": "If 18 and 21 without a final LF still produce six bytes, inspect the write for an added line feed. If 64 bytes give input-too-long, check whether the loop really read another byte before rejecting the input."
+    },
+    "syntax": {
+      "termId": "end-of-file",
+      "form": "int byte;\nwhile ((byte = fgetc(stream)) != EOF) {\n    /* byte contains a value read from the stream */\n}",
+      "example": "int byte;\nwhile ((byte = fgetc(input)) != EOF) {\n    bytes[length++] = (unsigned char)byte;\n}",
+      "explanation": "fgetc returns int so it can represent unsigned char values and the separate EOF sentinel. After EOF, use ferror to distinguish end-of-file from a read error.",
+      "mistake": "Keep the result from fgetc in int until you compare it with EOF. Convert to unsigned char after a successful read and a capacity check.",
+      "application": "Use int for fgetc and compare with EOF before handling the byte. Check size, read errors, writes, and closing separately."
+    },
+    "focus": "    int byte;\n    while ((byte = fgetc(input)) != EOF) {\n        if (length == sizeof bytes) {\n            problem = \"input-too-long\";\n            break;\n        }\n        bytes[length++] = (unsigned char)byte;\n    }\n    if (problem == NULL && ferror(input)) {\n        problem = \"read-error\";\n    }\n    if (fclose(input) == EOF && problem == NULL) {"
   }
 }

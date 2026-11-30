@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.queue-and-stack",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Algorithms, collections and cost",
+  "locale": "en",
+  "title": "Queues and stacks",
+  "goal": "Choose removal order from the operation’s contract. Test the empty state and consecutive removals.",
+  "prerequisites": [
+    {
+      "lessonId": "python.binary-search",
+      "text": "You can specify lookup and mutation as separate operations."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-queue-and-stack",
+      "term": "FIFO and LIFO",
+      "aliases": [
+        "FIFO",
+        "LIFO",
+        "deque",
+        "popleft",
+        "pop",
+        "стек"
+      ],
+      "definition": "A queue returns the earliest arrival, while a stack returns the most recent. Python commonly uses deque for a queue and list for a stack.",
+      "simple": "A queue appends on the right and uses popleft on the left. The oldest element leaves first.",
+      "purpose": "Choose removal order from the operation’s contract. Test the empty state and consecutive removals.",
+      "conditions": "An empty pop or popleft raises IndexError. Check the container before a routine empty operation.",
+      "form": "queue.append(item)\noldest = queue.popleft()\nstack.append(item)\nlatest = stack.pop()",
+      "example": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+      "breakdown": [
+        "The queue consumes the left end.",
+        "The stack consumes the right end.",
+        "Each empty state is checked independently."
+      ],
+      "observation": "A C\nB B\nC A\nempty empty\n",
+      "mistake": "If a queue first returns the latest addition, it may use pop at the wrong end. Distinct labels make the problem visible.",
+      "lessons": [
+        "python.queue-and-stack"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Lists as stacks and queues",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#using-lists-as-queues"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Decide which end the operation reads",
+      "paragraphs": [
+        "A queue appends on the right and uses popleft on the left. The oldest element leaves first.",
+        "A stack uses append and pop on the same end. The latest item comes out first.",
+        "list.pop(0) shifts later list items. deque supports end operations without those shifts."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "One input for both structures",
+      "paragraphs": [
+        "Given A, B, C, predict outputs including the empty state."
+      ],
+      "code": {
+        "source": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+        "stdin": "A B C\n4\n",
+        "output": "A C\nB B\nC A\nempty empty\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The queue consumes the left end.",
+        "The stack consumes the right end.",
+        "Each empty state is checked independently."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "A stack for bracket matching",
+      "paragraphs": [
+        "A closing bracket needs the most recent compatible opener. A stack expresses nesting.",
+        "An early close finds an empty stack. A nonempty stack at the end signals an unfinished pair."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Check the first two removals",
+      "paragraphs": [
+        "If a queue first returns the latest addition, it may use pop at the wrong end. Distinct labels make the problem visible.",
+        "An empty pop or popleft raises IndexError. Check the container before a routine empty operation."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Transfer to support tickets",
+      "paragraphs": [
+        "Five tickets arrive. Which structure runs the earliest first, and which allows undo of the latest edit?",
+        "A queue for tickets and a stack for undo."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Why test the remaining state after removal?",
+      "feedback": "The next operation depends on the remainder. A correct first result alone cannot establish the mutation.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "After append A, append B and popleft, what is returned and what remains?",
+      "options": [
+        "B and [A]",
+        "A and [B]",
+        "A and [A, B]"
+      ],
+      "correct": 1,
+      "feedback": [
+        "B would be removed from the right.",
+        "Correct: the earliest item is returned, the later item remains.",
+        "popleft removes the returned element."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Five tickets arrive. Which structure runs the earliest first, and which allows undo of the latest edit?",
+      "feedback": "A queue for tickets and a stack for undo.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.queue-and-stack-skill",
+    "prerequisites": [
+      "python.binary-search"
+    ]
+  },
+  "teaching": {
+    "scene": "Requests are served in arrival order, while undo works on the latest edit. Insertion looks similar. Removal exposes the difference.",
+    "predict": {
+      "prompt": "What are the first two pairs returned?",
+      "answer": "A C, then B B. The queue starts at A and the stack starts at C."
+    },
+    "syntax": {
+      "termId": "python-queue-and-stack",
+      "form": "queue.append(item)\noldest = queue.popleft()\nstack.append(item)\nlatest = stack.pop()",
+      "example": "from collections import deque\n\nvalues = input().split()\nqueue = deque(values)\nstack = list(values)\nfor _ in range(int(input())):\n    queued = queue.popleft() if queue else \"empty\"\n    stacked = stack.pop() if stack else \"empty\"\n    print(queued, stacked)\n",
+      "explanation": "A queue returns the earliest arrival, while a stack returns the most recent. Python commonly uses deque for a queue and list for a stack.",
+      "mistake": "If a queue first returns the latest addition, it may use pop at the wrong end. Distinct labels make the problem visible."
+    },
+    "practice": {
+      "strategy": "Trace three insertions and two removals and write the remaining order.",
+      "diagnosis": "If a queue first returns the latest addition, it may use pop at the wrong end. Distinct labels make the problem visible."
+    },
+    "apply": {
+      "prompt": "Five tickets arrive. Which structure runs the earliest first, and which allows undo of the latest edit?",
+      "answer": "A queue for tickets and a stack for undo."
+    },
+    "application": {
+      "prompt": "Five tickets arrive. Which structure runs the earliest first, and which allows undo of the latest edit?",
+      "answer": "A queue for tickets and a stack for undo.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.binary-search",
+      "prompt": "Why test the remaining state after removal?",
+      "answer": "The next operation depends on the remainder. A correct first result alone cannot establish the mutation."
+    },
+    "bridge": {
+      "lessonId": "python.operation-count",
+      "prompt": "Check how this rule changes in the next lesson.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.queue-and-stack.task-1",
+    "title": "Dispatch queue",
+    "task": "Handle code insertion and removal of the oldest item.",
+    "input": "N followed by N rows ADD CODE or NEXT.",
+    "output": "For NEXT print the removed code or empty.",
+    "constraints": "N from 0 to 15. Commands are valid.",
+    "hint": "Import deque.",
+    "hints": [
+      "Import deque.",
+      "Insert with append.",
+      "Check for emptiness before popleft."
+    ],
+    "criteria": [
+      "NEXT removes exactly one item."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "from collections import deque\nitems = deque()\n# TODO: process all commands\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+        "output": "A\nB\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "First arrival first"
+      },
+      {
+        "input": "4\nNEXT\nADD B\nNEXT\nNEXT\n",
+        "output": "empty\nB\nempty\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Empty then add"
+      },
+      {
+        "input": "0\n",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "No commands"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.queue-and-stack.task-1",
+      "title": "Dispatch queue",
+      "task": "Handle code insertion and removal of the oldest item.",
+      "input": "N followed by N rows ADD CODE or NEXT.",
+      "output": "For NEXT print the removed code or empty.",
+      "constraints": "N from 0 to 15. Commands are valid.",
+      "hint": "Import deque.",
+      "hints": [
+        "Import deque.",
+        "Insert with append.",
+        "Check for emptiness before popleft."
+      ],
+      "criteria": [
+        "NEXT removes exactly one item."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections import deque\nitems = deque()\n# TODO: process all commands\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nADD A\nADD B\nNEXT\nNEXT\n",
+          "output": "A\nB\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "First arrival first"
+        },
+        {
+          "input": "4\nNEXT\nADD B\nNEXT\nNEXT\n",
+          "output": "empty\nB\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty then add"
+        },
+        {
+          "input": "0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "No commands"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-2",
+      "title": "Undo the last edit",
+      "task": "Fix an undo program that incorrectly removes its first edit.",
+      "input": "N and commands SAVE LABEL or UNDO.",
+      "output": "undo LABEL or empty for each UNDO.",
+      "constraints": "N is 0 to 15; each label is one token.",
+      "hint": "Fix the removal end.",
+      "hints": [
+        "Fix the removal end.",
+        "list.pop() defaults to the last item.",
+        "Two undo operations expose the correct order."
+      ],
+      "criteria": [
+        "Remove the latest saved edit."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "history = []\nfor _ in range(int(input())):\n    action = input().split()\n    if action[0] == \"SAVE\":\n        history.append(action[1])\n    elif history:\n        print(\"undo\", history.pop(0))\n    else:\n        print(\"empty\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "4\nSAVE alpha\nSAVE beta\nUNDO\nUNDO\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "4\nSAVE alpha\nSAVE beta\nUNDO\nUNDO\n",
+          "output": "undo beta\nundo alpha\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Two undos"
+        },
+        {
+          "input": "2\nUNDO\nUNDO\n",
+          "output": "empty\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty history"
+        },
+        {
+          "input": "5\nSAVE A\nSAVE A\nUNDO\nUNDO\nUNDO\n",
+          "output": "undo A\nundo A\nempty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Repeated label"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-3",
+      "title": "Nested bracket matching",
+      "task": "For each closing bracket, check the most recent opening bracket.",
+      "input": "One line of 0–30 characters drawn from ( ) [ ].",
+      "output": "balanced or invalid.",
+      "constraints": "An empty sequence is balanced.",
+      "hint": "Push opening brackets.",
+      "hints": [
+        "Push opening brackets.",
+        "Check each closer against the latest opener.",
+        "Require an empty stack at the end."
+      ],
+      "criteria": [
+        "Equal counts alone do not establish nesting."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def balanced(text):\n    stack = []\n    # TODO\n    return not stack\n\nprint(\"balanced\" if balanced(input()) else \"invalid\")\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "([()])\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "([()])\n",
+          "output": "balanced\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Mixed nesting"
+        },
+        {
+          "input": "([)]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Wrong nesting"
+        },
+        {
+          "input": "]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Premature close"
+        },
+        {
+          "input": "\n",
+          "output": "balanced\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Empty"
+        }
+      ]
+    },
+    {
+      "id": "python.queue-and-stack.task-4",
+      "title": "Compare removal policies",
+      "task": "Load the same sequence into a queue and a stack. Report pairs of independent removals.",
+      "input": "A line of labels, then N.",
+      "output": "Each line: queue result and stack result, using empty on exhaustion.",
+      "constraints": "At most 8 labels, N from 0 to 12.",
+      "hint": "Build two containers from the same values.",
+      "hints": [
+        "Build two containers from the same values.",
+        "Each removal changes only its own container.",
+        "Test N above both lengths."
+      ],
+      "criteria": [
+        "Each policy gives its own order for identical values."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from collections import deque\nvalues = input().split()\n# TODO: compare two containers\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A B C\n2\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A B C\n2\n",
+          "output": "A C\nB B\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Different first item"
+        },
+        {
+          "input": "A\n2\n",
+          "output": "A A\nempty empty\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Both exhausted"
+        },
+        {
+          "input": "A B\n0\n",
+          "output": "",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Zero removals"
+        }
+      ]
+    }
+  ]
+}

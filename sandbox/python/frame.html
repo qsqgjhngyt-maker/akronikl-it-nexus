@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bl35cJdlieCpUgjea1pFtoD7BDNrblIObbjNT40yk08=' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Nexus Python runtime</title>
+<script>(function frameMain() {
+  if (self.origin !== 'null' || parent === self) return;
+
+  let worker;
+  let objectURL;
+  function close() {
+    worker?.terminate();
+    if (objectURL) URL.revokeObjectURL(objectURL);
+  }
+
+  addEventListener('message', function receive(event) {
+    const { data, ports } = event;
+    if (event.source !== parent || data?.type !== 'nexus-python-start' ||
+        typeof data.program !== 'string' || !(ports[0] instanceof MessagePort)) return;
+
+    removeEventListener('message', receive);
+    addEventListener('pagehide', close, { once: true });
+    const port = ports[0];
+
+    try {
+      objectURL = URL.createObjectURL(new Blob([data.program], { type: 'text/javascript' }));
+      worker = new Worker(objectURL);
+      worker.addEventListener('error', () => {
+        parent.postMessage({ type: 'nexus-python-frame-error' }, '*');
+        close();
+      }, { once: true });
+      worker.postMessage(data.payload, [port, ...data.buffers]);
+    } catch {
+      parent.postMessage({ type: 'nexus-python-frame-error' }, '*');
+      close();
+    }
+  });
+
+  parent.postMessage({ type: 'nexus-python-frame-ready' }, '*');
+})();</script>

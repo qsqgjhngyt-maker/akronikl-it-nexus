@@ -44,15 +44,16 @@
       "paragraphs": [
         "When reading a queue, some entries must be skipped, while a command can stop all reading. A skipped ticket has already been read, so inspected lines and accepted items are different counters.",
         "In a for loop with ++seen, continue skips the rest of the current body and proceeds to ++seen. break also skips that advance and moves execution after the loop. return ends the function.",
-        "Keep guards readable by checking stream end and errors first, then commands, ranges and finally calculations."
+        "Keep guards readable by checking stream end and errors first, then commands, ranges and finally calculations.",
+        "Keep three boundaries separate. The record limit ends reading, the marker stops immediately, and a skipped record allows another inspection when the limit still permits one."
       ]
     },
     {
       "id": "example",
       "title": "Classifying a short ticket queue",
       "paragraphs": [
-        "The example inspects at most five lines. 0 is an empty ticket, −1 ends reading and ticket numbers from 1 to 20 contribute to the sum.",
-        "For 0, 0, 3 and −1 on separate lines, predict which iterations skip the calculation and when ++seen runs."
+        "The example inspects at most five lines. 0 is an empty ticket, -1 ends reading and ticket numbers from 1 to 20 contribute to the sum.",
+        "For 0, 0, 3 and -1 on separate lines, predict which iterations skip the calculation and when ++seen runs."
       ],
       "code": {
         "language": "c",
@@ -65,7 +66,7 @@
       "steps": [
         "Put the limit in the for header.",
         "Check the read status before using ticket.",
-        "A −1 stops traversal. A 0 executes continue.",
+        "A -1 stops traversal. A 0 executes continue.",
         "Only valid tickets change the sum and accepted."
       ],
       "trace": [
@@ -88,11 +89,21 @@
           "Sum 3"
         ],
         [
-          "Line 4: −1",
+          "Line 4: -1",
           "seen 3, accepted 1",
           "exit",
           "break before ++seen"
         ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Each boundary needs the right counter",
+      "paragraphs": [
+        "The worked program counts seen records separately from accepted values. At 0, each of the first two inputs uses one loop slot, but continue does not change accepted or sum. At 3 those values become 1 and 3. At -1 the loop stops before assignments, yielding 1 3.",
+        "The lab has three different state changes. Every record can consume part of the read limit. The -99 marker changes neither the accepted measurement count nor the sum. A valid temperature updates both and, for a value of at least 30, also updates hot. The 999 marker stops processing all later records.",
+        "Handle control markers before treating them as ordinary temperatures. Exactly 30 counts as one hot measurement. The value 29 still contributes to sum without changing hot. Valid negative readings can make the sum zero or negative without making the set empty.",
+        "Keep an invalid record separate from successful completion. Either print the summary after a valid exit or print invalid and end the entire calculation. An invalid record after 999 or beyond the read limit is outside the input consumed. An invalid record inside the limit must reject the whole summary."
       ]
     },
     {
@@ -109,7 +120,8 @@
       "title": "Use different tests for different contracts",
       "paragraphs": [
         "Six skipped lines followed by a valid seventh line distinguish a scan limit from a measurement limit. A single reading of 30 tests whether the threshold is inclusive.",
-        "Also test an invalid record after a valid value. The contract requires only invalid, with no partial summary."
+        "Also test an invalid record after a valid value. The contract requires only invalid, with no partial summary.",
+        "Write down what ends the loop before computing the report: six inspected records, the marker, or EOF. Compare two short inputs: -99 and 30 followed by EOF give one accepted reading and one reading at the threshold, whereas 999 and 30 give empty. Neither special value contributes to the sum; only the skip lets reading continue."
       ]
     }
   ],
@@ -168,7 +180,7 @@
     {
       "id": "explain",
       "kind": "free",
-      "prompt": "What should happen with six lines of −99 and 32 on a seventh line? Why?",
+      "prompt": "What should happen with six lines of -99 and 32 on a seventh line? Why?",
       "feedback": "Six skipped lines consume six steps without increasing count. The seventh line is not read. The output is empty.",
       "recall": "transfer"
     }
@@ -186,8 +198,8 @@
   ],
   "practice": {
     "title": "Temperatures with skips and a scan limit",
-    "task": "Read at most six records, one per line. Skip −99. Stop at 999 or EOF. Ordinary temperatures run from −40 to 60 inclusive. On an error, print invalid without a partial summary. If no readings were accepted, print empty. Otherwise print three space-separated integers: the accepted count, their sum, and the count at or above 30. Ignore input after termination.",
-    "hint": "Put continue for −99 before the range check. Use >= 30 and check that ++seen belongs in the for header.",
+    "task": "Read at most six records, one per line. Skip -99. Stop at 999 or EOF. Ordinary temperatures run from -40 to 60 inclusive. On an error, print invalid without a partial summary. If no readings were accepted, print empty. Otherwise print three space-separated integers: the accepted count, their sum, and the count at or above 30. Ignore input after termination.",
+    "hint": "Put continue for -99 before the range check. Use >= 30 and check that ++seen belongs in the for header.",
     "criteria": [
       "A skipped line uses one scan slot without affecting the summary.",
       "Count 30 as hot and exclude 29.",
@@ -202,7 +214,7 @@
       },
       {
         "where": "Code Studio",
-        "action": "Fix the −99 skip and the boundary 30.",
+        "action": "Fix the -99 skip and the boundary 30.",
         "why": "The two discrepancies have different causes.",
         "expected": "The sample prints 4 79 2."
       },
@@ -214,6 +226,43 @@
       }
     ],
     "exercises": [
+      {
+        "title": "Same sum, different meaning",
+        "task": "Compare 0, 999 with -99, 999. Explain the distinct outcomes although the sum can remain zero.",
+        "criteria": [
+          "0, 999 gives 1 0 0; -99, 999 gives empty."
+        ],
+        "hints": [
+          "Ordinary 0 is a valid temperature.",
+          "-99 is the skip record."
+        ],
+        "answer": "At temperature 0 the count increases although sum stays 0. A skip followed by stop produces no accepted temperature."
+      },
+      {
+        "title": "Two checks around 30",
+        "task": "Run -99, 29, 30, 999. Record the sum of valid values and the separate change to the hot counter.",
+        "criteria": [
+          "The result is 2 59 1.",
+          "The threshold includes 30."
+        ],
+        "hints": [
+          "A skip is not a measurement.",
+          "For hot use >= 30."
+        ],
+        "answer": "The sum includes 29 and 30. Only 30 meets the threshold. Neither control marker is counted as a measurement."
+      },
+      {
+        "title": "The sixth-read boundary",
+        "task": "Feed five lines of -99, then 30 as line six and 61 as line seven. Move 61 to line six and compare.",
+        "criteria": [
+          "The first case gives 1 30 1, the second gives only invalid."
+        ],
+        "hints": [
+          "Skipped records still use read slots.",
+          "The seventh record is outside the read limit."
+        ],
+        "answer": "The first 61 is never read, so the summary is valid. Moved inside the six-line limit, it is read and rejected."
+      },
       {
         "title": "Module transfer task",
         "task": "Choose your own stream with a stop signal, a skip, 29 and 30. Record seen, count, sum and hot before each step and compare your trace with the output.",
@@ -306,6 +355,122 @@
         "languageId": "c",
         "standard": "C17"
       }
+    },
+    "lab": {
+      "title": "Module lab · a measurement summary with a minimum",
+      "goal": "Process up to six records and report a minimum across accepted readings. Explain how skipped and stopping records differ from a valid numeric zero.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. Read temperatures −40–60, skip marker −99, and stop marker 999 from separate lines. EOF or six lines also stop. A malformed required record invalidates the whole summary.",
+        "Before running, use five trace columns: line number, count, sum, hot, and minimum. hot counts temperatures at least 30. A skip contributes no reading; a stop leaves remaining input unread.",
+        "Repair the minimum update. The first accepted number initializes minimum regardless of sign. Subsequent readings replace it only when smaller.",
+        "Compare −99, 29, 30, 999 with 0, 29, 30, 999 in separate runs. Then test a negative reading and the exact hot threshold.",
+        "Test empty input, an error before stopping, and seven lines with an error only on line seven. Explain why the seventh line is outside this contract."
+      ],
+      "evidence": [
+        "Save the lab source and a trace for skip, reading, and stop.",
+        "Cover threshold 30, the lower valid limit, and no partial summary on error.",
+        "Show separately how the first accepted reading initializes the minimum."
+      ],
+      "check": "−99, 29, 30, 999 yields 2 59 1 29. 0, 29, 30, 999 yields 3 59 1 0. With no accepted readings the result is empty.",
+      "hint": "Before incrementing count, set minimum when count == 0 or the current valid reading is smaller.",
+      "criteria": [
+        "For accepted readings print count, sum, hot, and minimum on one line separated by single spaces. With no readings print only empty.",
+        "Malformed required input prints only invalid. Ignore lines after 999 or beyond the sixth record."
+      ],
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nint main(void)\n{\n    int count = 0;\n    int sum = 0;\n    int hot = 0;\n    int minimum = 0;\n\n    for (int seen = 0; seen < 6; ++seen) {\n        int temperature;\n        int state = read_integer(-99, 999, &temperature);\n        if (state == READ_END) {\n            break;\n        }\n        if (state != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (temperature == 999) {\n            break;\n        }\n        if (temperature == -99) {\n            continue;\n        }\n        if (temperature < -40 || temperature > 60) {\n            puts(\"invalid\");\n            return 0;\n        }\n        /* TODO: update the minimum for this accepted reading. */\n        ++count;\n        sum += temperature;\n        if (temperature >= 30) {\n            ++hot;\n        }\n    }\n\n    if (count == 0) {\n        puts(\"empty\");\n    } else {\n        printf(\"%d %d %d %d\\n\", count, sum, hot, minimum);\n    }\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "-99\n29\n30\n999\n",
+      "cases": [
+        {
+          "label": "Skip and exact hot threshold",
+          "input": "-99\n29\n30\n999\n",
+          "output": "2 59 1 29\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero as a reading",
+          "input": "0\n29\n30\n999\n",
+          "output": "3 59 1 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Negative minimum",
+          "input": "-40\n-8\n30\n",
+          "output": "3 -18 1 -40\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Stop before a bad line",
+          "input": "7\n999\n61\n",
+          "output": "1 7 0 7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Invalid before reporting",
+          "input": "7\n61\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty stream",
+          "input": "",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Skip only",
+          "input": "-99\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Six records",
+          "input": "30\n-99\n-3\n30\n0\n60\n61\n",
+          "output": "5 117 3 -3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Above the valid limit",
+          "input": "61\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Immediate stop",
+          "input": "999\n40\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nint main(void)\n{\n    int count = 0;\n    int sum = 0;\n    int hot = 0;\n    int minimum = 0;\n\n    for (int seen = 0; seen < 6; ++seen) {\n        int temperature;\n        int state = read_integer(-99, 999, &temperature);\n        if (state == READ_END) {\n            break;\n        }\n        if (state != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (temperature == 999) {\n            break;\n        }\n        if (temperature == -99) {\n            continue;\n        }\n        if (temperature < -40 || temperature > 60) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (count == 0 || temperature < minimum) {\n            minimum = temperature;\n        }\n        ++count;\n        sum += temperature;\n        if (temperature >= 30) {\n            ++hot;\n        }\n    }\n\n    if (count == 0) {\n        puts(\"empty\");\n    } else {\n        printf(\"%d %d %d %d\\n\", count, sum, hot, minimum);\n    }\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
     }
   },
   "skill": {
@@ -313,5 +478,29 @@
     "prerequisites": [
       "c.sentinel-termination"
     ]
+  },
+  "teaching": {
+    "scene": "A dispatcher reviews a queue with blank tickets and a separate stop command. Track two counts: how many records were seen and how many belong in the report.",
+    "predict": {
+      "prompt": "The sample receives 0, 0, 3 and -1. What happens to the accepted count at each record, and which two numbers print?",
+      "answer": "Both zeros take continue and leave accepted at 0. The 3 raises accepted to 1 and sum to 3. -1 ends processing. The output is 1 3."
+    },
+    "apply": {
+      "prompt": "The queue starts with five zeroes, then 6. With a five-record inspection limit, does the program reach 6, and what result follows?",
+      "answer": "Five zeroes consume all permitted inspections. The 6 is left unread. The example model would print 0 0."
+    },
+    "practice": {
+      "strategy": "Make a table for errors, stopping, skipping and normal readings. Keep inspected and accepted counts separate, and count values at or above 30 after accepting them.",
+      "diagnosis": "If -99 produces invalid or changes the sum, check that skipping precedes the ordinary range guard and every report update."
+    },
+    "syntax": {
+      "termId": "skip",
+      "form": "if (entry == skipped_value) {\n    continue;\n}\n++accepted;",
+      "example": "for (int i = 0; i < length; ++i) {\n    if (tickets[i] == 0) { continue; }\n    ++accepted;\n}",
+      "explanation": "continue ends the current iteration. A for loop then advances its inspection counter. The accepted count beyond continue remains untouched.",
+      "mistake": "Incrementing the accepted count before the skip test can corrupt the report even when the sum is right.",
+      "application": "Keep the read counter separate from result counters when continue skips the processing of some data."
+    },
+    "focus": "int main(void)\n{\n    int accepted = 0;\n    int sum = 0;\n\n    for (int seen = 0; seen < 5; ++seen) {\n        int ticket;\n        int state = read_integer(-1, 20, &ticket);\n        if (state == READ_END) {\n            break;\n        }\n        if (state != READ_OK) {\n            puts(\"invalid\");\n            return 0;\n        }\n        if (ticket == -1) {\n            break;\n        }\n        if (ticket == 0) {\n            continue;\n        }\n        ++accepted;\n        sum += ticket;\n    }\n    printf(\"%d %d\\n\", accepted, sum);\n    return 0;\n}"
   }
 }

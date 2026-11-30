@@ -103,6 +103,16 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Повторный запуск проверяет замену результата",
+      "paragraphs": [
+        "В установочном наборе два .c файла и общий заголовок. Для проверки готового пакета восстановите исходники и input fixture в отдельной папке, затем запустите тот же набор команд.",
+        "В заготовке вывод открывается в режиме добавления. Старые байты остаются перед новым заголовком. Тест со старой строкой показывает ошибку, даже если stdout говорит reported.",
+        "Режим wb создаёт или обнуляет файл, после чего вся выдача записывается заново. Повторный отчёт в том же запуске тогда показывает только последнее состояние. При сбое записи этот режим не гарантирует атомарную замену старого файла.",
+        "Сохраните входную команду, выход, версию исходника и полученный файл. Пакет следует открыть повторно и сверить, что байты относятся к последней работе, а не к оставшемуся прежнему файлу."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Где искать причину",
       "paragraphs": [
@@ -113,7 +123,9 @@
       "id": "transfer",
       "title": "Проверьте вывод на новом входе",
       "paragraphs": [
-        "В пакет сдачи положите исходники, входные файлы, команду сборки, один отчёт и журнал сравнений. Опишите предел 64 записей, отсутствие межзапусковой записи остатков в records.tsv и границу отказоустойчивости отчёта."
+        "В пакет сдачи положите исходники, входные файлы, команду сборки, один отчёт и журнал сравнений. Опишите предел 64 записей, отсутствие межзапусковой записи остатков в records.tsv и границу отказоустойчивости отчёта.",
+        "Для сдачи положите рядом точные команды и наблюдаемый отчёт. Скриншот строки reported не заменяет сверку заголовка, табуляций, переводов строк и отсутствия старых строк.",
+        "Для повторной сборки используйте пустую рабочую копию. До проверки напишите, какие файлы вы берёте из пакета сдачи, а какой файл программа должна создать заново. Сравните повторный артефакт с сохранённым и отметьте отдельно команду, вход и наблюдение."
       ]
     }
   ],
@@ -280,7 +292,7 @@
       },
       {
         "where": "Code Studio",
-        "action": "Выберите режим wb и выполните полный набор контрольных случаев.",
+        "action": "Подберите режим открытия, при котором старые байты не останутся перед новым заголовком. Выполните полный набор контрольных случаев.",
         "why": "Успешная запись должна выдавать ровно новую шапку и актуальные записи.",
         "expected": "След старого файла исчез, оба вызова report могут обновить один и тот же файл за запуск."
       },
@@ -296,8 +308,35 @@
       "При пустом records.tsv отчёт состоит из строки заголовка. После неверной команды report не выполняется.",
       "Сдача содержит три исходных файла, fixtures и инструкцию повторной сборки. Укажите, как проверили восстановление файла результата."
     ],
-    "hint": "Сравнивайте файл целиком, включая первый и последний байты. Проверьте fopen и fclose, прежде чем обещать успешное создание.",
+    "hint": "Оставьте в учебном отчёте заметную старую строку. До запуска предскажите, где окажется заголовок. Сравните байты и назовите свойство, которое должен обеспечить режим открытия.",
     "exercises": [
+      {
+        "title": "Предскажите двукратный отчёт",
+        "task": "Для записей 81:1 и 15:4 и старой строки stale inventory выполните report, set 15 0, report. Каков конечный файл исправленной версии?",
+        "hints": [
+          "Вызов set меняет только вторую запись.",
+          "Обе выдачи должны начинать файл с нуля."
+        ],
+        "answer": "stdout: reported, ok, reported. Итог: id TAB quantity LF, 81 TAB 1 LF, 15 TAB 0 LF. Старой строки и первого отчёта нет."
+      },
+      {
+        "title": "Исправьте режим открытия",
+        "task": "Найдите fopen для summary.tsv и поменяйте открытие в конце файла на запись нового результата. Проверьте вход с заранее существующим отчётом.",
+        "hints": [
+          "ab сохраняет текст и пишет в конец.",
+          "wb обнуляет целевой файл при успешном открытии."
+        ],
+        "answer": "Используйте wb в вызове открытия отчёта. При report файл начинается с заголовка id TAB quantity LF, старых байтов нет."
+      },
+      {
+        "title": "Сформулируйте точное ограничение",
+        "task": "Объясните, почему успешные повторы подтверждают замену отчёта, но не сохранность предыдущего при сбое записи.",
+        "hints": [
+          "Файл обнуляется до записи.",
+          "Проверки кодов замечают сбой позже."
+        ],
+        "answer": "Тесты подтверждают новый полный результат при успехе. При сбое старый файл уже мог быть обнулён; для атомарной замены нужен отдельный договор и механизм."
+      },
       {
         "title": "Дополнительная проверка",
         "task": "Добавьте свой независимый регрессионный случай, который ломает заготовку и проходит с вашим исправлением. Запишите его вход, ожидаемые потоки, статус и файл. Объясните ограничение режима wb.",
@@ -317,6 +356,186 @@
         "entryFile": "main.c",
         "languageId": "c",
         "standard": "C17"
+      }
+    },
+    "lab": {
+      "title": "Лабораторная модуля · проверка отчёта после обновлений",
+      "goal": "Добавьте команду total к многофайловому приложению. Проверьте независимый расчёт, исправную модель и точный файл выгрузки до передачи проекта.",
+      "steps": [
+        "Откройте лабораторную как отдельную работу Code Studio. Исходники и входной файл лабораторной сохраняются в её черновике. Обычная итоговая работа открывается отдельно. Вход records.tsv содержит строки ID, TAB и количество. Команды приходят через stdin.",
+        "Добавьте подсчёт только в inventory_total из inventory.c. Функция принимает указатель на const Inventory, читает активные записи и возвращает long. Она не сортирует данные, не меняет количество и не открывает файлов.",
+        "Для записей 81:1 и 15:4 выполните total, set 15 0, total, report. Запишите отдельно четыре строки stdout, отсутствие stderr, код и точные байты snapshot. Сравните исходный records.tsv до и после.",
+        "Повторите для пустого файла, неизвестного ID и заранее существующего summary.tsv. Убедитесь, что повторный report записывает только последнее состояние. Отдельно подтвердите, что total без report не создаёт файла.",
+        "Выполните тест дубликата, затем неверной команды total 1. В обоих случаях нового отчёта быть не должно. Запишите различие stdout, stderr и кода завершения.",
+        "Сохраните оба .c, заголовок, входную фикстуру, тесты и проверенный отчёт. Откройте пакет в чистой копии и повторите один успешный и один отрицательный сценарий."
+      ],
+      "evidence": [
+        "Исходники отдельной лабораторной и короткое описание команды total.",
+        "В таблице есть обычный, пустой и ошибочный вход, сохранность исходного файла и точные байты итогового файла.",
+        "Прямой вызов inventory_total проверен отдельно от stdout. Записано, что замена отчёта подтверждена на успешном повторе."
+      ],
+      "check": "Для начальных записей 81:1 и 15:4 команды total, set 15 0, total, report дают total 5, ok, total 1, reported. Итоговый файл summary.tsv заканчивается строкой 15 TAB 0 LF.",
+      "criteria": [
+        "Команда total выводит total, один пробел и сумму текущих значений. Пустой набор даёт total 0. Никаких записей в файл этой командой не выполняется.",
+        "Команда report сохраняет заголовок id TAB quantity LF и текущие строки в порядке загрузки. Повторный штатный отчёт заменяет прежние байты.",
+        "Входная копия records.tsv остаётся прежней. Дубликат выдаёт duplicate-id в stderr и код 1. Неподдерживаемая команда total 1 выдаёт invalid в stdout и код 2."
+      ],
+      "hint": "Суммируйте stock->records[i].quantity, пока i < stock->count, в локальный long. Печатайте результат через %ld.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <stdio.h>\n#include <string.h>\n\n#include \"inventory.h\"\n\nenum { LINE_CAPACITY = 64 };\nenum LineStatus { LINE_EOF, LINE_OK, LINE_INVALID, LINE_IO_ERROR };\n\nstatic enum LineStatus read_line(FILE *stream, char line[LINE_CAPACITY])\n{\n    size_t used = 0;\n    int byte;\n    while ((byte = fgetc(stream)) != EOF && byte != '\\n') {\n        if (byte == 0 || used == LINE_CAPACITY - 1) {\n            return LINE_INVALID;\n        }\n        line[used++] = (char)byte;\n    }\n    line[used] = '\\0';\n    if (byte != EOF) {\n        return LINE_OK;\n    }\n    if (ferror(stream)) {\n        return LINE_IO_ERROR;\n    }\n    return used == 0 ? LINE_EOF : LINE_OK;\n}\n\nstatic int read_number(const char **cursor, int minimum, int *value)\n{\n    const char *p = *cursor;\n    unsigned digits = 0;\n    int number = 0;\n    while (*p >= '0' && *p <= '9') {\n        if (++digits > 4) {\n            return 0;\n        }\n        number = number * 10 + (*p++ - '0');\n    }\n    if (digits == 0 || number < minimum) {\n        return 0;\n    }\n    *cursor = p;\n    *value = number;\n    return 1;\n}\n\nstatic const char *load_records(Inventory *stock)\n{\n    FILE *input = fopen(\"records.tsv\", \"rb\");\n    if (input == NULL) {\n        return \"open-input-error\";\n    }\n    const char *problem = NULL;\n    char line[LINE_CAPACITY];\n    enum LineStatus status;\n    while ((status = read_line(input, line)) == LINE_OK) {\n        const char *p = line;\n        Record record;\n        if (!read_number(&p, 1, &record.id) || *p++ != '\\t' ||\n            !read_number(&p, 0, &record.quantity) || *p != '\\0') {\n            problem = \"invalid-record\";\n        } else if (inventory_find(stock, record.id) != NULL) {\n            problem = \"duplicate-id\";\n        } else if (stock->count == INVENTORY_CAPACITY) {\n            problem = \"capacity-error\";\n        } else {\n            stock->records[stock->count++] = record;\n        }\n        if (problem != NULL) {\n            break;\n        }\n    }\n    if (problem == NULL && status != LINE_EOF) {\n        problem = status == LINE_IO_ERROR ? \"read-input-error\" : \"invalid-record\";\n    }\n    if (fclose(input) != 0 && problem == NULL) {\n        problem = \"close-input-error\";\n    }\n    return problem;\n}\n\nstatic const char *write_report(const Inventory *stock)\n{\n    FILE *output = fopen(\"summary.tsv\", \"wb\");\n    if (output == NULL) {\n        return \"open-report-error\";\n    }\n    const char *problem = NULL;\n    if (fputs(\"id\\tquantity\\n\", output) == EOF) {\n        problem = \"write-report-error\";\n    }\n    for (size_t i = 0; problem == NULL && i < stock->count; ++i) {\n        const Record *record = &stock->records[i];\n        if (fprintf(output, \"%d\\t%d\\n\", record->id, record->quantity) < 0) {\n            problem = \"write-report-error\";\n        }\n    }\n    if (fclose(output) != 0 && problem == NULL) {\n        problem = \"close-report-error\";\n    }\n    return problem;\n}\n\nstatic int run_command(Inventory *stock, const char *line)\n{\n    int id;\n    if (strncmp(line, \"find \", 5) == 0) {\n        const char *p = line + 5;\n        if (read_number(&p, 1, &id) && *p == '\\0') {\n            const Record *match = inventory_find(stock, id);\n            if (match == NULL) {\n                puts(\"missing\");\n            } else {\n                printf(\"%d %d\\n\", match->id, match->quantity);\n            }\n            return 0;\n        }\n    } else if (strncmp(line, \"set \", 4) == 0) {\n        const char *p = line + 4;\n        int quantity;\n        if (read_number(&p, 1, &id) && *p++ == ' ' &&\n            read_number(&p, 0, &quantity) && *p == '\\0') {\n            puts(inventory_set(stock, id, quantity) ? \"ok\" : \"missing\");\n            return 0;\n        }\n    } else if (strcmp(line, \"total\") == 0) {\n        printf(\"total %ld\\n\", inventory_total(stock));\n        return 0;\n    } else if (strcmp(line, \"report\") == 0) {\n        const char *problem = write_report(stock);\n        if (problem != NULL) {\n            fprintf(stderr, \"%s\\n\", problem);\n            return 3;\n        }\n        puts(\"reported\");\n        return 0;\n    }\n    puts(\"invalid\");\n    return 2;\n}\n\nint main(void)\n{\n    Inventory stock = {0};\n    const char *problem = load_records(&stock);\n    if (problem != NULL) {\n        fprintf(stderr, \"%s\\n\", problem);\n        return 1;\n    }\n    char line[LINE_CAPACITY];\n    enum LineStatus status;\n    while ((status = read_line(stdin, line)) == LINE_OK) {\n        int exit_status = run_command(&stock, line);\n        if (exit_status != 0) {\n            return exit_status;\n        }\n    }\n    if (status == LINE_INVALID) {\n        puts(\"invalid\");\n        return 2;\n    }\n    if (status == LINE_IO_ERROR) {\n        fputs(\"read-command-error\\n\", stderr);\n        return 2;\n    }\n    return 0;\n}\n"
+        },
+        {
+          "path": "inventory.c",
+          "content": "#include \"inventory.h\"\n\nconst Record *inventory_find(const Inventory *stock, int id)\n{\n    for (size_t i = 0; i < stock->count; ++i) {\n        if (stock->records[i].id == id) {\n            return &stock->records[i];\n        }\n    }\n    return NULL;\n}\n\nint inventory_set(Inventory *stock, int id, int quantity)\n{\n    if (quantity < 0 || quantity > MAX_VALUE) {\n        return 0;\n    }\n    for (size_t i = 0; i < stock->count; ++i) {\n        if (stock->records[i].id == id) {\n            stock->records[i].quantity = quantity;\n            return 1;\n        }\n    }\n    return 0;\n}\n\nlong inventory_total(const Inventory *stock)\n{\n    (void)stock;\n    return 0; /* TODO: sum the occupied records. */\n}\n"
+        },
+        {
+          "path": "inventory.h",
+          "content": "#ifndef INVENTORY_H\n#define INVENTORY_H\n\n#include <stddef.h>\n\nenum { INVENTORY_CAPACITY = 64, MAX_VALUE = 9999 };\n\ntypedef struct {\n    int id;\n    int quantity;\n} Record;\n\ntypedef struct {\n    Record records[INVENTORY_CAPACITY];\n    size_t count;\n} Inventory;\n\nconst Record *inventory_find(const Inventory *stock, int id);\nint inventory_set(Inventory *stock, int id, int quantity);\n\nlong inventory_total(const Inventory *stock);\n\n#endif\n"
+        },
+        {
+          "path": "records.tsv",
+          "content": "81\t1\n15\t4\n"
+        }
+      ],
+      "stdin": "total\nset 15 0\ntotal\nreport\n",
+      "cases": [
+        {
+          "label": "Общий итог до и после правки",
+          "input": "total\nset 15 0\ntotal\nreport\n",
+          "inputFiles": {
+            "records.tsv": "81\t1\n15\t4\n"
+          },
+          "output": "total 5\nok\ntotal 1\nreported\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "summary.tsv": "id\tquantity\n81\t1\n15\t0\n"
+          }
+        },
+        {
+          "label": "Нет нужного ID",
+          "input": "set 99 0\ntotal\n",
+          "inputFiles": {
+            "records.tsv": "81\t1\n15\t4\n"
+          },
+          "output": "missing\ntotal 5\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {}
+        },
+        {
+          "label": "Пустой склад",
+          "input": "total\nreport\n",
+          "inputFiles": {
+            "records.tsv": ""
+          },
+          "output": "total 0\nreported\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "summary.tsv": "id\tquantity\n"
+          }
+        },
+        {
+          "label": "Входной файл отсутствует",
+          "input": "total\n",
+          "inputFiles": {},
+          "output": "",
+          "stderr": "open-input-error\n",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Повторный идентификатор",
+          "input": "total\nreport\n",
+          "inputFiles": {
+            "records.tsv": "32\t9\n32\t6\n"
+          },
+          "output": "",
+          "stderr": "duplicate-id\n",
+          "exitCode": 1,
+          "outputFiles": {}
+        },
+        {
+          "label": "Максимальное число в одной записи",
+          "input": "total\n",
+          "inputFiles": {
+            "records.tsv": "9999\t9999"
+          },
+          "output": "total 9999\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {}
+        },
+        {
+          "label": "Отчёт сделан дважды",
+          "input": "report\ntotal\nset 15 2\nreport\n",
+          "inputFiles": {
+            "records.tsv": "81\t1\n15\t4\n",
+            "summary.tsv": "stale report\n"
+          },
+          "output": "reported\ntotal 5\nok\nreported\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {
+            "summary.tsv": "id\tquantity\n81\t1\n15\t2\n"
+          }
+        },
+        {
+          "label": "Недопустимый суффикс команды",
+          "input": "total 1\nreport\n",
+          "inputFiles": {
+            "records.tsv": "81\t1\n15\t4\n"
+          },
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 2,
+          "outputFiles": {}
+        },
+        {
+          "label": "Отказ команды после отчёта",
+          "input": "report\nbad\n",
+          "inputFiles": {
+            "records.tsv": "81\t1\n15\t4\n"
+          },
+          "output": "reported\ninvalid\n",
+          "stderr": "",
+          "exitCode": 2,
+          "outputFiles": {
+            "summary.tsv": "id\tquantity\n81\t1\n15\t4\n"
+          }
+        },
+        {
+          "label": "64 максимальные записи",
+          "input": "total\n",
+          "inputFiles": {
+            "records.tsv": "1\t9999\n2\t9999\n3\t9999\n4\t9999\n5\t9999\n6\t9999\n7\t9999\n8\t9999\n9\t9999\n10\t9999\n11\t9999\n12\t9999\n13\t9999\n14\t9999\n15\t9999\n16\t9999\n17\t9999\n18\t9999\n19\t9999\n20\t9999\n21\t9999\n22\t9999\n23\t9999\n24\t9999\n25\t9999\n26\t9999\n27\t9999\n28\t9999\n29\t9999\n30\t9999\n31\t9999\n32\t9999\n33\t9999\n34\t9999\n35\t9999\n36\t9999\n37\t9999\n38\t9999\n39\t9999\n40\t9999\n41\t9999\n42\t9999\n43\t9999\n44\t9999\n45\t9999\n46\t9999\n47\t9999\n48\t9999\n49\t9999\n50\t9999\n51\t9999\n52\t9999\n53\t9999\n54\t9999\n55\t9999\n56\t9999\n57\t9999\n58\t9999\n59\t9999\n60\t9999\n61\t9999\n62\t9999\n63\t9999\n64\t9999\n"
+          },
+          "output": "total 639936\n",
+          "stderr": "",
+          "exitCode": 0,
+          "outputFiles": {}
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <stdio.h>\n#include <string.h>\n\n#include \"inventory.h\"\n\nenum { LINE_CAPACITY = 64 };\nenum LineStatus { LINE_EOF, LINE_OK, LINE_INVALID, LINE_IO_ERROR };\n\nstatic enum LineStatus read_line(FILE *stream, char line[LINE_CAPACITY])\n{\n    size_t used = 0;\n    int byte;\n    while ((byte = fgetc(stream)) != EOF && byte != '\\n') {\n        if (byte == 0 || used == LINE_CAPACITY - 1) {\n            return LINE_INVALID;\n        }\n        line[used++] = (char)byte;\n    }\n    line[used] = '\\0';\n    if (byte != EOF) {\n        return LINE_OK;\n    }\n    if (ferror(stream)) {\n        return LINE_IO_ERROR;\n    }\n    return used == 0 ? LINE_EOF : LINE_OK;\n}\n\nstatic int read_number(const char **cursor, int minimum, int *value)\n{\n    const char *p = *cursor;\n    unsigned digits = 0;\n    int number = 0;\n    while (*p >= '0' && *p <= '9') {\n        if (++digits > 4) {\n            return 0;\n        }\n        number = number * 10 + (*p++ - '0');\n    }\n    if (digits == 0 || number < minimum) {\n        return 0;\n    }\n    *cursor = p;\n    *value = number;\n    return 1;\n}\n\nstatic const char *load_records(Inventory *stock)\n{\n    FILE *input = fopen(\"records.tsv\", \"rb\");\n    if (input == NULL) {\n        return \"open-input-error\";\n    }\n    const char *problem = NULL;\n    char line[LINE_CAPACITY];\n    enum LineStatus status;\n    while ((status = read_line(input, line)) == LINE_OK) {\n        const char *p = line;\n        Record record;\n        if (!read_number(&p, 1, &record.id) || *p++ != '\\t' ||\n            !read_number(&p, 0, &record.quantity) || *p != '\\0') {\n            problem = \"invalid-record\";\n        } else if (inventory_find(stock, record.id) != NULL) {\n            problem = \"duplicate-id\";\n        } else if (stock->count == INVENTORY_CAPACITY) {\n            problem = \"capacity-error\";\n        } else {\n            stock->records[stock->count++] = record;\n        }\n        if (problem != NULL) {\n            break;\n        }\n    }\n    if (problem == NULL && status != LINE_EOF) {\n        problem = status == LINE_IO_ERROR ? \"read-input-error\" : \"invalid-record\";\n    }\n    if (fclose(input) != 0 && problem == NULL) {\n        problem = \"close-input-error\";\n    }\n    return problem;\n}\n\nstatic const char *write_report(const Inventory *stock)\n{\n    FILE *output = fopen(\"summary.tsv\", \"wb\");\n    if (output == NULL) {\n        return \"open-report-error\";\n    }\n    const char *problem = NULL;\n    if (fputs(\"id\\tquantity\\n\", output) == EOF) {\n        problem = \"write-report-error\";\n    }\n    for (size_t i = 0; problem == NULL && i < stock->count; ++i) {\n        const Record *record = &stock->records[i];\n        if (fprintf(output, \"%d\\t%d\\n\", record->id, record->quantity) < 0) {\n            problem = \"write-report-error\";\n        }\n    }\n    if (fclose(output) != 0 && problem == NULL) {\n        problem = \"close-report-error\";\n    }\n    return problem;\n}\n\nstatic int run_command(Inventory *stock, const char *line)\n{\n    int id;\n    if (strncmp(line, \"find \", 5) == 0) {\n        const char *p = line + 5;\n        if (read_number(&p, 1, &id) && *p == '\\0') {\n            const Record *match = inventory_find(stock, id);\n            if (match == NULL) {\n                puts(\"missing\");\n            } else {\n                printf(\"%d %d\\n\", match->id, match->quantity);\n            }\n            return 0;\n        }\n    } else if (strncmp(line, \"set \", 4) == 0) {\n        const char *p = line + 4;\n        int quantity;\n        if (read_number(&p, 1, &id) && *p++ == ' ' &&\n            read_number(&p, 0, &quantity) && *p == '\\0') {\n            puts(inventory_set(stock, id, quantity) ? \"ok\" : \"missing\");\n            return 0;\n        }\n    } else if (strcmp(line, \"total\") == 0) {\n        printf(\"total %ld\\n\", inventory_total(stock));\n        return 0;\n    } else if (strcmp(line, \"report\") == 0) {\n        const char *problem = write_report(stock);\n        if (problem != NULL) {\n            fprintf(stderr, \"%s\\n\", problem);\n            return 3;\n        }\n        puts(\"reported\");\n        return 0;\n    }\n    puts(\"invalid\");\n    return 2;\n}\n\nint main(void)\n{\n    Inventory stock = {0};\n    const char *problem = load_records(&stock);\n    if (problem != NULL) {\n        fprintf(stderr, \"%s\\n\", problem);\n        return 1;\n    }\n    char line[LINE_CAPACITY];\n    enum LineStatus status;\n    while ((status = read_line(stdin, line)) == LINE_OK) {\n        int exit_status = run_command(&stock, line);\n        if (exit_status != 0) {\n            return exit_status;\n        }\n    }\n    if (status == LINE_INVALID) {\n        puts(\"invalid\");\n        return 2;\n    }\n    if (status == LINE_IO_ERROR) {\n        fputs(\"read-command-error\\n\", stderr);\n        return 2;\n    }\n    return 0;\n}\n",
+        "files": {
+          "inventory.c": "#include \"inventory.h\"\n\nconst Record *inventory_find(const Inventory *stock, int id)\n{\n    for (size_t i = 0; i < stock->count; ++i) {\n        if (stock->records[i].id == id) {\n            return &stock->records[i];\n        }\n    }\n    return NULL;\n}\n\nint inventory_set(Inventory *stock, int id, int quantity)\n{\n    if (quantity < 0 || quantity > MAX_VALUE) {\n        return 0;\n    }\n    for (size_t i = 0; i < stock->count; ++i) {\n        if (stock->records[i].id == id) {\n            stock->records[i].quantity = quantity;\n            return 1;\n        }\n    }\n    return 0;\n}\n\nlong inventory_total(const Inventory *stock)\n{\n    long total = 0;\n    for (size_t i = 0; i < stock->count; ++i) {\n        total += stock->records[i].quantity;\n    }\n    return total;\n}\n",
+          "inventory.h": "#ifndef INVENTORY_H\n#define INVENTORY_H\n\n#include <stddef.h>\n\nenum { INVENTORY_CAPACITY = 64, MAX_VALUE = 9999 };\n\ntypedef struct {\n    int id;\n    int quantity;\n} Record;\n\ntypedef struct {\n    Record records[INVENTORY_CAPACITY];\n    size_t count;\n} Inventory;\n\nconst Record *inventory_find(const Inventory *stock, int id);\nint inventory_set(Inventory *stock, int id, int quantity);\n\nlong inventory_total(const Inventory *stock);\n\n#endif\n"
+        },
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
       }
     }
   },
@@ -339,5 +558,29 @@
       "c.validate-inventory-failures",
       "c.result-artifacts"
     ]
+  },
+  "teaching": {
+    "scene": "Подготовьте проект так, чтобы другой участник смог открыть его в чистой папке, заново собрать и получить тот же отчёт. Проверьте отдельно код, исходный TSV, команды и выходной файл.",
+    "predict": {
+      "prompt": "Команды примера: find 10, set 20 7, report. Какие данные должны быть в example-summary.tsv? Изменится ли records.tsv после set?",
+      "answer": "После заголовка id TAB quantity идут 10 TAB 5 и 20 TAB 7 с LF. set меняет состояние в памяти, records.tsv остаётся с количеством 0 у ID 20. reported появляется после записи и закрытия отчёта."
+    },
+    "apply": {
+      "prompt": "В чистой копии примера возьмите пустой records.tsv и добавьте старый example-summary.tsv со строкой old. Выполните report дважды в одном запуске. Что проверите кроме числа сообщений reported?",
+      "answer": "Будут две строки reported, пустой stderr и код 0. После двух успешных записей в файле только один заголовок id TAB quantity LF. Старой строки old и второго заголовка в файле нет."
+    },
+    "practice": {
+      "strategy": "Зафиксируйте два исходника, заголовок, входной файл и команды. Начните проверку со старого summary.tsv, затем запустите два отчёта подряд. Сохраните пакет и проверьте его после повторного открытия.",
+      "diagnosis": "Если reported есть, но файл начинается со stale inventory или повторяет заголовок, сравните весь файл и режим открытия. Если чистая сборка не находит inventory_set, проверьте, вошёл ли inventory.c в пакет."
+    },
+    "syntax": {
+      "termId": "run-artifact",
+      "form": "FILE *output = fopen(path, \"wb\");\n/* Check the open, writes, and close. */",
+      "example": "FILE *output = fopen(\"example-summary.tsv\", \"wb\");\nif (output == NULL) {\n    return \"open-report-error\";\n}",
+      "explanation": "Режим wb создаёт файл или обрезает существующий при открытии и выполняет запись в двоичном режиме. Это форма открытия потока; сохранение пакета относится к работе редактора.",
+      "mistake": "В режиме ab новые байты идут после старых. Один верный фрагмент в конце файла может скрыть лишние данные в начале.",
+      "application": "Используйте свежий и заранее заполненный каталоги как разные тесты. Для итоговой передачи фиксируйте точные артефакты и ограничения проверенной операции."
+    },
+    "focus": "    FILE *output = fopen(\"example-summary.tsv\", \"wb\");\n    if (output == NULL) {\n        return \"open-report-error\";\n    }\n    const char *problem = NULL;\n    if (fputs(\"id\\tquantity\\n\", output) == EOF) {\n        problem = \"write-report-error\";\n    }\n    for (size_t i = 0; problem == NULL && i < stock->count; ++i) {\n        const Record *record = &stock->records[i];\n        if (fprintf(output, \"%d\\t%d\\n\", record->id, record->quantity) < 0) {\n            problem = \"write-report-error\";"
   }
 }

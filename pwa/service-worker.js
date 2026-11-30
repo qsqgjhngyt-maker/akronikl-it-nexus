@@ -2,9 +2,14 @@ import {createAssetStore} from './durable-store.js';
 import {stagePublicGeneration} from './public-install.js';
 import {publicRecord,verifyResponse,assetResponse,failure} from './policy.js';
 import {RUNTIME_GRAPH_ID,RUNTIME_RESOURCES} from './runtime-manifest.js';
+import {publicGeneration} from './public-generation.js';
 const config=__NEXUS_PWA_CONFIG__,store=createAssetStore(),origin=self.location.origin;
 const base=new URL(self.registration.scope).pathname;
 const publicAssets=config.assets.map(r=>({...r,url:new URL(r.url,self.registration.scope).pathname})),records=[...publicAssets,...(config.lazyAssets??[]).map(r=>({...r,url:new URL(r.url,self.registration.scope).pathname})),...RUNTIME_RESOURCES];
+const pythonAssets=records.filter(record=>{
+ const path=publicGeneration(record.url);
+ return path?.generation===config.generation&&/^sandbox\/python\/pyodide-[\d.]+\/[a-z]+(?:-\d+)?\.bin$/u.test(record.url.slice(path.prefix.length));
+});
 let publicCheck;
 const checkPublic=()=>publicCheck??=(store.ready(config.generation,publicAssets).finally(()=>{publicCheck=null}));
 const resolveURL=record=>new URL(record.url,origin).href;
@@ -55,9 +60,14 @@ self.addEventListener('fetch',event=>{
  if(url.origin===origin)event.respondWith(networkOnly(request));
 });
 self.addEventListener('message',event=>{
- const port=event.ports?.[0];if(!port||!['nexus-pwa-status','nexus-runtime-prepare'].includes(event.data?.type))return;
+ const port=event.ports?.[0];if(!port||!['nexus-pwa-status','nexus-runtime-prepare','nexus-python-runtime-ready'].includes(event.data?.type))return;
  event.waitUntil((async()=>{
   try{
+   if(event.data.type==='nexus-python-runtime-ready'){
+    const ready=pythonAssets.length>0&&await store.runtimeReady(pythonAssets);
+    port.postMessage({protocol:'nexus-verified-public-v1',generation:config.generation,pythonRuntimeReady:ready});
+    return;
+   }
    if(event.data.type==='nexus-pwa-status'&&event.data.progress===true&&event.data.includeRuntime!==true)port.postMessage({type:'checking',protocol:'nexus-verified-public-v1',graphId:RUNTIME_GRAPH_ID});
    if(event.data.type==='nexus-runtime-prepare'){
     let completed=0;

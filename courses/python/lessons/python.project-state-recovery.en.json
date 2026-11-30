@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m12-v1",
+  "id": "python.project-state-recovery",
+  "courseId": "python",
+  "moduleId": "python.m12",
+  "course": "Python",
+  "module": "Project development",
+  "locale": "en",
+  "title": "Validate changes and preserve state",
+  "goal": "Compare before and after a rejection. Apply changes only after the required checks.",
+  "prerequisites": [
+    {
+      "lessonId": "python.project-minimum-path",
+      "text": "Split a project into verifiable milestones and finish the first complete path."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-project-state-recovery",
+      "term": "Validate changes and preserve state",
+      "aliases": [
+        "project-state-recovery"
+      ],
+      "definition": "Record the old value, expected rejection and a follow-up action. It must see the old state when the proposed version is rejected.",
+      "simple": "Record the old value, expected rejection and a follow-up action. It must see the old state when the proposed version is rejected.",
+      "purpose": "Compare before and after a rejection. Apply changes only after the required checks.",
+      "conditions": "Compute a proposed state separately and validate it. Define whether batches may partially succeed. If the whole batch can fail, keep intermediate changes in a working copy.",
+      "form": "candidate = old + delta\nif 0 <= candidate <= 10:\n    old = candidate\n",
+      "example": "old = 5\ncandidate = old\nfor delta in (3, -10):\n    candidate += delta\n    if not 0 <= candidate <= 10:\n        print('rejected', old)\n        break\nelse:\n    print('saved', candidate)\n",
+      "breakdown": [
+        "Compute a proposed state separately and validate it. Define whether batches may partially succeed. If the whole batch can fail, keep intermediate changes in a working copy.",
+        "5. The intermediate value 8 was never committed."
+      ],
+      "observation": "rejected 5",
+      "mistake": "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results.",
+      "lessons": [
+        "python.project-state-recovery"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Validate changes and preserve state",
+        "url": "https://docs.python.org/3.12/tutorial/errors.html#handling-exceptions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "Compute a proposed state separately and validate it. Define whether batches may partially succeed. If the whole batch can fail, keep intermediate changes in a working copy.",
+        "Record the old value, expected rejection and a follow-up action. It must see the old state when the proposed version is rejected."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A clerk updates stock. An error on the second line must not obscure or damage previous values. Distinguish rejecting one operation from rejecting a batch."
+      ],
+      "code": {
+        "language": "python",
+        "source": "old = 5\ncandidate = old\nfor delta in (3, -10):\n    candidate += delta\n    if not 0 <= candidate <= 10:\n        print('rejected', old)\n        break\nelse:\n    print('saved', candidate)\n",
+        "stdin": "",
+        "output": "rejected 5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "5. The intermediate value 8 was never committed.",
+        "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "Stock starts at 5. The batch adds 3 and then subtracts 10. Valid stock is 0 to 10. What remains after rejecting the whole batch?",
+          "rejected 5",
+          "5. The intermediate value 8 was never committed."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "A clerk retries a valid batch after a network error. How would you distinguish it from a new batch?",
+        "Use an operation ID and a record of accepted operations. A repeated ID refers to the result already recorded."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Establish whether a change took effect",
+      "paragraphs": [
+        "On failure, preserve the last confirmed state. For a previously accepted request, recover its response by key. Record only applied operations in the receipt log, so a rejected request cannot look successful on replay."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Dispense supplies by receipt ID",
+      "paragraphs": [
+        "The bin starts with five packs. A request ID and quantity make up a dispatch receipt. Before running, trace inventory after an accepted request, a rejection, and a replay. This small model uses memory within one run."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def dispense(state, request, count):\n    receipts = state[\"receipts\"]\n    if request in receipts:\n        return \"repeat\" if receipts[request] == count else \"conflict\"\n    if count < 1 or count > state[\"stock\"]:\n        return \"rejected\"\n    state[\"stock\"] -= count\n    receipts[request] = count\n    return \"accepted\"\n\n\nstate = {\"stock\": 5, \"receipts\": {}}\nfor request, count in [(\"a\", 2), (\"b\", 5), (\"a\", 2), (\"a\", 1), (\"c\", 3)]:\n    print(request, dispense(state, request, count), state[\"stock\"])\n",
+        "stdin": "",
+        "output": "a accepted 3\nb rejected 3\na repeat 3\na conflict 3\nc accepted 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "After ‘a’, three packs remain and the receipt records two dispatched. Rejection of ‘b’ leaves both parts of the state unchanged.",
+        "The receipt recognises ‘a 2’ as a replay. ‘a 1’ changes the meaning of the same key, so it conflicts without a dispatch.",
+        "‘c 3’ consumes exactly the remaining stock. A valid action can still follow the rejection and replay."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Failure at different boundaries",
+      "paragraphs": [
+        "If subtraction occurs before validation, a test may see the expected ‘rejected’ with an incorrect stock count. Confirm the resulting state and the next valid operation.",
+        "In a file-backed project, the receipt and stock count must survive reopening. The example shows the state transition. Saving it to disk needs its own check."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Cover two distinct bugs",
+      "paragraphs": [
+        "Run the sequence without the third request and compare final stock. Then insert the replay twice. Expect the same final stock in both runs."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "A clerk retries a valid batch after a network error. How would you distinguish it from a new batch?",
+      "feedback": "Use an operation ID and a record of accepted operations. A repeated ID refers to the result already recorded.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Stock starts at 5. The batch adds 3 and then subtracts 10. Valid stock is 0 to 10. What remains after rejecting the whole batch?",
+      "options": [
+        "8, the partial balance",
+        "5, the previous balance"
+      ],
+      "correct": 1,
+      "recall": "worked",
+      "feedback": [
+        "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results.",
+        "5. The intermediate value 8 was never committed."
+      ]
+    },
+    {
+      "id": "gold-safe-replay",
+      "kind": "explain",
+      "prompt": "Three packs remain after accepting ‘a 2’. Why should a replay of ‘a 2’ check receipts before checking stock?",
+      "feedback": "The receipt establishes that the action already happened. A replay must not deduct stock and does not depend on current stock. Otherwise a replay could change data or be rejected incorrectly.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-recovery-observation",
+      "kind": "explain",
+      "prompt": "‘b 5’ prints ‘rejected’. What else must be observed to show the data survived?",
+      "feedback": "Compare stock and receipts with their values before the request. Then try a valid dispatch using the prior stock. This catches rejection after a partial state change.",
+      "recall": "gold-diagnosis"
+    }
+  ],
+  "skill": {
+    "id": "python.project-state-recovery-skill",
+    "prerequisites": [
+      "python.project-minimum-path"
+    ]
+  },
+  "teaching": {
+    "scene": "A clerk updates stock. An error on the second line must not obscure or damage previous values. Distinguish rejecting one operation from rejecting a batch.",
+    "predict": {
+      "prompt": "Stock starts at 5. The batch adds 3 and then subtracts 10. Valid stock is 0 to 10. What remains after rejecting the whole batch?",
+      "answer": "5. The intermediate value 8 was never committed."
+    },
+    "syntax": {
+      "termId": "python-project-state-recovery",
+      "form": "candidate = old + delta\nif 0 <= candidate <= 10:\n    old = candidate\n",
+      "example": "old = 5\ncandidate = old\nfor delta in (3, -10):\n    candidate += delta\n    if not 0 <= candidate <= 10:\n        print('rejected', old)\n        break\nelse:\n    print('saved', candidate)\n",
+      "explanation": "Record the old value, expected rejection and a follow-up action. It must see the old state when the proposed version is rejected.",
+      "mistake": "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results."
+    },
+    "practice": {
+      "strategy": "Compute a proposed state separately and validate it. Define whether batches may partially succeed. If the whole batch can fail, keep intermediate changes in a working copy.",
+      "diagnosis": "An output of 8 means updates reached the primary record before validation ended. Check which variable receives intermediate results."
+    },
+    "apply": {
+      "prompt": "A clerk retries a valid batch after a network error. How would you distinguish it from a new batch?",
+      "answer": "Use an operation ID and a record of accepted operations. A repeated ID refers to the result already recorded."
+    }
+  },
+  "practice": {
+    "id": "python.project-state-recovery.task-1",
+    "title": "Change a value only after checking",
+    "task": "Read a balance in 0–10 and a delta in −10 to 10. If the sum stays in 0–10 print saved N; otherwise print rejected followed by the original balance. Invalid input yields invalid.",
+    "hints": [
+      "Use separate names old and candidate until validation is complete.",
+      "Use the old balance when the proposed sum is out of range. Malformed input has a separate response.",
+      "Compare 5 -5 and 5 -6. Zero is valid, while the other request preserves the old state."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "Record the old value, expected rejection and a follow-up action. It must see the old state when the proposed version is rejected."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Use separate names old and candidate until validation is complete.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO: keep a copy of the original balance.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "5 5\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "5 5\n",
+        "output": "saved 10\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "5 -5\n",
+        "output": "saved 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "5 -6\n",
+        "output": "rejected 5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "11 0\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.project-state-recovery.task-1",
+      "title": "Change a value only after checking",
+      "task": "Read a balance in 0–10 and a delta in −10 to 10. If the sum stays in 0–10 print saved N; otherwise print rejected followed by the original balance. Invalid input yields invalid.",
+      "hints": [
+        "Use separate names old and candidate until validation is complete.",
+        "Use the old balance when the proposed sum is out of range. Malformed input has a separate response.",
+        "Compare 5 -5 and 5 -6. Zero is valid, while the other request preserves the old state."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "For an allowed sum, emit saved N. For a rejected change, emit rejected with the original balance. Invalid input yields invalid."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Use separate names old and candidate until validation is complete.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: keep a copy of the original balance.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "5 5\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "5 5\n",
+          "output": "saved 10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "5 -5\n",
+          "output": "saved 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "5 -6\n",
+          "output": "rejected 5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "11 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-state-recovery.task-2",
+      "title": "A two-adjustment batch",
+      "task": "Read a balance and two changes. Balance is 0–10; changes are −10 to 10. Both intermediate balances must be in 0–10. Print the new balance if both are valid; otherwise print the old balance. Malformed input gives invalid.",
+      "hints": [
+        "An intermediate out-of-range value rejects the batch even when the final sum would fit.",
+        "Track both intermediate balances. Any excursion out of range rejects the batch.",
+        "Try 5 6 -6. The final value matches the original, but the first adjustment exceeds the range."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Apply both changes only if both intermediate sums are allowed. If either step crosses a boundary, output the original balance."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "An intermediate out-of-range value rejects the batch even when the final sum would fit.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: apply both changes to a provisional balance before printing.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "5 3 -8\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "5 3 -8\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "5 3 -10\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "5 6 -6\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "10 0 0\n",
+          "output": "10\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 5",
+          "input": "1 0 11\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-state-recovery.task-3",
+      "title": "Reject a duplicate submission",
+      "task": "Read one accepted code and a proposed code, one per line. Each must be 1–4 ASCII digits. Print keep if the strings are identical, otherwise add. Invalid or missing rows produce invalid.",
+      "hints": [
+        "Compare codes as exact strings. Leading zeroes are significant.",
+        "Validate length and ASCII digits in both rows. The code need not become an integer.",
+        "07/07 and 07/7 differ only by a zero. The first is a repeat; the second remains a new code."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Validate both codes, including their lengths and the presence of both lines. An exact match yields keep, a difference yields add. Leading zeroes are significant."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Compare codes as exact strings. Leading zeroes are significant.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: keep the identifiers unchanged during validation.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "07\n07\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "07\n07\n",
+          "output": "keep\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "07\n7\n",
+          "output": "add\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "07\n\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "09\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

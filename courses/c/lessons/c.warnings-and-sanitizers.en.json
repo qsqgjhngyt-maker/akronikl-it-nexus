@@ -81,13 +81,66 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Three checks answer different questions",
+      "paragraphs": [
+        "The example prints count 4. This is evidence for one run. A strict build checks compiler-detectable properties before execution without establishing the result for every input.",
+        "The starter declares limit = 8 but compares against 7. The test at 8 exposes the bad boundary, while an unused-limit warning can flag the source inconsistency before running.",
+        "Sanitizers check instrumented operations on paths actually executed. A clean run gives evidence for exercised paths; it tells you nothing about a branch the input never reached.",
+        "In browser Code Studio compare stdout normally. Record a native instrumented run separately if it is actually available. A successful browser example is not sanitizer evidence."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Record each result in the right category",
       "paragraphs": [
         "In a native Clang terminal, save the clean example as main.c and build it with clang -std=c17 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-sanitize-recover=undefined main.c -o count-check. Run the resulting file (./count-check on POSIX, or .\\count-check.exe on Windows if the build used that name). Check for count 4, empty stderr and status 0.",
         "If the installed compiler or libraries do not support these flags, record environment unavailable and keep the actual build error. Code Studio uses Clang/WASI. Record its compile check separately from the native sanitizer run.",
         "A program using count > 7 in place of count > 8 can run without a memory error. A contract test at 8 still exposes the wrong result.",
-        "The control uses #pragma clang diagnostic error to enable unused variable as an error for that source. This makes the rejection testable in Code Studio with the existing environment flags."
+        "The control uses #pragma clang diagnostic error to enable unused variable as an error for that source. This makes the rejection testable in Code Studio with the existing environment flags.",
+        "A sanitizer inserts checks during compilation. Whether a check triggers depends on the executed path. Code Studio uses the stated control runs here. An ordinary WASI result is not evidence of separate native instrumentation.",
+        "Record three observations independently. First, note whether the strict build produced an executable. Next, note whether this particular run was instrumented and whether it emitted reports. Finally, compare stdout against your predictions for the same inputs. An empty instrumentation log only shows that the checks reported no failure during that run."
+      ]
+    },
+    {
+      "id": "contract-vs-clean-build",
+      "title": "Check the boundary after a successful build",
+      "paragraphs": [
+        "The contract accepts counts from zero through eight. This small example does not access arrays or allocate memory. Compare the three predicted outcomes from the contract with those produced by count >= limit before running.",
+        "The code compiles with strict warnings and the integer operations on these values are valid. Check separately whether the output for each count matches the contract. Pay particular attention to the boundary."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    const int limit = 8;\n    for (int count = 7; count <= 9; ++count) {\n        if (count >= limit) {\n            printf(\"%d: invalid\\n\", count);\n        } else {\n            printf(\"%d: accepted\\n\", count);\n        }\n    }\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "7: accepted\n8: invalid\n9: invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Start with seven and nine. Both rules accept seven and reject nine, so those controls cannot tell the rules apart.",
+        "At eight the current program prints invalid, while the contract requires accepted. The first disagreement is the comparison against limit.",
+        "In a separate copy replace >= with > and compare all three lines. Only the line for eight should change. Record instrumented execution separately when it actually runs."
+      ],
+      "trace": [
+        [
+          "7",
+          "7 >= 8 is false",
+          "accepted",
+          "Matches the contract"
+        ],
+        [
+          "8",
+          "8 >= 8 is true",
+          "invalid",
+          "The contract includes the limit"
+        ],
+        [
+          "9",
+          "9 >= 8 is true",
+          "invalid",
+          "Matches the contract"
+        ]
       ]
     },
     {
@@ -150,6 +203,13 @@
       "prompt": "What results would you log if a sanitizer run is unavailable in your environment?",
       "feedback": "Record the diagnostics build outcome and the exact inputs and results of the contract checks. Mark the instrumented run unavailable and keep the observed reason.",
       "recall": "transfer"
+    },
+    {
+      "id": "diagnose-clean-build",
+      "kind": "free",
+      "prompt": "A strict build passes, and trials at seven and nine give the right answers. Which input tests “up to eight inclusive”? What would you compare before and after repair?",
+      "feedback": "Test eight. Before repair, >= leads to invalid. The contract needs 8: accepted, so reject only count > limit. Rerun seven and nine with their original expectations. Record build and instrumentation results separately.",
+      "recall": "contract-vs-clean-build"
     }
   ],
   "diagnosticExercises": [
@@ -224,7 +284,7 @@
       "The condition uses limit as the single upper bound.",
       "Log compilation, input results and the instrumented run or its unavailability separately."
     ],
-    "hint": "Use limit where the starter uses 7. The upper allowed value is 8, so it must pass.",
+    "hint": "Test the largest allowed input and its next neighbour first. Compare the condition with the declared limit. Would the condition still work if you changed only that one limit value?",
     "referenceSolution": {
       "language": "c",
       "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Read exactly one text line, with or without a final newline. */\nstatic int read_value(long *out)\n{\n    char line[64];\n    size_t used = 0;\n    int ch;\n    int invalid = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == 0 || ch > CHAR_MAX || used == sizeof line - 1) {\n            invalid = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n    if (invalid || ferror(stdin) || used == 0) {\n        return 0;\n    }\n    line[used] = '\\0';\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE) {\n        return 0;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return 0;\n    }\n    *out = value;\n    return 1;\n}\n\nint main(void)\n{\n    const long limit = 8;\n    long count;\n    if (!read_value(&count) || count < 0 || count > limit) {\n        puts(\"invalid\");\n        return 0;\n    }\n    printf(\"count %ld\\n\", count);\n    return 0;\n}\n",
@@ -257,6 +317,33 @@
     ],
     "exercises": [
       {
+        "title": "One source of the limit",
+        "task": "Run the starter for 8 and 9. Repair the comparison so declared limit is the only upper bound.",
+        "hints": [
+          "Eight should be accepted.",
+          "Compare with limit instead of 7."
+        ],
+        "answer": "Use count > limit. Expect count 8 and invalid."
+      },
+      {
+        "title": "Which check catches the defect",
+        "task": "A build without strict warnings passed. What test shows the corrected version accepts the exact limit?",
+        "hints": [
+          "Run with limit itself.",
+          "Check both label and number."
+        ],
+        "answer": "At 8 compare stdout with count 8 and its newline. Test 9 → invalid separately."
+      },
+      {
+        "title": "State what a passing check covers",
+        "task": "A native instrumented run with input 0 emitted no sanitizer report. What can you record, and what remains unproved?",
+        "hints": [
+          "One executed path is known.",
+          "Other input values may execute other branches."
+        ],
+        "answer": "Record build, input 0, observed output, and no report on that path. Run 8, 9, and malformed input separately."
+      },
+      {
         "title": "Independent transfer",
         "task": "In a separate copy, set limit to 12. Choose a boundary value, an outside value and malformed input to distinguish range checking from parsing.",
         "criteria": [
@@ -270,5 +357,29 @@
     "prerequisites": [
       "c.choose-boundary-test-partitions"
     ]
+  },
+  "teaching": {
+    "scene": "A counter builds without visible warnings. Check three different things: its format arguments, whether a runtime problem can be observed, and what it does at the largest allowed value.",
+    "predict": {
+      "prompt": "The example has an int named count with value 4. What does %d receive, and what result can you observe? Can that run verify the limit of 8 in a different task?",
+      "answer": "The %d conversion receives the expected int and stdout contains count 4. The run checks that call. A limit in the practice task needs separate input cases."
+    },
+    "apply": {
+      "prompt": "You are checking the corrected counter. The strict build passed, but a sanitizer run is unavailable. Input 8 produced count 8 and 9 produced invalid. What findings belong in the report?",
+      "answer": "The strict build passed. The two lines match the contract at the upper boundary and just beyond it. Record why instrumentation was unavailable. There is no result from an instrumented run."
+    },
+    "practice": {
+      "strategy": "Write the exact outputs for 0, 8, and 9. Find where the limit is declared and where the program actually checks the number. If native Clang is available, add a strict build.",
+      "diagnosis": "An unused limit may cause a warning, but deleting it would leave the wrong boundary. Check that the comparison uses the intended limit and produces different outcomes for 8 and 9."
+    },
+    "syntax": {
+      "termId": "compiler-warning",
+      "form": "int count = 4;\nprintf(\"%d\\n\", count);",
+      "example": "int count = 4;\nprintf(\"count %d\\n\", count);",
+      "explanation": "A printf conversion and the actual argument type must agree. The compiler can often check them when the format is a string literal and the function declaration is visible.",
+      "mistake": "Fix a format-type warning before running the modified code. A warning-free build still needs a contract check at the input boundary.",
+      "application": "Record separate outcomes for the strict build, contract tests, and actually executed instrumented checks."
+    },
+    "focus": "    int count = 4;\n    printf(\"count %d\\n\", count);\n    return 0;"
   }
 }

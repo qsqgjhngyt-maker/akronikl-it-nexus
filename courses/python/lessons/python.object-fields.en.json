@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-fields",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Objects, classes and state fields",
+  "goal": "Represent related data with an object and trace which instance changes.",
+  "prerequisites": [
+    {
+      "text": "Compare actual and expected intermediate state.",
+      "lessonId": "python.reproducible-checks"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-instance-field",
+      "term": "Instance field",
+      "aliases": [
+        "class",
+        "instance",
+        "attribute",
+        "объект"
+      ],
+      "definition": "An instance field stores a value for a particular object.",
+      "simple": "An instance field stores a value for a particular object.",
+      "purpose": "Represent related data with an object and trace which instance changes.",
+      "conditions": "The object before the dot selects whose state is accessed.",
+      "form": "card = Card()\ncard.level = 1",
+      "example": "class Locker:\n    pass\n\nblue = Locker()\nblue.number = 12\nblue.opened = False\ngreen = Locker()\ngreen.number = 7\ngreen.opened = False\n\nblue.opened = True\nprint(blue.number, blue.opened)\nprint(green.number, green.opened)\n",
+      "breakdown": [
+        "Each Locker() call creates a separate object.",
+        "Assigning blue.opened changes only blue's field."
+      ],
+      "observation": "12 True\n7 False",
+      "mistake": "For AttributeError, check that this specific instance got the field before reading it. blue.number does not create green.number.",
+      "lessons": [
+        "python.object-fields"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Class instances",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#class-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A class defines a kind of object, a field holds a value",
+      "paragraphs": [
+        "A class describes objects with a common purpose. Calling Locker() creates an instance. A dot after the name selects one of its attributes.",
+        "Read an attribute after its value is assigned. Here we assign it explicitly so the setup order is visible. The next lesson moves setup into __init__."
+      ]
+    },
+    {
+      "id": "instances",
+      "title": "Two lockers from one class",
+      "paragraphs": [
+        "Predict the second locker's state after opening the first."
+      ],
+      "code": {
+        "source": "class Locker:\n    pass\n\nblue = Locker()\nblue.number = 12\nblue.opened = False\ngreen = Locker()\ngreen.number = 7\ngreen.opened = False\n\nblue.opened = True\nprint(blue.number, blue.opened)\nprint(green.number, green.opened)\n",
+        "stdin": "",
+        "output": "12 True\n7 False\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each Locker() call creates a separate object.",
+        "Assigning blue.opened changes only blue's field.",
+        "The two Locker() calls create two objects. Setting blue.opened = True changes an attribute on the first, producing 12 True. green has its own number, and its initial False state remains."
+      ],
+      "trace": [
+        [
+          "1",
+          "blue.opened = False",
+          "blue False / green False",
+          "Both fields were assigned independently."
+        ],
+        [
+          "2",
+          "blue.opened = True",
+          "blue True / green False",
+          "The prefix blue selects the object."
+        ]
+      ]
+    },
+    {
+      "id": "alias",
+      "title": "One state under two names",
+      "paragraphs": [
+        "Compare aliasing a reference with another class call."
+      ],
+      "code": {
+        "source": "class Card:\n    pass\n\nfirst = Card()\nfirst.level = 1\nbackup = first\nbackup.level = 3\nprint(first.level)\nprint(first is backup)\n",
+        "stdin": "",
+        "output": "3\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "backup = first binds a second name to the same object.",
+        "Both names see the update. Create another object for independent state.",
+        "backup = first binds a second name to the same object. Changing level through backup changes that object's attribute. first.level then reads 3 and is gives True. Assignment did not create an instance."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "For AttributeError, check that this specific instance got the field before reading it. blue.number does not create green.number.",
+        "If two names see one update, check their relationship with is. Both may refer to the same object.",
+        "If both records change unexpectedly, check first is second and trace how many instances were created. Matching field output alone does not establish shared identity."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Try two names for the same object",
+      "paragraphs": [
+        "Replace green = Locker() with green = blue and keep the remaining statements. Which number does blue have after green is set up?",
+        "It has number 7. Setting green.number changes the object that blue.number reads."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "How does a state field differ from a variable name?",
+      "feedback": "A variable name can refer to an object; a field belongs to that object's state.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Which statement creates a second Card instance?",
+      "correct": 1,
+      "options": [
+        "second = first",
+        "second = Card()",
+        "first.level = 2"
+      ],
+      "feedback": [
+        "This only adds another name.",
+        "The class call creates an object.",
+        "This updates a field."
+      ],
+      "recall": "alias"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why may the first read of new.number raise AttributeError?",
+      "feedback": "This Locker has no initializer that supplies number. The field first exists after `new.number = ...`. Reading it earlier raises AttributeError. Trace both instance creation and the first assignment.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.object-fields-skill",
+    "prerequisites": [
+      "python.reproducible-checks"
+    ]
+  },
+  "teaching": {
+    "scene": "A workshop has two lockers, each with its own number and door state. Opening one should leave the other shut. Give each instance its own state.",
+    "predict": {
+      "prompt": "Does green.opened become True when blue.opened changes?",
+      "answer": "No. The two Locker() calls created different instances with separate fields."
+    },
+    "syntax": {
+      "termId": "python-instance-field",
+      "form": "card = Card()\ncard.level = 1",
+      "example": "class Locker:\n    pass\n\nblue = Locker()\nblue.number = 12\nblue.opened = False\ngreen = Locker()\ngreen.number = 7\ngreen.opened = False\n\nblue.opened = True\nprint(blue.number, blue.opened)\nprint(green.number, green.opened)\n",
+      "explanation": "An instance field stores a value for a particular object.",
+      "mistake": "For AttributeError, check that this specific instance got the field before reading it. blue.number does not create green.number."
+    },
+    "practice": {
+      "strategy": "Draw one box for each instance and put the names outside.",
+      "diagnosis": "Check both objects after an update to detect a shared reference."
+    },
+    "apply": {
+      "prompt": "Replace green = Locker() with green = blue and keep the remaining statements. Which number does blue have after green is set up?",
+      "answer": "It has number 7. Setting green.number changes the object that blue.number reads."
+    },
+    "application": {
+      "prompt": "Replace green = Locker() with green = blue and keep the remaining statements. Which number does blue have after green is set up?",
+      "answer": "It has number 7. Setting green.number changes the object that blue.number reads.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.reproducible-checks",
+      "prompt": "What do you write down before testing state changes?",
+      "answer": "Record initial state, the action and expected state afterward."
+    },
+    "bridge": {
+      "lessonId": "python.constructor-self",
+      "prompt": "Next assign required fields during construction.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-fields.task-1",
+    "title": "Build a locker record",
+    "task": "Create a Locker object, store its number and label, and print them on separate lines.",
+    "hint": "Call Locker() first.",
+    "hints": [
+      "Call Locker() first.",
+      "Assign fields through the object name and a dot.",
+      "Print the stored fields."
+    ],
+    "criteria": [
+      "One object holds its number and complete label separately, including spaces and Cyrillic."
+    ],
+    "steps": [],
+    "input": "An integer number and one label line.",
+    "output": "Number and label on separate lines.",
+    "constraints": "A label can contain spaces.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Locker:\n    pass\n\nlocker = Locker()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "instances",
+    "stdin": "12\nBlue bay\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "12\nBlue bay\n",
+        "output": "12\nBlue bay\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "0\nZero\n",
+        "output": "0\nZero\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "5\nУчебный шкаф\n",
+        "output": "5\nУчебный шкаф\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-fields.task-1",
+      "title": "Build a locker record",
+      "task": "Create a Locker object, store its number and label, and print them on separate lines.",
+      "hint": "Call Locker() first.",
+      "hints": [
+        "Call Locker() first.",
+        "Assign fields through the object name and a dot.",
+        "Print the stored fields."
+      ],
+      "criteria": [
+        "One object holds its number and complete label separately, including spaces and Cyrillic."
+      ],
+      "steps": [],
+      "input": "An integer number and one label line.",
+      "output": "Number and label on separate lines.",
+      "constraints": "A label can contain spaces.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Locker:\n    pass\n\nlocker = Locker()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "instances",
+      "stdin": "12\nBlue bay\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "12\nBlue bay\n",
+          "output": "12\nBlue bay\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "0\nZero\n",
+          "output": "0\nZero\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "5\nУчебный шкаф\n",
+          "output": "5\nУчебный шкаф\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-fields.task-2",
+      "title": "Fix a shared reference",
+      "task": "Fix the program so updating the second card leaves the first intact. Print the two levels.",
+      "hint": "Inspect second = first.",
+      "hints": [
+        "Inspect second = first.",
+        "A second Card() creates an independent object.",
+        "Use a case with distinct levels."
+      ],
+      "criteria": [
+        "For 3 and 7, the first level stays 3 after editing the second card."
+      ],
+      "steps": [],
+      "input": "First card's initial level and second card's new level, both integers.",
+      "output": "Two space-separated integers.",
+      "constraints": "Use separate instances.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Card:\n    pass\n\nfirst = Card()\nfirst.level = int(input())\nsecond = first\nsecond.level = int(input())\nprint(first.level, second.level)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "alias",
+      "stdin": "3\n7\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n7\n",
+          "output": "3 7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "0\n0\n",
+          "output": "0 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "-2\n9\n",
+          "output": "-2 9\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-fields.task-3",
+      "title": "Update the selected locker",
+      "task": "Create two shut lockers. Open locker 1 or 2 by choice and show both states. For 0 leave both shut.",
+      "hint": "Create two independent objects.",
+      "hints": [
+        "Create two independent objects.",
+        "Select one object and update its field.",
+        "0 leaves both states unchanged."
+      ],
+      "criteria": [
+        "Choices 1 and 2 change only the selected instance; 0 leaves both False."
+      ],
+      "steps": [],
+      "input": "One of 0, 1 and 2.",
+      "output": "Two True or False values separated by a space in locker order.",
+      "constraints": "Both fields start False.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Locker:\n    pass\n\nleft = Locker()\nright = Locker()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "instances",
+      "stdin": "1\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "1\n",
+          "output": "True False\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "2\n",
+          "output": "False True\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "False False\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-fields.task-4",
+      "title": "Keep two checkout records separate",
+      "task": "Each checkout record has a name and whole-unit count. Add a new quantity to only the second card and print both.",
+      "hint": "A helper can return a configured instance.",
+      "hints": [
+        "A helper can return a configured instance.",
+        "Update only after both objects exist.",
+        "Test equal names and different quantities."
+      ],
+      "criteria": [
+        "Matching card names do not imply one object. Only the second card's count changes."
+      ],
+      "steps": [],
+      "input": "Five lines: first name and count, second name and count, then an increment.",
+      "output": "Two name count lines in input order.",
+      "constraints": "Counts and increment are nonnegative.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: keep one object per record.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "glue\n3\npen\n2\n4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "glue\n3\npen\n2\n4\n",
+          "output": "glue 3\npen 6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "tape\n8\ntape\n2\n1\n",
+          "output": "tape 8\ntape 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "A\n0\nB\n0\n0\n",
+          "output": "A 0\nB 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

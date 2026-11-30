@@ -121,17 +121,29 @@
       }
     },
     {
+      "id": "execution-reasoning",
+      "title": "Load failures stop execution before commands",
+      "paragraphs": [
+        "The loader validates each row before append. The second row with ID 32 finds an existing identifier. It is rejected before becoming part of the collection.",
+        "After refusal the loader closes its stream and returns duplicate-id. main writes it to stderr and exits with one. report has not yet been read from stdin.",
+        "An unknown ID in valid find or set is an ordinary missing result. An invalid command yields invalid with code two. A report creation failure appears on stderr with code three.",
+        "Test both command orders. If report has already succeeded, a later invalid command does not remove its file. If invalid comes first, the later report never runs."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Where to look for the cause",
       "paragraphs": [
-        "For a fclose compiler diagnostic, check the FILE * argument. At runtime, read stdout alongside stderr and the exit status. Empty stdout, nonempty stderr and status 1 place the failure before command processing."
+        "For a fclose compiler diagnostic, check the FILE * argument. At runtime, read stdout alongside stderr and the exit status. Empty stdout, nonempty stderr and status 1 place the failure before command processing.",
+        "When a directory occupies the report path, an I/O error can appear during open or close depending on the environment. Check the stream and message for that environment, status 3, and the absence of a new file."
       ]
     },
     {
       "id": "transfer",
       "title": "Test your prediction with a new input",
       "paragraphs": [
-        "A report issued before an invalid command can remain. In a separate run compare two command orders. Distinguish no new report from deletion of an earlier report."
+        "A report issued before an invalid command can remain. In a separate run compare two command orders. Distinguish no new report from deletion of an earlier report.",
+        "For your own runs, replace records.tsv in two clean copies. Write two distinct valid IDs with a quantity for each. Use one syntactically valid command for an absent ID in the first copy and a malformed command in the second. Follow each command with report. Predict stdout, stderr, exit status, and the presence of a new file for each run."
       ]
     }
   ],
@@ -320,7 +332,7 @@
       },
       {
         "where": "Code Studio",
-        "action": "Add the inventory_find check and rerun this and the other controls.",
+        "action": "Check for a repeated ID before appending the row. Rerun this case and the other controls.",
         "why": "Status 1 should remain distinct from command errors and the report open failure.",
         "expected": "A duplicate leaves stdout empty, prints duplicate-id to stderr and exits 1. A name conflict exits 3 and prints close-report-error in Code Studio. The native Clang fixture detects it on open."
       }
@@ -330,8 +342,35 @@
       "An unknown ID yields missing and execution continues. An invalid quantity gives invalid and status 2 before report executes.",
       "The summary.tsv directory and keep.txt stay unchanged. A name conflict leaves stdout empty and exits 3. Code Studio reports close-report-error; the verified native run reports open-report-error."
     ],
-    "hint": "Detect duplicates after validating a row and before increasing count. Leave before the command loop when the file is invalid.",
+    "hint": "Find the state where the program can check the new ID before adding its row. What must happen before the first stdin command if the ID is a duplicate?",
     "exercises": [
+      {
+        "title": "Describe the first failure",
+        "task": "For file rows 32 TAB 9 LF and 32 TAB 6 LF with report in stdin, give stdout, stderr, exit status, and new files.",
+        "hints": [
+          "Duplicate detection occurs during loading.",
+          "The command reader has not started."
+        ],
+        "answer": "Empty stdout, duplicate-id plus LF on stderr, code one, and no new files."
+      },
+      {
+        "title": "Preserve accepted records when rejecting duplicates",
+        "task": "Add the duplicate check before storing the incoming record. Check a repeated key and a control with distinct IDs.",
+        "hints": [
+          "inventory_find already searches by exact ID.",
+          "Check uniqueness before appending."
+        ],
+        "answer": "inventory_find(stock, record.id) != NULL produces duplicate-id. Distinct keys finish loading and allow the command to run."
+      },
+      {
+        "title": "Compare two command orders",
+        "task": "In fresh separate directories try report then bad, and the reverse. What remains at the end of each run?",
+        "hints": [
+          "Invalid commands stop with status two.",
+          "A report that succeeds first has already been written."
+        ],
+        "answer": "The first prints reported then invalid, leaving its report. The second prints only invalid with code two and makes no new file."
+      },
       {
         "title": "One more check",
         "task": "In a fresh run invert the order of report and an invalid command. Record when the file exists and identify the failure by exit status.",
@@ -372,5 +411,29 @@
       "c.error-cleanup",
       "c.reproducible-regression"
     ]
+  },
+  "teaching": {
+    "scene": "Before inventory starts, check that one malformed record stops loading before commands run. Distinguish loading, command, and report failures by their streams and exit status.",
+    "predict": {
+      "prompt": "The example has IDs 10 and 0010 and stdin contains report. Will report run? Predict stdout, stderr, the exit status, and whether a new file appears.",
+      "answer": "Both spellings parse as numeric ID 10. Loading stops at the duplicate before the command loop. stdout is empty, stderr contains duplicate-id, exit status is 1, and no new report is created."
+    },
+    "apply": {
+      "prompt": "Use the valid input with 10 TAB 5 and 20 TAB 0. Run report, set 20 10000, then report again. Is a report left behind, and was it generated twice?",
+      "answer": "The first report writes the original quantities 5 and 0 and prints reported. set rejects the five-digit quantity, prints invalid, and exits 2. The second report is never reached, and the first file remains in the run results."
+    },
+    "practice": {
+      "strategy": "Sketch the checks for one record in order: syntax, uniqueness, capacity. Record four observations separately for duplicate ID 32, a malformed command, a missing item, and a blocked report path.",
+      "diagnosis": "If duplicate ID 32 still gives reported, check whether the insertion happens before the uniqueness test. If a missing ID stops a valid command sequence, distinguish the normal missing response from a command failure."
+    },
+    "syntax": {
+      "termId": "early-validation",
+      "form": "if (bad_record) {\n    /* record the failure before inserting */\n} else {\n    stock->records[stock->count++] = record;\n}",
+      "example": "if (inventory_find(stock, record.id) != NULL) {\n    problem = \"duplicate-id\";\n} else if (stock->count == INVENTORY_CAPACITY) {\n    problem = \"capacity-error\";\n} else {\n    stock->records[stock->count++] = record;\n}",
+      "explanation": "Append only after validation. Short-circuiting in the || chain protects later parsing operations. The else if branches distinguish a duplicate from a capacity failure.",
+      "mistake": "Do not check for duplicates after increasing count. The record you just inserted would already be in the search range. Keep the different stages of failure in separate tests.",
+      "application": "Distinguish load failure, command rejection, and artifact errors using separate outputs. For each case establish which earlier actions could already have happened."
+    },
+    "focus": "        if (!read_number(&p, 1, &record.id) || *p++ != '\\t' ||\n            !read_number(&p, 0, &record.quantity) || *p != '\\0') {\n            problem = \"invalid-record\";\n        } else if (inventory_find(stock, record.id) != NULL) {\n            problem = \"duplicate-id\";\n        } else if (stock->count == INVENTORY_CAPACITY) {\n            problem = \"capacity-error\";\n        } else {\n            stock->records[stock->count++] = record;\n        }\n        if (problem != NULL) {\n            break;"
   }
 }

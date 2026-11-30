@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.line-separators",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Текстовые записи и форматы",
+  "locale": "ru",
+  "title": "Границы строк и пустые записи",
+  "goal": "Разберите текст на записи, сохранив значимые пустые строки и пробелы.",
+  "prerequisites": [
+    {
+      "text": "Отличать содержимое текста от способа его представления.",
+      "lessonId": "python.unicode-codepoints"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-splitlines",
+      "term": "Разбиение по границам строк",
+      "aliases": [
+        "splitlines",
+        "LF",
+        "CRLF"
+      ],
+      "definition": "splitlines выделяет строки по окончаниям LF и CRLF, сохраняя внутренние пустые строки.",
+      "simple": "splitlines выделяет строки по окончаниям LF и CRLF, сохраняя внутренние пустые строки.",
+      "purpose": "Разберите текст на записи, сохранив значимые пустые строки и пробелы.",
+      "conditions": "Для указанного контракта используйте splitlines() без keepends.",
+      "form": "records = text.splitlines()",
+      "example": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+      "breakdown": [
+        "На втором окончании находится пустая запись.",
+        "split('\\n') срабатывает только на LF, оставляет \\r и добавляет пустое поле после последнего LF."
+      ],
+      "observation": "['north', '', 'south']\n['north', '', 'south']\n['north\\r', '\\r', 'south\\r', '']",
+      "mistake": "strip() перед разбиением стирает крайние пробелы и пустые строки. Проверьте первый и последний результат с repr.",
+      "lessons": [
+        "python.line-separators"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Метод str.splitlines",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#str.splitlines"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Запись и её разделитель",
+      "paragraphs": [
+        "Знак \\n отмечает конец строки. В CRLF перед ним идёт \\r. splitlines() распознаёт оба варианта и возвращает список без окончаний строк.",
+        "Пустая строка между записями остаётся. Один завершающий перевод после последней записи не создаёт новую пустую запись. Сам разделитель может быть важен при символьном счёте, а для счёта записей используйте список строк."
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "Повторите разбиение вручную",
+      "paragraphs": [
+        "Отметьте конец каждой записи и запишите её содержание в кавычках."
+      ],
+      "code": {
+        "source": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+        "stdin": "",
+        "output": "['north', '', 'south']\n['north', '', 'south']\n['north\\r', '\\r', 'south\\r', '']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "На втором окончании находится пустая запись.",
+        "split('\\n') срабатывает только на LF, оставляет \\r и добавляет пустое поле после последнего LF.",
+        "Проследите границы по порядку. Первый LF или CRLF завершает north, следующий завершает пустую строку, последний завершает south. splitlines распознаёт CRLF как один разделитель. split('\\n') режет только по LF: CR остаётся в элементах, а после последнего LF появляется дополнительное пустое поле."
+      ],
+      "trace": [
+        [
+          "1",
+          "north\\r\\n",
+          "north",
+          "Два символа составляют одно окончание."
+        ],
+        [
+          "2",
+          "\\r\\n",
+          "''",
+          "Пустая запись стоит между двумя непустыми."
+        ]
+      ]
+    },
+    {
+      "id": "boundaries",
+      "title": "Нет записи или одна пустая",
+      "paragraphs": [
+        "Сопоставьте пустой текст, одно пустое окончание и строку с пробелом."
+      ],
+      "code": {
+        "source": "for entry in ('', '\\n', ' \\n', 'x\\n\\n'):\n    print(len(entry.splitlines()), entry.splitlines())\n",
+        "stdin": "",
+        "output": "0 []\n1 ['']\n1 [' ']\n2 ['x', '']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Одна пустая запись появляется, если вход содержит её окончание. Пробел остаётся содержимым.",
+        "Пустой поток не содержит даже завершителя. Один LF означает пустую запись, пробел перед LF — запись длиной 1. В x с двумя LF первый завершает x, второй завершает отдельную пустую запись."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "strip() перед разбиением стирает крайние пробелы и пустые строки. Проверьте первый и последний результат с repr.",
+        "split('\\n') даёт другое поведение на завершающем LF даже при отсутствии CRLF. Возьмите одну запись с окончанием и посчитайте поля каждого способа.",
+        "Если подсчёт пустых строк завышен, сравните 'x\\n' и 'x\\n\\n'. Первая запись одна и непустая, во втором входе вторая запись пустая. Проверка `record == ''` не засчитывает строку с пробелом."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на результаты датчиков",
+      "paragraphs": [
+        "Объясните, почему журнал '7\\n\\n' содержит 2 записи, а '7\\n' только 1. Проверьте кодом.",
+        "Первый перевод завершает 7, второй — пустую строку. В коротком варианте закончена только запись 7."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Чем '' отличается от ' '?",
+      "feedback": "У второй строки одна позиция с пробелом.",
+      "recall": "boundaries"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Сколько записей содержит 'a\\n\\n'?",
+      "correct": 1,
+      "options": [
+        "1",
+        "2",
+        "3"
+      ],
+      "feedback": [
+        "Первый LF завершает a, а второй отмечает ещё одну отдельную пустую запись.",
+        "Верно: записи — a и пустая строка. Каждому из двух LF предшествует своя запись.",
+        "Последний LF завершает пустую запись, но не создаёт ещё один элемент после себя."
+      ],
+      "recall": "lines"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Почему strip портит журнал, если пробел в строке измерения значим?",
+      "feedback": "strip здесь удалил бы символы по краям всего потока. Например, запись с одним пробелом у края исчезнет или превратится в пустую. Сначала разбейте текст по границам записей, затем применяйте отдельные правила к содержимому каждой.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.line-separators-skill",
+    "prerequisites": [
+      "python.unicode-codepoints"
+    ]
+  },
+  "teaching": {
+    "scene": "Два сотрудника выгружают один журнал из разных систем. В одном файле строки завершаются LF, в другом CRLF. Пустая строка означает пропуск измерения. Ошибка разбиения изменит число измерений.",
+    "predict": {
+      "prompt": "Сколько записей дадут 'north\\n\\nsouth\\n' и 'north\\r\\n\\r\\nsouth\\r\\n'?",
+      "answer": "Оба дадут три записи, вторая пустая."
+    },
+    "syntax": {
+      "termId": "python-splitlines",
+      "form": "records = text.splitlines()",
+      "example": "left = 'north\\n\\nsouth\\n'\nright = 'north\\r\\n\\r\\nsouth\\r\\n'\nprint(left.splitlines())\nprint(right.splitlines())\nprint(right.split('\\n'))\n",
+      "explanation": "splitlines выделяет строки по окончаниям LF и CRLF, сохраняя внутренние пустые строки.",
+      "mistake": "strip() перед разбиением стирает крайние пробелы и пустые строки. Проверьте первый и последний результат с repr."
+    },
+    "practice": {
+      "strategy": "Сначала решите, что считать пропущенной записью.",
+      "diagnosis": "Сверьте точные строки через repr перед подсчётом."
+    },
+    "apply": {
+      "prompt": "Объясните, почему журнал '7\\n\\n' содержит 2 записи, а '7\\n' только 1. Проверьте кодом.",
+      "answer": "Первый перевод завершает 7, второй — пустую строку. В коротком варианте закончена только запись 7."
+    },
+    "application": {
+      "prompt": "Объясните, почему журнал '7\\n\\n' содержит 2 записи, а '7\\n' только 1. Проверьте кодом.",
+      "answer": "Первый перевод завершает 7, второй — пустую строку. В коротком варианте закончена только запись 7.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.unicode-codepoints",
+      "prompt": "Что покажет len для пробела?",
+      "answer": "Один. Пустая строка и строка из пробела различны."
+    },
+    "bridge": {
+      "lessonId": "python.record-fields",
+      "prompt": "Следующая тема разбирает уже отдельную запись на поля.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.line-separators.task-1",
+    "title": "Сосчитайте записи",
+    "task": "Напечатайте число записей во всём тексте stdin.",
+    "hint": "Прочитайте весь поток.",
+    "hints": [
+      "Прочитайте весь поток.",
+      "Список splitlines уже содержит записи.",
+      "Сравните пустой поток и '\\n'."
+    ],
+    "criteria": [
+      "Пустой поток даёт 0, один LF даёт 1, незавершённая непустая строка тоже считается."
+    ],
+    "steps": [],
+    "input": "До 20 строк. Последняя может быть без окончания.",
+    "output": "Одно число.",
+    "constraints": "Внутренние пустые строки учитываются.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "lines",
+    "stdin": "a\n\nb\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": "a\n\nb\n",
+        "output": "3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "",
+        "output": "0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Дополнительная проверка",
+        "input": "tail",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.line-separators.task-1",
+      "title": "Сосчитайте записи",
+      "task": "Напечатайте число записей во всём тексте stdin.",
+      "hint": "Прочитайте весь поток.",
+      "hints": [
+        "Прочитайте весь поток.",
+        "Список splitlines уже содержит записи.",
+        "Сравните пустой поток и '\\n'."
+      ],
+      "criteria": [
+        "Пустой поток даёт 0, один LF даёт 1, незавершённая непустая строка тоже считается."
+      ],
+      "steps": [],
+      "input": "До 20 строк. Последняя может быть без окончания.",
+      "output": "Одно число.",
+      "constraints": "Внутренние пустые строки учитываются.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\ntext = sys.stdin.read()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "lines",
+      "stdin": "a\n\nb\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "a\n\nb\n",
+          "output": "3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": "tail",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-2",
+      "title": "Исправьте ложный пропуск",
+      "task": "Исправьте заготовку. Напечатайте число пустых записей.",
+      "hint": "На вводе 'a\\n' пустых записей быть не должно.",
+      "hints": [
+        "На вводе 'a\\n' пустых записей быть не должно.",
+        "Используйте splitlines для выделения записей.",
+        "Сравнивайте строку точно с ''."
+      ],
+      "criteria": [
+        "Случай из x, пустой строки и строки с пробелом даёт ровно одну пустую запись."
+      ],
+      "steps": [],
+      "input": "Текст, до 20 строк.",
+      "output": "Количество строк с нулевой длиной.",
+      "constraints": "Пробел не считается пустой строкой.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nprint(sys.stdin.read().split('\\n').count(''))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "x\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "x\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "x\n\n \n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-3",
+      "title": "Пронумеруйте длины",
+      "task": "Для каждой записи выведите её номер, начиная с 1, пробел и длину в кодовых точках. Для отсутствующего потока выведите empty.",
+      "hint": "Начните номер с 1.",
+      "hints": [
+        "Начните номер с 1.",
+        "Сначала выделите границы строк.",
+        "Пустая запись имеет длину 0 и получает номер."
+      ],
+      "criteria": [
+        "Нумерация идёт с 1, пустая запись имеет длину 0, а пробелы входят в длину."
+      ],
+      "steps": [],
+      "input": "Весь текст, до 20 строк.",
+      "output": "Строки вида номер длина либо empty.",
+      "constraints": "Не удаляйте пробелы в записях.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nrecords = sys.stdin.read().splitlines()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": "дом\n\nx",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "дом\n\nx",
+          "output": "1 3\n2 0\n3 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "   \n",
+          "output": "1 3\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.line-separators.task-4",
+      "title": "Найдите первый пропуск",
+      "task": "Напечатайте номер первой пустой строки, либо complete, если таких строк нет.",
+      "hint": "Обходите исходные записи слева направо.",
+      "hints": [
+        "Обходите исходные записи слева направо.",
+        "Остановите обход на первом совпадении с ''.",
+        "Проверка ' ' должна сохранить пробел и продолжить обход."
+      ],
+      "criteria": [
+        "Печатается позиция первого пустого элемента. Запись с одним пробелом сама по себе поиск не прерывает."
+      ],
+      "steps": [],
+      "input": "Весь текст, до 20 строк.",
+      "output": "Номер с 1 либо complete.",
+      "constraints": "При нескольких пропусках печатайте один номер.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "5\n\n\n9\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n\n\n9\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "",
+          "output": "complete\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "\n \n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Дополнительная проверка",
+          "input": " \n2\n",
+          "output": "complete\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

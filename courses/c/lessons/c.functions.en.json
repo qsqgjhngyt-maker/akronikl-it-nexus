@@ -41,7 +41,8 @@
       "paragraphs": [
         "Before calculating a floor area, a carpenter specifies the measurements needed. A prototype states a similar contract: name, return type and parameters.",
         "A prototype ends at its semicolon. A definition contains a body. A prototype makes a later definition callable from main.",
-        "In C17, the prototype int f(void) specifies a function with no parameters. The declaration int f() leaves the parameters unspecified."
+        "In C17, the prototype int f(void) specifies a function with no parameters. The declaration int f() leaves the parameters unspecified.",
+        "A prototype lets the compiler check the shape of a call. A separate example checks the calculation itself: a valid call with two integers may still return the wrong area."
       ]
     },
     {
@@ -85,6 +86,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "Following a call from arguments to result",
+      "paragraphs": [
+        "The rect_area contract takes two ints and returns an int. At rect_area(3, 4), width receives 3 and height receives 4. Follow the call first: the definition does not run on its own.",
+        "The body computes 3 * 4 and return supplies 12 at the call site. main stores it in floor and handles output. A separate calculation function lets you test its own contract.",
+        "Each stage gives different evidence. A one-argument call violates the prototype and fails compilation. Matching declarations without a definition fail at link time.",
+        "A successful build does not verify the area formula. Addition is valid for these ints yet yields 7. Test one pair where addition differs from multiplication and one zero boundary."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -96,7 +107,8 @@
       "id": "transfer",
       "title": "Transfer to practice",
       "paragraphs": [
-        "Separate calculation from input for shelf cells too. Zero rows give zero capacity even when each row has positive capacity."
+        "Separate calculation from input for shelf cells too. Zero rows give zero capacity even when each row has positive capacity.",
+        "Mark three places in the starter: the declaration, the call with validated data, and the function body. Note what each does. Then try 3 rows with 4 slots each, and 0 rows with 4 slots each. The first checks a nontrivial product, and the second distinguishes multiplication from addition or returning a single argument."
       ]
     }
   ],
@@ -264,6 +276,33 @@
     ],
     "exercises": [
       {
+        "title": "Two distinct checks",
+        "hints": [
+          "The first case means four equal rows.",
+          "One parameter may be zero."
+        ],
+        "answer": "4 and 5 give 20. For 0 and 5, multiplication gives 0 and addition would give 5.",
+        "task": "Predict slot_count for 4 and 5. Choose another input that reveals erroneous addition with very little arithmetic."
+      },
+      {
+        "title": "A source map",
+        "hints": [
+          "The compiler needs the signature before the call.",
+          "The definition contains that signature."
+        ],
+        "answer": "The earlier definition already declares the return type and both parameter types. The call can see that declaration.",
+        "task": "Mark the prototype, call and body. Picture moving the complete definition above main in a copy; explain why the separate prototype is now optional."
+      },
+      {
+        "title": "Locate the failing stage",
+        "hints": [
+          "Separate producing an object file from building an executable.",
+          "Output 9 requires a running program."
+        ],
+        "answer": "Prototype mismatch: compile. Missing definition: link. Output 9 instead of 20: a run-time calculation defect.",
+        "task": "Classify these observations: a one-argument call, a missing body after a matching declaration, and output 9 for 4 rows of 5."
+      },
+      {
         "title": "Independent transfer",
         "task": "Move the definition above main in a copy and remove the separate prototype. Explain why the test still prints 12.",
         "criteria": [
@@ -278,5 +317,29 @@
     "prerequisites": [
       "c.guard-control-flow"
     ]
+  },
+  "teaching": {
+    "scene": "A carpenter needs to verify the area calculation independently of printing. Trace both dimensions into the parameters and follow the result back to the call.",
+    "predict": {
+      "prompt": "main calls rect_area(3, 4). Which values do the two parameters receive, what comes back, and what reaches stdout?",
+      "answer": "width receives 3 and height receives 4. The body multiplies them and returns 12. main stores the result in floor, and a separate printf writes 12."
+    },
+    "apply": {
+      "prompt": "The prototype is already visible. For a 2 × 5 panel, one version stores rect_area(2, 5) in area and another calls rect_area(2, 5) as a statement on its own. Both calls are valid. Which version makes 10 available to the next line, and does either print it automatically?",
+      "answer": "The first version stores 10 in area, where printf can use it. The second call returns a value and then discards it. Neither the prototype nor rect_area itself prints anything."
+    },
+    "practice": {
+      "strategy": "Keep the declaration and calls consistent. State how rows and cells per row combine, then check ordinary and zero dimensions.",
+      "diagnosis": "If two rows of six give 8, both the call and output happened. Compare the calculation with the number of cells in two equal rows."
+    },
+    "syntax": {
+      "termId": "declaration",
+      "form": "static int area(int width, int height);\n\nstatic int area(int width, int height)\n{\n    return width * height;\n}",
+      "example": "static int area(int width, int height);\n/* After the declaration, inside main: */\nint result = area(2, 5);",
+      "explanation": "The prototype gives the result and parameter types before the call. The definition has the corresponding signature, a body and return.",
+      "mistake": "The types and number of parameters must agree in the prototype and definition. Check the signatures first when they differ.",
+      "application": "Extract a function when a calculation has clear inputs, a result, and tests of its own."
+    },
+    "focus": "static int rect_area(int width, int height);\n\nint main(void)\n{\n    int floor = rect_area(3, 4);\n    printf(\"%d\\n\", floor);\n    return 0;\n}\n\nstatic int rect_area(int width, int height)\n{\n    return width * height;\n}"
   }
 }

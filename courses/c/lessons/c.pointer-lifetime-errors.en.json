@@ -41,14 +41,16 @@
       "paragraphs": [
         "An inner block gets a reading. Later code needs that number. Copy the reading into an outer variable while the source object is still alive.",
         "An address and a copied value have different periods of use. A pointer to a local object in the inner block is usable for access only during the object’s lifetime. The copied integer remains usable as long as saved lives.",
-        "A function can use the same model with an int *out from its caller. During the call, &sample points to a live object. The function copies the number there after a successful read."
+        "A function can use the same model with an int *out from its caller. During the call, &sample points to a live object. The function copies the number there after a successful read.",
+        "Mark entry to the inner block, result storage and the end of the block on a timeline. The temporary sensor's address is useful while the object exists. If the number is needed later, copy the number itself into a variable created outside the block. The result then has a lifetime of its own."
       ]
     },
     {
       "id": "example",
       "title": "The integer 9 outlives the inner block",
       "paragraphs": [
-        "The object on the left of the assignment belongs to the outer block. On the right, the code reads sensor while execution is still in its block."
+        "The object on the left of the assignment belongs to the outer block. On the right, the code reads sensor while execution is still in its block.",
+        "Apply the model to two objects in the reader function. A local number is needed for validation. The caller's object holds the result. The contract connects them by a single copy after success."
       ],
       "steps": [
         "main declares saved in the outer block. The inner block creates sensor holding 9.",
@@ -80,6 +82,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Capture a value before its object expires",
+      "paragraphs": [
+        "Within the inner block sensor exists and current holds its address. saved = *current copies 9 to the outer object saved, which has its own storage.",
+        "Closing the braces ends sensor’s lifetime. Its former address can no longer be used to access that object. The saved int remains accessible for the lifetime of saved.",
+        "read_sample parses into its own temporary and writes the integer into the live caller object through *out only after success. The local object ends on return, while the caller’s updated value remains.",
+        "Invalid data returns before the write. The driver separately compares the remaining value with the original 17. Its invalid changed marker detects an implementation that modifies the result despite rejecting the input."
+      ]
     },
     {
       "id": "diagnostics",
@@ -290,6 +302,33 @@
     ],
     "exercises": [
       {
+        "title": "Map the object lifetimes",
+        "task": "In the worked example, mark where sensor, current, and saved are live when 9 is read and where only saved remains accessible.",
+        "hints": [
+          "Two declarations belong to the inner block.",
+          "saved is declared before the inner braces."
+        ],
+        "answer": "All three are live during saved = *current. After the block, saved remains and holds 9."
+      },
+      {
+        "title": "Add one safe write",
+        "task": "For valid input 12 the starter reports success yet prints 17. Repair only the success path and test 12 and 12x.",
+        "hints": [
+          "The parsed value is stored in temporary.",
+          "Failure paths must return before writing through out."
+        ],
+        "answer": "Place *out = temporary before return 1. Then 12 prints 12; 12x prints only invalid and preserves 17."
+      },
+      {
+        "title": "Choose a valid way to retain the reading",
+        "task": "A developer wants to return &temporary rather than use *out. Explain safe alternatives when the function must report a status too.",
+        "hints": [
+          "temporary reaches the end of its lifetime on return.",
+          "The status can stay as a returned integer."
+        ],
+        "answer": "Return an integer status and copy the result to a live caller-owned destination on success. A struct returned by value can also hold both status and result."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. Change INITIAL_SAMPLE to -8, then try -9x and -9 separately. Explain why the failure check compares with the old value. Restore your saved version afterward.",
         "criteria": [
@@ -297,7 +336,138 @@
           "The code keeps no address of temporary and uses none after the function returns."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Module lab · safe display update",
+      "goal": "Choose one of two counters by address. Update it only after reading a valid number and preserve both previous values when input is rejected.",
+      "steps": [
+        "Open the lab as separate work in Code Studio. The display initially holds 17 and 23 in a two-element array. The lab has its own contract and starter.",
+        "Define the first-line contract. Mode 0 means no selected counter and prints absent 17 23 without reading a value. Modes 1 and 2 choose the first or second counter and require a number from −99 to 99 on a second line.",
+        "Check the pointer before reading. For a valid pointer, parse the input into a separate local temporary. Add one write to the selected counter only after successful parsing.",
+        "Use two separate runs for 1 and 8, then for 2 and 8. Trace the selected address and both array elements. Repeat with 2 and 8x. Rejection must leave both initial values intact.",
+        "In a separate copy, point both selections at the first counter to test a routing mistake. Run 2 and 8, explain how checking both slots detects the mistake, and restore the correct selection."
+      ],
+      "evidence": [
+        "Save the lab source and a three-column table of input, expected stdout, and observed stdout.",
+        "Cover both selections, the absent counter, a malformed value, and the lower boundary.",
+        "Sketch the two addresses and mark the statement copying temporary into the caller-owned object."
+      ],
+      "check": "Modes 1 and 2 with value 8 produce updated 8 23 and updated 17 8. Mode 0 gives absent 17 23. Invalid or missing required input gives invalid 17 23.",
+      "criteria": [
+        "Valid input prints one line with updated and the values of the first and second slots. Separate the parts with single spaces.",
+        "Mode 0 prints absent 17 23. An invalid or missing mode or invalid required value prints invalid 17 23.",
+        "Ignore trailing lines. The output pointer never receives the address of the local temporary."
+      ],
+      "hint": "mode−1 selects the slot after mode validation. Write *out = temporary only after READ_OK.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int read_sample(int *out)\n{\n    if (out == NULL) {\n        return 0;\n    }\n    int temporary;\n    if (read_integer(-99, 99, &temporary) != READ_OK) {\n        return 0;\n    }\n    /* TODO: copy the validated number to the caller-owned slot. */\n    return 1;\n}\n\nint main(void)\n{\n    int readings[] = {17, 23};\n    int mode;\n    if (read_integer(0, 2, &mode) != READ_OK) {\n        printf(\"invalid %d %d\\n\", readings[0], readings[1]);\n        return 0;\n    }\n\n    int *selected = mode == 0 ? NULL : readings + (mode - 1);\n    int updated = read_sample(selected);\n    const char *status;\n    if (mode == 0) {\n        status = \"absent\";\n    } else if (updated) {\n        status = \"updated\";\n    } else {\n        status = \"invalid\";\n    }\n    printf(\"%s %d %d\\n\", status, readings[0], readings[1]);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "1\n8\n",
+      "cases": [
+        {
+          "label": "First counter",
+          "input": "1\n8\n",
+          "output": "updated 8 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Second counter",
+          "input": "2\n8\n",
+          "output": "updated 17 8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "No counter selected",
+          "input": "0\n",
+          "output": "absent 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "A valid zero",
+          "input": "2\n0\n",
+          "output": "updated 17 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Lower boundary",
+          "input": "1\n-99\n",
+          "output": "updated -99 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Upper boundary",
+          "input": "2\n99\n",
+          "output": "updated 17 99\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Out-of-range value",
+          "input": "2\n100\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Invalid mode",
+          "input": "3\n8\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Trailing characters in value",
+          "input": "2\n8x\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing value",
+          "input": "1\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty stream",
+          "input": "",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Extra line after the value",
+          "input": "2\n-5\n1\n",
+          "output": "updated 17 -5\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int read_sample(int *out)\n{\n    if (out == NULL) {\n        return 0;\n    }\n    int temporary;\n    if (read_integer(-99, 99, &temporary) != READ_OK) {\n        return 0;\n    }\n    *out = temporary;\n    return 1;\n}\n\nint main(void)\n{\n    int readings[] = {17, 23};\n    int mode;\n    if (read_integer(0, 2, &mode) != READ_OK) {\n        printf(\"invalid %d %d\\n\", readings[0], readings[1]);\n        return 0;\n    }\n\n    int *selected = mode == 0 ? NULL : readings + (mode - 1);\n    int updated = read_sample(selected);\n    const char *status;\n    if (mode == 0) {\n        status = \"absent\";\n    } else if (updated) {\n        status = \"updated\";\n    } else {\n        status = \"invalid\";\n    }\n    printf(\"%s %d %d\\n\", status, readings[0], readings[1]);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.copy-before-lifetime-ends",
@@ -305,5 +475,29 @@
       "c.borrowed-pointer-contract",
       "c.local-scope-lived-object"
     ]
+  },
+  "teaching": {
+    "scene": "A reading is taken in a temporary block and printed later. Identify the integer to keep and the object that is live after the closing brace.",
+    "predict": {
+      "prompt": "sensor is 9 in the inner block and current receives its address. What value is available at printf, and which object does the call read?",
+      "answer": "While the block is active, *current yields 9 and the assignment stores it in saved. After the closing brace, printf reads the live saved object and prints 9."
+    },
+    "apply": {
+      "prompt": "Two calls reuse one output variable, which initially holds 17. The first input is 12 and the second is 8x. What is stored after each call, and how many assignments through out happened?",
+      "answer": "The first call stores 12. The second input is rejected, so the variable still holds 12. There is one write through out, in the successful first call."
+    },
+    "practice": {
+      "strategy": "Draw the boundary between parsing and storing the result. Take a valid number and the same number with a suffix. Predict which record leaves the output value as it was.",
+      "diagnosis": "If main signals changed after a rejection, look for a copy before validation finished. At which step did the program know the whole input was valid?"
+    },
+    "syntax": {
+      "termId": "lifetime",
+      "form": "int saved;\n{\n    int local = 9;\n    saved = local;\n}",
+      "example": "int saved;\n{\n    const int sensor = 9;\n    const int *current = &sensor;\n    saved = *current;\n}",
+      "explanation": "The outer saved object holds a copy of the integer. sensor ends its lifetime earlier, so an address held past that boundary cannot replace the copied value.",
+      "mistake": "Returning &local carries the address of an object whose lifetime ends at the return. Use the compile diagnostic to examine this case without executing undefined behavior.",
+      "application": "Copy the needed value into an object with sufficient lifetime. An output pointer is supplied by the caller and must identify a live caller-owned object."
+    },
+    "focus": "    int saved;\n    {\n        const int sensor = 9;\n        const int *current = &sensor;\n        saved = *current;\n    }\n    printf(\"%d\\n\", saved);"
   }
 }

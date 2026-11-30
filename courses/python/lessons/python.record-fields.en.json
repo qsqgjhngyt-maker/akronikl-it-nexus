@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.record-fields",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "Text record fields and split",
+  "goal": "State a record contract, split its fields and identify why a record is rejected.",
+  "prerequisites": [
+    {
+      "text": "Read intact records without losing spaces.",
+      "lessonId": "python.line-separators"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-delimited-record",
+      "term": "Fields and delimiter",
+      "aliases": [
+        "split",
+        "maxsplit",
+        "field",
+        "разделитель"
+      ],
+      "definition": "split with an explicit separator returns fields and preserves empty values.",
+      "simple": "split with an explicit separator returns fields and preserves empty values.",
+      "purpose": "State a record contract, split its fields and identify why a record is rejected.",
+      "conditions": "Check the field count before indexing or unpacking.",
+      "form": "parts = record.split('|')",
+      "example": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+      "breakdown": [
+        "The first record has the required number of fields.",
+        "The second has the right count but an empty item. The third has an extra field."
+      ],
+      "observation": "2 ['bolt', '4']\n2 ['', '4']\n3 ['bolt', '', '4']",
+      "mistake": "ValueError at item, count = line.split('|') often indicates a field-count mismatch. Save the list and check len before unpacking.",
+      "lessons": [
+        "python.record-fields"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "str.split",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#str.split"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Set the contract before splitting",
+      "paragraphs": [
+        "Define the number of fields, the delimiter and which fields may be blank. split('|') preserves empty fields even at the beginning or end.",
+        "split('|', 1) makes at most one cut. Use it when the second field is free text that may contain |. For strict item|count records, split without a limit and reject three fields."
+      ]
+    },
+    {
+      "id": "fields",
+      "title": "Locate the empty field",
+      "paragraphs": [
+        "Go through three lines and mark each field with brackets."
+      ],
+      "code": {
+        "source": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+        "stdin": "",
+        "output": "2 ['bolt', '4']\n2 ['', '4']\n3 ['bolt', '', '4']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first record has the required number of fields.",
+        "The second has the right count but an empty item. The third has an extra field.",
+        "Separate structure from contents. One separator in bolt|4 creates two nonempty fields. |4 still has two fields, with an empty value on the left. bolt||4 has two separators and three fields, including an empty one in the middle."
+      ],
+      "trace": [
+        [
+          "1",
+          "bolt|4",
+          "['bolt', '4']",
+          "Two values."
+        ],
+        [
+          "2",
+          "|4",
+          "['', '4']",
+          "The first value is empty."
+        ]
+      ]
+    },
+    {
+      "id": "maxsplit",
+      "title": "When a delimiter belongs to text",
+      "paragraphs": [
+        "Compare splitting at every delimiter with cutting only at the first one."
+      ],
+      "code": {
+        "source": "line = 'memo|check left|right'\nprint(line.split('|'))\nprint(line.split('|', 1))\n",
+        "stdin": "",
+        "output": "['memo', 'check left', 'right']\n['memo', 'check left|right']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "For a note, the type is on the left and the text after the first | may include another |.",
+        "For memo|check left|right, plain split finds both separators. maxsplit=1 makes one cut after memo. The rest, `check left|right`, becomes the second field intact, with its space and remaining separator."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "ValueError at item, count = line.split('|') often indicates a field-count mismatch. Save the list and check len before unpacking.",
+        "When the count is correct, validate individual values. Reject a whitespace-only item after strip when the contract treats it as empty.",
+        "If memo| yields missing, distinguish whether the separator is absent or it is followed by an empty title. This task accepts an empty second field and expects an empty output line."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Change the contract before changing the code",
+      "paragraphs": [
+        "For memo| | left, decide which characters belong to the note field. Where should the only cut go?",
+        "Right after memo. The note field includes a space, | and a space before left."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Do a blank item and a missing field produce the same list?",
+      "feedback": "No. '|4' yields two fields and '4' yields one.",
+      "recall": "fields"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What remains in the second field of 'id|note|end'.split('|', 1)?",
+      "correct": 2,
+      "options": [
+        "'end'",
+        "'note'",
+        "'note|end'"
+      ],
+      "feedback": [
+        "Stopping after one cut keeps note with end, rather than retaining just the final piece.",
+        "A second cut would separate note. maxsplit=1 prevents that cut.",
+        "Correct: the single cut after id leaves note|end as the second item."
+      ],
+      "recall": "maxsplit"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "' x | ' has two fields. Why might it still be invalid?",
+      "feedback": "Two fields establish only the record shape. After strip, the second field of ' x | ' has length zero and cannot supply the required quantity. Separate checks distinguish shape errors from blank fields.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.record-fields-skill",
+    "prerequisites": [
+      "python.line-separators"
+    ]
+  },
+  "teaching": {
+    "scene": "Warehouse intake records use item|count. An empty item must be rejected, and an extra field may identify a record from an older system. Start with an explicit field count.",
+    "predict": {
+      "prompt": "Does |4 meet the rule “exactly two fields and a nonempty item”?",
+      "answer": "There are two fields, but the first is empty, so the record is rejected."
+    },
+    "syntax": {
+      "termId": "python-delimited-record",
+      "form": "parts = record.split('|')",
+      "example": "for record in ('bolt|4', '|4', 'bolt||4'):\n    fields = record.split('|')\n    print(len(fields), fields)\n",
+      "explanation": "split with an explicit separator returns fields and preserves empty values.",
+      "mistake": "ValueError at item, count = line.split('|') often indicates a field-count mismatch. Save the list and check len before unpacking."
+    },
+    "practice": {
+      "strategy": "State the structure check separately from field validation.",
+      "diagnosis": "Test a missing field, an extra field and a whitespace-only field."
+    },
+    "apply": {
+      "prompt": "For memo| | left, decide which characters belong to the note field. Where should the only cut go?",
+      "answer": "Right after memo. The note field includes a space, | and a space before left."
+    },
+    "application": {
+      "prompt": "For memo| | left, decide which characters belong to the note field. Where should the only cut go?",
+      "answer": "Right after memo. The note field includes a space, | and a space before left.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.line-separators",
+      "prompt": "How do you preserve a blank record between two lines?",
+      "answer": "Use splitlines without stripping the full text first."
+    },
+    "bridge": {
+      "lessonId": "python.report-formatting",
+      "prompt": "After parsing the record, format its values as a report line.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.record-fields.task-1",
+    "title": "Count fields",
+    "task": "Split a record at | and print its field count.",
+    "hint": "Use an explicit separator.",
+    "hints": [
+      "Use an explicit separator.",
+      "Then use len on the list.",
+      "A single | gives two blank fields."
+    ],
+    "criteria": [
+      "An explicit separator retains empty fields: | yields two fields and p||2| yields four."
+    ],
+    "steps": [],
+    "input": "One possibly empty line.",
+    "output": "One integer.",
+    "constraints": "Include blank fields in the count.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "record = input()\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "fields",
+    "stdin": "door|4\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "door|4\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "|\n",
+        "output": "2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "\n",
+        "output": "1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Transfer case",
+        "input": "p||2|\n",
+        "output": "4\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.record-fields.task-1",
+      "title": "Count fields",
+      "task": "Split a record at | and print its field count.",
+      "hint": "Use an explicit separator.",
+      "hints": [
+        "Use an explicit separator.",
+        "Then use len on the list.",
+        "A single | gives two blank fields."
+      ],
+      "criteria": [
+        "An explicit separator retains empty fields: | yields two fields and p||2| yields four."
+      ],
+      "steps": [],
+      "input": "One possibly empty line.",
+      "output": "One integer.",
+      "constraints": "Include blank fields in the count.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "record = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "fields",
+      "stdin": "door|4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "door|4\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "|\n",
+          "output": "2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "p||2|\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-2",
+      "title": "Repair title parsing",
+      "task": "From a category|title record, print everything after the first |. If there is no |, print missing.",
+      "hint": "The title may include a second |.",
+      "hints": [
+        "The title may include a second |.",
+        "Limit the number of cuts.",
+        "Check len before accessing parts[1]."
+      ],
+      "criteria": [
+        "After the first |, preserve other pipes and spaces. Use missing only when there is no separator."
+      ],
+      "steps": [],
+      "input": "One line.",
+      "output": "The exact title, including spaces and |, or missing.",
+      "constraints": "Print an empty title as a blank line.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "parts = input().split('|')\nprint(parts[1])\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "maxsplit",
+      "stdin": "memo|note|tail\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "memo|note|tail\n",
+          "output": "note|tail\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "memo\n",
+          "output": "missing\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "memo|\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "tag|  a b  \n",
+          "output": "  a b  \n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-3",
+      "title": "Classify a rejection",
+      "task": "Parse item|count. Print shape if the field count is not two, then blank if either field is empty after strip, otherwise ok.",
+      "hint": "Check shape first.",
+      "hints": [
+        "Check shape first.",
+        "When there are two fields, trim each one.",
+        "The input '||' must return shape only."
+      ],
+      "criteria": [
+        "For ||, shape takes priority because there are three fields. For exactly two empty fields, use blank."
+      ],
+      "steps": [],
+      "input": "One record line.",
+      "output": "One label: shape, blank or ok.",
+      "constraints": "Check that the quantity is present without converting it.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "parts = input().split('|')\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "bolt| 4 \n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "bolt| 4 \n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "|   \n",
+          "output": "blank\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "||\n",
+          "output": "shape\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.record-fields.task-4",
+      "title": "Summarize an intake log",
+      "task": "Read item|count records. Sum valid quantities and count rejected records.",
+      "hint": "Separate parsing one record from the loop.",
+      "hints": [
+        "Separate parsing one record from the loop.",
+        "Check the number of fields before int and the range after it.",
+        "A count of zero is valid. Keep it distinct from rejection."
+      ],
+      "criteria": [
+        "Only accepted quantities are added. A record with an extra separator increases the rejection count only."
+      ],
+      "steps": [],
+      "input": "The first line is n between 0 and 20, followed by n records.",
+      "output": "The total and rejection count on two lines.",
+      "constraints": "Accept exactly two fields, a nonblank item after strip and a count that int converts to a value in 0–99.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "3\ntool|7\npipe| 4\n|9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\ntool|7\npipe| 4\n|9\n",
+          "output": "11\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "2\na|0\nb|99\n",
+          "output": "99\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "4\ns|100\nk|no\nr|4|5\nw| -1\n",
+          "output": "0\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

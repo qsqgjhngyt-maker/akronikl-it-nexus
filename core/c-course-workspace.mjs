@@ -5,9 +5,21 @@ import {parseRuntimeError} from '../sandbox/diagnostics.js';
 import {MODERN_CPP_TOOLCHAIN} from '../sandbox/runtime-assets.js';
 import {showRuntimeFileResults} from '../sandbox/runtime-files.js';
 import {pickProvider} from '../sandbox/sandbox.js';
+import {saveAcademyWorkProject} from './academy-course-work.mjs';
 
 const entryFile = 'main.c';
 const courseStoragePrefix = 'akronikl:it-nexus:c-course:v1:';
+
+export async function runCCourseExample(example) {
+  const files = [{path:entryFile, content:example.source},
+    ...Object.entries(example.files??{}).map(([path,content])=>({path,content})),
+  ];
+  const request = {languageId:'c', entryFile, source:example.source, stdin:example.stdin??'', files,
+    metadata:{entryFile}};
+  const {provider} = await pickProvider(request);
+  if (provider.id!=='wasm-cpp') throw Error('C17_RUNTIME_UNAVAILABLE');
+  return provider.run(request);
+}
 
 function normalizeFiles(value) {
   if (!Array.isArray(value)) return [];
@@ -46,6 +58,10 @@ function readDraft(raw) {
   return {files, activeFile, stdin: draft.stdin};
 }
 
+function serializeDraft(draft) {
+  return JSON.stringify({version: 1, ...draft});
+}
+
 export function createCCourseStorage() {
   const account = verifiedAccount();
   if (!account) return null;
@@ -57,17 +73,20 @@ export function createCCourseStorage() {
   return {
     getItem(key) { return local().getItem(prefix + key); },
     setItem(key, value) { local().setItem(prefix + key, value); },
+    removeItem(key) { local().removeItem(prefix + key); },
   };
 }
 
 export function bindCCourseWorkspace({
   host, locale = 'ru', lesson, lessonId = lesson?.id, starter = lesson?.practice?.starter,
-  storageScope = '', storage = createCCourseStorage(), onSaved, onRun,
+  storageScope = '', storage = createCCourseStorage(), onSaved, onRun, onLearningOutcome,
 } = {}) {
   if (!host || typeof lessonId !== 'string' || !lessonId) throw Error('C_COURSE_WORKSPACE_REQUIRED');
   const en = locale === 'en';
   const t = (ru, english) => en ? english : ru;
-  const key = 'draft:' + encodeURIComponent(storageScope) + ':' + encodeURIComponent(lessonId);
+  const scopeKey = encodeURIComponent(storageScope) + ':' + encodeURIComponent(lessonId);
+  const key = 'draft:' + scopeKey;
+  const checkpointKey = 'before-starter:' + scopeKey;
   const initial = makeStarter(starter, lesson?.practice);
   let originalRaw = null;
   let draft = null;
@@ -87,6 +106,9 @@ export function bindCCourseWorkspace({
   let saveTimer;
   let running = false;
   let revision = 0;
+  let opening = false;
+  let workWindow;
+  let exerciseContext = null;
 
   host.innerHTML = `
     <section class="sandbox-block" aria-label="Code Studio · C17">
@@ -97,9 +119,13 @@ export function bindCCourseWorkspace({
       </label>
       <div class="runrow">
         <button type="button" class="btn primary" data-c-run>${t('Запустить мою работу', 'Run my code')}</button>
-        <button type="button" class="btn" data-c-starter>${t('Восстановить заготовку', 'Restore starter')}</button>
+        <button type="button" class="btn" data-c-starter>${t('Восстановить исходную заготовку', 'Restore original starter')}</button>
+        <button type="button" class="btn" data-c-recover hidden>${t('Вернуть предыдущую работу', 'Recover previous work')}</button>
+        <button type="button" class="btn" data-c-download>${t('Скачать мою работу', 'Download my work')}</button>
       </div>
       <p class="sandbox-status" data-c-save role="status"></p>
+      ${account&&lesson?.practice?.title?`<button type="button" class="btn" data-c-save-project>${
+        t('Сохранить копию в «Мои проекты»','Save a copy in My projects')}</button><p data-c-project-message aria-live="polite"></p>`:''}
       <p class="sandbox-status" data-c-result role="status"></p>
       <section data-c-output hidden>
         <h4>${t('Вывод программы (stdout)', 'Program output (stdout)')}</h4>
@@ -122,7 +148,11 @@ export function bindCCourseWorkspace({
   const saveStatus = find('[data-c-save]');
   const runStatus = find('[data-c-result]');
   const outputs = find('[data-c-output]');
+  const recoverButton = find('[data-c-recover]');
   const editor = find('#editor');
+  const course = host.closest('[data-c-course]');
+  const openButton = course?.querySelector('[data-c-open-work-window]');
+  const launchStatus = course?.querySelector('[data-c-work-status]');
   stdin.value = opened.stdin;
   const studio = bindCodeStudio({
     editor, locale, languageId: 'c', fileName: entryFile, files: opened.files,
@@ -135,6 +165,7 @@ export function bindCCourseWorkspace({
     : draft
       ? t('Код и входные данные восстановлены с этого устройства.', 'Code and input restored from this device.')
       : t('Изменения сохраняются на этом устройстве.', 'Changes are saved on this device.');
+  updateRecovery();
 
   function snapshot() {
     return {
@@ -160,8 +191,8 @@ export function bindCCourseWorkspace({
       languageId: 'c', entryFile, activeFile: before.activeFile, files: before.files,
     });
     const after = candidate.applyRuntimeFiles(files, base);
-    const next = JSON.stringify({
-      version: 1, files: after.files.map(({path, content}) => ({path, content})),
+    const next = serializeDraft({
+      files: after.files.map(({path, content}) => ({path, content})),
       activeFile: after.activeFile, stdin: stdin.value,
     });
     try {
@@ -195,7 +226,7 @@ export function bindCCourseWorkspace({
     try {
       if (!readable) throw Error('C_COURSE_DRAFT_UNAVAILABLE');
       // Keep a newer draft from a different tab intact.
-      const next = JSON.stringify({version: 1, ...snapshot()});
+      const next = serializeDraft(snapshot());
       const current = storage.getItem(key);
       if ((current ?? null) !== originalRaw && current !== next) {
         saveStatus.textContent = t(
@@ -215,16 +246,18 @@ export function bindCCourseWorkspace({
     return true;
   }
 
+  function invalidateRunOutput() {
+    revision++;
+    clearFileResults();
+    studio.clearRuntimeDiagnostics();
+    if (!outputs.hidden) runStatus.textContent = t(
+      'Ниже результат предыдущего запуска. Запустите текущую работу, чтобы проверить изменения.',
+      'The result below is from the previous run. Run the current code to check your changes.');
+  }
+
   function markEdited(programChanged = true) {
     dirty = true;
-    if (programChanged) {
-      revision++;
-      clearFileResults();
-      studio.clearRuntimeDiagnostics();
-      if (!outputs.hidden) runStatus.textContent = t(
-        'Ниже результат предыдущего запуска. Запустите текущую работу, чтобы проверить изменения.',
-        'The result below is from the previous run. Run the current code to check your changes.');
-    }
+    if (programChanged) invalidateRunOutput();
     saveStatus.textContent = t('Есть несохранённые изменения.', 'There are unsaved changes.');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 300);
@@ -243,9 +276,10 @@ export function bindCCourseWorkspace({
     if (running || disposed) return;
     const request = studio.runtimeRequest(stdin.value);
     const runRevision = revision;
+    const exercise = exerciseContext;
     const current = () => !disposed && host.isConnected && verifiedAccount() === account &&
-      revision === runRevision;
-    let completed;
+      revision === runRevision && exercise === exerciseContext;
+    let completed, provider, learningOutcome;
     running = true;
     runButton.disabled = true;
     outputs.hidden = true;
@@ -253,9 +287,9 @@ export function bindCCourseWorkspace({
     studio.clearRuntimeDiagnostics();
     runStatus.textContent = t('Компилируем и запускаем программу C17…', 'Compiling and running the C17 program…');
     try {
-      const {provider} = await pickProvider(request);
+      ({provider} = await pickProvider(request));
       const result = await provider.run(request);
-      if (disposed) return;
+      if (disposed || exercise !== exerciseContext) return;
       displayOutput(result.stdout, result.stderr, [result.compilerStdout, result.compilerStderr].filter(Boolean).join('\n'));
       const exactC17 = result.languageId === 'c' && result.target === MODERN_CPP_TOOLCHAIN.target &&
         provider.id === 'wasm-cpp';
@@ -270,11 +304,18 @@ export function bindCCourseWorkspace({
         });
       }
       completed = {lessonId, result, current: revision === runRevision};
+      if (Number.isSafeInteger(result.exitCode)) {
+        learningOutcome = result.exitCode === 0 ? 'pass' : 'runtime-error';
+      }
     } catch (error) {
-      if (disposed) return;
+      if (disposed || exercise !== exerciseContext) return;
       const diagnostic = parseRuntimeError(error, request.source, {
         locale, files: request.files, entryFile, activeFile: studio.getActiveFile(),
       });
+      if (provider && !diagnostic.providerLimit) {
+        learningOutcome = diagnostic.compilerDiagnostic || error?.code === 'WASM_LINK_ERROR'
+          ? 'compile-error' : 'runtime-error';
+      }
       if (revision === runRevision && diagnostic.compilerDiagnostic) {
         studio.setRuntimeDiagnostics([{...diagnostic, title: t('Ошибка компиляции C17', 'C17 compilation error')}]);
       }
@@ -286,25 +327,205 @@ export function bindCCourseWorkspace({
         t(`${status} Результат до последних изменений.`, `${status} The result predates your last changes.`);
     } finally {
       running = false;
-      if (!disposed) runButton.disabled = false;
+      if (!disposed) {
+        runButton.disabled = false;
+        if (exercise !== exerciseContext) runStatus.textContent = '';
+      }
     }
     if (completed) onRun?.(completed);
+    if (!exercise && account && learningOutcome && current()) onLearningOutcome?.(learningOutcome);
+  }
+
+  function updateRecovery() {
+    let saved;
+    try {
+      saved = readable && readDraft(storage.getItem(checkpointKey));
+    } catch {
+      saved = null;
+    }
+    recoverButton.hidden = !saved;
+  }
+
+  function replaceWithCheckpoint(nextDraft, expectedCheckpoint) {
+    if (!flush()) return false;
+    const previous = serializeDraft(snapshot());
+    const next = serializeDraft(nextDraft);
+    let checkpoint;
+    let checkpointWritten = false;
+    try {
+      if (!readable) throw Error('C_COURSE_DRAFT_UNAVAILABLE');
+      checkpoint = storage.getItem(checkpointKey);
+      if ((expectedCheckpoint !== undefined && checkpoint !== expectedCheckpoint) ||
+          (storage.getItem(key) ?? null) !== originalRaw) throw Error('C_COURSE_DRAFT_CONFLICT');
+      storage.setItem(checkpointKey, previous);
+      checkpointWritten = true;
+      if ((storage.getItem(key) ?? null) !== originalRaw) throw Error('C_COURSE_DRAFT_CONFLICT');
+      storage.setItem(key, next);
+    } catch (error) {
+      if (checkpointWritten) {
+        try {
+          if (storage.getItem(checkpointKey) === previous) {
+            if (checkpoint === null) storage.removeItem?.(checkpointKey);
+            else storage.setItem(checkpointKey, checkpoint);
+          }
+        } catch {
+          // The current draft was already saved by flush before the checkpoint write.
+        }
+      }
+      updateRecovery();
+      saveStatus.textContent = error.message === 'C_COURSE_DRAFT_CONFLICT'
+        ? t('В другой вкладке есть новая версия. Текущая работа оставлена как есть.',
+          'Another tab has a newer version. Your current work is unchanged.')
+        : t('Не удалось сохранить предыдущую работу. Текущая работа оставлена как есть.',
+          'Your previous work could not be saved. Your current work is unchanged.');
+      return false;
+    }
+
+    stdin.value = nextDraft.stdin;
+    studio.setWorkspace(nextDraft.files, nextDraft.activeFile, {emit: false});
+    originalRaw = next;
+    invalidateRunOutput();
+    updateRecovery();
+    onSaved?.({lessonId});
+    return true;
   }
 
   function restoreStarter() {
     const current = snapshot();
     if (JSON.stringify(current.files) === JSON.stringify(initial.files) && current.stdin === initial.stdin) return;
     const confirmed = globalThis.confirm(t(
-      'Заменить текущие файлы и входные данные заготовкой?',
-      'Replace the current files and input with the starter?'));
-    if (!confirmed) return;
-    stdin.value = initial.stdin;
-    studio.setWorkspace(initial.files, initial.activeFile);
+      'Восстановить исходную заготовку? Перед заменой текущие файлы и stdin будут сохранены как предыдущая работа.',
+      'Restore the original starter? Your current files and stdin will be saved as previous work before replacement.'));
+    if (confirmed && replaceWithCheckpoint(initial)) saveStatus.textContent = t(
+      'Заготовка восстановлена. Предыдущая работа сохранена на этом устройстве.',
+      'The starter was restored. Your previous work is saved on this device.');
+  }
+
+  function recoverWork() {
+    let checkpoint;
+    let previous;
+    try {
+      checkpoint = storage.getItem(checkpointKey);
+      previous = readDraft(checkpoint);
+    } catch {
+      updateRecovery();
+    }
+    if (!previous) return;
+    const confirmed = globalThis.confirm(t(
+      'Вернуть предыдущие файлы и stdin? Текущая работа будет сохранена перед заменой.',
+      'Recover the previous files and stdin? Your current work will be saved before replacement.'));
+    if (confirmed && replaceWithCheckpoint(previous, checkpoint)) saveStatus.textContent = t(
+      'Предыдущая работа восстановлена и сохранена на этом устройстве.',
+      'Your previous work was restored and saved on this device.');
+  }
+
+  function downloadWork() {
+    const body = JSON.stringify({version: 1, lessonId, languageId: 'c', ...snapshot()}, null, 2);
+    const url = URL.createObjectURL(new Blob([body], {type:'application/json;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = lessonId + '-my-work.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function useCaseInput(input) {
+    if (typeof input !== 'string') return;
+    workWindow?.showEditor();
+    stdin.value = input;
+    markEdited();
+    stdin.focus();
+  }
+
+  async function openWorkWindow(opener = openButton, input, exercise = null) {
+    if (disposed || opening) return;
+    if (workWindow) {
+      useCaseInput(input);
+      return;
+    }
+    const task = exercise ?? course.querySelector('[data-c-work-task]');
+    if (!task) return;
+    opening = true;
+    opener.disabled = true;
+    launchStatus.textContent = '';
+    try {
+      const {ensureGoldStyles, openGoldWorkspace} = await import('./academy-gold-presentation.js');
+      await ensureGoldStyles();
+      if (disposed || !host.isConnected) return;
+      if (exercise) {
+        exerciseContext = {exercise};
+        clearFileResults();
+        outputs.hidden = true;
+        studio.clearRuntimeDiagnostics();
+        runStatus.textContent = running
+          ? t('Дождитесь завершения предыдущего запуска.', 'Wait for the previous run to finish.') : '';
+      }
+      workWindow = openGoldWorkspace(course, opener, {lessonId, locale}, {
+        workspace: host,
+        task,
+        taskAdditions: exercise?[]:[course.querySelector('[data-c-work-cases]'), course.querySelector('[data-c-reference-solution]')],
+        moveTask: !exercise,
+        mobilePanel: 'task',
+        editorTabLabel: t('Редактор', 'Editor'),
+        beforeClose: flush,
+        bindTask: null,
+        onShowEditor: () => studio.recalculateEditorHeight(),
+        onClose: () => {
+          workWindow = null;
+          if (!exercise) return;
+          exerciseContext = null;
+          clearFileResults();
+          outputs.hidden = true;
+          studio.clearRuntimeDiagnostics();
+          runStatus.textContent = '';
+        },
+      });
+      if (workWindow) useCaseInput(input);
+    } catch {
+      if (!disposed) launchStatus.textContent = t(
+        'Не удалось открыть рабочее окно. Попробуйте ещё раз.',
+        'The work window could not be opened. Please try again.');
+    } finally {
+      if (!workWindow) exerciseContext = null;
+      opening = false;
+      if (!disposed) opener.disabled = false;
+    }
   }
 
   stdin.addEventListener('input', () => markEdited(), {signal});
   runButton.addEventListener('click', run, {signal});
   find('[data-c-starter]').addEventListener('click', restoreStarter, {signal});
+  recoverButton.addEventListener('click', recoverWork, {signal});
+  find('[data-c-download]').addEventListener('click', downloadWork, {signal});
+  find('[data-c-save-project]')?.addEventListener('click', async event => {
+    const button=event.currentTarget, message=find('[data-c-project-message]');
+    if (verifiedAccount()!==account || !flush()) return;
+    button.disabled=true;
+    try {
+      const work=lesson.practice;
+      const project=await saveAcademyWorkProject({courseId:'c',
+        projectId:work.id??(storageScope?lessonId+'.'+storageScope:lessonId),title:work.title,
+        description:work.task,languageId:'c',entryFile,files:snapshot().files});
+      if (disposed) return;
+      const link=document.createElement('a');
+      link.href='#view=project-studio&project='+encodeURIComponent(project.id);
+      link.textContent=t('Открыть сохранённую копию','Open the saved copy');
+      message.replaceChildren(link);
+    } catch {
+      if (!disposed) message.textContent=t('Копию не удалось сохранить. Повторите попытку.','The copy could not be saved. Try again.');
+    } finally { if (!disposed) button.disabled=false; }
+  }, {signal});
+  openButton?.addEventListener('click', () => void openWorkWindow(), {signal});
+  course?.addEventListener('click', event => {
+    const exerciseButton = event.target.closest('[data-c-open-exercise]');
+    if (exerciseButton) {
+      void openWorkWindow(exerciseButton, undefined, exerciseButton.closest('[data-academy-assignment]'));
+      return;
+    }
+    const button = event.target.closest('[data-c-case-input]');
+    const test = button && lesson.practice.cases[Number(button.dataset.cCaseInput)];
+    if (test) void openWorkWindow(button, test.input);
+  }, {signal});
   globalThis.addEventListener('pagehide', flush, {signal});
   globalThis.addEventListener('beforeunload', event => {
     if (flush()) return;
@@ -319,6 +540,7 @@ export function bindCCourseWorkspace({
       if (!flush()) return false;
       disposed = true;
       events.abort();
+      workWindow?.dispose();
       clearFileResults();
       studio.dispose();
       return true;

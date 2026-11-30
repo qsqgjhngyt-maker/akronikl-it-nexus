@@ -1,0 +1,536 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m10-v1",
+  "id": "python.choose-data-structure",
+  "courseId": "python",
+  "moduleId": "python.m10",
+  "course": "Python",
+  "module": "Алгоритмы, коллекции и стоимость",
+  "locale": "ru",
+  "title": "Выбор структуры под операцию",
+  "goal": "Сформулируйте запросы и порядок обновлений. Сопоставьте ответ и измеренную нагрузку разных вариантов.",
+  "prerequisites": [
+    {
+      "lessonId": "python.operation-count",
+      "text": "Умеете отделять измерение операции от полезного результата."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-choose-data-structure",
+      "term": "Структура под нагрузку",
+      "aliases": [
+        "dict",
+        "bisect",
+        "deque",
+        "workload",
+        "выбор структуры"
+      ],
+      "definition": "Выбор структуры зависит от требуемых операций, предпосылок и числа запросов и обновлений. Её преимущество оценивают при одинаковом договоре.",
+      "simple": "Для единственного поиска по неупорядоченной последовательности хватит линейного обхода. Для повторного точного поиска подходит словарный индекс, если есть память и понятное правило обновления.",
+      "purpose": "Сформулируйте запросы и порядок обновлений. Сопоставьте ответ и измеренную нагрузку разных вариантов.",
+      "conditions": "Сравните подготовку, запрос, обновление и память отдельно. Для учебного счётчика заранее объявите единицу работы.",
+      "form": "answers = build_index(records)\nresult = answers.get(key, default)",
+      "example": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+      "breakdown": [
+        "Подготовка добавляет стоимость даже при единственном запросе.",
+        "По модели индекс выигрывает после достаточного числа запросов."
+      ],
+      "observation": "1 3 7 scan\n5 15 11 index\n",
+      "mistake": "Если словарь хранит позиции, перестановка списка делает индекс устаревшим. Перед повторным использованием пересоберите его или поддерживайте другой ключ.",
+      "lessons": [
+        "python.choose-data-structure"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Структуры данных",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Сначала составьте перечень операций",
+      "paragraphs": [
+        "Для единственного поиска по неупорядоченной последовательности хватит линейного обхода. Для повторного точного поиска подходит словарный индекс, если есть память и понятное правило обновления.",
+        "Двоичный поиск использует порядок. Он полезен для диапазонов или позиции вставки, но вставка в середину списка сдвигает хвост.",
+        "Операции с очередью требуют выдачи по времени. Даже быстрый точный поиск по словарю не заменяет иной договор порядка выдачи."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Когда подготовка окупается",
+      "paragraphs": [
+        "Рассмотрим учебную модель: n записей, q запросов, среднее scan = a проверок на запрос. Для индекса считаем n действий построения и q запросов."
+      ],
+      "code": {
+        "source": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+        "stdin": "",
+        "output": "1 3 7 scan\n5 15 11 index\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Подготовка добавляет стоимость даже при единственном запросе.",
+        "По модели индекс выигрывает после достаточного числа запросов."
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Диапазон — другой тип запроса",
+      "paragraphs": [
+        "Словарь хорошо отвечает «есть ключ?». Для «сколько значений лежат в [a, b]?» отсортированный массив позволяет найти края через bisect_left и bisect_right.",
+        "Если отчёту нужны позиции в порядке поступления, сохраняйте исходный список или иной договор порядка. Индекс вспомогателен."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Пересчитайте цену обновления",
+      "paragraphs": [
+        "Если словарь хранит позиции, перестановка списка делает индекс устаревшим. Перед повторным использованием пересоберите его или поддерживайте другой ключ.",
+        "Сравните подготовку, запрос, обновление и память отдельно. Для учебного счётчика заранее объявите единицу работы."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Перенос на обновляемую таблицу",
+      "paragraphs": [
+        "Каждый запрос меняет сортировку таблицы, а следующий ищет только один ключ. Как вы пересмотрите оценку индекса?",
+        "Добавьте цену обновления позиционного индекса на каждый цикл. Для одной проверки может оказаться проще линейный обход."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Почему оценка числа сравнений не гарантирует время запуска?",
+      "feedback": "Она измеряет конкретное действие. Время также зависит от вычислителя, доступа к памяти и окружения.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Для подсчёта всех значений в диапазоне на уже отсортированном списке что подходит?",
+      "options": [
+        "Два поиска границ",
+        "Поиск по одному точному ключу",
+        "Извлечение из стека"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Да. Разность правой и левой границы даёт число элементов.",
+        "Один ключ не покрывает диапазон.",
+        "Порядок удаления не определяет границы диапазона."
+      ],
+      "recall": "comparison"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Каждый запрос меняет сортировку таблицы, а следующий ищет только один ключ. Как вы пересмотрите оценку индекса?",
+      "feedback": "Добавьте цену обновления позиционного индекса на каждый цикл. Для одной проверки может оказаться проще линейный обход.",
+      "recall": "example"
+    }
+  ],
+  "skill": {
+    "id": "python.choose-data-structure-skill",
+    "prerequisites": [
+      "python.operation-count"
+    ]
+  },
+  "teaching": {
+    "scene": "В кабинете ищут номер заявки, перечисляют диапазоны и ежедневно добавляют новые записи. Один и тот же контейнер может удобно отвечать на один вопрос и неудобно поддерживать другой.",
+    "predict": {
+      "prompt": "Что дешевле при n=6 и a=3 для q=1 и q=5?",
+      "answer": "При q=1: scan 3 против index 7. При q=5: scan 15 против index 11."
+    },
+    "syntax": {
+      "termId": "python-choose-data-structure",
+      "form": "answers = build_index(records)\nresult = answers.get(key, default)",
+      "example": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\nfor q in (1, 5):\n    scan, indexed, method = choose(6, q, 3)\n    print(q, scan, indexed, method)\n",
+      "explanation": "Выбор структуры зависит от требуемых операций, предпосылок и числа запросов и обновлений. Её преимущество оценивают при одинаковом договоре.",
+      "mistake": "Если словарь хранит позиции, перестановка списка делает индекс устаревшим. Перед повторным использованием пересоберите его или поддерживайте другой ключ."
+    },
+    "practice": {
+      "strategy": "Назовите три главные операции и частоту их выполнения. Затем сравните два решения на одном примере.",
+      "diagnosis": "Если словарь хранит позиции, перестановка списка делает индекс устаревшим. Перед повторным использованием пересоберите его или поддерживайте другой ключ."
+    },
+    "apply": {
+      "prompt": "Каждый запрос меняет сортировку таблицы, а следующий ищет только один ключ. Как вы пересмотрите оценку индекса?",
+      "answer": "Добавьте цену обновления позиционного индекса на каждый цикл. Для одной проверки может оказаться проще линейный обход."
+    },
+    "application": {
+      "prompt": "Каждый запрос меняет сортировку таблицы, а следующий ищет только один ключ. Как вы пересмотрите оценку индекса?",
+      "answer": "Добавьте цену обновления позиционного индекса на каждый цикл. Для одной проверки может оказаться проще линейный обход.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.operation-count",
+      "prompt": "Почему оценка числа сравнений не гарантирует время запуска?",
+      "answer": "Она измеряет конкретное действие. Время также зависит от вычислителя, доступа к памяти и окружения."
+    }
+  },
+  "practice": {
+    "id": "python.choose-data-structure.task-1",
+    "title": "Сравните модель затрат",
+    "task": "Выберите более дешёвую стратегию по заданной учебной модели.",
+    "input": "Три целых: n, q, a.",
+    "output": "scan N, index M, choose METHOD отдельными строками.",
+    "constraints": "n 0–100, q 0–20, 0 ≤ a ≤ n. scan = q*a, index = n+q. При равенстве выбирайте scan.",
+    "hint": "Посчитайте отдельно две цены.",
+    "hints": [
+      "Посчитайте отдельно две цены.",
+      "Проверьте равенство.",
+      "Выведите метод по меньшему числу."
+    ],
+    "criteria": [
+      "Выбор модели можно сверить по двум напечатанным числам."
+    ],
+    "steps": [],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\n# TODO: read the workload and print the decision\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "6 1 3\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "6 1 3\n",
+        "output": "scan 3\nindex 7\nchoose scan\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Короткий разовый поиск"
+      },
+      {
+        "input": "6 5 3\n",
+        "output": "scan 15\nindex 11\nchoose index\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Частые запросы"
+      },
+      {
+        "input": "6 3 3\n",
+        "output": "scan 9\nindex 9\nchoose scan\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Равная оценка"
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.choose-data-structure.task-1",
+      "title": "Сравните модель затрат",
+      "task": "Выберите более дешёвую стратегию по заданной учебной модели.",
+      "input": "Три целых: n, q, a.",
+      "output": "scan N, index M, choose METHOD отдельными строками.",
+      "constraints": "n 0–100, q 0–20, 0 ≤ a ≤ n. scan = q*a, index = n+q. При равенстве выбирайте scan.",
+      "hint": "Посчитайте отдельно две цены.",
+      "hints": [
+        "Посчитайте отдельно две цены.",
+        "Проверьте равенство.",
+        "Выведите метод по меньшему числу."
+      ],
+      "criteria": [
+        "Выбор модели можно сверить по двум напечатанным числам."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def choose(n, q, average):\n    scan = q * average\n    indexed = n + q\n    return scan, indexed, \"index\" if indexed < scan else \"scan\"\n\n# TODO: read the workload and print the decision\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "6 1 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "6 1 3\n",
+          "output": "scan 3\nindex 7\nchoose scan\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Короткий разовый поиск"
+        },
+        {
+          "input": "6 5 3\n",
+          "output": "scan 15\nindex 11\nchoose index\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Частые запросы"
+        },
+        {
+          "input": "6 3 3\n",
+          "output": "scan 9\nindex 9\nchoose scan\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Равная оценка"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-2",
+      "title": "Не оставляйте устаревшие позиции",
+      "task": "Вариант поддерживает позиции первого совпадения в переставленном списке. Пересоберите индекс после разворота.",
+      "input": "Коды, затем один запрос.",
+      "output": "before I и after J. Любой пропуск даёт −1.",
+      "constraints": "До 12 кодов. Вторая структура должна соответствовать перевёрнутому списку.",
+      "hint": "Функция build вычисляет позиции в переданном порядке.",
+      "hints": [
+        "Функция build вычисляет позиции в переданном порядке.",
+        "Запишите ответ before до изменения.",
+        "После reverse заново вызовите build."
+      ],
+      "criteria": [
+        "Перестановка не оставляет ссылку на старую позицию."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def build(items):\n    index = {}\n    for position, code in enumerate(items):\n        index.setdefault(code, position)\n    return index\n\nitems = input().split()\nquery = input()\nindex = build(items)\nprint(\"before\", index.get(query, -1))\nitems.reverse()\nprint(\"after\", index.get(query, -1))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "A A B\nA\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "A A B\nA\n",
+          "output": "before 0\nafter 1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Позиция изменилась"
+        },
+        {
+          "input": "A B\nX\n",
+          "output": "before -1\nafter -1\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пропуск остался"
+        },
+        {
+          "input": "A B C\nA\n",
+          "output": "before 0\nafter 2\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Ноль стал последней"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-3",
+      "title": "Порядок и быстрое обнаружение повторов",
+      "task": "Поддержите отдельно порядок первых поступлений и проверку повторов.",
+      "input": "До 30 кодов одной строкой.",
+      "output": "unique и первые появления, затем duplicates N.",
+      "constraints": "Порядок первых появлений значим. Повторные записи учитываются по одному разу на повтор.",
+      "hint": "Множество отвечает за «видели?».",
+      "hints": [
+        "Множество отвечает за «видели?».",
+        "Список хранит порядок.",
+        "Добавляйте в обе структуры только незнакомый код."
+      ],
+      "criteria": [
+        "Не выводите множество как замену упорядоченному списку."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "seen = set()\nordered = []\nduplicates = 0\n# TODO: update the structures together\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "B A B C A A\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "B A B C A A\n",
+          "output": "unique B A C\nduplicates 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Повторы и порядок"
+        },
+        {
+          "input": "AA\n",
+          "output": "unique AA\nduplicates 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Один код"
+        },
+        {
+          "input": "\n",
+          "output": "unique\nduplicates 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Пусто"
+        }
+      ]
+    },
+    {
+      "id": "python.choose-data-structure.task-4",
+      "title": "Запрос диапазона",
+      "task": "Используйте два поиска границ, чтобы посчитать значения внутри закрытого диапазона.",
+      "input": "До 20 упорядоченных целых, затем lo hi.",
+      "output": "count N либо invalid-range.",
+      "constraints": "Включаются оба края, повторы учитываются. lo > hi недопустимо.",
+      "hint": "Проверьте порядок границ запроса.",
+      "hints": [
+        "Проверьте порядок границ запроса.",
+        "Найдите первую позицию не ниже lo.",
+        "Вычтите её из позиции после всех hi."
+      ],
+      "criteria": [
+        "Выбор bisect объясняется диапазоном и гарантией порядка."
+      ],
+      "steps": [],
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from bisect import bisect_left, bisect_right\nvalues = list(map(int, input().split()))\nlo, hi = map(int, input().split())\n# TODO: use both bounds\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "stdin": "1 3 3 3 7\n3 3\n",
+      "returnAnchor": "example",
+      "cases": [
+        {
+          "input": "1 3 3 3 7\n3 3\n",
+          "output": "count 3\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Два равных края"
+        },
+        {
+          "input": "\n0 8\n",
+          "output": "count 0\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Нет значений"
+        },
+        {
+          "input": "1 2 3\n3 1\n",
+          "output": "invalid-range\n",
+          "stderr": "",
+          "exitCode": 0,
+          "label": "Перепутаны границы"
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.m10.lab",
+    "title": "Лабораторная. Сравните поиск на одинаковых запросах",
+    "task": "Испытайте линейный и двоичный алгоритмы, возвращающие первую позицию. Предскажите число просмотров для раннего попадания и пропуска после последнего элемента. Сравните результаты и объясните свой выбор структуры. Для сопоставимого числа проб используйте полуинтервал [lo, hi), начиная с [0, len(values)). На каждом шаге берите mid = (lo + hi) // 2 и считайте одну проверку values[mid] < target. После сужения засчитывайте ещё одну проверку равенства, если lo остаётся в пределах массива, даже при несовпадении.",
+    "input": "Первая строка: до 32 целых значений. Вторая: до 12 запросов. Пустая строка означает пустой список.",
+    "output": "При инверсии только unsorted. Иначе для каждого запроса index I, где I — первое совпадение либо −1. В конце linear N и binary M на отдельных строках.",
+    "constraints": "Считайте каждую проверку значения массива с запросом, включая проверку равенства после найденной левой границы, но исключая проверку исходного порядка. Повторное чтение того же индекса считается ещё раз.",
+    "hint": "Сначала зафиксируйте политику первого совпадения и проверку неубывания.",
+    "hints": [
+      "Сначала зафиксируйте политику первого совпадения и проверку неубывания.",
+      "Возвращайте пару из индекса и счётчика на запрос.",
+      "После цикла добавьте одну пробу, если lo < len(values). Промах внутри массива тоже требует этой проверки."
+    ],
+    "criteria": [
+      "Два поиска согласуются на каждом запросе. Сравнение отдельно показывает проверку порядка, число поисковых проб и реальный смысл нагрузки."
+    ],
+    "steps": [
+      "Заранее распишите первый вход и ожидаемые индексы, включая повтор.",
+      "Реализуйте оба алгоритма. По каждому запросу сохраните индекс и отдельно считайте шаги двоичного поиска по зафиксированному правилу.",
+      "Проверьте раннее совпадение, конец, пропуск и нарушение порядка.",
+      "Составьте свой короткий сценарий и поясните, где линейный вариант дешевле по данному счётчику.",
+      "Опишите, какие дополнительные затраты возникнут при подготовке и изменении данных."
+    ],
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def linear_find(values, target):\n    # TODO: return (index, probes)\n    return -1, 0\n\ndef binary_find(values, target):\n    # TODO: lower_bound and equality confirmation\n    return -1, 0\n\nvalues = list(map(int, input().split()))\nqueries = list(map(int, input().split()))\nif any(first > second for first, second in zip(values, values[1:])):\n    print(\"unsorted\")\nelse:\n    linear_total = binary_total = 0\n    for target in queries:\n        index, linear = linear_find(values, target)\n        other, binary = binary_find(values, target)\n        assert index == other\n        print(\"index\", index)\n        linear_total += linear\n        binary_total += binary\n    print(\"linear\", linear_total)\n    print(\"binary\", binary_total)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "stdin": "1 2 2 4 8 9\n2 9 0 10\n",
+    "returnAnchor": "example",
+    "cases": [
+      {
+        "input": "1 2 2 4 8 9\n2 9 0 10\n",
+        "output": "index 1\nindex 5\nindex -1\nindex -1\nlinear 20\nbinary 14\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Совпадения и пропуски"
+      },
+      {
+        "input": "\n5 9\n",
+        "output": "index -1\nindex -1\nlinear 0\nbinary 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пустые исходные данные"
+      },
+      {
+        "input": "4 4 4\n4\n",
+        "output": "index 0\nlinear 1\nbinary 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Первый из равных"
+      },
+      {
+        "input": "5\n4 9 5\n",
+        "output": "index -1\nindex -1\nindex 0\nlinear 3\nbinary 5\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Один элемент и три запроса"
+      },
+      {
+        "input": "1 2 3 4 5 6 7 8\n9\n",
+        "output": "index -1\nlinear 8\nbinary 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Пропуск за концом"
+      },
+      {
+        "input": "3 2 4\n2\n",
+        "output": "unsorted\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Нарушение порядка"
+      },
+      {
+        "input": "1 2 2 5\n\n",
+        "output": "linear 0\nbinary 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "label": "Нет запросов"
+      }
+    ]
+  }
+}

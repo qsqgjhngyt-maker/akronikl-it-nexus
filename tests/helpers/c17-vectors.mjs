@@ -38,6 +38,11 @@ export function c17Vectors(edition) {
   const {cases,referenceSolution} = edition.practice;
   assert.ok(cases.length && referenceSolution,edition.id);
   for(const [index,item] of cases.entries()) add('reference',(index+1)+': '+item.label,referenceSolution,item);
+  const lab = edition.practice.lab;
+  if (lab?.cases) {
+    assert.ok(lab.cases.length && lab.referenceSolution, edition.id + ' laboratory');
+    for (const [index,item] of lab.cases.entries()) add('lab',(index+1)+': '+item.label,lab.referenceSolution,item);
+  }
   for(const [index,item] of (edition.diagnosticExercises ?? []).entries()) add('diagnostic',String(index+1),item,item);
   return result;
 }

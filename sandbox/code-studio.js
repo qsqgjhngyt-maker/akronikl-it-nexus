@@ -1,7 +1,9 @@
 import {accountSessionStorage} from '../core/account-storage.js';
 import {createCodeWorkspace,normalizeWorkspacePath} from './code-workspace.js';
 
-const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+import {escapeHtml,seedFiles} from './code-studio-presentation.js';
+export {codeStudioMarkup} from './code-studio-presentation.js';
+
 const CPP_KEYWORDS=new Set('alignas alignof and and_eq asm atomic_cancel atomic_commit atomic_noexcept auto bitand bitor bool break case catch char char8_t char16_t char32_t class compl concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not not_eq nullptr operator or or_eq private protected public register reinterpret_cast requires return short signed sizeof static_assert static_cast struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while xor xor_eq override final'.split(' '));
 const C_KEYWORDS=new Set('auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Complex _Generic _Imaginary _Noreturn _Static_assert _Thread_local'.split(' '));
 const CPP_TYPES=new Set('std string vector array map unordered_map set unordered_set deque list forward_list queue priority_queue stack unique_ptr shared_ptr weak_ptr optional variant tuple pair size_t ptrdiff_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t'.split(' '));
@@ -32,8 +34,9 @@ function bracketPair(source,caret){
   return null;
 }
 
+const pythonKeywords=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
 function cFamilyHighlight(source,matched=[],languageId='cpp'){
-  const keywords=languageId==='c'?C_KEYWORDS:CPP_KEYWORDS;
+  const python=languageId==='python',keywords=python?pythonKeywords:languageId==='c'?C_KEYWORDS:CPP_KEYWORDS;
   const matchSet=new Set(matched||[]);let i=0;let lineStart=true;const out=[];
   const push=(text,cls='',start=i)=>{
     if(!text)return;
@@ -44,10 +47,10 @@ function cFamilyHighlight(source,matched=[],languageId='cpp'){
     const start=i,ch=source[i],next=source[i+1];
     if(ch==='\n'){push(ch,'',start);i++;lineStart=true;continue}
     if(lineStart&&/[ \t]/.test(ch)){let j=i;while(j<source.length&&/[ \t]/.test(source[j]))j++;push(source.slice(i,j),'',i);i=j;continue}
-    if(lineStart&&ch==='#'){let j=i;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-preprocessor',i);i=j;lineStart=false;continue}
+    if((lineStart||python)&&ch==='#'){let j=i;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),python?'tok-comment':'tok-preprocessor',i);i=j;lineStart=false;continue}
     lineStart=false;
-    if(ch==='/'&&next==='/'){let j=i+2;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-comment',i);i=j;continue}
-    if(ch==='/'&&next==='*'){let j=i+2;while(j<source.length-1&&!(source[j]==='*'&&source[j+1]==='/'))j++;j=Math.min(source.length,j+2);push(source.slice(i,j),'tok-comment',i);lineStart=source.slice(i,j).endsWith('\n');i=j;continue}
+    if(!python&&ch==='/'&&next==='/'){let j=i+2;while(j<source.length&&source[j]!=='\n')j++;push(source.slice(i,j),'tok-comment',i);i=j;continue}
+    if(!python&&ch==='/'&&next==='*'){let j=i+2;while(j<source.length-1&&!(source[j]==='*'&&source[j+1]==='/'))j++;j=Math.min(source.length,j+2);push(source.slice(i,j),'tok-comment',i);lineStart=source.slice(i,j).endsWith('\n');i=j;continue}
     if(ch==='"'||ch==="'"){
       const quote=ch;let j=i+1,escaped=false;while(j<source.length){const c=source[j];if(c==='\n'&&!escaped)break;if(!escaped&&c===quote){j++;break}escaped=!escaped&&c==='\\';if(c!=='\\')escaped=false;j++}push(source.slice(i,j),quote==='"'?'tok-string':'tok-char',i);i=j;continue
     }
@@ -69,16 +72,6 @@ function sourceIndexAtLineColumn(source,line=1,column=1){
 }
 
 const fileIcon=path=>/\.(?:h|hpp|hh|hxx)$/i.test(path)?'H':/\.c$/i.test(path)?'C':/\.(?:cc|cpp|cxx|c\+\+)$/i.test(path)?'C++':'•';
-const seedFiles=({source='',files=null,entryFile='main.cpp'}={})=>{
-  if(Array.isArray(files)&&files.length)return files.map(file=>({...file,content:String(file?.content??'')}));
-  return[{path:entryFile,content:String(source??''),languageId:'cpp'}];
-};
-
-export function codeStudioMarkup({source='',locale='ru',languageId='cpp',files=null,entryFile='main.cpp',activeFile=null}={}){
-  const en=locale==='en';const seed=seedFiles({source,files,entryFile});const active=normalizeWorkspacePath(activeFile||entryFile);const activeSeed=seed.find(file=>normalizeWorkspacePath(file.path)===active)||seed.find(file=>normalizeWorkspacePath(file.path)===normalizeWorkspacePath(entryFile))||seed[0];const initial=String(activeSeed?.content??source);
-  return `<div data-nexus-code-studio class="code-studio" id="codeStudio" data-language="${escapeHtml(languageId)}"><div class="code-studio-toolbar"><div class="code-studio-left"><button type="button" class="studio-files-toggle" data-studio-files aria-controls="codeFileTree" aria-expanded="true">${en?'Files':'Файлы'}</button><span class="code-studio-mark">⌘</span><strong>CODE STUDIO</strong><span class="code-studio-mode">${en?'Workspace':'Рабочая среда'}</span></div><div class="code-studio-actions"><button type="button" class="studio-icon-btn" id="codeUndo" title="${en?'Undo (Ctrl+Z)':'Отменить (Ctrl+Z)'}" aria-label="${en?'Undo':'Отменить'}">↶</button><button type="button" class="studio-icon-btn" id="codeRedo" title="${en?'Redo (Ctrl+Y)':'Повторить (Ctrl+Y)'}" aria-label="${en?'Redo':'Повторить'}">↷</button><button type="button" class="studio-icon-btn wide" id="codeSearch" title="${en?'Find (Ctrl+F)':'Поиск (Ctrl+F)'}">⌕ <span>${en?'Find':'Поиск'}</span></button><span class="code-cursor" id="codeCursor">Ln 1, Col 1</span></div></div><div class="code-searchbar" id="codeSearchbar" hidden><input id="codeSearchInput" type="search" aria-label="${en?'Find in file':'Найти в файле'}" autocomplete="off" spellcheck="false" placeholder="${en?'Find in file':'Найти в файле'}"><span id="codeSearchCount">0/0</span><button type="button" id="codeSearchPrev" aria-label="${en?'Previous match':'Предыдущее совпадение'}">↑</button><button type="button" id="codeSearchNext" aria-label="${en?'Next match':'Следующее совпадение'}">↓</button><button type="button" id="codeSearchClose" aria-label="${en?'Close find':'Закрыть поиск'}">×</button></div><div class="code-workspace-shell"><aside class="code-file-tree" id="codeFileTree"><header><strong>${en?'FILES':'ФАЙЛЫ'}</strong><div><button type="button" id="codeLoadDemo" aria-label="${en?'Load 4-file C++ demo':'Загрузить C++ демо из 4 файлов'}" title="${en?'Load 4-file C++ demo':'Загрузить C++ демо из 4 файлов'}">◇</button><button type="button" id="codeAddFile" aria-label="${en?'New file':'Новый файл'}" title="${en?'New file':'Новый файл'}">＋</button></div></header><div class="code-file-tree-list" id="codeFileTreeList"></div></aside><div class="code-editor-pane"><div class="code-file-tabs" id="codeFileTabs"></div><div class="editor-shell code-studio-editor"><pre class="editor-lines" id="editorLines" aria-hidden="true"></pre><div class="code-editor-stage"><pre class="editor-highlight" id="editorHighlight" aria-hidden="true"><code>${escapeHtml(initial)}</code></pre><textarea id="editor" class="editor code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${en?'Source code editor':'Редактор исходного кода'}">${escapeHtml(initial)}</textarea></div></div></div></div><section class="code-problems" id="codeStudioProblems" hidden><header><div><strong>${en?'Problems':'Проблемы'}</strong><span id="codeProblemsCount">0</span></div><small>${en?'Click a diagnostic to open its file and location':'Нажмите на диагностику, чтобы открыть файл и позицию'}</small></header><div id="codeProblemsList" class="code-problems-list"></div></section></div>`;
-}
-
 export function effectiveEditorLineCount(source=''){
   const lines=String(source??'').replace(/\r\n?/g,'\n').split('\n');
   while(lines.length>1&&/^\s*$/.test(lines.at(-1)))lines.pop();
@@ -91,7 +84,7 @@ export function calculateEditorStageHeight({lineCount=1,lineHeight=20.15,padding
   return Math.min(max,Math.max(min,Math.ceil(lines*lh+pad+4)));
 }
 
-export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='main.cpp',files=null,activeFile=null,viewState=null,sessionKey=null,onWorkspaceChange=()=>{}}={}){
+export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='main.cpp',files=null,activeFile=null,viewState=null,sessionKey=null,indentWithTab=true,onWorkspaceChange=()=>{}}={}){
   if(!editor)return null;const en=locale==='en';
   const root=editor.closest('.code-studio');if(!root)return null;
   const initialFiles=seedFiles({source:editor.value,files,entryFile:fileName});
@@ -102,7 +95,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
   const problems=root.querySelector('#codeStudioProblems'),problemsList=root.querySelector('#codeProblemsList'),problemsCount=root.querySelector('#codeProblemsCount');
   const treeList=root.querySelector('#codeFileTreeList'),tabs=root.querySelector('#codeFileTabs');
   const histories=new Map();const fileViews=new Map();let historyTimer=null,viewTimer=null,applyingHistory=false,staticDiagnostics=[],runtimeDiagnostics=[],searchIndex=-1;
-  const SESSION_VIEW_PREFIX='akronikl:code-studio:view:v1:';const resolvedSessionKey=sessionKey?`${SESSION_VIEW_PREFIX}${String(sessionKey)}`:null;const sessionStore=(()=>{try{return accountSessionStorage()}catch{return null}})();
+  const SESSION_VIEW_PREFIX='akronikl:code-studio:view:v1:';const resolvedSessionKey=sessionKey?`${SESSION_VIEW_PREFIX}${String(sessionKey)}`:null;const sessionStore=resolvedSessionKey?(()=>{try{return accountSessionStorage()}catch{return null}})():null;
   const sanitizeView=(value={},sourceLength=Number.MAX_SAFE_INTEGER)=>({selectionStart:Math.max(0,Math.min(Number(value.selectionStart)||0,sourceLength)),selectionEnd:Math.max(0,Math.min(Number(value.selectionEnd??value.selectionStart)||0,sourceLength)),scrollTop:Math.max(0,Number(value.scrollTop)||0),scrollLeft:Math.max(0,Number(value.scrollLeft)||0)});
   const loadSessionViewState=()=>{if(!resolvedSessionKey||!sessionStore)return null;try{return JSON.parse(sessionStore.getItem(resolvedSessionKey)||'null')}catch{return null}};
   const saveSessionViewState=value=>{if(!resolvedSessionKey||!sessionStore)return;try{sessionStore.setItem(resolvedSessionKey,JSON.stringify(value))}catch{}};
@@ -131,7 +124,7 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
     updateFileLabels();
   };
   const renderGutter=()=>{if(!gutter)return;const lines=editor.value.split('\n').length;const levels=new Map();for(const item of activeDiagnostics()){if(!item?.line)continue;const current=levels.get(Number(item.line));const next=item.providerLimit?'limit':item.level==='warning'?'warning':'error';if(!current||next==='error'||(next==='warning'&&current==='limit'))levels.set(Number(item.line),next)}gutter.innerHTML=Array.from({length:lines},(_,i)=>{const level=levels.get(i+1)||'',active=i===editor.value.slice(0,editor.selectionStart).split('\n').length-1;return `<span class="${level?`problem-line ${level}`:''}${active?' current-editor-line':''}">${i+1}</span>`}).join('')};
-  const renderHighlight=()=>{if(!highlight)return;const pair=bracketPair(editor.value,editor.selectionStart);highlight.innerHTML=`<code>${['cpp','c'].includes(languageId)?cFamilyHighlight(editor.value,pair,languageId):genericHighlight(editor.value,pair)}</code>`;highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft};
+  const renderHighlight=()=>{if(!highlight)return;const pair=bracketPair(editor.value,editor.selectionStart);highlight.innerHTML=`<code>${['cpp','c','python'].includes(languageId)?cFamilyHighlight(editor.value,pair,languageId):genericHighlight(editor.value,pair)}</code>`;highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft};
   const renderCursor=()=>{if(!cursorEl)return;const pos=editor.selectionStart;const before=editor.value.slice(0,pos);const lines=before.split('\n');const line=lines.length,col=lines.at(-1).length+1;cursorEl.textContent=`Ln ${line}, Col ${col}`};
   const initialStageHeight=stage?Math.max(240,Math.round(stage.getBoundingClientRect?.().height||parseFloat(getComputedStyle(stage).height)||340)):340;
   let currentStageHeight=initialStageHeight;
@@ -192,13 +185,13 @@ export function bindCodeStudio({editor,locale='ru',languageId='cpp',fileName='ma
     if(event.key==='F3'){event.preventDefault();selectSearch(event.shiftKey?-1:1);return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();return}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();return}
-    if(event.key==='Tab'){
+    if(indentWithTab&&event.key==='Tab'){
       event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;
       if(start===end){insertText('  ',start,end);return}
       const lineStart=editor.value.lastIndexOf('\n',start-1)+1;const blockEnd=editor.value.indexOf('\n',end);const stop=blockEnd===-1?editor.value.length:blockEnd;const block=editor.value.slice(lineStart,stop);const lines=block.split('\n');const next=event.shiftKey?lines.map(x=>x.startsWith('  ')?x.slice(2):x.startsWith('\t')?x.slice(1):x).join('\n'):lines.map(x=>'  '+x).join('\n');editor.setRangeText(next,lineStart,stop,'select');syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertText');return
     }
     if(event.key==='Enter'){
-      event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;const before=editor.value.slice(0,start);const after=editor.value.slice(end);const line=before.slice(before.lastIndexOf('\n')+1);const indent=(line.match(/^\s*/)||[''])[0];const opens=/\{\s*$/.test(line),closes=/^\s*\}/.test(after);let text=`\n${indent}${opens?'  ':''}`,caretOffset=text.length;if(opens&&closes){text+=`\n${indent}`;caretOffset=`\n${indent}  `.length}editor.setRangeText(text,start,end,'end');const caret=start+caretOffset;editor.setSelectionRange(caret,caret);syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertLineBreak');return
+      event.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;const before=editor.value.slice(0,start);const after=editor.value.slice(end);const line=before.slice(before.lastIndexOf('\n')+1);const indent=(line.match(/^\s*/)||[''])[0];const python=languageId==='python';const opens=python?/:\s*$/.test(line):/\{\s*$/.test(line),closes=!python&&/^\s*\}/.test(after);let text=`\n${indent}${opens?(python?'    ':'  '):''}`,caretOffset=text.length;if(opens&&closes){text+=`\n${indent}`;caretOffset=`\n${indent}  `.length}editor.setRangeText(text,start,end,'end');const caret=start+caretOffset;editor.setSelectionRange(caret,caret);syncWorkspace();syncVisuals();scheduleHistory();emitInput('insertLineBreak');return
     }
   });
   root.querySelector('#codeUndo')?.addEventListener('click',undo);root.querySelector('#codeRedo')?.addEventListener('click',redo);root.querySelector('#codeSearch')?.addEventListener('click',openSearch);root.querySelector('#codeSearchClose')?.addEventListener('click',closeSearch);root.querySelector('#codeSearchNext')?.addEventListener('click',()=>selectSearch(1));root.querySelector('#codeSearchPrev')?.addEventListener('click',()=>selectSearch(-1));root.querySelector('#codeAddFile')?.addEventListener('click',addFile);root.querySelector('#codeLoadDemo')?.addEventListener('click',loadDemoProject);

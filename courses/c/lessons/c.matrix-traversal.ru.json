@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "c-m4-matrix-v1",
+  "id": "c.matrix-traversal",
+  "locale": "ru",
+  "courseId": "c",
+  "moduleId": "c.m4",
+  "course": "Программирование на C",
+  "module": "Массивы и базовые алгоритмы",
+  "title": "Двумерные массивы и обход таблицы",
+  "goal": "По двум индексам найти элемент прямоугольного массива, проследить суммирование каждой строки и проверить границы на таблицах разной формы.",
+  "prerequisites": [
+    {
+      "text": "Читать объявление одномерного массива и проверять 0 ≤ index < length."
+    },
+    {
+      "text": "Передавать длину массива и прослеживать действие циклов for."
+    }
+  ],
+  "terms": [
+    {
+      "id": "array-row",
+      "term": "Строка массива",
+      "title": "Строка массива",
+      "definition": "Элемент внешнего массива table. Например, table[1] в int table[2][3] — массив из трёх int."
+    },
+    {
+      "id": "row-and-column",
+      "term": "Индексы строки и столбца",
+      "title": "Индексы строки и столбца",
+      "definition": "Первый индекс выбирает строку, второй — один элемент этой строки. У каждого индекса своя граница."
+    },
+    {
+      "id": "row-total",
+      "term": "Сумма строки",
+      "title": "Сумма строки",
+      "definition": "Аккумулятор, который перед началом каждой новой строки устанавливают в 0 и увеличивают на её элементы."
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Как прочитать раскладку измерений",
+      "paragraphs": [
+        "В журнале две полки с тремя ячейками. Хранить измерения как int table[2][3] удобно, если в отчёте нужна сумма каждой полки. Первые скобки показывают число полок, вторые — вместимость одной полки.",
+        "Элемент table[1][2] — третья ячейка второй полки. table[1] — весь массив второй строки. При чтении начинается выбор строки, затем выбирается ячейка внутри неё.",
+        "Прямоугольный массив имеет одинаковую ширину всех строк. Для первого знакомства считайте, что длины известны при компиляции, а обе границы задаются отдельными константами."
+      ]
+    },
+    {
+      "id": "example",
+      "title": "Две строки по три значения",
+      "paragraphs": [
+        "В первой строке лежат 3, 1, 5, во второй — 2, 4, 6. Сначала предскажите значение table[1][2] и обе суммы. Затем запустите пример без ввода."
+      ],
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    enum { ROWS = 2, COLS = 3 };\n    const int table[ROWS][COLS] = {{3, 1, 5}, {2, 4, 6}};\n\n    for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    printf(\"%d\\n\", table[1][2]);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "9\n12\n6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Внешний цикл row = 0 начинает сумму с 0. Внутренний цикл прибавляет 3, 1 и 5, получая 9.",
+        "После вывода 9 внешний цикл выбирает row = 1, заново инициализирует total и внутренний цикл даёт 12.",
+        "Отдельный доступ к table[1][2] выбирает 6. Строки программы: 9, 12 и 6."
+      ],
+      "trace": [
+        [
+          "row = 0",
+          "start: 0",
+          "3 → 4 → 9",
+          "9"
+        ],
+        [
+          "row = 1",
+          "start: 0",
+          "2 → 6 → 12",
+          "12"
+        ],
+        [
+          "table[1][2]",
+          "Строка 1",
+          "Столбец 2",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Где заканчивается одна строка",
+      "paragraphs": [
+        "У внутреннего цикла граница COLS, у внешнего — ROWS. В массиве 2 на 3 перепутанные границы сразу меняют смысл: обращение к строке с индексом 2 недопустимо, а столбец 2 мог бы быть пропущен.",
+        "Для элемента table[row][col] выражение table[row] само обозначает массив из COLS элементов. Строки идут подряд в порядке индексов; индекс col всё равно действует только внутри выбранной строки.",
+        "Если поставить int total = 0 перед внешним циклом, вычисление после строки 0 оставит 9. При подсчёте строки 1 оно накопит ещё 12 и выведет 21. Для отдельных сумм объявляйте переменную внутри внешнего цикла.",
+        "В задании размер выделенного буфера и активная форма таблицы различаются. Буфер 3 на 4 хранит любой допустимый прямоугольник из входа. Обход использует rows и cols и пропускает незаполненную правую часть."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Ориентируйтесь на форму таблицы",
+      "paragraphs": [
+        "Индексы row = 2 и col = 3 для исходного примера находятся за границами. Не запускайте чтение с такими индексами, чтобы угадывать вывод: результат не определён стандартом.",
+        "Объявление int ** описывает указатель на указатель. Оно отличается от указателя на первую строку int (*)[COLS] и не подходит для параметра, который принимает строки одного прямоугольного массива.",
+        "Две строки с одинаковыми суммами могут скрыть перепутанную ось. Проверьте таблицу 2 на 3 с разными суммами и крайние формы 1 на 3 и 3 на 1."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Сравните прямоугольники",
+      "paragraphs": [
+        "Если нужны суммы столбцов, выбирайте столбец во внешнем цикле и суммируйте значения во всех строках. Обе проверки границ сохраняют значение.",
+        "Для склада с одной строкой ожидается единственная сумма. Для одного столбца каждая строка содержит одно значение, поэтому её сумма совпадает с ним.",
+        "Когда импорт может оборваться, сначала проверьте и прочитайте заявленную таблицу полностью. Тогда поздний отказ даст только invalid без частично напечатанного отчёта."
+      ]
+    }
+  ],
+  "reading": [
+    {
+      "id": "c17",
+      "author": "ISO/IEC JTC1/SC22/WG14",
+      "title": "ISO/IEC 9899:2018 — Programming languages — C",
+      "edition": "2018 (C17)",
+      "section": "§6.3.2.1, §6.5.2.1, §6.7.6.2",
+      "language": "English",
+      "purpose": "Декларация массива, индексирование и преобразование выражений массива."
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "Какие три строки печатает разобранный пример?",
+      "options": [
+        "9, затем 12, затем 6",
+        "9, затем 21, затем 6",
+        "9, затем 12, затем 4"
+      ],
+      "correct": 0,
+      "feedback": [
+        "Суммы строк считаются отдельно. table[1][2] даёт 6.",
+        "21 получится при аккумуляторе, который не сбрасывается.",
+        "4 находится в столбце с индексом 1."
+      ],
+      "recall": "example",
+      "code": {
+        "language": "c",
+        "source": "#include <stdio.h>\n\nint main(void)\n{\n    enum { ROWS = 2, COLS = 3 };\n    const int table[ROWS][COLS] = {{3, 1, 5}, {2, 4, 6}};\n\n    for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    printf(\"%d\\n\", table[1][2]);\n    return 0;\n}\n",
+        "stdin": "",
+        "output": "",
+        "stderr": "",
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "bounds",
+      "kind": "choice",
+      "prompt": "Какая запись читает последнюю ячейку int table[2][3]?",
+      "options": [
+        "table[2][3]",
+        "table[1][2]",
+        "table[0][3]"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Числа объявления задают длины, не последние индексы.",
+        "Индексы 1 и 2 — последние по своим осям.",
+        "Столбца с индексом 3 в строке нет."
+      ],
+      "recall": "idea"
+    },
+    {
+      "id": "reset",
+      "kind": "choice",
+      "prompt": "Куда поставить int total = 0 для суммы каждой строки?",
+      "options": [
+        "Перед внешним циклом",
+        "В начале внешнего цикла до внутреннего",
+        "Внутрь внутреннего цикла"
+      ],
+      "correct": 1,
+      "feedback": [
+        "В этом месте сумма будет переходить из строки в строку.",
+        "Каждая строка получает новый аккумулятор.",
+        "Тогда сумма сбрасывалась бы на каждом элементе."
+      ],
+      "recall": "execution-reasoning"
+    },
+    {
+      "id": "shape",
+      "kind": "free",
+      "prompt": "Запишите суммы для трёх строк по одному числу: 7, 2, −3. Сколько раз выполняется внутренний цикл для каждой строки?",
+      "feedback": "Будут три строки: 7, 2, -3. В каждой строке внутренняя итерация одна, по индексу столбца 0.",
+      "recall": "transfer"
+    }
+  ],
+  "practice": {
+    "title": "Сводка по секциям стеллажа",
+    "task": "В первой строке задайте число рядов от 1 до 3, во второй — число ячеек в ряду от 1 до 4. Далее по одному целому от −99 до 99 на строку, по рядам слева направо. Выведите по одной сумме на ряд без дополнительных подписей. Если размер вне границ или хотя бы одно нужное значение неверно или отсутствует, выведите только invalid. Строки после таблицы игнорируются. В заготовке исправьте только сброс суммы и верхнюю границу столбцов.",
+    "kind": "c-console",
+    "environment": "Clang / WASI · C17",
+    "files": [
+      {
+        "path": "main.c",
+        "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum { MAX_ROWS = 3, MAX_COLS = 4 };\n\nint main(void)\n{\n    int rows, cols;\n    int table[MAX_ROWS][MAX_COLS];\n\n    if (read_integer(1, MAX_ROWS, &rows) != READ_OK ||\n        read_integer(1, MAX_COLS, &cols) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col < cols; ++col) {\n            if (read_integer(-99, 99, &table[row][col]) != READ_OK) {\n                puts(\"invalid\");\n                return 0;\n            }\n        }\n    }\n\n    int total = 0; /* TODO: give each row its own total. */\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col + 1 < cols; ++col) { /* TODO: include the last column. */\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    return 0;\n}\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.c",
+      "languageId": "c",
+      "standard": "C17"
+    },
+    "stdin": "2\n3\n3\n1\n5\n2\n4\n6\n",
+    "returnAnchor": "example",
+    "hint": "Каждый ряд получает отдельную сумму. Сигнал к переходу на следующий ряд — достижение cols во внутреннем цикле.",
+    "criteria": [
+      "Случай 2 ряда на 3 ячейки с 3, 1, 5, 2, 4, 6 даёт 9 и 12 на двух строках.",
+      "При трёх рядах и одном столбце вывод совпадает с введёнными значениями по одному на строку.",
+      "Пропущенная ячейка в последнем ряду даёт только invalid."
+    ],
+    "cases": [
+      {
+        "label": "Две строки, три столбца",
+        "input": "2\n3\n3\n1\n5\n2\n4\n6\n",
+        "output": "9\n12\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Три строки, один столбец",
+        "input": "3\n1\n7\n2\n-3\n",
+        "output": "7\n2\n-3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Одна полка, отрицательные числа",
+        "input": "1\n3\n-1\n-2\n-3\n",
+        "output": "-6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Нулевая высота",
+        "input": "0\n2\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Ширина выше вместимости",
+        "input": "1\n5\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Нет последней ячейки",
+        "input": "2\n3\n3\n1\n5\n2\n4\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Мусор после числа",
+        "input": "1\n1\n4x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Максимальный размер",
+        "input": "3\n4\n1\n2\n3\n4\n-99\n0\n99\n0\n9\n9\n9\n9\n",
+        "output": "10\n0\n36\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Вход после конца таблицы",
+        "input": "1\n1\n9\nextra\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ],
+    "referenceSolution": {
+      "language": "c",
+      "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nenum { MAX_ROWS = 3, MAX_COLS = 4 };\n\nint main(void)\n{\n    int rows, cols;\n    int table[MAX_ROWS][MAX_COLS];\n\n    if (read_integer(1, MAX_ROWS, &rows) != READ_OK ||\n        read_integer(1, MAX_COLS, &cols) != READ_OK) {\n        puts(\"invalid\");\n        return 0;\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        for (int col = 0; col < cols; ++col) {\n            if (read_integer(-99, 99, &table[row][col]) != READ_OK) {\n                puts(\"invalid\");\n                return 0;\n            }\n        }\n    }\n\n    for (int row = 0; row < rows; ++row) {\n        int total = 0;\n        for (int col = 0; col < cols; ++col) {\n            total += table[row][col];\n        }\n        printf(\"%d\\n\", total);\n    }\n    return 0;\n}\n",
+      "files": {},
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      }
+    },
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Сохраните необработанный шаблон перед правками.",
+        "why": "Сможете сравнить исходный код и результат.",
+        "expected": "В редакторе открыт файл main.c."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Проведите трассу на бумаге для двух рядов и трёх столбцов.",
+        "why": "Запишите отдельный аккумулятор для каждого ряда.",
+        "expected": "Ожидаются 9 и 12."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Исправьте цикл и повторите запуск для одного столбца.",
+        "why": "Граница столбцов берётся из cols, а не из числа рядов.",
+        "expected": "Входы 7, 2, -3 выводятся на трёх строках."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Уберите одну обязательную ячейку и запустите ещё раз.",
+        "why": "Проверяется отказ без промежуточного отчёта.",
+        "expected": "Вывод только invalid."
+      }
+    ],
+    "exercises": [
+      {
+        "title": "Разметьте индексы",
+        "task": "Для квадратной сетки 2 на 2 с рядами 4, 9 и 1, 8 отметьте адресуемые позиции table[1][0] и table[0][1].",
+        "hints": [
+          "Первый индекс выбирает строку.",
+          "Индексы отсчитываются с нуля."
+        ],
+        "answer": "table[1][0] даёт 1, table[0][1] даёт 9."
+      },
+      {
+        "title": "Обнаружьте накопление",
+        "task": "Для первого ряда 2, 5 и второго ряда 4, 1 предскажите правильный отчёт и отчёт с total, созданным до внешнего цикла.",
+        "hints": [
+          "Первый ряд даёт 7.",
+          "Выясните, с чего начинается аккумулятор второго ряда."
+        ],
+        "answer": "Правильные строки: 7 и 5. Если сумму не сбрасывать, получаются 7 и 12."
+      },
+      {
+        "title": "Выберите различающий тест",
+        "task": "Найдите прямоугольник, на котором столбцовые суммы отличаются от строковых и числом строк вывода, и значениями.",
+        "hints": [
+          "Удобно выбрать 1 строку с 3 разными элементами.",
+          "В режиме суммы строки будет ровно один вывод."
+        ],
+        "answer": "Для 1 на 3 с 2, 5, 8 сумма строки равна 15, а суммы столбцов равны 2, 5, 8."
+      },
+      {
+        "title": "Новая версия для столбцов",
+        "task": "В локальной копии реализуйте вывод суммы каждого столбца. Проверьте таблицу 2 на 3, затем таблицу 3 на 1.",
+        "criteria": [
+          "Для рядов 3, 1, 5 и 2, 4, 6 печатаются 5, 5 и 11 на отдельных строках.",
+          "Для трёх строк 7, 2, −3 один столбец даёт 6.",
+          "Недостающая ячейка по-прежнему приводит к единственной строке invalid."
+        ]
+      }
+    ]
+  },
+  "skill": {
+    "id": "c.matrix-active-traversal",
+    "prerequisites": [
+      "c.array-length-contract"
+    ]
+  },
+  "teaching": {
+    "scene": "На складе считают занятые ячейки по рядам. Подберите объём столбцов и не переносите сумму предыдущего ряда в новый.",
+    "focus": "for (int row = 0; row < ROWS; ++row) {\n        int total = 0;\n        for (int col = 0; col < COLS; ++col)",
+    "predict": {
+      "prompt": "Какое значение выбирает table[1][2]? Что происходит с total перед обработкой второй строки?",
+      "answer": "Элемент равен 6. Перед началом второй строки новый total равен 0."
+    },
+    "apply": {
+      "prompt": "Как изменится обход для суммы каждого столбца таблицы 2 на 3? Сколько строк отчёта тогда будет?",
+      "answer": "Выберите столбец во внешнем цикле, строку во внутреннем. Новый total создаётся для каждого столбца. Будет 3 строки отчёта."
+    },
+    "practice": {
+      "strategy": "Сначала проверьте rows и cols и заполните все активные ячейки. Вывод начинайте только после успешного чтения всей таблицы.",
+      "diagnosis": "Если второй результат 21 вместо 12, проверьте место объявления total. Для каждой строки начальный total равен 0."
+    },
+    "syntax": {
+      "termId": "row-and-column",
+      "form": "int table[ROWS][COLS];\nint value = table[row][col];",
+      "example": "int table[2][3] = {{3, 1, 5}, {2, 4, 6}};\nint value = table[1][2];",
+      "explanation": "Каждый элемент внешнего массива является целой строкой. Выражение с двумя индексами выбирает одно число.",
+      "mistake": "Индекс, равный длине соответствующей оси, уже выходит за границу. Не меняйте местами размер строки и число строк.",
+      "application": "Сначала установите диапазон каждого индекса, затем пишите два цикла. Внутренний перебирает только столбцы выбранной строки."
+    }
+  }
+}

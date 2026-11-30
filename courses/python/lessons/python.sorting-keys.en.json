@@ -1,0 +1,467 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-v1",
+  "id": "python.sorting-keys",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Sorting by key and ordering ties",
+  "goal": "Choose a sorting key and verify the order of tied records.",
+  "prerequisites": [
+    {
+      "text": "Build a new list while preserving the source.",
+      "lessonId": "python.list-comprehensions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-sort-key-stability",
+      "term": "Sorting key and stability",
+      "aliases": [
+        "sorted",
+        "key",
+        "stable",
+        "sort",
+        "lambda"
+      ],
+      "definition": "key computes a comparison value; equal keys preserve relative order.",
+      "simple": "key computes a comparison value; equal keys preserve relative order.",
+      "purpose": "Choose a sorting key and verify the order of tied records.",
+      "conditions": "sorted gives a new list; list.sort updates the list and returns None.",
+      "form": "sorted(records, key=lambda record: record[1])",
+      "example": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+      "breakdown": [
+        "The key function returns the record's priority number.",
+        "order-b and order-c have the same key. Stable sorting preserves their order."
+      ],
+      "observation": "['order-b', 'order-c', 'order-a']\n['order-a', 'order-b', 'order-c']",
+      "mistake": "If records sort by name instead of number, inspect the index in key. For (name, number), item[1] selects the number.",
+      "lessons": [
+        "python.sorting-keys"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Sorting techniques",
+        "url": "https://docs.python.org/3.12/howto/sorting.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "The key reflects record meaning",
+      "paragraphs": [
+        "sorted(records, key=...) builds a new sorted list. key takes one record and returns its comparison value. Without key, Python compares the records themselves.",
+        "Python sorting is stable: records with equal keys keep their relative input order. A tuple (priority, name) explicitly adds a second key."
+      ]
+    },
+    {
+      "id": "stable",
+      "title": "Equal keys keep their original order",
+      "paragraphs": [
+        "Identify each key and the position of order-b after sorting."
+      ],
+      "code": {
+        "source": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+        "stdin": "",
+        "output": "['order-b', 'order-c', 'order-a']\n['order-a', 'order-b', 'order-c']\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The key function returns the record's priority number.",
+        "order-b and order-c have the same key. Stable sorting preserves their order.",
+        "order-a has key five; order-b and order-c have two. Sorting moves smaller keys first, keeping b before c because equal keys keep input order. sorted creates a new list, and the second print verifies a, b, c in the original."
+      ]
+    },
+    {
+      "id": "two-keys",
+      "title": "A second key resolves ties",
+      "paragraphs": [
+        "Compare sorting by priority alone with sorting by the pair priority, name."
+      ],
+      "code": {
+        "source": "records = [('z', 2), ('a', 2), ('m', 1)]\nprint(sorted(records, key=lambda item: item[1]))\nprint(sorted(records, key=lambda item: (item[1], item[0])))\n",
+        "stdin": "",
+        "output": "[('m', 1), ('z', 2), ('a', 2)]\n[('m', 1), ('a', 2), ('z', 2)]\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "With one key, z and a remain in source order.",
+        "The names participate only when priorities match.",
+        "The numeric keys for z and a match, so the first sort leaves z before a. Tuple keys (2, 'z') and (2, 'a') have different second values and the second sort moves a before z. m has key one and comes first either way."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If records sort by name instead of number, inspect the index in key. For (name, number), item[1] selects the number.",
+        "If records.sort() returns None, the original was already changed. Use sorted for a newly ordered list.",
+        "If 10 appears before 2, the keys may be strings. If numeric positions are right but ties shift, check for an added second key or a mutation to the original order."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check ordering with two fields",
+      "paragraphs": [
+        "For [('b', 3), ('a', 3)], predict sorting by 3 and by the pair (3, name).",
+        "A single numeric key keeps b, a. Adding name yields a, b."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What key does ('x', 5) get with key=lambda row: row[1]?",
+      "feedback": "The key is 5: indices start at zero, 'x' is field zero and the numeric value is field one. Sorting compares keys while keeping the full records.",
+      "recall": "stable"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How does list.sort differ from sorted?",
+      "correct": 2,
+      "options": [
+        "Both return a new list.",
+        "sorted never changes the order.",
+        "list.sort updates the original list."
+      ],
+      "feedback": [
+        "sorted produces a new list.",
+        "It preserves the input and reorders the result.",
+        "The list itself is reordered."
+      ],
+      "recall": "diagnostics"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "When will a secondary key change arrival order?",
+      "feedback": "The secondary key is compared only when the primary keys match. With equal numbers, 'a' and 'z' sort by name; with different numbers the name cannot decide order. If both keys are equal, the incoming order is retained.",
+      "recall": "two-keys"
+    }
+  ],
+  "skill": {
+    "id": "python.sorting-keys-skill",
+    "prerequisites": [
+      "python.list-comprehensions"
+    ]
+  },
+  "teaching": {
+    "scene": "An order queue uses priority sorting. Equal-priority orders retain arrival order. A second key changes that only when the policy calls for it.",
+    "predict": {
+      "prompt": "What happens to order-b and order-c when their priorities match?",
+      "answer": "Their original b-before-c order is preserved."
+    },
+    "syntax": {
+      "termId": "python-sort-key-stability",
+      "form": "sorted(records, key=lambda record: record[1])",
+      "example": "orders = [('order-a', 5), ('order-b', 2), ('order-c', 2)]\nordered = sorted(orders, key=lambda item: item[1])\nprint([item[0] for item in ordered])\nprint([item[0] for item in orders])\n",
+      "explanation": "key computes a comparison value; equal keys preserve relative order.",
+      "mistake": "If records sort by name instead of number, inspect the index in key. For (name, number), item[1] selects the number."
+    },
+    "practice": {
+      "strategy": "Write the key of each record.",
+      "diagnosis": "Test two items that share a key but have different names."
+    },
+    "apply": {
+      "prompt": "For [('b', 3), ('a', 3)], predict sorting by 3 and by the pair (3, name).",
+      "answer": "A single numeric key keeps b, a. Adding name yields a, b."
+    },
+    "application": {
+      "prompt": "For [('b', 3), ('a', 3)], predict sorting by 3 and by the pair (3, name).",
+      "answer": "A single numeric key keeps b, a. Adding name yields a, b.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.list-comprehensions",
+      "prompt": "How can you preserve the original order for review?",
+      "answer": "Build a separate list without changing the source."
+    },
+    "bridge": {
+      "lessonId": "python.iterators",
+      "prompt": "Next see how Python obtains items one at a time.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.sorting-keys.task-1",
+    "title": "Order records by a number",
+    "task": "Sort names by numeric value and print them in the new order.",
+    "hint": "Convert the numeric field to int.",
+    "hints": [
+      "Convert the numeric field to int.",
+      "Set key to the second field.",
+      "Test keys 2 and 10."
+    ],
+    "criteria": [
+      "Sort integers numerically and preserve c before b when numeric keys match."
+    ],
+    "steps": [],
+    "input": "n followed by n lines of name and number separated by a space.",
+    "output": "Names separated by spaces.",
+    "constraints": "Preserve input order on ties. n is 0–15.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "records = []\nfor _ in range(int(input())):\n    name, raw = input().split()\n    records.append((name, int(raw)))\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "stable",
+    "stdin": "3\na 10\nc 2\nb 2\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "3\na 10\nc 2\nb 2\n",
+        "output": "c b a\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n",
+        "output": "\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "2\na -1\nb -2\n",
+        "output": "b a\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.sorting-keys.task-1",
+      "title": "Order records by a number",
+      "task": "Sort names by numeric value and print them in the new order.",
+      "hint": "Convert the numeric field to int.",
+      "hints": [
+        "Convert the numeric field to int.",
+        "Set key to the second field.",
+        "Test keys 2 and 10."
+      ],
+      "criteria": [
+        "Sort integers numerically and preserve c before b when numeric keys match."
+      ],
+      "steps": [],
+      "input": "n followed by n lines of name and number separated by a space.",
+      "output": "Names separated by spaces.",
+      "constraints": "Preserve input order on ties. n is 0–15.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "records = []\nfor _ in range(int(input())):\n    name, raw = input().split()\n    records.append((name, int(raw)))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "stable",
+      "stdin": "3\na 10\nc 2\nb 2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\na 10\nc 2\nb 2\n",
+          "output": "c b a\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "2\na -1\nb -2\n",
+          "output": "b a\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-2",
+      "title": "Repair destructive sorting",
+      "task": "Print the numbers in ascending order, then print original order.",
+      "hint": "list.sort modifies the list.",
+      "hints": [
+        "list.sort modifies the list.",
+        "Use sorted to create another list.",
+        "Empty input prints two blank lines."
+      ],
+      "criteria": [
+        "The first line is sorted; the second reproduces the input, including duplicates and negatives."
+      ],
+      "steps": [],
+      "input": "A line of space-separated integers.",
+      "output": "Two output lines.",
+      "constraints": "Preserve original order and duplicates.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "values = [int(word) for word in input().split()]\nvalues.sort()\nprint(*values)\nprint(*values)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "3 1 2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3 1 2\n",
+          "output": "1 2 3\n3 1 2\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "\n\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "4 1 4 -1\n",
+          "output": "-1 1 4 4\n4 1 4 -1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-3",
+      "title": "Sort by two keys",
+      "task": "Sort items by number, then name for ties.",
+      "hint": "Build a tuple of number and name.",
+      "hints": [
+        "Build a tuple of number and name.",
+        "Put the number first.",
+        "Compare against one-key sorting using distinct names."
+      ],
+      "criteria": [
+        "Use names to resolve ties only. B with value one comes before both records with value two."
+      ],
+      "steps": [],
+      "input": "n in 0–15, then n name number lines.",
+      "output": "Names separated by spaces.",
+      "constraints": "Compare names by Python string ordering.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: collect tuple records and use a tuple key.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "two-keys",
+      "stdin": "3\nZ 2\nB 1\nA 2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\nZ 2\nB 1\nA 2\n",
+          "output": "B A Z\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "3\nred 0\nblue 0\namber 1\n",
+          "output": "blue red amber\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.sorting-keys.task-4",
+      "title": "Build a filtered priority queue",
+      "task": "Keep records at or above a threshold and place them in descending numeric order. Print names or empty.",
+      "hint": "Separate filtering and ordering.",
+      "hints": [
+        "Separate filtering and ordering.",
+        "Use reverse=True for descending order.",
+        "Equal-key records retain original order."
+      ],
+      "criteria": [
+        "Retain admissible entries before sorting. Equal values keep arrival order in the descending output."
+      ],
+      "steps": [],
+      "input": "Integer threshold, n in 0–15, then label number pairs.",
+      "output": "Labels separated by spaces or empty.",
+      "constraints": "Preserve original order on ties.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "5\n4\nb 5\nx 9\na 5\nz 2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "5\n4\nb 5\nx 9\na 5\nz 2\n",
+          "output": "x b a\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "4\n0\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "9\n2\nfirst 9\nother 8\n",
+          "output": "first\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m12-v1",
+  "id": "python.project-model-fixtures",
+  "courseId": "python",
+  "moduleId": "python.m12",
+  "course": "Python",
+  "module": "Project development",
+  "locale": "en",
+  "title": "Project model and test data",
+  "goal": "Choose a record model and verify it with precise synthetic inputs.",
+  "prerequisites": [
+    {
+      "lessonId": "python.project-acceptance-contract",
+      "text": "Turn a request into a verifiable contract with boundaries and rejections."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-project-model-fixtures",
+      "term": "Project model and test data",
+      "aliases": [
+        "project-model-fixtures"
+      ],
+      "definition": "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes.",
+      "simple": "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes.",
+      "purpose": "Choose a record model and verify it with precise synthetic inputs.",
+      "conditions": "Choose a stable key and separate it from the other fields. A numeric-looking label is text if leading zeroes matter. State whether duplicate keys are allowed and what a duplicate does.",
+      "form": "records[code] = {\"title\": name}\n",
+      "example": "records = {'07': 'Bolt', '7': 'Bolt'}\nprint(len(records))\nprint(list(records))\n",
+      "breakdown": [
+        "Choose a stable key and separate it from the other fields. A numeric-looking label is text if leading zeroes matter. State whether duplicate keys are allowed and what a duplicate does.",
+        "Two, as long as they remain distinct strings."
+      ],
+      "observation": "2\n['07', '7']",
+      "mistake": "Converting both labels with int erases the difference before the test. Find where the label becomes a number.",
+      "lessons": [
+        "python.project-model-fixtures"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Project model and test data",
+        "url": "https://docs.python.org/3.12/tutorial/datastructures.html#dictionaries"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "Choose a stable key and separate it from the other fields. A numeric-looking label is text if leading zeroes matter. State whether duplicate keys are allowed and what a duplicate does.",
+        "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "Packages have labels 07 and 7. A name may change, but a label must never merge distinct packages."
+      ],
+      "code": {
+        "language": "python",
+        "source": "records = {'07': 'Bolt', '7': 'Bolt'}\nprint(len(records))\nprint(list(records))\n",
+        "stdin": "",
+        "output": "2\n['07', '7']\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Two, as long as they remain distinct strings.",
+        "Converting both labels with int erases the difference before the test. Find where the label becomes a number."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "After storing 07 → Bolt and 7 → Bolt, how many dictionary keys exist?",
+          "2\n['07', '7']",
+          "Two, as long as they remain distinct strings."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "Converting both labels with int erases the difference before the test. Find where the label becomes a number."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "Keep the IDs and add an empty name. What does the empty field check independently of the key?",
+        "It checks the value rule. Validate the key and the nonempty display name separately."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Tell a record from its label",
+      "paragraphs": [
+        "A record code identifies a particular object, even when two things have the same name. Choose a repeat policy ahead of time. The same code with the same contents can be a replay. The same code with different contents requires a conflict policy."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Two envelopes with the same label",
+      "paragraphs": [
+        "A stockkeeper records a label and part count under a string code. Before running, predict the number of records after four requests and the final count in the first envelope."
+      ],
+      "code": {
+        "language": "python",
+        "source": "def put(store, code, label, quantity):\n    entry = (label, quantity)\n    if code in store:\n        return \"repeat\" if store[code] == entry else \"conflict\"\n    store[code] = entry\n    return \"added\"\n\n\nstore = {}\nrecords = [(\"A-007\", \"clips\", 3), (\"A-7\", \"clips\", 5),\n           (\"A-007\", \"clips\", 3), (\"A-007\", \"clips\", 8)]\nfor record in records:\n    print(record[0], put(store, *record), len(store))\nprint(store[\"A-007\"][1], store[\"A-7\"][1])\n",
+        "stdin": "",
+        "output": "A-007 added 1\nA-7 added 2\nA-007 repeat 2\nA-007 conflict 2\n3 5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first two lines create records with distinct codes. Both labels may legitimately be ‘clips’.",
+        "The third request repeats the entry. The fourth tries to change it under the same code without permission, so ‘conflict’ leaves the value 3 in place."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Minimal data for an identity test",
+      "paragraphs": [
+        "A single envelope will not expose a lookup by label. Use exactly two records with one label and distinct codes. In a conflict test, compare the previous value and the record count."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Vary one property",
+      "paragraphs": [
+        "Change only the label of the second envelope. The decision sequence stays the same because identity comes from the code. Then change just the count in the third request and predict which status changes."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "Keep the IDs and add an empty name. What does the empty field check independently of the key?",
+      "feedback": "It checks the value rule. Validate the key and the nonempty display name separately.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "After storing 07 → Bolt and 7 → Bolt, how many dictionary keys exist?",
+      "options": [
+        "One key because the names match",
+        "Two distinct keys"
+      ],
+      "correct": 1,
+      "recall": "worked",
+      "feedback": [
+        "Converting both labels with int erases the difference before the test. Find where the label becomes a number.",
+        "Two, as long as they remain distinct strings."
+      ]
+    },
+    {
+      "id": "gold-duplicate-key",
+      "kind": "explain",
+      "prompt": "‘A-007’ and ‘A-7’ share the label ‘clips’ and a count of 3. What differs, and what rule decides whether both are stored?",
+      "feedback": "As string keys the codes differ. The model identifies records by code, so it keeps both even though the other fields match.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-fixture-separation",
+      "kind": "explain",
+      "prompt": "With two records, how can you catch lookup by name instead of code even when an ordinary example passes?",
+      "feedback": "Give both the same name and distinct codes and counts. Looking up each code must return its own count. Equal results expose the lost distinction.",
+      "recall": "gold-diagnosis"
+    }
+  ],
+  "skill": {
+    "id": "python.project-model-fixtures-skill",
+    "prerequisites": [
+      "python.project-acceptance-contract"
+    ]
+  },
+  "teaching": {
+    "scene": "Packages have labels 07 and 7. A name may change, but a label must never merge distinct packages.",
+    "predict": {
+      "prompt": "After storing 07 → Bolt and 7 → Bolt, how many dictionary keys exist?",
+      "answer": "Two, as long as they remain distinct strings."
+    },
+    "syntax": {
+      "termId": "python-project-model-fixtures",
+      "form": "records[code] = {\"title\": name}\n",
+      "example": "records = {'07': 'Bolt', '7': 'Bolt'}\nprint(len(records))\nprint(list(records))\n",
+      "explanation": "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes.",
+      "mistake": "Converting both labels with int erases the difference before the test. Find where the label becomes a number."
+    },
+    "practice": {
+      "strategy": "Choose a stable key and separate it from the other fields. A numeric-looking label is text if leading zeroes matter. State whether duplicate keys are allowed and what a duplicate does.",
+      "diagnosis": "Converting both labels with int erases the difference before the test. Find where the label becomes a number."
+    },
+    "apply": {
+      "prompt": "Keep the IDs and add an empty name. What does the empty field check independently of the key?",
+      "answer": "It checks the value rule. Validate the key and the nonempty display name separately."
+    }
+  },
+  "practice": {
+    "id": "python.project-model-fixtures.task-1",
+    "title": "Preserve a leading zero",
+    "task": "Read two codes separated by whitespace, each 1–3 ASCII digits. Print same for a character-for-character match and distinct otherwise. Invalid input produces invalid.",
+    "hints": [
+      "Compare the strings without int().",
+      "Validate every code's length and characters. Compare the original strings afterward.",
+      "07 and 7 contain valid digits but have different representations."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Compare the strings without int().",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "# TODO: validate labels without changing their representation.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "07 7\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "07 7\n",
+        "output": "distinct\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "07 07\n",
+        "output": "same\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "1 A\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "12 001\n",
+        "output": "distinct\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.project-model-fixtures.task-1",
+      "title": "Preserve a leading zero",
+      "task": "Read two codes separated by whitespace, each 1–3 ASCII digits. Print same for a character-for-character match and distinct otherwise. Invalid input produces invalid.",
+      "hints": [
+        "Compare the strings without int().",
+        "Validate every code's length and characters. Compare the original strings afterward.",
+        "07 and 7 contain valid digits but have different representations."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Compare the codes character by character, including leading zeroes. Reject any code outside the contract of one to three ASCII digits."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Compare the strings without int().",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: validate labels without changing their representation.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "07 7\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "07 7\n",
+          "output": "distinct\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "07 07\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "1 A\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "12 001\n",
+          "output": "distinct\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-model-fixtures.task-2",
+      "title": "Detect an ID conflict",
+      "task": "Read two code name lines. A code is one ASCII letter A–Z and a name is one nonempty word of at most 15 characters. Validate both rows first. Equal codes and names yield repeat, equal codes with different names yield conflict, distinct codes yield ok. Invalid input gives invalid.",
+      "hints": [
+        "Compare names only if the IDs match.",
+        "Separate codes may share a name. For equal codes compare their stored values.",
+        "Compare A Bolt/B Bolt with A Bolt/A Nut. Only the second pair conflicts."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Create fixtures for equal names with different keys, a repeated key and an empty batch. They expose three different modeling mistakes."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Compare names only if the IDs match.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def read_row():\n    return input().split()\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "A Bolt\nA Bolt\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "A Bolt\nA Bolt\n",
+          "output": "repeat\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "A Bolt\nA Nut\n",
+          "output": "conflict\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "A Bolt\nB Bolt\n",
+          "output": "ok\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "A Bolt\nb Bolt\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.project-model-fixtures.task-3",
+      "title": "Report an empty batch",
+      "task": "Read a line with 0–6 unique one-letter A–Z codes. Print empty for an empty line, otherwise print comma-separated codes in input order. Invalid codes, duplicates and EOF produce invalid.",
+      "hints": [
+        "Use a set to check uniqueness and the list to preserve input order.",
+        "Render from the original list. The uniqueness check must not reorder it.",
+        "Test C A B and an empty row. Empty input has its own result; preserve the order of a list."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "An empty line yields empty, and a missing line yields invalid. Preserve the order of unique codes and reject duplicates."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Use a set to check uniqueness and the list to preserve input order.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: validate codes and keep their original order.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "C A B\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "C A B\n",
+          "output": "C,A,B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "\n",
+          "output": "empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "A A\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

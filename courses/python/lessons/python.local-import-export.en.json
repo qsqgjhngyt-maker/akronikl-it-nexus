@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m11-v1",
+  "id": "python.local-import-export",
+  "courseId": "python",
+  "moduleId": "python.m11",
+  "course": "Python",
+  "module": "Application data and contracts",
+  "locale": "en",
+  "title": "Import and export a local training copy",
+  "goal": "Validate the whole dataset before export and compare the report with a fresh read.",
+  "prerequisites": [
+    {
+      "lessonId": "python.source-retry-bounds",
+      "text": "Handle successful responses and failures within a bounded number of attempts."
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-local-import-export",
+      "term": "Import and export a local training copy",
+      "aliases": [
+        "local-import-export"
+      ],
+      "definition": "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately.",
+      "simple": "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately.",
+      "purpose": "Validate the whole dataset before export and compare the report with a fresh read.",
+      "conditions": "Import includes reading, parsing and validating every record. Save results to a separate file or table. Decide which rows are valid and what happens on rejection before writing anything.",
+      "form": "serialized = json.dumps(records, ensure_ascii=False)\nassert json.loads(serialized) == records\n",
+      "example": "import json\n\nrecords = {'Болт': 4, 'Гайка': 0}\ncopy = json.dumps(records, ensure_ascii=False, sort_keys=True)\nprint(copy)\nprint(json.loads(copy) == records)\n",
+      "breakdown": [
+        "Import includes reading, parsing and validating every record. Save results to a separate file or table. Decide which rows are valid and what happens on rejection before writing anything.",
+        "The previous report remains intact. Write a new copy after validating all rows."
+      ],
+      "observation": "{\"Болт\": 4, \"Гайка\": 0}\nTrue",
+      "mistake": "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back.",
+      "lessons": [
+        "python.local-import-export"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Import and export a local training copy",
+        "url": "https://docs.python.org/3.12/library/sqlite3.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "How the rule works",
+      "paragraphs": [
+        "Import includes reading, parsing and validating every record. Save results to a separate file or table. Decide which rows are valid and what happens on rejection before writing anything.",
+        "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Predict and run",
+      "paragraphs": [
+        "A workshop has an original sheet and a working report. A bad row should never leave half a new file that looks complete."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\nrecords = {'Болт': 4, 'Гайка': 0}\ncopy = json.dumps(records, ensure_ascii=False, sort_keys=True)\nprint(copy)\nprint(json.loads(copy) == records)\n",
+        "stdin": "",
+        "output": "{\"Болт\": 4, \"Гайка\": 0}\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The previous report remains intact. Write a new copy after validating all rows.",
+        "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
+      ],
+      "trace": [
+        [
+          "1. Prepare the starting state",
+          "The first row is valid and the final row repeats a code. What should remain in the previous copy?",
+          "{\"Болт\": 4, \"Гайка\": 0}\nTrue",
+          "The previous report remains intact. Write a new copy after validating all rows."
+        ]
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where the error begins",
+      "paragraphs": [
+        "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Apply the rule to a new situation",
+      "paragraphs": [
+        "Replace the output with SQLite. When should you validate a negative count and when should you check the stored value?",
+        "Validate the range before insertion, then retrieve the stored count with a separate query. Keep the original data."
+      ]
+    },
+    {
+      "id": "gold-decision",
+      "title": "Build a candidate before replacing data",
+      "paragraphs": [
+        "Begin an import by parsing its contents into a local variable. Check the collection type and each record. Return a new snapshot after the final validation. That order leaves previous data available if a later row fails.",
+        "Before exporting, decide what a comparison proves. Equal decoded objects demonstrate data survived. Compare exact bytes if the contract specifies file formatting, key order, or the line ending."
+      ]
+    },
+    {
+      "id": "gold-scenario",
+      "title": "Import photo captions",
+      "paragraphs": [
+        "The collection already has one caption. Predict whether it keeps a new caption when the following record contains a number. The example accepts complete snapshots as strings."
+      ],
+      "code": {
+        "language": "python",
+        "source": "import json\n\n\ndef load_captions(text, previous):\n    try:\n        candidate = json.loads(text)\n    except json.JSONDecodeError:\n        return previous\n    if not isinstance(candidate, list):\n        return previous\n    if any(not isinstance(caption, str) or not caption.strip() for caption in candidate):\n        return previous\n    return candidate\n\n\nsaved = [\"Архив\"]\nrejected = load_captions('[\"Мост\", 7]', saved)\naccepted = load_captions('[\"Мост\", \"Берег\"]', saved)\nexported = json.dumps(accepted, ensure_ascii=False)\nprint(rejected[0], len(rejected))\nprint(exported)\nprint(json.loads(exported) == accepted)\n",
+        "stdin": "",
+        "output": "Архив 1\n[\"Мост\", \"Берег\"]\nTrue\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "The first new list parses successfully. The number 7 rejects the whole snapshot, leaving only ‘Архив’.",
+        "Both records pass in the second attempt. ‘ensure_ascii=False’ keeps the Cyrillic characters visible in the exported text.",
+        "The final line confirms that the exported text restores the same records and their order."
+      ]
+    },
+    {
+      "id": "gold-diagnosis",
+      "title": "Two points where data can be lost",
+      "paragraphs": [
+        "Editing the current list while reading can leave the first record in place when the second fails. Check the prior snapshot after rejection even if the program reports the right reason.",
+        "This example only checks how text is prepared in memory. Opening the working file for writing can erase it before an export succeeds. Prepare and check a separate export before replacing it."
+      ]
+    },
+    {
+      "id": "gold-experiment",
+      "title": "Check empty and damaged snapshots",
+      "paragraphs": [
+        "Try ‘[]’, then ‘[’, and compare the stored list. An empty list passes these rules. An unmatched bracket causes a decoding error."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "why",
+      "kind": "explain",
+      "prompt": "Replace the output with SQLite. When should you validate a negative count and when should you check the stored value?",
+      "feedback": "Validate the range before insertion, then retrieve the stored count with a separate query. Keep the original data.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "The first row is valid and the final row repeats a code. What should remain in the previous copy?",
+      "options": [
+        "Keep the previous report copy intact.",
+        "Write part of the new data into the previous copy."
+      ],
+      "correct": 0,
+      "recall": "worked",
+      "feedback": [
+        "The previous report remains intact. Write a new copy after validating all rows.",
+        "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
+      ]
+    },
+    {
+      "id": "gold-late-record",
+      "kind": "explain",
+      "prompt": "An export lists five captions. Four are valid and the fifth is empty. What should remain after rejection, and what should a test record?",
+      "feedback": "The previous snapshot remains without those four new captions. The test should compare its contents and record count with the state before the attempt.",
+      "recall": "gold-scenario"
+    },
+    {
+      "id": "gold-semantic-roundtrip",
+      "kind": "explain",
+      "prompt": "Two JSON files contain one mapping and differ in whitespace and key order. How do you check equivalent data, and when is that insufficient?",
+      "feedback": "Decode both texts and compare their dictionaries. If the recipient needs a specific file format, such as exactly one trailing newline, separately compare the bytes or exact text.",
+      "recall": "gold-decision"
+    }
+  ],
+  "skill": {
+    "id": "python.local-import-export-skill",
+    "prerequisites": [
+      "python.source-retry-bounds"
+    ]
+  },
+  "teaching": {
+    "scene": "A workshop has an original sheet and a working report. A bad row should never leave half a new file that looks complete.",
+    "predict": {
+      "prompt": "The first row is valid and the final row repeats a code. What should remain in the previous copy?",
+      "answer": "The previous report remains intact. Write a new copy after validating all rows."
+    },
+    "syntax": {
+      "termId": "python-local-import-export",
+      "form": "serialized = json.dumps(records, ensure_ascii=False)\nassert json.loads(serialized) == records\n",
+      "example": "import json\n\nrecords = {'Болт': 4, 'Гайка': 0}\ncopy = json.dumps(records, ensure_ascii=False, sort_keys=True)\nprint(copy)\nprint(json.loads(copy) == records)\n",
+      "explanation": "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately.",
+      "mistake": "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
+    },
+    "practice": {
+      "strategy": "Import includes reading, parsing and validating every record. Save results to a separate file or table. Decide which rows are valid and what happens on rejection before writing anything.",
+      "diagnosis": "Opening the source with mode='w' erases its contents. Choose a separate name and verify the new copy by reading it back."
+    },
+    "apply": {
+      "prompt": "Replace the output with SQLite. When should you validate a negative count and when should you check the stored value?",
+      "answer": "Validate the range before insertion, then retrieve the stored count with a separate query. Keep the original data."
+    }
+  },
+  "practice": {
+    "id": "python.local-import-export.task-1",
+    "title": "Canonical list format",
+    "task": "Read one JSON line. Accept a list of 0–5 exact integers from 0 to 99. Print its standard JSON representation with one space after each comma, retaining order. Print invalid for errors.",
+    "hints": [
+      "Do not convert true to 1. The exercise checks exact types.",
+      "Check the outer list, then each value's exact type and range. Preserve input order once validated.",
+      "Compare [2,1,0] and [true]. Only the first may be reformatted."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "Do not convert true to 1. The exercise checks exact types.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-console",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\n# TODO: validate every element before exporting the list.\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "[2,1,0]\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "[2,1,0]\n",
+        "output": "[2, 1, 0]\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "[]\n",
+        "output": "[]\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "[true]\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "[100]\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.local-import-export.task-1",
+      "title": "Canonical list format",
+      "task": "Read one JSON line. Accept a list of 0–5 exact integers from 0 to 99. Print its standard JSON representation with one space after each comma, retaining order. Print invalid for errors.",
+      "hints": [
+        "Do not convert true to 1. The exercise checks exact types.",
+        "Check the outer list, then each value's exact type and range. Preserve input order once validated.",
+        "Compare [2,1,0] and [true]. Only the first may be reformatted."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Preserve the array order and emit one space after each comma. An invalid type, length, or value must yield invalid."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Do not convert true to 1. The exercise checks exact types.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: validate every element before exporting the list.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "[2,1,0]\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "[2,1,0]\n",
+          "output": "[2, 1, 0]\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "[]\n",
+          "output": "[]\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "[true]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "[100]\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-import-export.task-2",
+      "title": "Reimport saved records",
+      "task": "Read two JSON object lines with integer values in 0–99. Empty dictionaries are allowed. Print same if the decoded dictionaries equal each other; otherwise different. Invalid shape or values produce invalid.",
+      "hints": [
+        "Dictionary equality is independent of item order.",
+        "Compare objects after decoding and checking each key-value entry.",
+        "Reverse A and B in the second JSON. Dictionary equality should stay the same."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Dictionary equality is independent of item order.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import json\n# TODO: compare decoded values, then format one result line.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "{\"A\":4,\"B\":0}\n{\"B\":0,\"A\":4}\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "{\"A\":4,\"B\":0}\n{\"B\":0,\"A\":4}\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "{}\n{\"B\":0}\n",
+          "output": "different\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "{\"A\":true}\n{\"A\":1}\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "{}\n{}\n",
+          "output": "same\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.local-import-export.task-3",
+      "title": "Duplicate identifier before export",
+      "task": "Read zero to eight codes on one line. Each code is a single uppercase ASCII letter. Print ok N for no duplicates or duplicate X for the first repeated code. Validate all codes before looking for repetition. Invalid input yields invalid.",
+      "hints": [
+        "Scan in input order to find the first repeat. The set only tracks history.",
+        "First check that all codes are A–Z. Then add them to a set one at a time.",
+        "A A 2 should fail validation. The repeat appears sooner but the entire input is malformed."
+      ],
+      "criteria": [
+        "Typical and boundary inputs match the exact output in the check table.",
+        "Validate every code before looking for duplicates. For valid input, report the first duplicate in input order or the number of unique codes."
+      ],
+      "steps": [
+        "Predict at least two results from the table.",
+        "Scan in input order to find the first repeat. The set only tracks history.",
+        "Run the solution. Add a small case of your own and explain the result."
+      ],
+      "kind": "python-console",
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: validate before scanning for a repeat.\n"
+        }
+      ],
+      "returnAnchor": "idea",
+      "stdin": "A B C\n",
+      "cases": [
+        {
+          "label": "Scenario 1",
+          "input": "A B C\n",
+          "output": "ok 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 2",
+          "input": "A B B A\n",
+          "output": "duplicate B\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 3",
+          "input": "A A 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Scenario 4",
+          "input": "\n",
+          "output": "ok 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "lab": {
+    "id": "python.local-import-export.lab",
+    "title": "Stock check from two sources",
+    "task": "Read two JSON objects, the ledger and the observed stock. Codes are single uppercase ASCII letters. Counts are exact integers from 0 to 99. Both objects must have the same keys. In code order, print CODE DELTA, with DELTA equal to observed minus recorded. Skip zero changes. Finish with differences N. On any error print invalid only. Validate both inputs before allowing output.",
+    "hints": [
+      "First validate each dictionary and compare key sets. Then sort the codes and compare quantities.",
+      "Do not emit output before the codes match. Calculate observed minus recorded for each difference.",
+      "Compare three positions where one matches exactly. Look for two change rows and the total count."
+    ],
+    "criteria": [
+      "Typical and boundary inputs match the exact output in the check table.",
+      "On a fresh read, compare record membership and values. JSON with reordered keys can describe the same data. If the consumer relies on output formatting, check that separately."
+    ],
+    "steps": [
+      "Predict at least two results from the table.",
+      "First validate each dictionary and compare key sets. Then sort the codes and compare quantities.",
+      "Run the solution. Add a small case of your own and explain the result."
+    ],
+    "kind": "python-lab",
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import json\n\ndef decode_record(text):\n    # TODO: decode and validate every code and count.\n    return {}\n\n\ndef differences(ledger, observed):\n    # TODO: compare matching codes and return the nonzero differences.\n    return []\n"
+      }
+    ],
+    "returnAnchor": "idea",
+    "stdin": "{\"C\":5,\"A\":4,\"B\":0}\n{\"A\":3,\"B\":0,\"C\":8}\n",
+    "cases": [
+      {
+        "label": "Scenario 1",
+        "input": "{\"C\":5,\"A\":4,\"B\":0}\n{\"A\":3,\"B\":0,\"C\":8}\n",
+        "output": "A -1\nC 3\ndifferences 2\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 2",
+        "input": "{}\n{}\n",
+        "output": "differences 0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 3",
+        "input": "{\"A\":8}\n{\"B\":8}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 4",
+        "input": "{\"A\":true}\n{\"A\":1}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Scenario 5",
+        "input": "{\"A\":8}\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "localWork": {
+    "title": "Verify a local SQLite table",
+    "requirements": [
+      "Local Python with the standard sqlite3 library. Use a new directory and two synthetic records."
+    ],
+    "steps": [
+      "Save the example as roundtrip.py and run python roundtrip.py.",
+      "Compare the SELECT results with the supplied records. Add a row with a unique code and predict the new output.",
+      "Try a duplicate code in a separate copy. The primary key rejects duplicates. Record the diagnostic separately."
+    ],
+    "source": "import sqlite3\n\nwith sqlite3.connect(':memory:') as db:\n    db.execute('CREATE TABLE stock (code TEXT PRIMARY KEY, count INTEGER NOT NULL)')\n    db.executemany('INSERT INTO stock VALUES (?, ?)', [('A', 4), ('B', 0)])\n    for code, count in db.execute('SELECT code, count FROM stock ORDER BY code'):\n        print(code, count)\n",
+    "expected": "The program prints A 4 and B 0 on separate lines. The :memory: variant creates no database file."
+  }
+}

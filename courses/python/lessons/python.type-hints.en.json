@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m8-bridge-v1",
+  "id": "python.type-hints",
+  "courseId": "python",
+  "moduleId": "python.m8",
+  "course": "Python",
+  "module": "Iteration and data transformations",
+  "locale": "en",
+  "title": "Type hints and input validation",
+  "goal": "Read input and return annotations, express an absent result, and validate the actual input separately.",
+  "prerequisites": [
+    {
+      "text": "Distinguish values from positions, call a function, and use its return value.",
+      "lessonId": "python.iteration-value-position"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-type-hints",
+      "term": "Type hints and input validation",
+      "aliases": [
+        "typing",
+        "type hints",
+        "annotation",
+        "list[int]",
+        "None"
+      ],
+      "definition": "A type hint describes the expected argument or result type. Runtime validation is explicit, while a static checker can analyze the declared contract.",
+      "simple": "A type hint describes the expected argument or result type. Runtime validation is explicit, while a static checker can analyze the declared contract.",
+      "purpose": "Read input and return annotations, express an absent result, and validate the actual input separately.",
+      "conditions": "Pass the seat number after validation. If text \"7\" reaches :02d formatting, inspect the call site rather than adding a more elaborate annotation.",
+      "form": "def label(zone: str, seat: int) -> str:\n    return ...",
+      "example": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+      "breakdown": [
+        "The first argument supplies zone B. The second is formatted as 07.",
+        "The __annotations__ dictionary separately records the return hint. Its name str does not prove what every execution returns."
+      ],
+      "observation": "B-07\nstr",
+      "mistake": "An int hint does not parse text or define an allowed numeric range.",
+      "lessons": [
+        "python.type-hints"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Runtime behavior and function annotations",
+        "url": "https://docs.python.org/3.12/library/typing.html"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "The signature on a ticket label",
+      "paragraphs": [
+        "In ticket_label, zone is intended to be a string, seat an integer, and -> str describes the result. The signature makes the contract readable and provides information for a static checker.",
+        "Python runs the body using the supplied value. seat: int neither parses a string nor rejects it at the call boundary. Convert and validate input explicitly.",
+        "Use list[int] for a list of integers. When a function can return an integer or signal absence, use int | None. A valid zero remains data."
+      ]
+    },
+    {
+      "id": "worked",
+      "title": "Annotations describe the result",
+      "paragraphs": [
+        "Predict the two lines for ticket_label(\"B\", 7). What does the second line tell you?"
+      ],
+      "code": {
+        "source": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+        "stdin": "",
+        "output": "B-07\nstr\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The first argument supplies zone B. The second is formatted as 07.",
+        "The __annotations__ dictionary separately records the return hint. Its name str does not prove what every execution returns.",
+        "At the call, zone receives 'B' and seat receives integer seven. `:02d` formats seven as 07, and the function returns B-07. The second line str comes from __annotations__: it checks the declared metadata, not any conversion of stdin."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Where input is actually checked",
+      "paragraphs": [
+        "Pass the seat number after validation. If text \"7\" reaches :02d formatting, inspect the call site rather than adding a more elaborate annotation.",
+        "if result treats zero and None alike. Use result is None when zero is valid.",
+        "Range checks still matter. A value can already be int and still violate a task contract.",
+        "If code with `list[int]` receives token x and fails in int, the annotation performed no validation. Convert and validate all tokens at the input boundary, then pass a prepared list to the function."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Check on a different input",
+      "paragraphs": [
+        "For parse_units(\"0\"), expect zero when zero is admitted. With range 0–19, parse_units(\"20\") returns None. Use is None at the call site."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does Python do when calling annotated ticket_label?",
+      "options": [
+        "Checks all type hints",
+        "Runs its body with the supplied values",
+        "Converts seat to int"
+      ],
+      "correct": 1,
+      "feedback": [
+        "Annotations do not introduce that check.",
+        "Yes. Required validation and conversion come from the program.",
+        "Conversion to int must be explicit."
+      ],
+      "recall": "worked"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
+      "feedback": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation.",
+      "recall": "transfer"
+    },
+    {
+      "id": "reason-through",
+      "kind": "explain",
+      "prompt": "Why might replacing `value is None` with `not value` break the parse_units task?",
+      "feedback": "Both are true for None, but `not 0` is also true. Zero is within the permitted range and must be printed rather than rejected.",
+      "recall": "diagnostics"
+    }
+  ],
+  "skill": {
+    "id": "python.type-hints-skill",
+    "prerequisites": [
+      "python.iteration-value-position"
+    ]
+  },
+  "teaching": {
+    "scene": "A ticket printer receives a section and a seat number. Another programmer needs to know which argument is numeric and what the function returns.",
+    "predict": {
+      "prompt": "Predict the two lines for ticket_label(\"B\", 7). What does the second line tell you?",
+      "answer": "The first is B-07; the second is str. The latter reads the declared hint rather than the actual returned object."
+    },
+    "syntax": {
+      "termId": "python-type-hints",
+      "form": "def label(zone: str, seat: int) -> str:\n    return ...",
+      "example": "def ticket_label(zone: str, seat: int) -> str:\n    return f'{zone}-{seat:02d}'\n\nprint(ticket_label('B', 7))\nprint(ticket_label.__annotations__['return'].__name__)\n",
+      "explanation": "A type hint describes the expected argument or result type. Runtime validation is explicit, while a static checker can analyze the declared contract.",
+      "mistake": "An int hint does not parse text or define an allowed numeric range."
+    },
+    "practice": {
+      "strategy": "Write expected types, allowed values, and rejection logic separately. Test zero as well as malformed text.",
+      "diagnosis": "An int hint does not parse text or define an allowed numeric range."
+    },
+    "apply": {
+      "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
+      "answer": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation."
+    },
+    "application": {
+      "prompt": "Why is list[int] insufficient validation for the stdin line \"7 x\"?",
+      "answer": "list[int] states the expected element type, but the stdin text still needs parsing. For '7 x', number seven converts and x is not an integer, so validation should reject the input before calculation.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.iteration-value-position",
+      "prompt": "How is an element value different from its position?",
+      "answer": "The position identifies its slot. The value is the data stored there."
+    }
+  },
+  "practice": {
+    "id": "python.type-hints.task-1",
+    "title": "Report box capacity",
+    "task": "Complete item_count. It takes int boxes and returns boxes × 6 as int. Print the result, then the annotation names for boxes and the return value separated by a space. Invalid input gives invalid.",
+    "hint": "Find where argument and return annotations go.",
+    "hints": [
+      "Find where argument and return annotations go.",
+      "Write boxes: int and -> int in the signature.",
+      "Multiply box count by six. Zero must yield zero."
+    ],
+    "criteria": [
+      "Input 7 gives 42 and int int.",
+      "Rejected input does not print annotations.",
+      "For 7 print 42 and int int from the actual annotations; reject 21 and 7x."
+    ],
+    "steps": [
+      {
+        "where": "Code Studio",
+        "action": "Before running, predict the result for the first test."
+      },
+      {
+        "where": "Code Studio",
+        "action": "Find where argument and return annotations go."
+      },
+      {
+        "where": "Code Studio",
+        "action": "After editing, compare the boundary and ordinary cases separately."
+      }
+    ],
+    "input": "First line has 1–2 ASCII digits for a number 0–20. Surrounding spaces are accepted.",
+    "output": "The count on line one and int int on line two, or only invalid.",
+    "constraints": "Use parameter name boxes. Keep input validation in the caller.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "import sys\n\n\ndef item_count(boxes):\n    return boxes\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and len(raw) <= 2 and int(raw) <= 20:\n    annotations = item_count.__annotations__\n    print(item_count(int(raw)))\n    print(annotations.get('boxes', type(None)).__name__, annotations.get('return', type(None)).__name__)\nelse:\n    print('invalid')\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "worked",
+    "stdin": "7\n",
+    "cases": [
+      {
+        "label": "Usual count",
+        "input": "7\n",
+        "output": "42\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Zero",
+        "input": "0\n",
+        "output": "0\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Boundary",
+        "input": "20\n",
+        "output": "120\nint int\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Above limit",
+        "input": "21\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Extra letter",
+        "input": "7x\n",
+        "output": "invalid\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.type-hints.task-1",
+      "title": "Report box capacity",
+      "task": "Complete item_count. It takes int boxes and returns boxes × 6 as int. Print the result, then the annotation names for boxes and the return value separated by a space. Invalid input gives invalid.",
+      "hint": "Find where argument and return annotations go.",
+      "hints": [
+        "Find where argument and return annotations go.",
+        "Write boxes: int and -> int in the signature.",
+        "Multiply box count by six. Zero must yield zero."
+      ],
+      "criteria": [
+        "Input 7 gives 42 and int int.",
+        "Rejected input does not print annotations.",
+        "For 7 print 42 and int int from the actual annotations; reject 21 and 7x."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Find where argument and return annotations go."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "First line has 1–2 ASCII digits for a number 0–20. Surrounding spaces are accepted.",
+      "output": "The count on line one and int int on line two, or only invalid.",
+      "constraints": "Use parameter name boxes. Keep input validation in the caller.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef item_count(boxes):\n    return boxes\n\nraw = sys.stdin.readline().strip()\nif raw.isascii() and raw.isdecimal() and len(raw) <= 2 and int(raw) <= 20:\n    annotations = item_count.__annotations__\n    print(item_count(int(raw)))\n    print(annotations.get('boxes', type(None)).__name__, annotations.get('return', type(None)).__name__)\nelse:\n    print('invalid')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7\n",
+      "cases": [
+        {
+          "label": "Usual count",
+          "input": "7\n",
+          "output": "42\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero",
+          "input": "0\n",
+          "output": "0\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Boundary",
+          "input": "20\n",
+          "output": "120\nint int\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Above limit",
+          "input": "21\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Extra letter",
+          "input": "7x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.type-hints.task-2",
+      "title": "Distinguish zero and absence",
+      "task": "Complete the handling of parse_units. It returns an integer 0–19 or None. Print an admitted integer as given, and invalid for None.",
+      "hint": "Compare two results: 0 and None.",
+      "hints": [
+        "Compare two results: 0 and None.",
+        "if not result would reject both.",
+        "Check result is None."
+      ],
+      "criteria": [
+        "Zero is accepted; missing digits are rejected.",
+        "20 is rejected; 19 is accepted.",
+        "Zero is an admitted integer, while None means rejection. An explicit None check preserves 0."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Compare two results: 0 and None."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "First line, 1–2 ASCII digits; adjacent whitespace is allowed.",
+      "output": "One integer or invalid.",
+      "constraints": "Zero is valid. Do not print None.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef parse_units(raw: str) -> int | None:\n    if raw.isascii() and raw.isdecimal() and len(raw) <= 2:\n        count = int(raw)\n        if count <= 19:\n            return count\n    return None\n\nresult = parse_units(sys.stdin.readline().strip())\nprint('invalid' if not result else result)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "0\n",
+      "cases": [
+        {
+          "label": "Valid zero",
+          "input": "0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Upper boundary",
+          "input": "19\n",
+          "output": "19\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Past the boundary",
+          "input": "20\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Blank input",
+          "input": "\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Surrounding spaces",
+          "input": " 7 \n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.type-hints.task-3",
+      "title": "Summarize a list with an optional minimum",
+      "task": "Complete summarize. Return the sum and minimum. For an empty list return zero and None so the caller prints 0 empty.",
+      "hint": "Check emptiness before min.",
+      "hints": [
+        "Check emptiness before min.",
+        "Compute sum and min separately for a nonempty list.",
+        "Return the pair; do not print inside the function."
+      ],
+      "criteria": [
+        "Empty input yields 0 empty.",
+        "A zero minimum remains zero.",
+        "An empty list gives 0 empty. For [2, −2], the sum is also zero but the minimum exists and is −2."
+      ],
+      "steps": [
+        {
+          "where": "Code Studio",
+          "action": "Before running, predict the result for the first test."
+        },
+        {
+          "where": "Code Studio",
+          "action": "Check emptiness before min."
+        },
+        {
+          "where": "Code Studio",
+          "action": "After editing, compare the boundary and ordinary cases separately."
+        }
+      ],
+      "input": "The first line has up to six space-separated values from -9 to 9. Missing input is an empty list. Write zero as 0 and other numbers without leading zeroes or a plus sign.",
+      "output": "Sum, one space, then minimum or empty. Invalid data gives only invalid.",
+      "constraints": "Keep tuple[int, int | None] as the return annotation. The minimum can be zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\n\n\ndef summarize(values: list[int]) -> tuple[int, int | None]:\n    return sum(values), None\n\nparts = sys.stdin.readline().split()\nif len(parts) > 6 or any(p not in tuple(str(n) for n in range(-9, 10)) for p in parts):\n    print('invalid')\nelse:\n    total, lowest = summarize([int(p) for p in parts])\n    print(total, 'empty' if lowest is None else lowest)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "worked",
+      "stdin": "7 -3 2\n",
+      "cases": [
+        {
+          "label": "Negative value",
+          "input": "7 -3 2\n",
+          "output": "6 -3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Zero minimum",
+          "input": "0 4\n",
+          "output": "4 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty list",
+          "input": "\n",
+          "output": "0 empty\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Malformed value",
+          "input": "2 x\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Nonempty zero sum",
+          "input": "2 -2\n",
+          "output": "0 -2\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

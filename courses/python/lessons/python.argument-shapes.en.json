@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m4-v1",
+  "id": "python.argument-shapes",
+  "courseId": "python",
+  "moduleId": "python.m4",
+  "course": "Python",
+  "module": "Structure of a standalone program",
+  "locale": "en",
+  "title": "Default arguments, *args and **kwargs",
+  "goal": "Trace arguments through a function signature and write a function that accepts only its documented inputs.",
+  "prerequisites": [
+    {
+      "text": "Define a function, call it with an argument and use its return value.",
+      "lessonId": "python.functions"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-function-argument-shapes",
+      "term": "Regular, variadic and keyword arguments",
+      "aliases": [
+        "default",
+        "*args",
+        "**kwargs",
+        "keyword",
+        "позиция"
+      ],
+      "definition": "A default fills in an omitted parameter. *args captures extra positional arguments; **kwargs captures extra keyword arguments.",
+      "simple": "A default fills in an omitted parameter. *args captures extra positional arguments; **kwargs captures extra keyword arguments.",
+      "purpose": "Trace arguments through a function signature and write a function that accepts only its documented inputs.",
+      "conditions": "Declare required parameters, allowed options and rules for unknown keys.",
+      "form": "def build(item, *counts, **options):\n    return item, counts, options",
+      "example": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+      "breakdown": [
+        "The required name receives 'bolt'.",
+        "The first call defaults copies to 1. The second explicitly passes 0, so the default is unused."
+      ],
+      "observation": "bolt 1\nbolt 0",
+      "mistake": "If repeated binding yields TypeError, find the parameter supplied both positionally and by keyword.",
+      "lessons": [
+        "python.argument-shapes"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Function parameters, defaults and arbitrary argument lists",
+        "url": "https://docs.python.org/3.12/tutorial/controlflow.html#more-on-defining-functions"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Parameters define a call contract",
+      "paragraphs": [
+        "A regular argument binds by position or keyword. Python uses a default only when that parameter is omitted. Explicit zero and empty text remain supplied values.",
+        "*counts gathers extra positional arguments in a tuple, and **options gathers extra keyword arguments in a dict. args and kwargs are customary names. At a call site, f(*values, **options) reverses those operations by unpacking positions and names.",
+        "The contract still determines accepted names and types. **options can capture misspellings. Reject unknown keys when the operation accepts specific options. Python computes a default once at definition time. Create a new list inside the function for fresh state."
+      ]
+    },
+    {
+      "id": "defaults",
+      "title": "Omission and an explicit value",
+      "paragraphs": [
+        "For printing, omission means one copy. Predict both results before running."
+      ],
+      "code": {
+        "source": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+        "stdin": "",
+        "output": "bolt 1\nbolt 0\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "The required name receives 'bolt'.",
+        "The first call defaults copies to 1. The second explicitly passes 0, so the default is unused."
+      ],
+      "trace": [
+        [
+          "1",
+          "label('bolt')",
+          "copies=1",
+          "The argument is omitted."
+        ],
+        [
+          "2",
+          "label('bolt', copies=0)",
+          "copies=0",
+          "Zero was supplied explicitly."
+        ]
+      ]
+    },
+    {
+      "id": "packing",
+      "title": "Extra positions and names",
+      "paragraphs": [
+        "Write down the tuple and dict that pack receives on both calls."
+      ],
+      "code": {
+        "source": "def pack(item, *counts, **options):\n    return item, counts, options\n\nprint(pack('bolt'))\nprint(pack('bolt', 2, 5, zone='blue'))\n",
+        "stdin": "",
+        "output": "('bolt', (), {})\n('bolt', (2, 5), {'zone': 'blue'})\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "After binding item, the remaining positions go into the counts tuple.",
+        "Remaining keyword arguments go into the options dictionary."
+      ]
+    },
+    {
+      "id": "mutable-defaults",
+      "title": "When two queues turn out to share one list",
+      "paragraphs": [
+        "Two operators open separate trial queues. One adds red and the other blue. Before running, predict whether red will appear in the second report when both calls omit the queue argument.",
+        "Python evaluates [] when the def statement runs. Both calls with an omitted queue use the same list. append changes the list and tuple(queue) captures its current contents for the return value.",
+        "In collect_fresh, None is reserved: the function creates a new list both when the second argument is omitted and when None is passed explicitly. If a list is supplied, even an empty one, the function uses that object. The function contract determines whether the list can be modified."
+      ],
+      "code": {
+        "source": "def collect(name, queue=[]):\n    queue.append(name)\n    return tuple(queue)\n\ndef collect_fresh(name, queue=None):\n    if queue is None:\n        queue = []\n    queue.append(name)\n    return tuple(queue)\n\nprint(collect('red'))\nprint(collect('blue'))\nprint(collect_fresh('red'))\nprint(collect_fresh('blue'))\n",
+        "stdin": "",
+        "output": "('red',)\n('red', 'blue')\n('red',)\n('blue',)\n",
+        "language": "python",
+        "stderr": "",
+        "exitCode": 0
+      },
+      "steps": [
+        "Compare the first two lines. The first contains red. The second keeps red and adds blue even though neither call supplied a queue.",
+        "After the switch to None, the trial queues are independent. Each line contains only its own operator’s label.",
+        "Create bag = [] and pass bag explicitly to collect_fresh twice. Predict the length of bag afterwards and compare with calls that omit the queue."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If repeated binding yields TypeError, find the parameter supplied both positionally and by keyword.",
+        "If a **options function accepts priorty, validate the captured keys before calculating. **options applies no allowlist on its own."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Preserve the call contract",
+      "paragraphs": [
+        "Predict pack('bolt', *[2, 5], **{'zone': 'blue'}). Then decide how to reject an unknown option name.",
+        "Unpacking gives the same call as pack('bolt', 2, 5, zone='blue'). The function can compare captured keys with its allowed names."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "When does the default apply?",
+      "feedback": "When no argument was supplied for that parameter.",
+      "recall": "defaults"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How do 2, 5 and zone='blue' land in pack('bolt', 2, 5, zone='blue')?",
+      "correct": 1,
+      "options": [
+        "All three are in one list.",
+        "counts=(2, 5), options={'zone': 'blue'}",
+        "counts=(2, 5, 'blue'), options={}"
+      ],
+      "feedback": [
+        "Two are positional and one is named.",
+        "Correct: positions and names are captured separately.",
+        "zone was passed by name."
+      ],
+      "recall": "packing"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why does **options not guarantee an allowed name?",
+      "feedback": "It captures additional keywords. The function body determines which keys are valid.",
+      "recall": "diagnostics"
+    },
+    {
+      "id": "default-shared-state",
+      "kind": "explain",
+      "prompt": "Two calls to collect without a queue add red and blue. Where did the first label live until the second call?",
+      "feedback": "It remained in the list created by def and reused as the default argument. The tuple returned by the first call is a snapshot, so blue cannot appear in the first output line.",
+      "recall": "mutable-defaults"
+    },
+    {
+      "id": "explicit-empty-queue",
+      "kind": "explain",
+      "prompt": "An operator supplies an empty list and wants collect_fresh to append to that list. What would break if if not queue replaced if queue is None?",
+      "feedback": "An empty list is false in a condition. if not queue would replace even the explicitly supplied list, and the caller would miss the update. is None distinguishes an omitted argument from an empty queue.",
+      "recall": "mutable-defaults"
+    }
+  ],
+  "skill": {
+    "id": "python.argument-shapes-skill",
+    "prerequisites": [
+      "python.functions"
+    ]
+  },
+  "teaching": {
+    "scene": "A workshop usually prints one copy of a label. A batch adds quantities and a report can specify a zone by name. Omission, explicit zero and a misspelling mean different things.",
+    "predict": {
+      "prompt": "What does label('bolt', copies=0) return?",
+      "answer": "bolt 0. Zero is an explicit argument."
+    },
+    "syntax": {
+      "termId": "python-function-argument-shapes",
+      "form": "def build(item, *counts, **options):\n    return item, counts, options",
+      "example": "def label(name, copies=1):\n    return f'{name} {copies}'\n\nprint(label('bolt'))\nprint(label('bolt', copies=0))\n",
+      "explanation": "A default fills in an omitted parameter. *args captures extra positional arguments; **kwargs captures extra keyword arguments.",
+      "mistake": "If repeated binding yields TypeError, find the parameter supplied both positionally and by keyword."
+    },
+    "practice": {
+      "strategy": "Write each parameter's actual value for every call.",
+      "diagnosis": "Test omission, explicit zero and a misspelled option."
+    },
+    "apply": {
+      "prompt": "Predict pack('bolt', *[2, 5], **{'zone': 'blue'}). Then decide how to reject an unknown option name.",
+      "answer": "Unpacking gives the same call as pack('bolt', 2, 5, zone='blue'). The function can compare captured keys with its allowed names."
+    },
+    "application": {
+      "prompt": "Predict pack('bolt', *[2, 5], **{'zone': 'blue'}). Then decide how to reject an unknown option name.",
+      "answer": "Unpacking gives the same call as pack('bolt', 2, 5, zone='blue'). The function can compare captured keys with its allowed names.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.functions",
+      "prompt": "What enters the function in total(4)?",
+      "answer": "The number 4 binds to the first accepting parameter."
+    },
+    "bridge": {
+      "lessonId": "python.scope",
+      "prompt": "Next see where parameters and local names are visible.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.argument-shapes.task-1",
+    "title": "Labels for printing",
+    "task": "Write label(item, copies=1). On a blank second line use the default, otherwise pass the copy count and print the result.",
+    "hint": "Check the raw line for emptiness before int.",
+    "hints": [
+      "Check the raw line for emptiness before int.",
+      "On omission call label with the item alone.",
+      "Test a blank line and zero separately."
+    ],
+    "criteria": [
+      "Results match all control cases."
+    ],
+    "steps": [],
+    "input": "A nonempty item line, followed by a blank line or an integer from 0 to 20.",
+    "output": "Item, space, number of copies.",
+    "constraints": "Preserve explicit zero.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def label(item, copies=1):\n    # TODO\n    pass\n\n# TODO: read two lines and call label.\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "defaults",
+    "stdin": "blue tape\n3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "blue tape\n3\n",
+        "output": "blue tape 3\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "glue\n\n",
+        "output": "glue 1\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "pen\n0\n",
+        "output": "pen 0\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.argument-shapes.task-1",
+      "title": "Labels for printing",
+      "task": "Write label(item, copies=1). On a blank second line use the default, otherwise pass the copy count and print the result.",
+      "hint": "Check the raw line for emptiness before int.",
+      "hints": [
+        "Check the raw line for emptiness before int.",
+        "On omission call label with the item alone.",
+        "Test a blank line and zero separately."
+      ],
+      "criteria": [
+        "Results match all control cases.",
+        "Check omission and an explicit zero separately. Each call must print its own result on the specified lines."
+      ],
+      "steps": [],
+      "input": "A nonempty item line, followed by a blank line or an integer from 0 to 20.",
+      "output": "Item, space, number of copies.",
+      "constraints": "Preserve explicit zero.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def label(item, copies=1):\n    # TODO\n    pass\n\n# TODO: read two lines and call label.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "defaults",
+      "stdin": "blue tape\n3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "blue tape\n3\n",
+          "output": "blue tape 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "glue\n\n",
+          "output": "glue 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "pen\n0\n",
+          "output": "pen 0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.argument-shapes.task-2",
+      "title": "Unpack adjustments",
+      "task": "Fix the total call so the list values become separate positional arguments. Print the adjusted result.",
+      "hint": "Distinguish one list argument from its separate items.",
+      "hints": [
+        "Distinguish one list argument from its separate items.",
+        "Use a star at the call site.",
+        "A blank list supplies no extra arguments."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "An initial integer followed by 0–15 space-separated integer adjustments.",
+      "output": "One integer.",
+      "constraints": "Retain the existing total(base, *deltas).",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def total(base, *deltas):\n    return base + sum(deltas)\n\nbase = int(input())\ndeltas = [int(word) for word in input().split()]\nprint(total(base, deltas))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "packing",
+      "stdin": "10\n2 5\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "10\n2 5\n",
+          "output": "17\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "8\n\n",
+          "output": "8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "1\n-3 2 0\n",
+          "output": "0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.argument-shapes.task-3",
+      "title": "Validate report options",
+      "task": "Read task options, validate them and call configure(**options). With invalid settings print invalid; otherwise print copies and priority.",
+      "hint": "Compare the announced and received row counts. An empty collection has an explicit count of 0.",
+      "hints": [
+        "Compare the announced and received row counts. An empty collection has an explicit count of 0.",
+        "Parse the pairs after checking the size. Detect duplicates before storing them and convert the value separately from the name.",
+        "Print invalid for a parse failure. Unpack **options only once the entire input has been validated."
+      ],
+      "criteria": [
+        "Results match all control cases."
+      ],
+      "steps": [],
+      "input": "First line: an integer n in 0–8. Exactly n subsequent rows, each with a name and an integer separated by a space.",
+      "output": "Two integers separated by a space, or invalid.",
+      "constraints": "copies accepts 0–5 and priority 1–3, both defaulting to 1. Reject duplicate or unknown names, malformed input, and incorrect row counts.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def configure(copies=1, priority=1):\n    return copies, priority\n\n# TODO: validate before calling configure.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "2\npriority 3\ncopies 0\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "2\npriority 3\ncopies 0\n",
+          "output": "0 3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n",
+          "output": "1 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "1\ncopies 5\n",
+          "output": "5 1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "1\npriorty 2\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "2\ncopies 1\ncopies 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "1\npriority 0\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Negative row count",
+          "input": "-1\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Row count above the limit",
+          "input": "9\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Value is not an integer",
+          "input": "1\ncopies nope\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing option value",
+          "input": "1\ncopies\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Missing option row",
+          "input": "2\npriority 3\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Extra row after the options",
+          "input": "0\ncopies 4\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

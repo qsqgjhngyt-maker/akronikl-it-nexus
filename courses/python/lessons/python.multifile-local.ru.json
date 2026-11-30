@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m6-v1",
+  "id": "python.multifile-local",
+  "courseId": "python",
+  "moduleId": "python.m6",
+  "course": "Python",
+  "module": "Модули и инструменты",
+  "locale": "ru",
+  "title": "Несколько файлов и границы программы",
+  "goal": "Опишите обмен данными между частями программы и проверьте его в одном браузерном файле и в двух локальных файлах.",
+  "prerequisites": [
+    {
+      "text": "Размещать пользовательские действия в точке входа.",
+      "lessonId": "python.main-guard"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-module-interface",
+      "term": "Интерфейс между модулями",
+      "aliases": [
+        "module",
+        "interface",
+        "import",
+        "модуль"
+      ],
+      "definition": "Интерфейс модуля задаёт имена и входы, которыми пользуется соседний код, и возвращаемые результаты.",
+      "simple": "Интерфейс модуля задаёт имена и входы, которыми пользуется соседний код, и возвращаемые результаты.",
+      "purpose": "Опишите обмен данными между частями программы и проверьте его в одном браузерном файле и в двух локальных файлах.",
+      "conditions": "Модуль должен быть доступен в пути поиска.",
+      "form": "from report_parts import parse_record",
+      "example": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+      "breakdown": [
+        "Парсер выдаёт ('pen', 4) и больше не знает о формате отчёта.",
+        "report получает проверяемые значения, готовые для вывода."
+      ],
+      "observation": "pen 004",
+      "mistake": "ModuleNotFoundError при локальном запуске означает, что импортируемый модуль не найден. Проверьте имя файла, суффикс .py и размещение рядом со стартовым сценарием.",
+      "lessons": [
+        "python.multifile-local"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Путь поиска модулей",
+        "url": "https://docs.python.org/3.12/tutorial/modules.html#the-module-search-path"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Сначала интерфейс между частями",
+      "paragraphs": [
+        "Парсер принимает строку и возвращает проверенные значения. Расчёт получает эти значения и возвращает результат. Форматирование отвечает за строку, которую увидит пользователь.",
+        "В Code Studio эту структуру проверяем в одном main.py. В локальном упражнении расчёт и печать лежат в разных файлах. Имя файла модуля используется в import без суффикса .py."
+      ]
+    },
+    {
+      "id": "boundaries",
+      "title": "Парсер, правило и вывод",
+      "paragraphs": [
+        "Проследите одну строку, у которой есть пробелы по краям названия."
+      ],
+      "code": {
+        "source": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+        "stdin": "",
+        "output": "pen 004\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Парсер выдаёт ('pen', 4) и больше не знает о формате отчёта.",
+        "report получает проверяемые значения, готовые для вывода.",
+        "Проследите переход между функциями. split даёт ' pen ' и '4'. В парсере strip убирает внешние пробелы, а int делает 4 числом. Далее report получает ('pen', 4) и только тогда добавляет нули. Если return отдаёт строку '4' вместо int, договор нарушен до форматирования."
+      ]
+    },
+    {
+      "id": "unit-check",
+      "title": "Проверьте стадию отдельно",
+      "paragraphs": [
+        "Два маленьких вызова показывают, на каком стыке появилась бы ошибка."
+      ],
+      "code": {
+        "source": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\nprint(parse_record(' pen |4') == ('pen', 4))\nprint(report('pen', 4) == 'pen 004')\n",
+        "stdin": "",
+        "output": "True\nTrue\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Первый сигнал относится к разбору, второй к форматированию.",
+        "Если первый True, а второй False, проверять разделение полей повторно смысла нет.",
+        "Две линии True проверяют разные границы. Первая сравнивает пару, включая тип количества, вторая — полностью сформированную строку. Это проверки отдельных функций в одном файле. В локальном задании те же функции можно разделить на файлы, сохранив договор."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Почему результат расходится с ожиданием",
+      "paragraphs": [
+        "ModuleNotFoundError при локальном запуске означает, что импортируемый модуль не найден. Проверьте имя файла, суффикс .py и размещение рядом со стартовым сценарием.",
+        "Если report получает '4' вместо 4, ошибка уже появилась на границе парсера. Выведите типы на этой границе и проверьте обработчик.",
+        "При неожиданной ошибке импорта проверьте текущую папку и имя модуля, а при ошибке формата сначала вызовите report отдельно. Это разделяет доставку функции из файла и её вычислительную работу."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Смените только один компонент",
+      "paragraphs": [
+        "Представьте, что поставщик заменил | на ;. Что изменить, чтобы формат pen 004 остался прежним?",
+        "Измените разделитель в parse_record. Для report входом остаются строка pen и целое 4."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "Под каким именем импортировать report_parts.py?",
+      "feedback": "report_parts, без .py.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "При замене разделителя | на ; что меняется в parse_record?",
+      "correct": 0,
+      "options": [
+        "Аргумент split",
+        "Формат 03d",
+        "Знак сравнения"
+      ],
+      "feedback": [
+        "Разделитель обрабатывается в парсере.",
+        "03d применяется после проверки данных.",
+        "В примере это не условие."
+      ],
+      "recall": "boundaries"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "parse_record проходит свой тест, а итог содержит число с неправильной шириной. Что исследовать дальше?",
+      "feedback": "Вызовите report('pen', 4) напрямую. Если вывод отличается от 'pen 004', ошибка в формате report. Если прямой вызов верен, проверьте переданные значения и место, где программа соединяет парсер с отчётом.",
+      "recall": "unit-check"
+    }
+  ],
+  "skill": {
+    "id": "python.multifile-local-skill",
+    "prerequisites": [
+      "python.main-guard"
+    ]
+  },
+  "teaching": {
+    "scene": "У поставщика меняется формат цены. В отчёте уже верные ширина и названия колонок. Выделите разбор записи так, чтобы смена входа не затронула печать.",
+    "predict": {
+      "prompt": "Что передаст parse_record строке report при вводе ' pen |4'?",
+      "answer": "Текст pen без внешних пробелов и целое 4."
+    },
+    "syntax": {
+      "termId": "python-module-interface",
+      "form": "from report_parts import parse_record",
+      "example": "def parse_record(text):\n    raw_name, raw_amount = text.split('|')\n    return raw_name.strip(), int(raw_amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\ndef describe(text):\n    name, amount = parse_record(text)\n    return report(name, amount)\n\nprint(describe(' pen |4'))\n",
+      "explanation": "Интерфейс модуля задаёт имена и входы, которыми пользуется соседний код, и возвращаемые результаты.",
+      "mistake": "ModuleNotFoundError при локальном запуске означает, что импортируемый модуль не найден. Проверьте имя файла, суффикс .py и размещение рядом со стартовым сценарием."
+    },
+    "practice": {
+      "strategy": "Зафиксируйте типы результата каждого этапа до разделения по файлам.",
+      "diagnosis": "Проверяйте стыки отдельными вызовами, затем запускайте цепочку целиком."
+    },
+    "apply": {
+      "prompt": "Представьте, что поставщик заменил | на ;. Что изменить, чтобы формат pen 004 остался прежним?",
+      "answer": "Измените разделитель в parse_record. Для report входом остаются строка pen и целое 4."
+    },
+    "application": {
+      "prompt": "Представьте, что поставщик заменил | на ;. Что изменить, чтобы формат pen 004 остался прежним?",
+      "answer": "Измените разделитель в parse_record. Для report входом остаются строка pen и целое 4.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.main-guard",
+      "prompt": "Почему запуск диалога находится под __name__?",
+      "answer": "При импорте тесты могут вызвать расчёт без запроса stdin."
+    },
+    "bridge": {
+      "lessonId": "python.cli-arguments",
+      "prompt": "Следующий урок подключит режим работы к аргументам команды.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.multifile-local.task-1",
+    "title": "Соедините готовые части",
+    "task": "Вызовите функции заготовки так, чтобы по записи название|количество получить название и количество шириной минимум три цифры.",
+    "hint": "У parse_record два возвращаемых значения.",
+    "hints": [
+      "У parse_record два возвращаемых значения.",
+      "report использует эти значения в том же порядке.",
+      "Печатайте результат вызова report."
+    ],
+    "criteria": [
+      "Для записи с пробелами имя очищается. `1000` остаётся широким количеством, без обрезки."
+    ],
+    "steps": [],
+    "input": "Одна корректная строка item|qty.",
+    "output": "Название и код количества через пробел.",
+    "constraints": "Внешние пробелы у названия удаляйте.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "boundaries",
+    "stdin": " pen |4\n",
+    "cases": [
+      {
+        "label": "Обычный случай",
+        "input": " pen |4\n",
+        "output": "pen 004\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Пустые данные",
+        "input": "glue|0\n",
+        "output": "glue 000\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Точная граница",
+        "input": "tape|1000\n",
+        "output": "tape 1000\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.multifile-local.task-1",
+      "title": "Соедините готовые части",
+      "task": "Вызовите функции заготовки так, чтобы по записи название|количество получить название и количество шириной минимум три цифры.",
+      "hint": "У parse_record два возвращаемых значения.",
+      "hints": [
+        "У parse_record два возвращаемых значения.",
+        "report использует эти значения в том же порядке.",
+        "Печатайте результат вызова report."
+      ],
+      "criteria": [
+        "Для записи с пробелами имя очищается. `1000` остаётся широким количеством, без обрезки."
+      ],
+      "steps": [],
+      "input": "Одна корректная строка item|qty.",
+      "output": "Название и код количества через пробел.",
+      "constraints": "Внешние пробелы у названия удаляйте.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse_record(text):\n    name, amount = text.split('|')\n    return name.strip(), int(amount)\n\ndef report(name, amount):\n    return f'{name} {amount:03d}'\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": " pen |4\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": " pen |4\n",
+          "output": "pen 004\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "glue|0\n",
+          "output": "glue 000\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "tape|1000\n",
+          "output": "tape 1000\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-2",
+      "title": "Исправьте тип на стыке",
+      "task": "Устраните ошибку. Парсер должен возвращать целое количество, а отчёт выводить количество с дополнением нулями.",
+      "hint": "input даёт строку.",
+      "hints": [
+        "input даёт строку.",
+        "Для d требуется целое.",
+        "Верните правильный тип из parse_quantity."
+      ],
+      "criteria": [
+        "Число преобразуется до целочисленного форматирования, а пробелы вокруг входа не попадают в отчёт."
+      ],
+      "steps": [],
+      "input": "Строка quantity, неотрицательное целое.",
+      "output": "Строка Qty 05 для 5, с шириной минимум 2.",
+      "constraints": "Сохраните обе функции.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "def parse_quantity(text):\n    return text.strip()\n\ndef report(quantity):\n    return f'Qty {quantity:02d}'\n\nprint(report(parse_quantity(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "5\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "5\n",
+          "output": "Qty 05\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "42\n",
+          "output": "Qty 42\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": " 123 \n",
+          "output": "Qty 123\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-3",
+      "title": "Определите форму двух полей",
+      "task": "Разберите запись city|minutes. Для верной записи покажите название и часы:минуты. Для неверной — invalid.",
+      "hint": "Верните None у парсера, если запись неверна.",
+      "hints": [
+        "Верните None у парсера, если запись неверна.",
+        "Разделите подсчёт часов и форматирование.",
+        "Случай 60 означает 01:00."
+      ],
+      "criteria": [
+        "Отдельно проверяйте пустое имя, нечисловое время и правильный вывод для нулевого времени."
+      ],
+      "steps": [],
+      "input": "Одна строка, поля могут быть неверными.",
+      "output": "city HH:MM или invalid. Ширина HH и MM не меньше 2.",
+      "constraints": "Ровно два поля, непустое название после strip, целое число минут от 0 до 6000.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: parse one line, then format accepted data.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "boundaries",
+      "stdin": "Rome|61\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "Rome|61\n",
+          "output": "Rome 01:01\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": " St. Ives |0\n",
+          "output": "St. Ives 00:00\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "|70\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка отказа",
+          "input": "Paris|oops\n",
+          "output": "invalid\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.multifile-local.task-4",
+      "title": "Итоги двух партий",
+      "task": "Прочитайте две партии. Разбор возвращает количества. Отчёт печатает общий итог и название партии с большим объёмом, либо equal.",
+      "hint": "Выберите два независимых значения каждой партии.",
+      "hints": [
+        "Выберите два независимых значения каждой партии.",
+        "Сравните два количества, до выбора имени.",
+        "Сумма равных партий остаётся суммой."
+      ],
+      "criteria": [
+        "Сумма включает обе поставки; при равных количествах печатается equal, включая обе нулевые."
+      ],
+      "steps": [],
+      "input": "Четыре строки: имя и неотрицательное целое количество каждой партии.",
+      "output": "Сумма на первой строке и название или equal на второй.",
+      "constraints": "Имена непустые. Случай равенства проверяйте отдельно.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "north\n3\nsouth\n7\n",
+      "cases": [
+        {
+          "label": "Обычный случай",
+          "input": "north\n3\nsouth\n7\n",
+          "output": "10\nsouth\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Проверка переноса",
+          "input": "first\n12\nsecond\n1\n",
+          "output": "13\nfirst\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Точная граница",
+          "input": "north\n4\nsouth\n4\n",
+          "output": "8\nequal\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустые данные",
+          "input": "north\n0\nsouth\n0\n",
+          "output": "0\nequal\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "localWork": {
+    "title": "Локально. Импорт процедуры из соседнего файла",
+    "requirements": [
+      "Отдельная пустая папка и Python 3.",
+      "Оба файла рядом."
+    ],
+    "steps": [
+      "В report_parts.py запишите def pad(n): на первой строке и четыре пробела с return f'{n:03d}' на второй.",
+      "Сохраните показанный код как report_start.py и в этой папке выполните python report_start.py.",
+      "Замените 7 в вызове на 1200 и повторите."
+    ],
+    "source": "from report_parts import pad\n\nif __name__ == '__main__':\n    print(pad(7))",
+    "expected": "Первый вывод 007, второй 1200. Размер поля задаёт минимум."
+  }
+}

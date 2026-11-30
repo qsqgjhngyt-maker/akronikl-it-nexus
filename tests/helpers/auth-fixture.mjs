@@ -13,7 +13,7 @@ import {createAccountReadHandler,GATEWAY_ORIGIN,WORKER_ORIGIN} from '../../serve
 import {createEntryGateHandler,ENTRY_SHELL_URL} from '../../server-access/bff/entry-gate.mjs';
 import {createOAuthHandler} from '../../server-access/bff/oauth.mjs';
 import {createAccountControlHandler} from '../../server-access/bff/account-control.mjs';
-export async function fixture(frontend,{oauth=false,control=false,productionSchema=false,assistant=false,databaseFile=null}={}){
+export async function fixture(frontend,{oauth=false,control=false,productionSchema=false,assistant=false,databaseFile=null,readFrontend=()=>frontend}={}){
  const db=new DatabaseSync(databaseFile??':memory:');db.exec('PRAGMA foreign_keys=ON');
  const migrations=['cloudflare/nexus-sync-worker/migrations/0002_nexus_account_tokens.sql','cloudflare/nexus-sync-worker/migrations/0004_identity_v2_session_foundation.sql',...['0005_login_methods_registry','0006_account_lifecycle_hardening','0007_identity_owner_and_issuance_guards','0008_account_service_nonces','0009_passkeys','0010_feedback','0011_oauth_service'].map(x=>'server-access/migrations/'+x+'.sql')];
  if(control){migrations.unshift('cloudflare/nexus-sync-worker/migrations/0001_sync_team_foundation.sql');migrations.splice(2,0,'cloudflare/nexus-sync-worker/migrations/0003_d1_only_project_snapshots.sql');migrations.push('server-access/migrations/0012_alpha_administration.sql','server-access/migrations/0013_account_avatars.sql','server-access/migrations/0014_community_content.sql','server-access/migrations/0020_individual_trial_access.sql')}
@@ -40,7 +40,7 @@ export async function fixture(frontend,{oauth=false,control=false,productionSche
  const invitation='npi_'+'I'.repeat(43),sha=x=>createHash('sha256').update(x).digest('hex');
  const now=new Date().toISOString();db.prepare("INSERT OR IGNORE INTO account_subjects(id,display_name,status,created_at,updated_at) VALUES('synthetic-owner','Synthetic','active',?,?)").run(now,now);
  db.prepare("INSERT OR IGNORE INTO nexus_passkey_invites(token_hash,account_id,purpose,expires_at) VALUES(?,'synthetic-owner','bootstrap',?)").run(sha(invitation),new Date(Date.now()+600000).toISOString());
- const asset=path=>readFile(new URL(path,frontend));
+ const asset=path=>readFile(new URL(path,readFrontend()));
  const fetchImpl=async(url,options)=>{
   const target=new URL(url);
   if(oauth&&url==='https://oauth.yandex.ru/token'){

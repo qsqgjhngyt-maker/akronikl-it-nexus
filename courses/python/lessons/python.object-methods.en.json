@@ -1,0 +1,466 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m7-v1",
+  "id": "python.object-methods",
+  "courseId": "python",
+  "moduleId": "python.m7",
+  "course": "Python",
+  "module": "Objects and classes",
+  "locale": "en",
+  "title": "Methods, queries and state updates",
+  "goal": "Call a method on the intended instance and distinguish updates from state queries.",
+  "prerequisites": [
+    {
+      "text": "Store initial state in attributes through self.",
+      "lessonId": "python.constructor-self"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-bound-method",
+      "term": "Instance method",
+      "aliases": [
+        "method",
+        "self",
+        "query",
+        "метод"
+      ],
+      "definition": "Calling through an object passes it into self.",
+      "simple": "Calling through an object passes it into self.",
+      "purpose": "Call a method on the intended instance and distinguish updates from state queries.",
+      "conditions": "Track the return value and post-call fields separately.",
+      "form": "stock.add(3)",
+      "example": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+      "breakdown": [
+        "For stock.add(3), self is stock and amount is 3.",
+        "The second call starts at seven because the first saved it in the field."
+      ],
+      "observation": "7\n9",
+      "mistake": "If the next call sees the old count, look for an assignment to a local variable instead of self.count.",
+      "lessons": [
+        "python.object-methods"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "Method objects",
+        "url": "https://docs.python.org/3.12/tutorial/classes.html#method-objects"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "A method receives its instance first",
+      "paragraphs": [
+        "Calling bin.add(2) passes bin as self and 2 as amount. The object's state is already available to the method.",
+        "An updating method writes a new self.count. A query returns a value from current fields without assignment. Decide beforehand whether a call should make a change."
+      ]
+    },
+    {
+      "id": "update",
+      "title": "From a command to state",
+      "paragraphs": [
+        "Trace two method calls from a starting count of four."
+      ],
+      "code": {
+        "source": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+        "stdin": "",
+        "output": "7\n9\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "For stock.add(3), self is stock and amount is 3.",
+        "The second call starts at seven because the first saved it in the field.",
+        "When stock.add(3) runs, self refers to stock and amount is three. `self.count += amount` stores seven on the object. The next call starts from seven and stores nine, so the two observations differ."
+      ]
+    },
+    {
+      "id": "query",
+      "title": "A query that keeps the quantity intact",
+      "paragraphs": [
+        "Predict count after a seats_left query."
+      ],
+      "code": {
+        "source": "class Booking:\n    def __init__(self, count):\n        self.count = count\n\n    def seats_left(self, capacity):\n        return capacity - self.count\n\nentry = Booking(3)\nprint(entry.seats_left(8))\nprint(entry.count)\n",
+        "stdin": "",
+        "output": "5\n3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "seats_left computes and returns a number.",
+        "Nothing in the method writes self.count.",
+        "seats_left receives capacity eight, reads self.count of three and returns five. It never assigns the field. The following print still shows three, distinguishing a query from a state-changing operation."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If the next call sees the old count, look for an assignment to a local variable instead of self.count.",
+        "If print(stock.add(3)) shows None, the method updated state without returning a value. Print the field or call a query.",
+        "If the first result looks right but the second starts from the original count, a local variable or return may be the only place the new value went. Record the field before the call, the return, and the field afterward."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Separate an update and a query",
+      "paragraphs": [
+        "Add a Bin method total that returns self.count. Do two total calls alter the stored count?",
+        "Both calls return the same count and leave state intact."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What does self receive in left.add(5)?",
+      "feedback": "self refers to the object bound to left. The explicit 5 becomes amount. Writing self.count therefore changes left, not another instance.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "What does Bin(4).add(3) from the example return?",
+      "correct": 0,
+      "options": [
+        "None",
+        "7",
+        "3"
+      ],
+      "feedback": [
+        "The code has no value return.",
+        "7 is stored in count.",
+        "3 is the input amount."
+      ],
+      "recall": "update"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "How do you demonstrate that seats_left leaves count intact?",
+      "feedback": "With count=3, seats_left at capacity eight returns five. Read count directly afterward: it must still be three. Calling with a different capacity changes the query result without changing state.",
+      "recall": "query"
+    }
+  ],
+  "skill": {
+    "id": "python.object-methods-skill",
+    "prerequisites": [
+      "python.constructor-self"
+    ]
+  },
+  "teaching": {
+    "scene": "Receiving stock increases inventory. A report should only show the count. Reports become unreliable if they also change inventory.",
+    "predict": {
+      "prompt": "What does the first example print after add(2)?",
+      "answer": "9. The first call left the field at seven."
+    },
+    "syntax": {
+      "termId": "python-bound-method",
+      "form": "stock.add(3)",
+      "example": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        self.count += amount\n\nstock = Bin(4)\nstock.add(3)\nprint(stock.count)\nstock.add(2)\nprint(stock.count)\n",
+      "explanation": "Calling through an object passes it into self.",
+      "mistake": "If the next call sees the old count, look for an assignment to a local variable instead of self.count."
+    },
+    "practice": {
+      "strategy": "Make a before-and-after table for each method.",
+      "diagnosis": "Test both a query's result and a second call on the same state."
+    },
+    "apply": {
+      "prompt": "Add a Bin method total that returns self.count. Do two total calls alter the stored count?",
+      "answer": "Both calls return the same count and leave state intact."
+    },
+    "application": {
+      "prompt": "Add a Bin method total that returns self.count. Do two total calls alter the stored count?",
+      "answer": "Both calls return the same count and leave state intact.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.constructor-self",
+      "prompt": "Why does __init__ use self.count?",
+      "answer": "To make the stored value available to the object's methods."
+    },
+    "bridge": {
+      "lessonId": "python.object-composition",
+      "prompt": "Next build an object that holds other objects.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.object-methods.task-1",
+    "title": "Increase a stock count",
+    "task": "Add a shipment to the initial count with add and print the result.",
+    "hint": "Pass the shipment as an argument.",
+    "hints": [
+      "Pass the shipment as an argument.",
+      "Read the field after the call.",
+      "An increment of zero leaves the count intact."
+    ],
+    "criteria": [
+      "Adding a shipment changes the field on the existing object. A zero shipment preserves the initial value."
+    ],
+    "steps": [],
+    "input": "Two nonnegative integers on separate lines.",
+    "output": "Resulting count.",
+    "constraints": "Use the method to update count.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        pass\n\nstock = Bin(int(input()))\nstock.add(int(input()))\nprint(stock.count)\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "update",
+    "stdin": "4\n3\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "4\n3\n",
+        "output": "7\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "0\n5\n",
+        "output": "5\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Exact boundary",
+        "input": "9\n0\n",
+        "output": "9\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.object-methods.task-1",
+      "title": "Increase a stock count",
+      "task": "Add a shipment to the initial count with add and print the result.",
+      "hint": "Pass the shipment as an argument.",
+      "hints": [
+        "Pass the shipment as an argument.",
+        "Read the field after the call.",
+        "An increment of zero leaves the count intact."
+      ],
+      "criteria": [
+        "Adding a shipment changes the field on the existing object. A zero shipment preserves the initial value."
+      ],
+      "steps": [],
+      "input": "Two nonnegative integers on separate lines.",
+      "output": "Resulting count.",
+      "constraints": "Use the method to update count.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Bin:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        pass\n\nstock = Bin(int(input()))\nstock.add(int(input()))\nprint(stock.count)\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "update",
+      "stdin": "4\n3\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n3\n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n5\n",
+          "output": "5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "9\n0\n",
+          "output": "9\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-2",
+      "title": "Repair two additions",
+      "task": "Fix the method so both updates persist. Print the count after each call.",
+      "hint": "The return value is already computed.",
+      "hints": [
+        "The return value is already computed.",
+        "Persist the new value in the object.",
+        "Start the second call from the first result."
+      ],
+      "criteria": [
+        "For 4, 3, 2 successive counts are seven and nine. The second call uses the updated state."
+      ],
+      "steps": [],
+      "input": "Initial count and two additions, one integer per line.",
+      "output": "Two results on separate lines.",
+      "constraints": "Additions are nonnegative.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Counter:\n    def __init__(self, count):\n        self.count = count\n\n    def add(self, amount):\n        return self.count + amount\n\ncounter = Counter(int(input()))\nprint(counter.add(int(input())))\nprint(counter.add(int(input())))\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "4\n3\n2\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "4\n3\n2\n",
+          "output": "7\n9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n0\n5\n",
+          "output": "0\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "12\n2\n0\n",
+          "output": "14\n14\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-3",
+      "title": "Query available seats twice",
+      "task": "Given booked seats and two capacities, print the available seats for each layout, then the booked count.",
+      "hint": "The method takes capacity without storing it.",
+      "hints": [
+        "The method takes capacity without storing it.",
+        "Return the difference.",
+        "Print the stored field at the end."
+      ],
+      "criteria": [
+        "The query returns two capacity-dependent values followed by the unchanged booked count."
+      ],
+      "steps": [],
+      "input": "Three nonnegative integers, one per line: booked and two capacities at least as large.",
+      "output": "Three numbers on separate lines.",
+      "constraints": "Preserve Booking state.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "class Booking:\n    def __init__(self, count):\n        self.count = count\n\n    def seats_left(self, capacity):\n        pass\n\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "query",
+      "stdin": "3\n8\n9\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "3\n8\n9\n",
+          "output": "5\n6\n3\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Exact boundary",
+          "input": "5\n5\n8\n",
+          "output": "0\n3\n5\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n0\n0\n",
+          "output": "0\n0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.object-methods.task-4",
+      "title": "Add time to one account",
+      "task": "Create two minute accounts. Use a choice of 1 or 2 to update one, then query both totals.",
+      "hint": "Use a separate object for each account.",
+      "hints": [
+        "Use a separate object for each account.",
+        "Call the updating method only on the chosen object.",
+        "Test both choices and a zero update."
+      ],
+      "criteria": [
+        "Updating one account leaves the other alone. Print both in the original order regardless of the chosen account."
+      ],
+      "steps": [],
+      "input": "Two initial counts, account number and increment, one integer per line.",
+      "output": "Two space-separated totals in input order.",
+      "constraints": "Initial values and increment are nonnegative.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO: define a minute account.\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "transfer",
+      "stdin": "7\n9\n1\n4\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "7\n9\n1\n4\n",
+          "output": "11 9\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "7\n9\n2\n4\n",
+          "output": "7 13\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n4\n2\n0\n",
+          "output": "0 4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

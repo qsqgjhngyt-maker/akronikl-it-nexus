@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": "python-quality-02-m5-v1",
+  "id": "python.unicode-codepoints",
+  "courseId": "python",
+  "moduleId": "python.m5",
+  "course": "Python",
+  "module": "Text records and formats",
+  "locale": "en",
+  "title": "Characters, code points and UTF-8",
+  "goal": "Distinguish string length from byte size. Check if a label fits a byte-limited field.",
+  "prerequisites": [
+    {
+      "text": "Separate input from the validation rule.",
+      "lessonId": "python.decomposition"
+    }
+  ],
+  "terms": [
+    {
+      "id": "python-utf8-length",
+      "term": "UTF-8 byte length",
+      "aliases": [
+        "encode",
+        "decode",
+        "UTF-8",
+        "Unicode",
+        "len"
+      ],
+      "definition": "len counts code points in a string and bytes after encode.",
+      "simple": "len counts code points in a string and bytes after encode.",
+      "purpose": "Distinguish string length from byte size. Check if a label fits a byte-limited field.",
+      "conditions": "Use the same encoding for decode.",
+      "form": "len(text.encode('utf-8'))",
+      "example": "for label in ('Tool', 'Мяч', '🧰'):\n    print(len(label), len(label.encode('utf-8')))\n",
+      "breakdown": [
+        "Each ASCII letter takes one byte.",
+        "М, я and ч take two bytes each. 🧰 takes four."
+      ],
+      "observation": "4 4\n3 6\n1 4",
+      "mistake": "If a check allows “Мяч” in a four-byte field, print both lengths with their units.",
+      "lessons": [
+        "python.unicode-codepoints"
+      ],
+      "category": "Python",
+      "source": {
+        "section": "str.encode",
+        "url": "https://docs.python.org/3.12/library/stdtypes.html#str.encode"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "idea",
+      "title": "Which unit does the limit use?",
+      "paragraphs": [
+        "A str is a sequence of Unicode code points. len counts those positions. One visible letter can take more than one position, such as e followed by a combining accent.",
+        "UTF-8 assigns bytes to code points. encode('utf-8') produces bytes, so len counts bytes. Encode the full label before applying the printer limit."
+      ]
+    },
+    {
+      "id": "measure",
+      "title": "Three strings of different sizes",
+      "paragraphs": [
+        "Watch the type of the value passed to len."
+      ],
+      "code": {
+        "source": "for label in ('Tool', 'Мяч', '🧰'):\n    print(len(label), len(label.encode('utf-8')))\n",
+        "stdin": "",
+        "output": "4 4\n3 6\n1 4\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Each ASCII letter takes one byte.",
+        "М, я and ч take two bytes each. 🧰 takes four.",
+        "Each loop leaves label as a string. The first len counts code points: «Мяч» has three. encode creates a separate byte sequence: each of those letters takes two UTF-8 bytes, so the second len returns six. 🧰 has one code point and four bytes."
+      ],
+      "trace": [
+        [
+          "1",
+          "'Tool'",
+          "4 4",
+          "Four single-byte letters."
+        ],
+        [
+          "2",
+          "'Мяч'",
+          "3 6",
+          "Three two-byte letters."
+        ]
+      ]
+    },
+    {
+      "id": "composed",
+      "title": "One letter that looks the same",
+      "paragraphs": [
+        "Compare a precomposed letter with one followed by a combining accent."
+      ],
+      "code": {
+        "source": "left = 'é'\nright = 'e\\u0301'\nprint(left == right)\nprint(len(left), len(right))\nprint(len(left.encode('utf-8')), len(right.encode('utf-8')))\n",
+        "stdin": "",
+        "output": "False\n1 2\n2 3\n",
+        "stderr": "",
+        "exitCode": 0,
+        "language": "python"
+      },
+      "steps": [
+        "Equality compares the underlying sequences. The accent code point adds a separate position.",
+        "Account for both pairs of numbers after False. The precomposed é is U+00E9. The other string contains U+0065 and the accent U+0301, so the code-point lengths are one and two, and the UTF-8 byte lengths are two and three. Equal appearance does not change either sequence."
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Why the result differs",
+      "paragraphs": [
+        "If a check allows “Мяч” in a four-byte field, print both lengths with their units.",
+        "Do not trim raw bytes blindly. A slice can split a multi-byte sequence and cause UnicodeDecodeError.",
+        "If 🧰 yields overflow at limit four, record both measurements. Its four bytes exercise the inclusive boundary. «Мяч» at limit three distinguishes byte count from code-point count."
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Test two limits",
+      "paragraphs": [
+        "Replace Tool with “Aя”. Does the label fit a limit of two or three bytes?",
+        "A uses one byte and я uses two. A limit of two rejects it and a limit of three accepts it."
+      ]
+    }
+  ],
+  "selfcheck": [
+    {
+      "id": "recall",
+      "kind": "explain",
+      "prompt": "What input catches < in place of <=?",
+      "feedback": "Use exactly four bytes with a limit of four.",
+      "recall": "idea"
+    },
+    {
+      "id": "predict",
+      "kind": "choice",
+      "prompt": "How many UTF-8 bytes does 'Aя' take?",
+      "correct": 1,
+      "options": [
+        "2",
+        "3",
+        "4"
+      ],
+      "feedback": [
+        "That is the code point count.",
+        "A uses one byte and я uses two.",
+        "Check each position separately."
+      ],
+      "recall": "measure"
+    },
+    {
+      "id": "explain",
+      "kind": "explain",
+      "prompt": "Why can visually identical letters fail an == comparison?",
+      "feedback": "Equality compares the sequence of code points. U+00E9 differs from the sequence U+0065 U+0301 even when the display looks identical. If the contract treats them as equivalent, first choose a normalization rule to apply to both inputs.",
+      "recall": "composed"
+    }
+  ],
+  "skill": {
+    "id": "python.unicode-codepoints-skill",
+    "prerequisites": [
+      "python.decomposition"
+    ]
+  },
+  "teaching": {
+    "scene": "A label printer accepts up to four UTF-8 bytes. “Маяк” looks short, yet the printer rejects it. Identify what the program counts.",
+    "predict": {
+      "prompt": "Which string occupies one str position and as many bytes as Tool?",
+      "answer": "🧰 is one code point and four bytes, the size of Tool."
+    },
+    "syntax": {
+      "termId": "python-utf8-length",
+      "form": "len(text.encode('utf-8'))",
+      "example": "for label in ('Tool', 'Мяч', '🧰'):\n    print(len(label), len(label.encode('utf-8')))\n",
+      "explanation": "len counts code points in a string and bytes after encode.",
+      "mistake": "If a check allows “Мяч” in a four-byte field, print both lengths with their units."
+    },
+    "practice": {
+      "strategy": "Compare ASCII, Cyrillic and an empty line.",
+      "diagnosis": "Add an exact-limit case to distinguish < from <=."
+    },
+    "apply": {
+      "prompt": "Replace Tool with “Aя”. Does the label fit a limit of two or three bytes?",
+      "answer": "A uses one byte and я uses two. A limit of two rejects it and a limit of three accepts it."
+    },
+    "application": {
+      "prompt": "Replace Tool with “Aя”. Does the label fit a limit of two or three bytes?",
+      "answer": "A uses one byte and я uses two. A limit of two rejects it and a limit of three accepts it.",
+      "sectionId": "transfer"
+    },
+    "recall": {
+      "lessonId": "python.decomposition",
+      "prompt": "How can you test a rule without interactive input?",
+      "answer": "Pass a chosen argument to the function and compare the result with a recorded expectation."
+    },
+    "bridge": {
+      "lessonId": "python.line-separators",
+      "prompt": "Next separate the label content from its line ending.",
+      "stage": "explanation",
+      "sectionId": "idea"
+    }
+  },
+  "practice": {
+    "id": "python.unicode-codepoints.task-1",
+    "title": "Two label lengths",
+    "task": "Read a label and print the code point count and UTF-8 byte size on separate lines.",
+    "hint": "Measure the value returned by input().",
+    "hints": [
+      "Measure the value returned by input().",
+      "Encode it for the second measurement.",
+      "For “Я” the lengths are 1 and 2."
+    ],
+    "criteria": [
+      "For «Мяч» the separate counts are three code points and six bytes. Both counts are zero for an empty label."
+    ],
+    "steps": [],
+    "input": "One possibly empty line.",
+    "output": "Two integers on separate lines.",
+    "constraints": "Preserve outside spaces.",
+    "kind": "python-console",
+    "files": [
+      {
+        "path": "main.py",
+        "content": "label = input()\nprint(len(label))\n# TODO\n"
+      }
+    ],
+    "metadata": {
+      "entryFile": "main.py",
+      "languageId": "python"
+    },
+    "returnAnchor": "measure",
+    "stdin": "Мяч\n",
+    "cases": [
+      {
+        "label": "Typical case",
+        "input": "Мяч\n",
+        "output": "3\n6\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Empty data",
+        "input": "\n",
+        "output": "0\n0\n",
+        "stderr": "",
+        "exitCode": 0
+      },
+      {
+        "label": "Additional check",
+        "input": "A я\n",
+        "output": "3\n4\n",
+        "stderr": "",
+        "exitCode": 0
+      }
+    ]
+  },
+  "practices": [
+    {
+      "id": "python.unicode-codepoints.task-1",
+      "title": "Two label lengths",
+      "task": "Read a label and print the code point count and UTF-8 byte size on separate lines.",
+      "hint": "Measure the value returned by input().",
+      "hints": [
+        "Measure the value returned by input().",
+        "Encode it for the second measurement.",
+        "For “Я” the lengths are 1 and 2."
+      ],
+      "criteria": [
+        "For «Мяч» the separate counts are three code points and six bytes. Both counts are zero for an empty label."
+      ],
+      "steps": [],
+      "input": "One possibly empty line.",
+      "output": "Two integers on separate lines.",
+      "constraints": "Preserve outside spaces.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "label = input()\nprint(len(label))\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "measure",
+      "stdin": "Мяч\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "Мяч\n",
+          "output": "3\n6\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n",
+          "output": "0\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "A я\n",
+          "output": "3\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.unicode-codepoints.task-2",
+      "title": "Repair the size check",
+      "task": "Repair the starter. Print fits when the label occupies at most the byte limit, otherwise overflow.",
+      "hint": "Identify the starter's units.",
+      "hints": [
+        "Identify the starter's units.",
+        "Cyrillic distinguishes positions and bytes.",
+        "Apply <= to the byte size."
+      ],
+      "criteria": [
+        "A label exactly at the byte limit fits; one that exceeds that byte limit overflows."
+      ],
+      "steps": [],
+      "input": "An integer 0–40 followed by the label line.",
+      "output": "A single fits or overflow line.",
+      "constraints": "Allow exact equality.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "limit = int(input())\nlabel = input()\nprint('fits' if len(label) < limit else 'overflow')\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "diagnostics",
+      "stdin": "4\n🧰\n",
+      "cases": [
+        {
+          "label": "Exact boundary",
+          "input": "4\n🧰\n",
+          "output": "fits\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Rejection case",
+          "input": "3\nМяч\n",
+          "output": "overflow\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "0\n\n",
+          "output": "fits\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.unicode-codepoints.task-3",
+      "title": "Pack two labels",
+      "task": "Join two labels with one | separator. Print the byte size of the result.",
+      "hint": "Write the assembled string.",
+      "hints": [
+        "Write the assembled string.",
+        "A single | uses one byte.",
+        "If both labels are empty, | remains."
+      ],
+      "criteria": [
+        "The single separator counts even when both labels are empty. For nonempty inputs, measure the complete joined text."
+      ],
+      "steps": [],
+      "input": "Two lines, either may be empty.",
+      "output": "One nonnegative integer.",
+      "constraints": "Include the separator and meaningful spaces.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "left = input()\nright = input()\n# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "idea",
+      "stdin": "A\nЯ\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "A\nЯ\n",
+          "output": "4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Empty data",
+          "input": "\n\n",
+          "output": "1\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "é\n🧰\n",
+          "output": "7\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "python.unicode-codepoints.task-4",
+      "title": "Compare both lengths",
+      "task": "Print same when byte count equals code point count or larger when there are more bytes. Then print the difference.",
+      "hint": "Store the two measurements under separate names.",
+      "hints": [
+        "Store the two measurements under separate names.",
+        "Subtract the code point count from the byte count.",
+        "Compare é with e followed by a combining accent."
+      ],
+      "criteria": [
+        "The status describes the relation between the two counts. The second line reports the excess in bytes or 0."
+      ],
+      "steps": [],
+      "input": "One line with letters, spaces or emoji.",
+      "output": "A label and the difference on separate lines.",
+      "constraints": "Compare the complete original line.",
+      "kind": "python-console",
+      "files": [
+        {
+          "path": "main.py",
+          "content": "# TODO\n"
+        }
+      ],
+      "metadata": {
+        "entryFile": "main.py",
+        "languageId": "python"
+      },
+      "returnAnchor": "composed",
+      "stdin": "tool\n",
+      "cases": [
+        {
+          "label": "Typical case",
+          "input": "tool\n",
+          "output": "same\n0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Transfer case",
+          "input": "Aя🧰\n",
+          "output": "larger\n4\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Additional check",
+          "input": "é\n",
+          "output": "larger\n1\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ]
+    }
+  ]
+}

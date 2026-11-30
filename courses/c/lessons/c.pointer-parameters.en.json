@@ -41,14 +41,16 @@
       "paragraphs": [
         "A function must order two measurement limits. Pass the addresses of the existing objects, so the results go into the caller’s variables.",
         "C passes each argument by value. Here the copied value is an address, so a and &low point to the same low object. Changing the parameter a itself would change only its local copy of the address.",
-        "Establish pointer validity before reading or writing. In the example the addresses come from two live int objects, and the function also rejects NULL."
+        "Establish pointer validity before reading or writing. In the example the addresses come from two live int objects, and the function also rejects NULL.",
+        "Parameters a and b receive copies of addresses. Draw their arrows to low and high. Reassigning a would only move an arrow inside the function. Assigning to *a changes the caller's low. Swapping requires this second kind of action, and the original low value must be saved in time."
       ]
     },
     {
       "id": "example",
       "title": "Swap 9 and 4",
       "paragraphs": [
-        "Save the first value separately, then trace the assignments in their execution order."
+        "Save the first value separately, then trace the assignments in their execution order.",
+        "Before the first write, fill three cells: low, high and saved. Then update one cell at a time. As long as saved holds the old low value, that number remains available even after low loses it."
       ],
       "steps": [
         "The swap call passes the addresses of low and high. The check accepts both live objects.",
@@ -85,6 +87,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Why a swap saves the old value",
+      "paragraphs": [
+        "Before swap, the object at &low contains 9 and the object at &high contains 4. The function receives copies of the addresses and accesses the same objects through *a and *b.",
+        "Store 9 in a separate int saved. After *a = *b both original objects contain 4. The final write uses the saved 9 and produces 4 9.",
+        "Saving the first address leaves you reading 4 after the first write. The pointer still refers to the same object, whose content has changed.",
+        "The task reports 1, 0, or −1 as well as maintaining the order. Cover equal values, reverse order, and NULL. If both pointers refer to the same valid int, it is already ordered and returns 0."
+      ]
     },
     {
       "id": "diagnostics",
@@ -288,6 +300,33 @@
     ],
     "exercises": [
       {
+        "title": "Trace the swap step by step",
+        "task": "With 9 and 4, record the saved value and each object’s value after each write in swap.",
+        "hints": [
+          "The two original objects belong to the caller.",
+          "saved retains the old number 9."
+        ],
+        "answer": "saved = 9. After the first write: 4 and 4. After the second: 4 and 9."
+      },
+      {
+        "title": "Preserve the value before overwrite",
+        "task": "The starter uses int *saved = low. Check inputs 8 and 2. Save the value instead and adjust the final write.",
+        "hints": [
+          "Read through low before overwriting its target.",
+          "Use the saved integer itself for the final write."
+        ],
+        "answer": "The starter gives 2 2 1. With int saved = *low and *high = saved, it prints 2 8 1."
+      },
+      {
+        "title": "Flags for three paths",
+        "task": "Design tests for 3 and 3, 5 and 1, and a separate call to normalize(NULL, &limit).",
+        "hints": [
+          "Equal numbers are already ordered.",
+          "Check NULL before accessing objects."
+        ],
+        "answer": "The outputs are 3 3 0 and 1 5 1. The separate call returns −1 and preserves limit."
+      },
+      {
         "title": "Independent transfer",
         "task": "Save a copy of your corrected main.c in a separate text file. In the editor, replace the second argument of normalize with &low for one run. With input 8 and 2, explain both numbers and the returned indicator. Restore your saved code.",
         "criteria": [
@@ -303,5 +342,29 @@
       "c.read-write-through-pointer",
       "c.parameter-value-return"
     ]
+  },
+  "teaching": {
+    "scene": "Two thermostat limits are reversed. Trace the swap so the original first number is still available after the first write.",
+    "predict": {
+      "prompt": "Before swap, low and high are 9 and 4. What does each object hold immediately after *a = *b? What does saved hold at that point?",
+      "answer": "Both objects temporarily hold 4. saved preserved 9 before the write to low. The last assignment takes 9 from saved and writes it to high."
+    },
+    "apply": {
+      "prompt": "Two distinct objects hold 7 and 7. Trace normalize with their addresses. Then set the second object to 6 and call the function again. Give the final pair and the flag for each call.",
+      "answer": "The first call finds an acceptable order and leaves 7 7 with flag 0. After the second object becomes 6, the function saves the first value, exchanges the two and gives 6 7 with flag 1."
+    },
+    "practice": {
+      "strategy": "Take two different numbers in reverse order and write down the actual values after each operation. Repeat with equal numbers and explain why the second case does not need any write.",
+      "diagnosis": "If both cells are equal after the swap, find the moment the old first number disappeared from both cells. The saved quantity must be a number at that point. What does the saved address point to if you copied an address instead?"
+    },
+    "syntax": {
+      "termId": "temporary",
+      "form": "int saved = *first;\n*first = *second;\n*second = saved;",
+      "example": "int low = 9;\nint high = 4;\nswap(&low, &high);",
+      "explanation": "A separate int preserves the earlier value. A pointer parameter receives a copy of the address, so access through it reaches the caller's object.",
+      "mistake": "int *saved = first creates another path to the same object. After a write through first, a read through saved sees the updated value.",
+      "application": "For a function changing caller-owned objects, specify how it handles NULL and matching addresses, the write sequence, and the meaning of the returned value."
+    },
+    "focus": "    if (a == NULL || b == NULL) {\n        return;\n    }\n    int saved = *a;\n    *a = *b;\n    *b = saved;"
   }
 }

@@ -35,7 +35,8 @@
       "paragraphs": [
         "Every trip needs its own total. If it survives between calls, the next calculation accidentally inherits an earlier result.",
         "Scope concerns the source, while lifetime concerns execution. Local static retains a value across calls without widening name visibility.",
-        "On a function declaration, static gives the name internal linkage: it can name this function within the source file. Local static on minutes gives the object a lifetime that spans the entire program."
+        "On a function declaration, static gives the name internal linkage: it can name this function within the source file. Local static on minutes gives the object a lifetime that spans the entire program.",
+        "Scope tells you where you can name a variable. Lifetime tells you when its value is stored. Separate trips test whether the accumulator carries over between calls."
       ]
     },
     {
@@ -79,6 +80,16 @@
       ]
     },
     {
+      "id": "execution-reasoning",
+      "title": "The name boundary and the object’s lifetime",
+      "paragraphs": [
+        "In the worked block, step = 2 is usable only inside the braces. It changes total from 8 to 10. Outside, total is still alive and the later step = 7 declares a distinct object.",
+        "Trace two layers: the source locations where the name is visible and the execution points where an object gains and keeps its value. Reused spelling does not imply shared state.",
+        "Two trips with two stops yield 6 and 6 in trip_minutes. This detects a mistakenly static accumulator: it would retain 6 and add another 6 on the second call.",
+        "An ordinary local and a block-scope static share the rule for name visibility. The ordinary object is initialised on each call. The static object lasts for the whole program even though its name remains local."
+      ]
+    },
+    {
       "id": "diagnostics",
       "title": "Diagnostics",
       "paragraphs": [
@@ -90,7 +101,8 @@
       "id": "transfer",
       "title": "Transfer to practice",
       "paragraphs": [
-        "Equal trips should take equal time. An ordinary local accumulator starts at zero on each call. A returned number can be stored after the function exits."
+        "Equal trips should take equal time. An ordinary local accumulator starts at zero on each call. A returned number can be stored after the function exits.",
+        "Draw the name's boundaries separately from the execution timeline. In both versions the name minutes is local. In the trace, the second call either gets a new object initialized to zero or updates the same object again. The difference is lifetime, regardless of the spelling of the name."
       ]
     }
   ],
@@ -258,6 +270,33 @@
     ],
     "exercises": [
       {
+        "title": "Mark two boundaries",
+        "hints": [
+          "step and total are distinct objects.",
+          "The assignment happens before the closing brace."
+        ],
+        "answer": "step leaves scope at the brace. The outer total already holds 10 and can be printed after step is gone.",
+        "task": "Identify the brace after which the inner step is unavailable. Explain how its addition still affects the output."
+      },
+      {
+        "title": "Repeat and empty trip",
+        "hints": [
+          "The first trip accrues 9 minutes.",
+          "A zero-stop loop adds nothing."
+        ],
+        "answer": "An ordinary local gives 9 0 and the second call starts from 0. A static object starts from 9 and incorrectly yields 9 9.",
+        "task": "In one run, use trips of 3 stops and then 0 stops. Compare the initial value of the second call with a static and with an ordinary local."
+      },
+      {
+        "title": "Reverse the trips",
+        "hints": [
+          "Compute 2 * 3 and 5 * 3 first.",
+          "Reversing inputs should only reverse the pair."
+        ],
+        "answer": "Expect 6 15 and 15 6. Each value follows its own input, while carryover would change the values.",
+        "task": "Predict trips of 2 and 5 stops, then reverse them. What observation is stronger evidence for independence than one output?"
+      },
+      {
         "title": "Independent transfer",
         "task": "Show the starting and ending totals for trips of 2 and 4 stops before and after the fix.",
         "criteria": [
@@ -272,5 +311,29 @@
     "prerequisites": [
       "c.parameter-value-return"
     ]
+  },
+  "teaching": {
+    "scene": "A route needs a temporary adjustment on its first segment. The overall total survives the segment, while the temporary name can be declared again. Check which variable is visible at each point.",
+    "predict": {
+      "prompt": "total starts at 8. The inner block declares step = 2, and code after it declares step = 7. Which two values are available to printf?",
+      "answer": "The inner step adds 2 to total and goes out of scope at the closing brace. The later step is 7. The printed pair is 10 7."
+    },
+    "apply": {
+      "prompt": "Compare two trips with 3 and 1 stops in the same run. What happens with an ordinary local minutes and with minutes retained between calls? Name the observation that distinguishes the two versions.",
+      "answer": "With an ordinary local accumulator each call starts at 0, so the output is 9 3. If the accumulator incorrectly persists, the second call starts at 9 and the output is 9 12. The first number matches, so check the second."
+    },
+    "practice": {
+      "strategy": "Decide which data belongs to one call of trip_minutes. Trace the starting value of each sum and try two identical routes in the same run.",
+      "diagnosis": "If two routes of two stops give 6 12, the second calculation likely inherited the first total. Inspect the lifetime of the variable that holds the minutes."
+    },
+    "syntax": {
+      "termId": "scope",
+      "form": "int total = 8;\n{\n    int step = 2;\n    total += step;\n}\nint step = 7;",
+      "example": "int total = 1;\n{\n    int step = 4;\n    total += step;\n}\nint step = 9;",
+      "explanation": "The inner declaration is visible from its declaration through the end of the block. An outer variable can keep a value assigned by that block.",
+      "mistake": "A local `static` name retains its block scope, and its stored value persists between calls. Independent calculations depend on both properties.",
+      "application": "Use an ordinary local accumulator for independent calls whose result should depend only on their current arguments."
+    },
+    "focus": "int main(void)\n{\n    int total = 8;\n    {\n        int step = 2;\n        total += step;\n    }\n    int step = 7;\n    printf(\"%d %d\\n\", total, step);\n    return 0;\n}"
   }
 }

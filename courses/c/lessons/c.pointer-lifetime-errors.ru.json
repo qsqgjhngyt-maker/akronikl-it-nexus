@@ -41,14 +41,16 @@
       "paragraphs": [
         "Внутренний блок получает показание. За его пределами понадобится само число. Скопируйте показание в переменную внешнего блока, пока исходный объект жив.",
         "Адрес и значение имеют разное время применения. Указатель на локальный объект внутреннего блока пригоден для доступа только в допустимый период. Копия целого в saved живёт столько же, сколько saved.",
-        "По той же модели функция может принять от вызывающего кода int *out. Во время вызова адрес &sample указывает на живой объект. Функция копирует значение туда после успешного чтения."
+        "По той же модели функция может принять от вызывающего кода int *out. Во время вызова адрес &sample указывает на живой объект. Функция копирует значение туда после успешного чтения.",
+        "Для временного датчика отметьте на схеме вход во внутренний блок, запись результата и выход из блока. Адрес датчика полезен, пока объект существует. Если число нужно позже, перенесите само число в переменную, созданную снаружи. Так у результата будет своё время жизни."
       ]
     },
     {
       "id": "example",
       "title": "Число 9 переживает внутренний блок",
       "paragraphs": [
-        "Слева от присваивания находится объект внешнего блока. Справа код читает sensor, пока его блок ещё выполняется."
+        "Слева от присваивания находится объект внешнего блока. Справа код читает sensor, пока его блок ещё выполняется.",
+        "В функции чтения примените эту модель к двум объектам. Локальное число нужно для проверки. Объект вызывающего кода нужен для результата. Договор соединяет их единственным копированием после успеха."
       ],
       "steps": [
         "main объявляет saved во внешнем блоке. Во внутреннем блоке создаётся sensor со значением 9.",
@@ -80,6 +82,16 @@
         "stderr": "",
         "exitCode": 0
       }
+    },
+    {
+      "id": "execution-reasoning",
+      "title": "Храним значение до завершения жизни объекта",
+      "paragraphs": [
+        "Во внутреннем блоке sensor существует и current хранит его адрес. Присваивание saved = *current копирует 9 во внешний объект saved. Эта копия имеет собственное место хранения.",
+        "При закрытии фигурных скобок заканчивается время жизни sensor. Адрес локального объекта перестаёт быть пригодным для доступа к нему. Уже сохранённый int остаётся доступным там, где существует saved.",
+        "Функция read_sample читает в своё temporary и лишь при успешном результате записывает число в живой объект caller через *out. После возврата временная переменная исчезает, но число в caller остаётся.",
+        "Неверный ввод не проходит до записи. Контрольная программа отдельно сравнивает оставшееся число с исходным 17; строка invalid changed помогает заметить плохую реализацию даже при корректной обработке формата."
+      ]
     },
     {
       "id": "diagnostics",
@@ -290,6 +302,33 @@
     ],
     "exercises": [
       {
+        "title": "Разметьте время жизни",
+        "task": "Отметьте в разобранном примере, где sensor, current и saved существуют в момент чтения 9 и где доступен только saved.",
+        "hints": [
+          "Два объявления принадлежат внутреннему блоку.",
+          "saved объявлен перед открытием внутренних скобок."
+        ],
+        "answer": "Все три живы при saved = *current. После закрытия блока остаётся saved со значением 9."
+      },
+      {
+        "title": "Добавьте одну безопасную запись",
+        "task": "На корректном числе 12 заготовка сообщает успех, но печатает 17. Исправьте только успешный путь, затем проверьте 12 и 12x.",
+        "hints": [
+          "Число считывается в temporary.",
+          "Отказы должны произойти до записи через out."
+        ],
+        "answer": "Перед return 1 добавьте *out = temporary. После правки 12 даёт 12, а 12x даёт только invalid и сохраняет 17."
+      },
+      {
+        "title": "Как перенести значение",
+        "task": "Другой разработчик хочет вернуть &temporary вместо использования *out. Объясните альтернативы для функции, которая должна возвращать ещё и статус.",
+        "hints": [
+          "Время жизни temporary заканчивается при возврате.",
+          "Статус можно оставить возвращаемым числом."
+        ],
+        "answer": "Верните числовой статус и скопируйте результат по указателю на живой объект вызывающего при успехе. При желании функция может возвращать структуру со статусом и числом по значению."
+      },
+      {
         "title": "Самостоятельный перенос",
         "task": "Сохраните копию исправленного main.c в отдельный текстовый файл. Измените INITIAL_SAMPLE на -8, проверьте отдельно -9x и -9. Объясните, почему после отказа проверка сверяет прежнее значение. Затем восстановите сохранённый вариант.",
         "criteria": [
@@ -297,7 +336,138 @@
           "Код не хранит адрес temporary и никогда не использует его после возврата."
         ]
       }
-    ]
+    ],
+    "lab": {
+      "title": "Лабораторная модуля · безопасное обновление панели",
+      "goal": "Выберите один из двух счётчиков по адресу. Обновляйте его только после чтения допустимого числа и сохраняйте прежние значения при отказе.",
+      "steps": [
+        "Откройте отдельную работу лабораторной в Code Studio. Начальная панель содержит 17 и 23 в двух элементах массива. Ввод и итог лабораторной отличаются от обычного задания урока.",
+        "Запишите договор первой строки. Режим 0 означает отсутствие выбранного счётчика и печатает absent 17 23 без чтения значения. Режимы 1 и 2 требуют отдельной строки с целым от −99 до 99 и выбирают соответственно первый или второй счётчик.",
+        "Проверьте указатель перед чтением. Для допустимого указателя прочтите значение в локальный temporary. В заготовке добавьте единственную запись в выбранную ячейку только после успешного разбора.",
+        "На двух отдельных запусках подайте 1 и 8, затем 2 и 8. Проследите выбранный адрес и обе ячейки. Повторите для 2 и 8x. При отказе обе исходные ячейки должны сохраниться.",
+        "В отдельной копии проверьте ошибку выбора со входом 2 и 8: временно направьте обе ветки на первый счётчик. Объясните, как проверка обеих ячеек обнаруживает дефект. Верните верный выбор."
+      ],
+      "evidence": [
+        "Исходник лабораторной и таблица из трёх столбцов: вход, ожидаемый stdout, полученный stdout.",
+        "В таблице есть оба режима, отсутствующий счётчик, ошибочный ввод и нижняя граница.",
+        "Краткая схема двух адресов и место, где temporary копируется в объект вызывающего."
+      ],
+      "check": "Режимы 1 и 2 со значением 8 дают updated 8 23 и updated 17 8. Режим 0 даёт absent 17 23. Неверный или отсутствующий требуемый ввод даёт invalid 17 23.",
+      "criteria": [
+        "При допустимом вводе одна строка updated, одно число для первой ячейки, одно для второй. Разделите части одиночными пробелами.",
+        "Режим 0 даёт absent 17 23. Неверный режим, отсутствующий режим или неверное значение выбранного счётчика дают invalid 17 23.",
+        "Лишние строки не используются. Выходной указатель никогда не получает адрес локального temporary."
+      ],
+      "hint": "mode−1 выбирает ячейку после проверки режима. Пишите *out = temporary только после READ_OK.",
+      "metadata": {
+        "entryFile": "main.c",
+        "languageId": "c",
+        "standard": "C17"
+      },
+      "files": [
+        {
+          "path": "main.c",
+          "content": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int read_sample(int *out)\n{\n    if (out == NULL) {\n        return 0;\n    }\n    int temporary;\n    if (read_integer(-99, 99, &temporary) != READ_OK) {\n        return 0;\n    }\n    /* TODO: copy the validated number to the caller-owned slot. */\n    return 1;\n}\n\nint main(void)\n{\n    int readings[] = {17, 23};\n    int mode;\n    if (read_integer(0, 2, &mode) != READ_OK) {\n        printf(\"invalid %d %d\\n\", readings[0], readings[1]);\n        return 0;\n    }\n\n    int *selected = mode == 0 ? NULL : readings + (mode - 1);\n    int updated = read_sample(selected);\n    const char *status;\n    if (mode == 0) {\n        status = \"absent\";\n    } else if (updated) {\n        status = \"updated\";\n    } else {\n        status = \"invalid\";\n    }\n    printf(\"%s %d %d\\n\", status, readings[0], readings[1]);\n    return 0;\n}\n"
+        }
+      ],
+      "stdin": "1\n8\n",
+      "cases": [
+        {
+          "label": "Первый счётчик",
+          "input": "1\n8\n",
+          "output": "updated 8 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Второй счётчик",
+          "input": "2\n8\n",
+          "output": "updated 17 8\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Счётчик не выбран",
+          "input": "0\n",
+          "output": "absent 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Корректный ноль",
+          "input": "2\n0\n",
+          "output": "updated 17 0\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Нижний предел",
+          "input": "1\n-99\n",
+          "output": "updated -99 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Верхний предел",
+          "input": "2\n99\n",
+          "output": "updated 17 99\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Вне числовой границы",
+          "input": "2\n100\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Неверный режим",
+          "input": "3\n8\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Есть мусор после значения",
+          "input": "2\n8x\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Отсутствует значение",
+          "input": "1\n",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Пустой поток",
+          "input": "",
+          "output": "invalid 17 23\n",
+          "stderr": "",
+          "exitCode": 0
+        },
+        {
+          "label": "Лишняя строка после значения",
+          "input": "2\n-5\n1\n",
+          "output": "updated 17 -5\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      ],
+      "referenceSolution": {
+        "language": "c",
+        "source": "#include <ctype.h>\n#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nenum { READ_BAD = -1, READ_END = 0, READ_OK = 1 };\n\n/* Read one complete line. Drain an invalid line to its newline or EOF. */\nstatic int read_line(char line[], size_t cap)\n{\n    size_t used = 0;\n    int ch;\n    int rejected = 0;\n    while ((ch = getchar()) != EOF && ch != '\\n') {\n        if (ch == '\\0' || ch > CHAR_MAX || used == cap - 1) {\n            rejected = 1;\n        } else {\n            line[used++] = (char)ch;\n        }\n    }\n\n    if (ferror(stdin) || rejected) {\n        return READ_BAD;\n    }\n    if (ch == EOF && used == 0) {\n        return READ_END;\n    }\n    line[used] = '\\0';\n    return READ_OK;\n}\n\nstatic int read_integer(int low, int high, int *out)\n{\n    if (out == NULL) {\n        return READ_BAD;\n    }\n    char line[64];\n    int state = read_line(line, sizeof line);\n    if (state != READ_OK) {\n        return state;\n    }\n\n    char *end;\n    errno = 0;\n    long value = strtol(line, &end, 10);\n    if (end == line || errno == ERANGE || value < low || value > high) {\n        return READ_BAD;\n    }\n    while (isspace((unsigned char)*end)) {\n        ++end;\n    }\n    if (*end != '\\0') {\n        return READ_BAD;\n    }\n\n    *out = (int)value;\n    return READ_OK;\n}\n\nstatic int read_sample(int *out)\n{\n    if (out == NULL) {\n        return 0;\n    }\n    int temporary;\n    if (read_integer(-99, 99, &temporary) != READ_OK) {\n        return 0;\n    }\n    *out = temporary;\n    return 1;\n}\n\nint main(void)\n{\n    int readings[] = {17, 23};\n    int mode;\n    if (read_integer(0, 2, &mode) != READ_OK) {\n        printf(\"invalid %d %d\\n\", readings[0], readings[1]);\n        return 0;\n    }\n\n    int *selected = mode == 0 ? NULL : readings + (mode - 1);\n    int updated = read_sample(selected);\n    const char *status;\n    if (mode == 0) {\n        status = \"absent\";\n    } else if (updated) {\n        status = \"updated\";\n    } else {\n        status = \"invalid\";\n    }\n    printf(\"%s %d %d\\n\", status, readings[0], readings[1]);\n    return 0;\n}\n",
+        "files": {},
+        "metadata": {
+          "entryFile": "main.c",
+          "languageId": "c",
+          "standard": "C17"
+        }
+      }
+    }
   },
   "skill": {
     "id": "c.copy-before-lifetime-ends",
@@ -305,5 +475,29 @@
       "c.borrowed-pointer-contract",
       "c.local-scope-lived-object"
     ]
+  },
+  "teaching": {
+    "scene": "Показание измерено во временном блоке, а печатается позже. Покажите, какое число нужно сохранить и какой объект доступен после закрывающей скобки.",
+    "predict": {
+      "prompt": "sensor равен 9 во внутреннем блоке, current получает его адрес. Какое значение доступно при printf и какой объект читает этот вызов?",
+      "answer": "До конца блока *current даёт 9 и присваивание сохраняет его в saved. После закрывающей скобки printf читает живой saved. Появляется 9."
+    },
+    "apply": {
+      "prompt": "Два вызова идут подряд с одной выходной переменной, которая сначала хранит 17. Первый вход 12, второй 8x. Что лежит в переменной после каждого вызова и сколько присваиваний через out произошло?",
+      "answer": "После первого вызова там 12. Второй вход отвергается, поэтому в переменной по-прежнему 12. Запись через out ровно одна, у успешного первого вызова."
+    },
+    "practice": {
+      "strategy": "Проведите границу между разбором и записью результата. Подберите запись с допустимым числом и запись с тем же числом и суффиксом. Предскажите, какая оставит выходное значение прежним.",
+      "diagnosis": "Если после отказа main сигнализирует changed, ищите копирование числа до завершения проверки. На каком шаге стало ясно, что весь вход допустим?"
+    },
+    "syntax": {
+      "termId": "lifetime",
+      "form": "int saved;\n{\n    int local = 9;\n    saved = local;\n}",
+      "example": "int saved;\n{\n    const int sensor = 9;\n    const int *current = &sensor;\n    saved = *current;\n}",
+      "explanation": "Копию числа хранит saved из внешнего блока. Время жизни sensor заканчивается раньше, поэтому сохранённый адрес не мог бы заменить копию числа.",
+      "mistake": "Возврат &local сохраняет адрес объекта, срок жизни которого истекает при возврате функции. Этот случай разбирают по диагностике компиляции, без запуска неопределённого поведения.",
+      "application": "Храните нужное число в объекте с достаточным временем жизни. Выходной указатель принимает живой объект вызывающего, а не адрес временной переменной из функции."
+    },
+    "focus": "    int saved;\n    {\n        const int sensor = 9;\n        const int *current = &sensor;\n        saved = *current;\n    }\n    printf(\"%d\\n\", saved);"
   }
 }
