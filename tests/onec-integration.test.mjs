@@ -10,14 +10,21 @@ import {languageJourney} from '../core/nexus-language-journey.js';
 
 const base='d8721e06a2b1ac953aa18694c07559c62d388700';
 const json=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-const previous=p=>JSON.parse(execFileSync('git',['show',base+':'+p],{encoding:'utf8',maxBuffer:5e6}));
-test('Активация ровно двух курсов сохраняет все старые каталожные поля и остальные языки',()=>{
+const previous=(p,revision=base)=>JSON.parse(execFileSync('git',['show',revision+':'+p],{encoding:'utf8',maxBuffer:5e6}));
+test('Активация 1С сохраняет исходные строки каталога и согласованные дополнения C17 и Python',()=>{
  const current=json('courses/catalog.json'),old=previous('courses/catalog.json');
- assert.equal(current.courses.length,old.courses.length+1);
+ assert.equal(current.courses.length,old.courses.length+3);
+ assert.deepEqual(current.courses.filter(row=>!old.courses.some(before=>before.id===row.id)).map(row=>row.id),['onec','c','python']);
  for(const row of old.courses){const next=current.courses.find(c=>c.id===row.id);assert.deepEqual(next,row.id==='1c-enterprise'?{...row,status:'available-alpha',route:'#course=1c-enterprise'}:row);}
  assert.deepEqual(current.courses.find(c=>c.id==='onec'),{id:'onec',order:54,title:json('courses/onec/curriculum.json').title,category:'core',categoryTitle:{ru:'Ядро',en:'Core'},origin:'user',status:'available-alpha',route:'#course=onec',languageId:'onec'});
+ for(const [id,revision] of [['c','2c7fb8a3a5a9e1850f79d0537e9c9266f22c27e3'],['python','0bdc92db9886b9c2c20e8b8d065aa779e46d7c74']]){
+  const {cardOutcome,...catalogRow}=current.courses.find(row=>row.id===id);
+  assert.deepEqual(catalogRow,previous('courses/catalog.json',revision).courses.find(row=>row.id===id),id);
+  assert.deepEqual(Object.keys(cardOutcome).sort(),['en','ru'],id);
+  for(const locale of ['ru','en'])assert.ok(cardOutcome[locale].trim(),id+' '+locale);
+ }
  const tracks=json('courses/programming/languages.json'),oldTracks=previous('courses/programming/languages.json');
- assert.deepEqual(tracks,{...oldTracks,tracks:oldTracks.tracks.map(t=>t.id==='onec'?{...t,status:'available-alpha',courseId:'onec',route:'#course=onec'}:t)});
+ assert.deepEqual(tracks,{...oldTracks,tracks:oldTracks.tracks.map(t=>['onec','c','python'].includes(t.id)?{...t,status:'available-alpha',courseId:t.id,route:'#course='+t.id}:t)});
  const onec=tracks.tracks.find(t=>t.id==='onec');assert.equal(languageJourney(onec).href,'#course=onec');assert.equal(languageJourney({...onec,route:'#course=foreign'}).status,'planned');
 });
 test('Настоящий формат progress/attempts/finals разделён по аккаунтам; legacy и C++ сохраняются',()=>{

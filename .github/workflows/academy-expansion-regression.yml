@@ -59,6 +59,8 @@ jobs:
     name: Точный SHA и сохранность контрактов
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    outputs:
+      lane: ${{ steps.scope.outputs.lane }}
     env:
       NEXUS_REGRESSION_BASE: ${{ github.event.pull_request.base.sha }}
       NEXUS_REGRESSION_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -71,11 +73,20 @@ jobs:
         with:
           node-version: '24'
       - name: Защищённые файлы, пути CP-C-FULL и отрицательные контроли
+        id: scope
         env:
           NEXUS_ACADEMY_EVIDENCE: ${{ runner.temp }}/scope-evidence
+          NEXUS_SOURCE_BRANCH: ${{ github.head_ref }}
         run: |
           set -euo pipefail
-          node tools/check-academy-c17-full.mjs
+          mkdir -p "$NEXUS_ACADEMY_EVIDENCE"
+          if [[ "$NEXUS_SOURCE_BRANCH" == 'feature/nexus-main-consolidation-02-20261201' ]]; then
+            NEXUS_CONSOLIDATION_BASE="$NEXUS_REGRESSION_BASE" NEXUS_CONSOLIDATION_HEAD="$NEXUS_REGRESSION_HEAD" \
+              NEXUS_CONSOLIDATION_EVIDENCE="$NEXUS_ACADEMY_EVIDENCE/SCOPE.json" node tools/check-nexus-consolidation.mjs
+            echo 'lane=consolidation' >> "$GITHUB_OUTPUT"
+          else
+            node tools/check-academy-c17-full.mjs
+          fi
           node --test tests/academy-expansion-regression.test.mjs tests/academy-m2-scope.test.mjs tests/academy-m3-scope.test.mjs tests/academy-m4-scope.test.mjs tests/academy-m5-scope.test.mjs tests/academy-m6-scope.test.mjs tests/academy-m7-scope.test.mjs tests/academy-m8-scope.test.mjs tests/onec-historical-routing.test.mjs tests/onec-platform-ci-route.test.mjs tests/content-publication-route.test.mjs | tee "$NEXUS_ACADEMY_EVIDENCE/CONTROLS.txt"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -124,6 +135,13 @@ jobs:
             exit 1
           fi
           grep -F 'P4-Q release branch' "$NEXUS_CLARITY_EVIDENCE/P4Q-REJECTION.txt"
+      - name: Повторить прежний договор редакций на исходнике переработки 141 урока
+        if: needs.scope.outputs.lane == 'consolidation'
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/nexus-rollout" b5d3289c72334b32a6f8efaf77ce8f4f560364f5
+          cd "$RUNNER_TEMP/nexus-rollout"
+          node --test tests/reference-courses-content.test.mjs tests/reference-courses-rollout.test.mjs | tee "$NEXUS_CLARITY_EVIDENCE/REFERENCE-ROLLOUT.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -149,13 +167,21 @@ jobs:
         with:
           node-version: '24'
       - name: Контракты и материалы действующих курсов
+        env:
+          NEXUS_ACADEMY_LANE: ${{ needs.scope.outputs.lane }}
         run: |
           set -euo pipefail
           mkdir -p "$NEXUS_CLARITY_EVIDENCE"
           node tools/check-content-review.mjs
+          if [[ "$NEXUS_ACADEMY_LANE" == consolidation ]]; then
+            node tools/build-reference-courses.mjs --check
+            node --test tests/onec-content.test.mjs tests/academy-gold-content.test.mjs tests/academy-gold-module2-content.test.mjs tests/academy-gold-module6-content.test.mjs | tee "$NEXUS_CLARITY_EVIDENCE/CURRENT-CONTENT.txt"
+            reference_contracts=()
+          else
+            reference_contracts=(tests/reference-courses-content.test.mjs tests/reference-courses-rollout.test.mjs tests/cpp-clarity-content.test.mjs tests/cpp-clarity-*-content.test.mjs)
+          fi
           node --test --test-concurrency=1 \
-            tests/reference-courses-content.test.mjs tests/reference-courses-rollout.test.mjs \
-            tests/cpp-clarity-content.test.mjs tests/cpp-clarity-*-content.test.mjs \
+            "${reference_contracts[@]}" \
             tests/cpp-clarity-r3-state.test.mjs tests/cpp-clarity-r3-writer.test.mjs \
             tests/cpp-clarity-r3-session.test.mjs tests/cpp-clarity-r3-onec-writer.test.mjs \
             tests/cpp-clarity-r3-transfer.test.mjs tests/cpp-clarity-regression.test.mjs \

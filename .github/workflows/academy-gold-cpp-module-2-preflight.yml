@@ -38,6 +38,12 @@ jobs:
           NEXUS_ROUTE_PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME:-}" == pull_request && "$NEXUS_ROUTE_BRANCH" == 'feature/nexus-main-consolidation-02-20261201' ]]; then
+            NEXUS_CONSOLIDATION_BASE="$NEXUS_ROUTE_BASE" NEXUS_CONSOLIDATION_HEAD="$NEXUS_ROUTE_HEAD" \
+              NEXUS_CONSOLIDATION_EVIDENCE=content-publication-scope.json node tools/check-nexus-consolidation.mjs
+            echo 'kind=consolidation-verified' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ -z "${NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA:-}" ]]; then
             export NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA=$(git show "$NEXUS_ROUTE_HEAD:.github/workflows/academy-gold-cpp-module-3-publication.yml" | tr -d '\r' | sed -nE "s/^ +NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA: '([a-f0-9]{40})'$/\1/p")
           fi

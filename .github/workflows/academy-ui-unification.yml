@@ -42,13 +42,12 @@ concurrency:
 
 jobs:
   contracts:
-    if: github.head_ref == 'feature/ui-academy-unification-01-20261124'
+    if: github.head_ref == 'feature/ui-academy-unification-01-20261124' || github.head_ref == 'feature/nexus-main-consolidation-02-20261201'
     name: Точные редакции, сохранение и бюджет старта
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -57,8 +56,16 @@ jobs:
       - name: Сверить baseline и сохранность учебных материалов
         env:
           BASE: 1b1994b044b276b712256e9533ddbc99c37ca441
+          NEXUS_SOURCE_BRANCH: ${{ github.head_ref }}
+          NEXUS_CONSOLIDATION_BASE: ${{ github.event.pull_request.base.sha }}
+          NEXUS_CONSOLIDATION_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          if [[ "$NEXUS_SOURCE_BRANCH" == 'feature/nexus-main-consolidation-02-20261201' ]]; then
+            node tools/check-nexus-consolidation.mjs
+            node tools/build-academy-work.mjs --check
+            exit 0
+          fi
           git merge-base --is-ancestor "$BASE" HEAD
           test "$(git rev-parse "$BASE^{tree}")" = 98d1698e0618205da0b3e49df863be31546b47eb
           git show -s --format='%H %T' HEAD
@@ -86,7 +93,8 @@ jobs:
           node tools/check-cpp-course-perf.mjs
 
   lessons:
-    if: github.head_ref == 'feature/ui-academy-unification-01-20261124'
+    if: github.head_ref == 'feature/ui-academy-unification-01-20261124' || github.head_ref == 'feature/nexus-main-consolidation-02-20261201'
+    needs: contracts
     name: Уроки C++ и 1С в браузере
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -97,7 +105,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

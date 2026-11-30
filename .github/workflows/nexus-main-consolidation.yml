@@ -1,0 +1,176 @@
+name: Nexus — проверка кандидата консолидации
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-main-consolidation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXUS_CONSOLIDATION_BASE: ${{ github.event.pull_request.base.sha }}
+  NEXUS_CONSOLIDATION_HEAD: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  scope:
+    if: github.head_ref == 'feature/nexus-main-consolidation-02-20261201'
+    name: Точное дерево будущего main и сохранность выпуска
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Сверить коммиты, файлы, уроки и SHA инструментария
+        env:
+          NEXUS_CONSOLIDATION_EVIDENCE: ${{ runner.temp }}/consolidation-scope.json
+        run: node tools/check-nexus-consolidation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidation-scope-${{ github.sha }}
+          path: ${{ runner.temp }}/consolidation-scope.json
+          if-no-files-found: error
+
+  contracts:
+    needs: scope
+    name: Источники, индекс, сохранение и производительность
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Установить закреплённые зависимости серверных контрактов
+        run: npm ci --prefix server-access --ignore-scripts --no-audit --no-fund
+      - name: Проверить действующие источники и генераторы
+        run: |
+          set -euo pipefail
+          node tools/build-reference-courses.mjs --check
+          node tools/build-akronikl-knowledge.mjs --check
+          node tools/academy-card-catalog.mjs --check
+          node tools/build-academy-work.mjs --check
+          node tools/check-academy-library.mjs
+          node tools/check-content-review.mjs
+      - name: Сверить интерфейс, стартовый граф и сохранение
+        run: |
+          set -euo pipefail
+          node tools/check-cpp-course-perf.mjs
+          node tests/shared-presentation-check.mjs
+          node tests/code-studio-foundation-check.mjs
+          node tests/multi-file-code-studio-check.mjs
+          node tests/sandbox-structure-check.mjs
+          node --test tests/platform-lazy-imports.test.mjs tests/platform-startup-load.test.mjs tests/platform-startup-views.test.mjs tests/blog-media-perf-guard.test.mjs tests/pwa-controller-graph-compatibility.test.mjs tests/publication-auth-gate.test.mjs tests/publication-primary-gate.test.mjs tests/admin-transition-compatibility.test.mjs tests/individual-trial-access.test.mjs
+      - name: Проверить прежние ID и действующие учебные контракты
+        run: |
+          set -euo pipefail
+          node --test tests/academy-gold-content.test.mjs tests/academy-gold-module2-content.test.mjs tests/academy-gold-module6-content.test.mjs tests/content-contract.test.mjs tests/c-course-content.test.mjs tests/onec-content.test.mjs tests/python-foundation-brain.test.mjs tests/python-runtime-pack.test.mjs tests/python-nested-generation.test.mjs tests/akronikl-knowledge.test.mjs tests/akronikl-brain-guidance.test.mjs tests/akronikl-brain-learner.test.mjs tests/akronikl-brain-memory.test.mjs
+
+  native:
+    needs: scope
+    name: Исполняемые контракты C17, C++20 и Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.3'
+      - name: Проверить C17 и Python на реальных исполнителях
+        run: |
+          set -euo pipefail
+          node tests/c-course-native-compiler-check.mjs
+          python tests/python-foundation-content.py
+      - name: Проверить исполняемые примеры C++ Gold и UBSan
+        run: |
+          set -euo pipefail
+          node tools/check-cpp-clarity-host.mjs
+          node tools/check-academy-gold-cpp.mjs
+          node tools/check-academy-gold-module2-cpp.mjs
+          for module in 2 3 4 5; do node "tools/check-academy-gold-module${module}-examples.mjs"; done
+          for module in 3 4 5 6; do node "tools/check-academy-gold-module${module}-native.mjs"; done
+          node tools/check-academy-gold-module6-gold-native.mjs
+
+  browser:
+    needs: scope
+    name: Уроки, офлайн и Code Studio в Chrome · ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [academy, editions, runtime, b3, b4, b5, b6]
+    env:
+      NEXUS_FRONTEND_DIR: ${{ runner.temp }}/consolidation-frontend
+      NEXUS_PLAYWRIGHT_MODULE: ${{ github.workspace }}/tools/qa-browser-driver/node_modules/playwright/index.mjs
+      NEXUS_ACADEMY_LIBRARY_EVIDENCE: ${{ runner.temp }}/consolidation-browser/academy
+      NEXUS_PINNED_RUNTIME_DIR: ${{ runner.temp }}/consolidation-runtime
+      NEXUS_JSCPP_FIXTURE: ${{ runner.temp }}/consolidation-runtime/jscpp.js
+      PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS: '1'
+      NEXUS_GOLD_EVIDENCE: ${{ runner.temp }}/consolidation-browser/runtime-bytes
+      NEXUS_M6_EVIDENCE: ${{ runner.temp }}/consolidation-browser/qt-reading
+      NEXUS_STUDIO_TEST_STORE: ${{ runner.temp }}/consolidation-studio-store
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Собрать локальный пакет и проверить зависимости
+        run: |
+          set -euo pipefail
+          npm ci --prefix server-access --ignore-scripts --no-audit --no-fund
+          npm ci --prefix tools/qa-browser-driver --no-audit --no-fund
+          printf 'NEXUS_CHROME_PATH=%s\n' "$(command -v google-chrome)" >> "$GITHUB_ENV"
+          node tools/build-cpp-clarity-candidate.mjs
+      - name: Пять курсов RU и EN, карточки и навигация
+        if: matrix.suite == 'academy'
+        run: |
+          set -euo pipefail
+          node tests/academy-lesson-library-browser.mjs
+          NEXUS_NATIVE_EVIDENCE="$RUNNER_TEMP/consolidation-browser/python-navigation" node tests/python-foundation-acceptance-browser.mjs --navigation-only
+      - name: 302 редакции C++ и 1С, RU и EN на трёх ширинах
+        if: matrix.suite == 'editions'
+        run: node tests/reference-courses-rollout-browser.mjs . "$NEXUS_FRONTEND_DIR" "$RUNNER_TEMP/consolidation-browser/editions"
+      - name: Код, сохранение, 1С и холодное чтение
+        if: matrix.suite == 'runtime'
+        run: |
+          set -euo pipefail
+          node tools/prepare-academy-gold-runtime-fixture.mjs
+          NEXUS_NATIVE_EVIDENCE="$RUNNER_TEMP/consolidation-browser/code-studio" node tests/code-studio-standalone-browser-check.mjs
+          NEXUS_NATIVE_EVIDENCE="$RUNNER_TEMP/consolidation-browser/offline" node tests/c-course-offline-browser-check.mjs
+          node tests/cpp-clarity-qt-reading-browser.mjs
+      - name: Рабочее окно C++ Gold, Clang/WASI и холодный офлайн
+        if: contains(fromJSON('["b3","b4","b5","b6"]'), matrix.suite)
+        env:
+          NEXUS_SUITE: ${{ matrix.suite }}
+          NEXUS_CLARITY_EVIDENCE: ${{ runner.temp }}/consolidation-browser/gold-workspace
+        run: |
+          set -euo pipefail
+          node tools/prepare-academy-gold-runtime-fixture.mjs
+          node "tests/cpp-clarity-${NEXUS_SUITE}-browser.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidation-browser-${{ matrix.suite }}-${{ github.sha }}
+          path: ${{ runner.temp }}/consolidation-browser/
+          if-no-files-found: error

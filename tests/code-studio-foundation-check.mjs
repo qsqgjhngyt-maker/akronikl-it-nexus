@@ -8,7 +8,8 @@ const markup=codeStudioMarkup({source:'#include <iostream>\nint main(){return 0;
 for(const token of ['id="codeStudio"','id="editorHighlight"','id="editor"','id="codeUndo"','id="codeRedo"','id="codeSearch"','id="codeStudioProblems"','id="codeCursor"'])assert(markup.includes(token),`Code Studio markup missing ${token}`);
 
 const source=fs.readFileSync(new URL('../sandbox/code-studio.js',import.meta.url),'utf8');
-for(const token of ['tok-keyword','tok-bracket-match','Ctrl+Z','Ctrl+F','setRuntimeDiagnostics','jumpTo','insertLineBreak','event.shiftKey'])assert(source.includes(token),`Code Studio capability marker missing: ${token}`);
+for(const token of ['tok-keyword','tok-bracket-match','setRuntimeDiagnostics','jumpTo','insertLineBreak','event.shiftKey'])assert(source.includes(token),`Code Studio capability marker missing: ${token}`);
+for(const token of ['Ctrl+Z','Ctrl+F'])assert(markup.includes(token),`Code Studio shortcut title missing: ${token}`);
 
 const sandbox=fs.readFileSync(new URL('../sandbox/sandbox.js',import.meta.url),'utf8');
 assert(sandbox.includes('codeStudio?.setRuntimeDiagnostics'),'Sandbox does not publish runtime diagnostics to Code Studio');

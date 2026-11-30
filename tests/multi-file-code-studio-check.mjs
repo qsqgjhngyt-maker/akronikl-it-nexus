@@ -39,8 +39,11 @@ assert(diag.snippet.includes('return "Printer"'),'Compiler diagnostic snippet mu
 const worker=fs.readFileSync(new URL('../sandbox/workers/wasm-runtime-worker.js',import.meta.url),'utf8');
 for(const token of ['collectTranslationUnits','...translationUnits','translationUnits:compiled.translationUnits'])assert(worker.includes(token),`WASM Worker multi-file marker missing: ${token}`);
 const studio=fs.readFileSync(new URL('../sandbox/code-studio.js',import.meta.url),'utf8');
-for(const token of ['code-file-tree','code-file-tab','workspace.addFile','workspace.renameFile','workspace.removeFile','runtimeRequest:stdin=>workspace.runtimeRequest'])assert(studio.includes(token),`Code Studio multi-file capability missing: ${token}`);
-const app=fs.readFileSync(new URL('../core/app.js',import.meta.url),'utf8')+fs.readFileSync(new URL('../core/learning-views.js',import.meta.url),'utf8');
-for(const token of ['savedWorkspace','workspaceFiles','onWorkspaceChange','studio?.setWorkspace'])assert(app.includes(token),`Lesson persistence integration missing: ${token}`);
+for(const token of ['workspace.addFile','workspace.renameFile','workspace.removeFile','runtimeRequest:stdin=>workspace.runtimeRequest'])assert(studio.includes(token),`Code Studio multi-file capability missing: ${token}`);
+for(const token of ['code-file-tree','code-file-tab'])assert(markup.includes(token),`Code Studio multi-file markup missing: ${token}`);
+const views=fs.readFileSync(new URL('../core/learning-views.js',import.meta.url),'utf8');
+const session=fs.readFileSync(new URL('../core/cpp-clarity-r3-session.mjs',import.meta.url),'utf8');
+for(const token of ['savedWorkspace','workspaceFiles'])assert(views.includes(token),`Lesson draft rendering missing: ${token}`);
+for(const token of ['onWorkspaceChange','studio.setWorkspace'])assert(session.includes(token),`Lesson draft integration missing: ${token}`);
 
 console.log('MULTI_FILE_CODE_STUDIO_PASS',workspace.listFiles().map(x=>x.path).join(','));
