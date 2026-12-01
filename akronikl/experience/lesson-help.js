@@ -1,12 +1,13 @@
 import {verifiedAccount} from '../../core/account-storage.js';
 import {emitLearningActivity} from '../../core/learning-analytics-hooks.mjs';
+import {isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const supportedCourses = new Set(['c', 'cpp', 'onec', '1c-enterprise', 'python']);
 
 export function lessonHelpRoute(route, locale) {
   const course = route?.courseId ?? route?.course;
   const lesson = route?.lessonId ?? route?.lesson;
-  if (!supportedCourses.has(course) || !['ru','en'].includes(locale) ||
+  if (!(supportedCourses.has(course) || isEngineeringPreviewLesson(course, lesson)) || !['ru','en'].includes(locale) ||
     typeof lesson !== 'string' || !lesson.startsWith(course + '.') || !/^[a-z0-9.-]{3,100}$/.test(lesson)) return null;
   const section = route.sectionId ?? route.section ?? '';
   const stage = route.stage ?? (/^(practice|lab|diagnostics)$/.test(section) ? 'practice' :
@@ -15,6 +16,10 @@ export function lessonHelpRoute(route, locale) {
 }
 
 async function loadLesson({course, lesson, locale}) {
+  if (isEngineeringPreviewLesson(course, lesson)) {
+    const {loadEngineeringBrainLesson} = await import('../brain/engineering-preview.mjs');
+    return (await loadEngineeringBrainLesson({course, lesson, locale}))?.record;
+  }
   const file = lesson + '.' + locale + '.json';
   if (!['c','python'].includes(course)) {
     const {clarityResource} = await import('../../core/cpp-clarity-r3-renderer.mjs');
@@ -45,16 +50,17 @@ export function authoredHelp(lesson, context, uiLocale) {
   const rule = sections.find(s => s.id === anchor) ??
     sections.find(s => s.id === 'idea') ?? sections[0];
   const authoredQuestion = shortText(context.stage === 'selfcheck' ? prediction?.prompt : teaching.predict?.prompt ?? prediction?.prompt);
-  const question = context.stage === 'practice'
+  const previewHint = context.course === 'is-architecture' ? shortText(practice.hint) : '';
+  const usesAuthoredPrompt = Boolean(previewHint || context.stage !== 'practice' && authoredQuestion);
+  const question = usesAuthoredPrompt ? previewHint || authoredQuestion : context.stage === 'practice'
     ? t('Какой один признак покажет, что первый шаг задания выполнен? Запишите ожидание и сравните его с наблюдением.',
         'What one observation would confirm that the first step worked? Write your expectation and compare it with the result.')
-    : authoredQuestion ||
-      t('Какой результат вы ожидаете увидеть в первом примере? Объясните свой прогноз одним предложением.',
+    : t('Какой результат вы ожидаете увидеть в первом примере? Объясните свой прогноз одним предложением.',
         'What result do you expect in the first example? Explain your prediction in one sentence.');
   const transfer = shortText(teaching.apply?.prompt);
   const diagnosis = shortText(teaching.practice?.diagnosis ?? practice.passport?.errors);
   const steps = [
-    [t('Первый шаг', 'First step'), question, context.stage !== 'practice' && authoredQuestion ? context.locale : uiLocale],
+    [t('Первый шаг', 'First step'), question, usesAuthoredPrompt ? context.locale : uiLocale],
     [t('Вспомнить правило', 'Recall the rule'), teaching.syntax?.explanation ?? rule?.paragraphs?.[0] ?? lesson.goal, context.locale],
     [t('Выбрать действие', 'Choose an action'), teaching.practice?.strategy ?? practice.hint, context.locale],
     [t('Проверить ещё один случай', 'Try another case'), transfer ||
@@ -82,7 +88,7 @@ export function createLessonHelp({log, isCurrent, load = loadLesson}) {
     reset();
     if (!context || !isCurrent()) return;
     const ticket = generation;
-    const account = verifiedAccount();
+    const account = context.course==='is-architecture' ? null : verifiedAccount();
     const t = (ru, en) => uiLocale === 'en' ? en : ru;
     const section = doc.createElement('section');
     section.className = 'ak-lesson-help-card';

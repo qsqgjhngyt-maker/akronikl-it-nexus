@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.adr-evidence",
+  "locale": "en",
+  "title": "Justify a decision and check a failure",
+  "sourceSha256": "3513352fdc2efb83bc4b964f473c24face90dc4e9c4c1d6d7cf1509f84edf06c",
+  "lab": true,
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Compare two ways to send a notification, document your choice and test it with five scenarios. Bring your "
+          },
+          {
+            "kind": "link",
+            "text": "context and container views",
+            "lesson": "is-architecture.container-responsibilities"
+          },
+          {
+            "text": " and a spreadsheet or a sheet of paper."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide what to record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "ADR"
+          },
+          {
+            "text": " (Architecture Decision Record) is a short description of a design decision. It captures the conditions, alternatives, chosen action and consequences. A developer reading it later can check whether those conditions still hold."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Option A sends after saving the request and waits for the provider before replying to the browser. Option B saves the request and dispatch job in one transaction, returns the number after commitment and has a separate process send the notification. Option A has fewer parts, but a provider failure can delay the response. Recovering work lost after saving still needs a separate mechanism. Option B separates registration and lookup from a provider outage. It also introduces a dispatch log, delivery lag and a need to monitor the backlog."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Teaching model input"
+            }
+          ],
+          [
+            {
+              "text": "A · wait for provider"
+            }
+          ],
+          [
+            {
+              "text": "B · reply after saving"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Saving takes 80 ms, provider responds in 200 ms"
+              }
+            ],
+            [
+              {
+                "text": "280 ms to reply"
+              }
+            ],
+            [
+              {
+                "text": "80 ms to reply"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Saving takes 80 ms, provider times out after 1,500 ms"
+              }
+            ],
+            [
+              {
+                "text": "1,580 ms until the wait ends"
+              }
+            ],
+            [
+              {
+                "text": "80 ms to a number, sending stays pending"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The timings are hypothetical. They omit network transfer and browser work. Suppose the number is due within 500 ms. Option A fits with a 200 ms provider response and misses the limit on a timeout. Option B decouples the response from provider latency. Meeting a real latency requirement still needs measurement."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace failure and recovery"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "adr-evidence.en"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The trace starts with a committed request and a dispatch job. The browser receives the number. An explicit provider failure leaves the job pending. On a later cycle the dispatcher sends the same number and the store records acceptance. If the provider accepted the request but the response was lost, the log still says “pending”. Record that extra risk in the ADR. A retry policy depends on the provider's contract."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What observation distinguishes the two options during provider delay?"
+            }
+          ],
+          [
+            {
+              "text": "What is the difference between “request saved” and “notification accepted”? Who confirms each event?"
+            }
+          ],
+          [
+            {
+              "text": "What new requirement would trigger a review of the background dispatcher decision?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Identify the constraint that drives the decision. Then name the save and acceptance events and say when an observer can see each."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In a provider outage, B returns a number after saving while A is still waiting. The data store confirms commitment and the provider confirms acceptance. Revisit the decision if the business requires evidence of notification acceptance before returning the request number or introduces a maximum dispatch time. Clarify and measure that requirement before changing the design."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Copy the "
+          },
+          {
+            "kind": "link",
+            "text": "editable template",
+            "asset": "template"
+          },
+          {
+            "text": ". Add your C1 and C2 diagrams, write one ADR and record predictions for five cases. Then walk through the operations in a table. Track the request, operation key and notification state separately. Record the observed state after each step. For outage and recovery, use the supplied inputs so someone can replay your work."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Your reader should be able to identify each transition's owner from a diagram, recover the rationale from the ADR and reproduce all five checks from the log. The lookup, retry, conflict, outage and recovery should each be observable. Record the risk of a duplicate notification after a lost provider reply. If you chose a different design, show how it meets R1–R4 and where it adds responsibilities."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First-step hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Begin the first run with an empty store. Keep that state for the remaining four cases. Separate the request number from the notification status, then neither event can stand in for the other."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "link",
+                "text": "Completed ADR and model walkthrough log",
+                "asset": "example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Transfer your checks to a classroom booking service. State the booking uniqueness rule and explain which acknowledgement the instructor needs to see. "
+          },
+          {
+            "kind": "link",
+            "text": "Back to the module and library",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

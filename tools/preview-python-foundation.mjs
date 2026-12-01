@@ -14,13 +14,18 @@ const root=await realpath(buildDirectory);
 const manifest=JSON.parse(await readFile(resolve(root,'BUILD_MANIFEST.json'),'utf8'));
 const generation=manifest.assetGeneration;
 const known=new Map(manifest.files.map(file=>[file.file,file]));
+const engineeringPreview=generation.startsWith('ui1a-engineering-preview-');
+if(engineeringPreview&&(listenAddress!=='127.0.0.1'||portArgument!==publicPort||
+  !known.has(manifest.prefix+'courses/is-architecture/preview/lessons/system-context.ru.json'))) {
+  throw Error('Engineering preview requires its built lesson and a loopback server');
+}
 if(!/^ui1a-[a-z0-9-]+$/.test(generation)||!known.has('offline.html')||
     !known.has(manifest.prefix+'courses/python/manifest.json')) {
   throw Error('A built Python Foundation preview is required');
 }
 const host='127.0.0.1:'+publicPort;
 const origin='http://'+host;
-const route='/offline.html#course=python&locale=ru';
+const route=engineeringPreview?'/offline.html?academyPreview=engineering#view=academy':'/offline.html#course=python&locale=ru';
 const deny=(response,status)=>response.writeHead(status,{'cache-control':'no-store'}).end();
 
 async function serve(request,response) {

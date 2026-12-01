@@ -1,4 +1,4 @@
-import {createLazyAssistantBridge,assistantPageMarkup} from '../akronikl/context.js';
+import {createLazyAssistantBridge,assistantPageMarkup,setAkroniklContext} from '../akronikl/context.js';
 import {cppProgramProgress} from '../core/storage.js';
 import {codeStudioHomeMarkup,bindCodeStudioHome} from '../project-studio/code-studio-home.js';
 import {accountHomePresentation} from '../core/account-home-presentation.js';
@@ -15,6 +15,7 @@ import {createLearningResume,continuationNote,recentProjectsMarkup} from '../cor
 import {bindNexusOrbit} from '../effects/nexus-solar-system.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {academyCatalogMarkup,bindAcademyCatalog} from '../core/academy-catalog.js';
+import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
 import {bindLanguageJourneys} from '../core/nexus-language-journey.js';
 import {bindLearningDiscovery,discoveryPageMarkup,focusLearningSection} from '../core/nexus-learning-discovery.js';
@@ -246,7 +247,23 @@ async function renderCurrent(seq){
   root.innerHTML=views().programmingHub();
   bindLanguageJourneys({tracks:programming.tracks,course,t,locale:prefs.uiLocale});const recent=root.querySelector('[data-recent-list]');if(recent){recent.removeAttribute('role');recent.innerHTML=recentProjectListMarkup(Object.values(data?.projects||{}).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,3),t,prefs.uiLocale)}bindLearningDiscovery(t);bindNexusLearningUi(t);return;
  }
- if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){const academyViewFilter={category:'all',availability:'all',query:''};root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon});bindAcademyCatalog({prefs,t,academyViewFilter});return}
+ if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){
+  const hash=location.hash;
+  const previewModule=isEngineeringPreview()?await loadEngineeringPreviewCurriculum().then(result=>result.modules[0],()=>undefined):undefined;
+  if(seq!==renderSequence||hash!==location.hash)return;
+  const academyViewFilter={category:'all',availability:'all',query:''};
+  root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModule});
+  bindAcademyCatalog({prefs,t,academyViewFilter});return;
+ }
+ if(route.get('course')===ENGINEERING_PREVIEW_COURSE&&isEngineeringPreview()){
+  const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
+  const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
+  if(!active())return;
+  const mounted=await mountEngineeringPreview(root,{route,locale:route.get('locale')||locale,isCurrent:active,
+    onLesson:setAkroniklContext,openAssistant:button=>assistantBridge.open(button)});
+  if(!active()){mounted.dispose();return;}
+  clarityController=mounted;return;
+ }
  if(route.get('view')==='home'){root.innerHTML=views().home();const section=document.createElement('section');section.className='visual-section blog-preview';section.dataset.blogPreview='';section.innerHTML=blogPreviewMarkup(BLOG_DRAFTS);root.querySelector('.visual-account-area')?.before(section);disposeOrbit=bindNexusOrbit({catalog,locale:prefs.uiLocale,translate:t,languageCatalog:getProgrammingLanguages,languageName:id=>languageLabel(id,prefs.uiLocale),quality:()=>prefs.effectsQuality,openCategory:()=>{location.hash='#view=academy'}});return}
  if(route.get('view')==='blog'){root.innerHTML=blogPageMarkup({article:route.has('article')});const feed=root.querySelector('[data-blog-feed]'),slug=route.get('article'),post=BLOG_DRAFTS.find(p=>p.slug===slug);feed.innerHTML=slug?(post?blogArticleMarkup(post,{snapshot:true}):'<p>Статья не входит в подготовленные публичные материалы.</p>'):blogIndexMarkup(BLOG_DRAFTS,{snapshot:true});bindBlogSections(feed);return}
  if(route.get('view')==='akronikl'){root.innerHTML=assistantPageMarkup(prefs.mentorLocale||prefs.uiLocale);return}

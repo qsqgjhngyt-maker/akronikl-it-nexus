@@ -1,3 +1,5 @@
+import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+
 const catalogs = new Map();
 const outlines = new Map();
 const styleURL = new URL('../styles/academy-lesson-library.css', import.meta.url).href;
@@ -22,6 +24,7 @@ const available = source => source && !['unavailable','restricted'].includes(sou
 
 function loadCatalog(courseId) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(courseId)) return Promise.reject(Error('Invalid course'));
+  if (courseId === ENGINEERING_PREVIEW_COURSE && !isEngineeringPreview()) return Promise.reject(Error('Local preview required'));
   if (!catalogs.has(courseId)) {
     const url = new URL('../courses/academy-library/' + courseId + '.json', import.meta.url);
     catalogs.set(courseId, fetch(url, {credentials:'omit'}).then(response => {
@@ -39,6 +42,7 @@ function loadCatalog(courseId) {
 }
 
 function loadOutline(courseId) {
+  if (courseId === ENGINEERING_PREVIEW_COURSE) return loadEngineeringPreviewCurriculum();
   if (!Object.hasOwn(courseNames,courseId)) return Promise.reject(Error('Invalid course'));
   if (!outlines.has(courseId)) {
     const url = new URL('../courses/' + courseId + '/curriculum.json',import.meta.url);
@@ -119,13 +123,16 @@ export async function checkedAcademyResources({courseId,topicId,kind,locale}) {
 }
 
 function courseFilters(courseId,locale) {
+  const courses = courseId === ENGINEERING_PREVIEW_COURSE
+    ? {[courseId]:['Архитектура информационных систем','Information systems architecture']}
+    : courseNames;
   const index=locale==='en'?1:0;
   const t=(ru,en)=>index?en:ru;
   const options = entries => Object.entries(entries).map(([id,labels])=>
     `<option value="${id}">${escape(labels[index])}</option>`).join('');
   return `<form class="academy-library-filters">
     <label>${t('Поиск','Search')}<input name="search" type="search" placeholder="${t('Название, автор или тема','Title, author or topic')}"></label>
-    <label>${t('Курс','Course')}<select name="course">${Object.entries(courseNames).map(([id,names])=>
+    <label>${t('Курс','Course')}<select name="course">${Object.entries(courses).map(([id,names])=>
       `<option value="${id}"${id===courseId?' selected':''}>${escape(names[index])}</option>`).join('')}</select></label>
     <details class="academy-library-filter-options"><summary>${t('Фильтры','Filters')}</summary>
     <div>
@@ -160,6 +167,7 @@ function bindCourseLibrary(dialog,result,locale) {
     const search=fields.search.value.trim().toLocaleLowerCase(locale);
     const matches=new Map();
     for(const [topicId,record] of Object.entries(data.topics)){
+      if(fields.course.value===ENGINEERING_PREVIEW_COURSE&&!titles.has(topicId))continue;
       if(fields.topic.value&&fields.topic.value!==topicId)continue;
       for(const row of [...record.reading,...record.video]){
         const source=data.sources[row.id];

@@ -1,10 +1,15 @@
 import {textFor} from './i18n.js';
 import {academyCourseCards,courseCardFacts} from './academy-course-cards.js';
+import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview} from './engineering-preview-access.mjs';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visualIcon}){
+export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visualIcon,previewModule}){
   if(!academyViewFilter.initialized)Object.assign(academyViewFilter,{category:'all',availability:'available',query:'',initialized:true});
-  const entries=academyCourseCards(catalog),en=prefs.uiLocale==='en';
-  const allLabel=en?'Full catalog':'Весь каталог',availableLabel=en?'Available in alpha':'Доступно в альфе';
+  const localPreview=Boolean(previewModule&&isEngineeringPreview());
+  const entries=academyCourseCards(catalog).map(card=>localPreview&&card.id===ENGINEERING_PREVIEW_COURSE
+    ? {...card,status:'available-alpha',route:'#course='+card.id,localPreview:true,
+      profile:{name:card.title,topics:previewModule.topics.length,modules:1,outcome:previewModule.completion}}
+    : card),en=prefs.uiLocale==='en';
+  const allLabel=en?'Full catalog':'Весь каталог',availableLabel=localPreview?(en?'Can be opened':'Можно открыть'):(en?'Available in alpha':'Доступно в альфе');
   const categories=[...new Map(entries.map(item=>[item.category,item.categoryTitle])).entries()];
   const categoryLabel=(id,title)=>id==='software-engineering'?t('visual.academy.softwareEngineering'):textFor(title,prefs.uiLocale);
   const available=entries.filter(item=>item.status==='available-alpha'&&item.route).length;
@@ -18,7 +23,8 @@ export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visu
     const attrs=`data-academy-course="${e(c.id)}" data-academy-category-value="${e(c.category)}" data-academy-status="${status}" data-academy-search="${e(searchText)}"${hidden?' hidden':''}`;
     const profile=c.id==='cpp'&&cpp?.curriculum?{...c.profile,topics:cpp.curriculum.lessons.length,modules:cpp.curriculum.sections.length}:c.profile;
     const description=profile?`<p>${e(courseCardFacts(profile,prefs.uiLocale))}</p><p class="academy-course-outcome">${e(textFor(profile.outcome,prefs.uiLocale))}</p>`:`<p>${e(categoryLabel(c.category,c.categoryTitle))}</p>`;
-    const statusLabel=c.id==='c'&&profile?(en?'Modules 1–':'Модули 1–')+profile.modules:t(active?'catalog.available':'catalog.planned');
+    const statusLabel=c.localPreview?(en?'Local preview':'Локальный просмотр'):
+      c.id==='c'&&profile?(en?'Modules 1–':'Модули 1–')+profile.modules:t(active?'catalog.available':'catalog.planned');
     const tag=active?'a':'article';
     return `<${tag} class="course-card visual-academy-card ${status} glass-panel" ${attrs} ${active?`href="${e(c.route)}"`:''}><div class="visual-card-top"><span class="visual-icon">${visualIcon(c.category==='software-engineering'?'project':profile||c.category==='core'?'code':'book')}</span></div><h3>${e(textFor(profile?.name??c.title,prefs.uiLocale))}</h3>${description}<div class="visual-card-footer"><span class="visual-status ${status}"><i aria-hidden="true"></i>${e(statusLabel)}</span>${!active&&c.id==='computer-graphics'?`<a class="visual-card-link graphics-catalog-link" href="#view=computer-graphics">${e(t('graphics.catalog.open'))} ↗</a>`:''}</div></${tag}>`;
   }).join('');

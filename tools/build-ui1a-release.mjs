@@ -13,6 +13,9 @@ const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i
 if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя писать build поверх исходников');
 try{await stat(out);throw Error('Каталог build уже существует: выберите новый путь')}catch(e){if(e.code!=='ENOENT')throw e}
 const config=JSON.parse(await readFile(path.join(source,'release-candidate.json')));
+const engineeringPreview=process.argv.includes('--engineering-preview');
+if(engineeringPreview&&(!value('--out')||!/^ui1a-engineering-preview-[a-z0-9-]+$/.test(value('--generation')||'')||!value('--version')||
+  process.argv.some(flag=>flag.startsWith('--startup')||flag.startsWith('--retain'))))throw Error('Для локальной Академии укажите отдельные --out, --generation и --version');
 if(value('--generation')&&value('--generation')!==config.assetGeneration&&process.argv.includes('--retain-active'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),config.assetGeneration])];
 if(value('--retain-generation')){const generation=value('--retain-generation');if(!/^ui1a-[a-z0-9-]+$/.test(generation))throw Error('Неверное удерживаемое поколение');config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),generation])]}
 if(process.argv.includes('--startup-first-paint'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),'ui1a-startup-cinematic-launch-20261028'])];
@@ -20,12 +23,13 @@ if(process.argv.includes('--startup-smooth'))config.retainedPublicGenerations=[.
 if(process.argv.includes('--startup-fast'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),'ui1a-startup-smooth-20261028'])];
 if(process.argv.includes('--startup-mobile-restore'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),'ui1a-startup-fast-opening-20261029'])];
 if(value('--generation')&&value('--version'))Object.assign(config,{assetGeneration:value('--generation'),version:value('--version')});
+if(engineeringPreview)config.retainedPublicGenerations=[];
 if(!/^ui1a-[a-z0-9-]+$/.test(config.assetGeneration))throw Error('Неверный generation ID');
 if(!/^[0-9][A-Za-z0-9.+-]{0,79}$/.test(config.version))throw Error('Неверная версия интерфейса');
 const folders=['core','effects','styles','locales','courses','assets','sandbox','project-studio','course-final','sync','collaboration','akronikl','feedback','pwa'];
-const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
+const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(!engineeringPreview&&f==='courses/is-architecture/preview')continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
-try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
+if(!engineeringPreview)try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
 // В новом поколении нужны новый Desktop и прежний Mobile; опубликованные
 // старые поколения удерживаются ниже побайтно, вместе с прежним Desktop.
 if(process.argv.includes('--startup-launch')&&files.includes('intro-media/cinematic-v2/desktop.mp4'))for(let i=files.length-1;i>=0;i--)if(/^intro-media\/cinematic-v1\/desktop\.(mp4|webm|jpg)$/.test(files[i]))files.splice(i,1);
@@ -78,6 +82,11 @@ const renderHTML=html=>{
  result=result.replaceAll(/(\.\/releases\/ui1a-[a-z0-9-]+\/(?:core\/(?:app|bootstrap)\.js|styles\/app\.css))\?v=[^"'<>\s]+/g,'$1?v='+config.version);
  result=result.replace(/\bconst VERSION='[A-Za-z0-9.+-]+'; \/\/ interface build version/,'const VERSION='+JSON.stringify(config.version)+';');
  result=(process.argv.includes('--startup-first-paint')||process.argv.includes('--startup-smooth'))?withStartupCover(result):result;
+ if(engineeringPreview)return result.replace(/<style data-startup-cover-style>[^<]*<\/style>/g,'')
+  .replace(/<details id="nexus-startup-cover"[^>]*>[\s\S]*?<\/details>/g,'')
+  .replace(/<script\b[^>]*\b(?:data-startup-intro-early|src="[^"]*startup-intro-launch\.js")[^>]*><\/script>/g,'')
+  .replace(/<link\b[^>]*href="[^"]*startup-intro\.(?:js|css)"[^>]*>/g,'')
+  .replace('</head>','<link rel="icon" href="/'+prefix+'assets/brand-mark.svg"></head>');
  return withEarlyIntro(result,config.assetGeneration);
 };
 let index=renderHTML(await readFile(path.join(source,'index.html'),'utf8'));
@@ -128,7 +137,8 @@ const mime=staticMime;
 // Сохраняет правило также при будущем удержании прежнего intro-поколения.
 const optional=r=>/^(?:releases\/ui1a-[a-z0-9-]+\/)?intro-media\//.test(r.file);
 const pythonRuntimePack=r=>/^releases\/ui1a-[a-z0-9-]+\/sandbox\/python\/pyodide-[0-9.]+\/[a-z]+(?:-[0-9]+)?\.bin$/.test(r.file);
-const academyOnDemand=r=>/^releases\/ui1a-[a-z0-9-]+\/courses\/(?:academy-library\/[a-z0-9-]+\.json|python\/(?:project-solutions\.json|solutions\/python\.[a-z-]+\.json))$/.test(r.file);
+const academyOnDemand=r=>/^releases\/ui1a-[a-z0-9-]+\/courses\/(?:academy-library\/[a-z0-9-]+\.json|python\/(?:project-solutions\.json|solutions\/python\.[a-z-]+\.json))$/.test(r.file)||
+  (engineeringPreview&&r.file.startsWith(prefix+'courses/is-architecture/'));
 const optionalAssets=records.filter(optional).map(r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file)})).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
 const recordFor=r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file),...(r.version?{version:r.version}:{})});
 const approved=records.filter(r=>!optional(r)&&!pythonRuntimePack(r)&&!academyOnDemand(r)&&!['index.html','nexus-shell.html','version.json','startup-intro.json'].includes(r.file)).map(recordFor).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);

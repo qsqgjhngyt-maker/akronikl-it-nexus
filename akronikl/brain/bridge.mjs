@@ -1,5 +1,6 @@
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 import {referenceRouteFor} from '../../core/reference-course-routes.mjs';
+import {isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const COURSES=new Set(['cpp','c','onec','1c-enterprise','python']);
 const STAGES=new Set(['explanation','selfcheck','practice']);
@@ -12,7 +13,7 @@ export function brainRoute(route,courseLocale) {
   const lesson=lessonHelpRoute(route,courseLocale);
   if (lesson) return {...lesson,
     reference:route.learningRoute==='reference-start'?referenceRouteFor(lesson.lesson):null,
-    copy:copyId(route.copy)?route.copy:null};
+    copy:!isEngineeringPreviewLesson(lesson.course,lesson.lesson)&&copyId(route.copy)?route.copy:null};
   const course=route?.courseId??route?.course;
   const topic=route?.lessonId??route?.lesson;
   return COURSES.has(course)&&!topic&&['ru','en'].includes(courseLocale)
@@ -21,14 +22,15 @@ export function brainRoute(route,courseLocale) {
 
 export function brainLessonHash(target) {
   const {courseId,topicId,locale,stage,section,focus,at,reference,copy}=target||{};
-  if (!COURSES.has(courseId)||!lessonId(courseId,topicId)||!['ru','en'].includes(locale)
+  const engineering=isEngineeringPreviewLesson(courseId,topicId);
+  if (!(COURSES.has(courseId)||engineering)||!lessonId(courseId,topicId)||!['ru','en'].includes(locale)
       || !STAGES.has(stage)||[section,focus,at].some(value=>value!=null&&!sectionId(value))) return null;
   const params=new URLSearchParams({course:courseId,lesson:topicId,stage,locale});
   if (reference===true&&referenceRouteFor(topicId)?.course===courseId) params.set('learningRoute','reference-start');
   if (section) params.set('section',section);
   if (focus) params.set('focus',focus);
   if (at) params.set('at',at);
-  if (copyId(copy)) params.set('copy',copy);
+  if (!engineering&&copyId(copy)) params.set('copy',copy);
   return '#'+params;
 }
 
@@ -49,7 +51,8 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,read
   async function answer(intent,{locale,allowProgress,signal}) {
     const contentLocale=readCourseLocale(),route=brainRoute(readRoute(),contentLocale),identity=readIdentity();
     if(!route||!isCurrent()) return null;
-    const first=memory?.snapshot();
+    const engineering=isEngineeringPreviewLesson(route.course,route.lesson);
+    const first=engineering?null:memory?.snapshot();
     const consent=first?.available===true&&first.enabled===true;
     const useProgress=consent&&first.useProgress===true&&allowProgress===true;
     const preference=consent?first.explanation:'balanced';
@@ -68,12 +71,15 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,read
             current.explanation!==preference||goal!=null&&current.goals[0]?.text!==goal) throw Error('BRAIN_CONTEXT_CHANGED');
       }
     };
-    const [learner,guidance]=await Promise.all([import('./learner.mjs'),import('./guidance.mjs')]);
+    const [learner,guidance]=await Promise.all([
+      engineering?import('./engineering-preview.mjs'):import('./learner.mjs'),import('./guidance.mjs'),
+    ]);
     same();
-    const graph=await learner.loadLearnerGraph(route.course,route.locale,{signal}).catch(()=>null);
+    const graph=engineering?learner.engineeringPreviewGraph(route.locale):
+      await learner.loadLearnerGraph(route.course,route.locale,{signal}).catch(()=>null);
     same();
     let profile=null;
-    if(graph) {
+    if(graph&&!engineering) {
       const evidence=useProgress?await learner.readLearnerEvidence(graph,{readIdentity,allowProgress:true,isCurrent:()=>{
         try{same();return true}catch{return false}
       },signal}):[];

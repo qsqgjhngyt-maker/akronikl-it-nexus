@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.container-responsibilities",
+  "locale": "en",
+  "title": "Assign saving, storage and notification responsibilities",
+  "sourceSha256": "d3bfe9af8c3d06adf7ab0d6608f077be7ea34b813aeaf0f0f7c2ba8d1c62c14e",
+  "lab": false,
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Draw a C4 container diagram, trace a form submission to a stored record and find the right place to prevent duplicate requests. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "system context from the preceding lesson",
+            "lesson": "is-architecture.system-context"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Zoom in on the service"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The system context showed the service as one box. Keep the same roles and provider while opening up the box. A "
+          },
+          {
+            "kind": "strong",
+            "text": "C4 container"
+          },
+          {
+            "text": " here means an application or data store with a distinct responsibility. Examples include a browser application, a server application, a separate sending process or a database. C4 describes architecture. Packaging and the number of running instances belong to deployment."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "container-responsibilities.en"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Part"
+            }
+          ],
+          [
+            {
+              "text": "Responsibility"
+            }
+          ],
+          [
+            {
+              "text": "Observable behavior"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Web interface"
+              }
+            ],
+            [
+              {
+                "text": "Collects fields and retains the key for retrying an operation"
+              }
+            ],
+            [
+              {
+                "text": "A lost response leaves the original key available to retry"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Requests API"
+              }
+            ],
+            [
+              {
+                "text": "Checks permission, distinguishes retries from conflicts and returns a number after saving"
+              }
+            ],
+            [
+              {
+                "text": "With "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", identical data yields one number"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Data store"
+              }
+            ],
+            [
+              {
+                "text": "Stores requests and dispatch jobs and enforces uniqueness of the account–key pair"
+              }
+            ],
+            [
+              {
+                "text": "Concurrent submissions cannot create two records with that pair"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dispatcher"
+              }
+            ],
+            [
+              {
+                "text": "Reads pending jobs and records provider acceptance"
+              }
+            ],
+            [
+              {
+                "text": "A provider outage leaves the job pending"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "API"
+          },
+          {
+            "text": " is a software interface. The browser uses it to create or look up a request. A "
+          },
+          {
+            "kind": "strong",
+            "text": "transaction"
+          },
+          {
+            "text": " groups the request write and the dispatch job. These changes commit together or roll back together. If the client loses a response after a commit, the application finds the existing request by account and key. The store enforces uniqueness under concurrency. When a write conflicts, the API reads the existing record and compares the submitted data."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The dispatch log keeps the job state. The only request field sent to the provider is the request number. After a timeout the provider may already have accepted the notification. Preventing duplicate requests does not prove that a notification cannot be sent twice. That property needs a verified provider contract such as support for a stable sending key. This project assumes no such guarantee."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Run a thought experiment"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Assume the response for "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": " was lost. Compare what happens next:"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Next attempt"
+            }
+          ],
+          [
+            {
+              "text": "Predict the number and state"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": ", same description"
+              }
+            ],
+            [
+              {
+                "text": "Exact retry"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-18"
+              },
+              {
+                "text": ", same description"
+              }
+            ],
+            [
+              {
+                "text": "Different equipment with the original key"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": ", same description"
+              }
+            ],
+            [
+              {
+                "text": "Same key under a different account"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Write your prediction first. Then explain why a browser-only check leaves two independent windows free to disagree about what was saved."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Where does the provider relationship appear now? Which earlier view does that relationship come from?"
+            }
+          ],
+          [
+            {
+              "text": "The background process stops after the request commits and before calling the provider. Where will the next process find the job and how will it recognize it?"
+            }
+          ],
+          [
+            {
+              "text": "Is a separate read for the key before writing enough? Explain what happens with concurrent submissions."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Trace each external arrow from C1 to its application on C2. For failures, look for saved state that survives process termination. Imagine two requests that both finish reading an empty result before either starts writing."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The dispatcher calls the provider. That is the service-to-provider relationship from C1. A restarted process finds the pending job in the store. Two reads can both find nothing, so enforce uniqueness in the store. An exact "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " retry gets the original number. Replacing "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": " with "
+              },
+              {
+                "kind": "code",
+                "text": "A-18"
+              },
+              {
+                "text": " returns a conflict. For "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": ", this is a first request with a separate number."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Add the coordinator to your C2 diagram. Mark the parts responsible for saving and sending, then trace two paths. One goes from form submission to lookup after refresh. The other goes from a pending job to an external provider response. Compare the roles and external relationships with your C1 view. For the transfer exercise, identify the owner of a classroom booking record and the right place to check an operation retry."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Save C2 and the responsibility table in the "
+          },
+          {
+            "kind": "link",
+            "text": "portfolio template",
+            "asset": "template"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson · Justify a decision and check a failure",
+            "lesson": "is-architecture.adr-evidence"
+          }
+        ]
+      }
+    ]
+  }
+}
