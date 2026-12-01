@@ -8,10 +8,13 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {RUNTIME_GRAPH_ID} from '../pwa/runtime-manifest.js';
+import {ANALYTICS_PATH,validAnalyticsRequest} from '../core/learning-analytics-contract.mjs';
 const {chromium}=await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
 const root=path.resolve(import.meta.dirname,'..'),candidate=path.resolve(process.env.NEXUS_FRONTEND_DIR),baseline=path.resolve(process.env.NEXUS_BASELINE_DIR),out=path.resolve(process.env.NEXUS_NATIVE_EVIDENCE);
 await mkdir(out,{recursive:true});
 const origin='https://d5d8d3c2d1uhct6fmvle.3rspsmhh.apigw.yandexcloud.net',key='akronikl:it-nexus:startup-intro:v1',handoff='akronikl:it-nexus:startup-intro:auth-handoff:v1';
+const entryAutoplay=process.argv.includes('--entry-autoplay');
+const entryAutoplayKey='akronikl:it-nexus:entry-intro-autoplay:v1';
 const rows=[],sessions=[],errors=[],measurements=[];let browser,fatal,current;
 const check=async(name,fn)=>{const t=performance.now();await fn();rows.push({name,status:'PASS',ms:Math.round(performance.now()-t)});console.log('PASS '+name)};
 const mime=staticMime;
@@ -37,6 +40,11 @@ async function session({frontend=candidate,surface='shell',width=1440,height=900
  await context.route('**/*',async route=>{try{
   const req=route.request(),u=new URL(req.url()),pathname=decodeFixturePathname(u.pathname),introFile=currentIntroFixtureFile(u.href,INTRO_VIDEO_BASE),cdn=!!introFile||u.origin==='https://qsqgjhngyt-maker.github.io'&&!u.search&&/^\/akronikl-it-nexus\/intro-media\/(?:cinematic-v4\/(?:desktop|mobile)\.(?:mp4|webm)|cinematic-v3\/mobile\/(?:mp4\/part-00[0-3]\.mp4|webm\/part-00[0-3]\.webm))$/.test(pathname);if(u.origin!==origin&&!cdn){errors.push('Внешний запрос '+u.origin);return route.abort()}
   if(logout&&req.method()==='POST'&&pathname==='/api/v2/account/passkey/logout'){state.guest=true;state.surface='entry';record.syntheticLogouts++;return route.fulfill({status:200,contentType:'application/json',body:'{}'})}
+  if(!state.guest&&req.method()==='POST'&&pathname===ANALYTICS_PATH){
+   let payload;
+   try{payload=req.postDataJSON()}catch{}
+   if(payload?.phase==='status'&&validAnalyticsRequest(payload))return route.fulfill({status:200,headers:{'content-type':'application/json','cache-control':'no-store'},body:'{"enrollments":[]}'});
+  }
   if(!['GET','HEAD'].includes(req.method())){record.writes.push(pathname);return route.abort()}
   if(pathname.startsWith('/api/')){
    await new Promise(r=>setTimeout(r,accountDelay));let status=200,body;
@@ -84,24 +92,40 @@ async function previewEntry(s){
  await s.page.locator('[data-entry-launch-settings]').click();
  await s.page.locator('[data-entry-intro-settings] [data-intro-preview]').click();
 }
+async function finishEntryOpening(s,expectAutoplay){
+ if(expectAutoplay){
+  await playing(s);
+  assert.ok(s.record.requests.some(request=>request.movie),'Открытие страницы входа запускает настоящий ролик');
+  await s.page.locator('.nexus-intro-skip').click();
+  await ended(s);
+ }
+ await entryWithoutIntro(s);
+}
 async function reloadWithoutIntro(s,hard=false){
- const before=s.record.requests.filter(r=>r.movie).length,pref=await s.page.evaluate(k=>localStorage.getItem(k),key);
+ const before=s.record.requests.filter(r=>r.movie).length;
+ const readPreferences=()=>s.page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),[key,entryAutoplayKey]);
+ const pref=await readPreferences();
  if(hard){const cdp=await s.context.newCDPSession(s.page);try{await Promise.all([s.page.waitForNavigation({waitUntil:'domcontentloaded'}),cdp.send('Page.reload',{ignoreCache:true})])}finally{await cdp.detach()}}
  else await s.page.reload({waitUntil:'domcontentloaded'});
  await s.page.locator(s.state.surface==='entry'?'[data-entry-launch-settings]':'[data-intro-settings]').first().waitFor({state:'attached'});await s.page.waitForTimeout(450);
  assert.equal(await s.page.evaluate(()=>performance.getEntriesByType('navigation')[0].type),'reload');
  assert.equal(await s.page.locator('[data-startup-intro],[data-startup-cover]').count(),0);
  assert.equal(s.record.requests.filter(r=>r.movie).length,before,'Reload must not request video');
- assert.equal(await s.page.evaluate(k=>localStorage.getItem(k),key),pref,'Reload must preserve the preference');
+ assert.deepEqual(await readPreferences(),pref,'Reload must preserve both preferences');
 }
-async function freshOpening(s){
+async function freshOpening(s,expectEntryAutoplay=entryAutoplay){
  const page=await s.context.newPage(),fresh={...s,page};page.on('pageerror',e=>errors.push(e.message));
  const previousMovies=s.record.requests.filter(r=>r.movie).length;
  try{
   await page.goto(s.page.url());
   if(s.state.surface==='entry'){
-   await entryWithoutIntro(fresh);
-   assert.equal(s.record.requests.filter(r=>r.movie).length,previousMovies);
+   await finishEntryOpening(fresh,expectEntryAutoplay);
+   if(expectEntryAutoplay)assert.ok(s.record.requests.filter(r=>r.movie).length>previousMovies);
+   else {
+    await page.waitForTimeout(450);
+    await entryWithoutIntro(fresh);
+    assert.equal(s.record.requests.filter(r=>r.movie).length,previousMovies);
+   }
   }else{
    await playing(fresh);await page.locator('.nexus-intro-skip').click();await ended(fresh);
   }
@@ -109,7 +133,7 @@ async function freshOpening(s){
 }
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.NEXUS_CHROME_PATH,args:['--disable-background-networking']});
- await check('Гостевой вход виден при задержке JS, ключ активируется после проверки, интро открывается вручную',async()=>{
+ await check('Гостевой вход виден при задержке JS, ключ активируется после проверки, просмотр и настройки интро доступны',async()=>{
   for(const width of [1366,390,320]){
    const s=await session({width,height:900,surface:'entry',guest:true,entryScriptDelay:2500});
    await s.page.goto(origin+'/account/entry/',{waitUntil:'commit'});
@@ -121,10 +145,17 @@ try{
    assert.equal(await s.page.locator('[data-provider-buttons]').isVisible(),false);
    await s.page.waitForFunction(()=>document.querySelector('[data-login]')?.getAttribute('aria-disabled')==='false');
    assert.equal(await login.getAttribute('href'),origin+'/account/entry/');
-   await entryWithoutIntro(s);
-   assert.equal(s.record.requests.some(r=>r.movie),false);
+   await finishEntryOpening(s,entryAutoplay);
+   if(entryAutoplay){
+    await s.page.locator('[data-entry-launch-settings]').click();
+    const toggle=s.page.locator('[data-entry-intro-settings] [data-entry-intro-autoplay]');
+    await toggle.uncheck();
+    assert.equal(await s.page.evaluate(k=>localStorage.getItem(k),entryAutoplayKey),'0');
+    await s.page.locator('[data-intro-close]').click();
+   }else assert.equal(s.record.requests.some(r=>r.movie),false);
    await previewEntry(s);
-   await layer(s).waitFor();await s.page.keyboard.press('Escape');await ended(s);
+   await playing(s);await s.page.keyboard.press('Escape');await ended(s);
+   if(entryAutoplay)await freshOpening(s,false);
    assert.equal(s.record.writes.length,0);
    await s.context.close();
   }
@@ -133,7 +164,7 @@ try{
   const reloads=[];
   for(const width of [390,1440])for(const surface of ['shell','entry']){
    const s=await session({width,height:900,surface,guest:surface==='entry'});await s.open();
-   if(surface==='entry')await entryWithoutIntro(s);
+   if(surface==='entry')await finishEntryOpening(s,entryAutoplay);
    else{await playing(s);await s.page.locator('.nexus-intro-skip').click();await ended(s);await s.page.waitForTimeout(100)}
    if(surface==='shell'){
     await ready(s);await s.page.evaluate(async prefix=>{const{patchLesson,withCourseStateWriter,courseWorkToken,loadState}=await import(prefix+'/core/storage.js'),{createProject,createCheckpoint}=await import(prefix+'/project-studio/project-store.js'),{withProjectWriter}=await import(prefix+'/project-studio/project-writer.js');await withCourseStateWriter(()=>patchLesson('cpp.programming-process',{completed:true,code:'// SYNTHETIC REFRESH KEEP',stdin:'17'},{expectedWorkToken:courseWorkToken(loadState(),'lesson','cpp.programming-process')}));await withProjectWriter(()=>{createProject({id:'synthetic-refresh-keep',title:'SYNTHETIC refresh',files:[{path:'main.cpp',content:'// KEEP SOURCE',languageId:'cpp'}]});createCheckpoint('synthetic-refresh-keep','SYNTHETIC checkpoint')})},s.prefix);

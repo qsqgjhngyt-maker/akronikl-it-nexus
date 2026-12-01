@@ -46,5 +46,5 @@ test('Проверка main и PR использует реальные конт
   assert.match(intro, /push:\n    branches: \[[^\n]+, main,/);
   assert.match(intro, /pull_request:\n    branches: \[main\]/);
   assert.match(intro, /runs-on: ubuntu-24\.04/);
-  assert.match(intro, /node tests\/startup-intro-launch-browser-check\.mjs --refresh-only/);
+  assert.match(intro, /node tests\/startup-intro-launch-browser-check\.mjs --refresh-only --entry-autoplay/);
 });
