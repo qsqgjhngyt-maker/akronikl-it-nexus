@@ -54,6 +54,18 @@ Continue with the [data and states brief](workshop-state-case.en.md) and [editab
 | Как меняется состояние заявки | [RU](lessons/request-lifecycle.ru.md) · [EN](lessons/request-lifecycle.en.md) |
 | Как проверить атомарность и устаревшую запись | [RU](lessons/atomic-updates.ru.md) · [EN](lessons/atomic-updates.en.md) |
 
+## Модуль 5 · Качество архитектуры, безопасность, надёжность и наблюдаемость
+
+В [учебном проекте](workshop-quality-case.ru.md) задайте показатель качества, отметьте границы доверия и определите действия при сбое отправки. Скопируйте [заготовку лабораторной](artifacts/quality-lab-template.ru.md) и пройдите шесть сценариев по таблице или на модели Node.js.
+
+Use the [workshop brief](workshop-quality-case.en.md) and the [lab template](artifacts/quality-lab-template.en.md) to check a quality objective, trust boundaries and dispatch failure handling.
+
+| Тема | Редакции |
+| --- | --- |
+| Как проверить качество архитектуры | [RU](lessons/quality-attributes.ru.md) · [EN](lessons/quality-attributes.en.md) |
+| Где проходят границы доверия | [RU](lessons/trust-boundaries.ru.md) · [EN](lessons/trust-boundaries.en.md) |
+| Сбой отправки и сигналы для дежурного | [RU](lessons/reliability-observability.ru.md) · [EN](lessons/reliability-observability.en.md) |
+
 ## Библиотека · Reading
 
 - Практическое применение контекстной схемы в российских методических рекомендациях «ГосТеха», § 6.2, 2022. Материал на русском, доступ свободный. [Целевая архитектурная схема ИТ-систем домена](https://platform.gov.ru/wp-content/uploads/2022/12/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%BA%D0%B0_%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F_%D1%86%D0%B5%D0%BB%D0%B5%D0%B2%D0%BE%D0%B9_%D0%B0%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D1%8B_%D0%B4%D0%BE%D0%BC%D0%B5%D0%BD%D0%B0-1.pdf#page=82)
