@@ -48,3 +48,14 @@ test('Проверка main и PR использует реальные конт
   assert.match(intro, /runs-on: ubuntu-24\.04/);
   assert.match(intro, /node tests\/startup-intro-launch-browser-check\.mjs --refresh-only --entry-autoplay/);
 });
+
+test('Исторический CPP-CLARITY переключается на актуальную регрессию по проверенной базе и сохраняет Qt', () => {
+  const clarity = workflow('cpp-clarity-01.yml');
+  assert.match(clarity, /git merge-base --is-ancestor cbb0a50ce9da33877023c39297f1399b774b97eb "\$NEXUS_CONSOLIDATION_BASE"/);
+  assert.match(clarity, /test "\$\(git show -s --format=%P HEAD\)" = "\$NEXUS_CONSOLIDATION_BASE \$NEXUS_CONSOLIDATION_HEAD"/);
+  assert.match(clarity, /git diff --exit-code "\$NEXUS_CONSOLIDATION_BASE" HEAD -- \.github\/workflows\/nexus-main-consolidation\.yml/);
+  assert.match(clarity, /CURRENT_MAIN_REGRESSION[\s\S]+node tools\/classify-cpp-clarity-ci\.mjs --output ci-profile\.json/);
+  const qt = clarity.slice(clarity.indexOf('\n  events-qt:'),clarity.indexOf('\n  module_basic:'));
+  assert.doesNotMatch(qt,/profile != 'CONSOLIDATION'/);
+  assert.match(qt,/node tests\/cpp-clarity-b6-qt-browser\.mjs/);
+});

@@ -61,6 +61,19 @@ jobs:
             echo 'profile=CONSOLIDATION' >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # После принятой консолидации актуальный кандидат покрывает регрессия main.
+          # Исторические BASIC/FULL и проверка реального Qt сохраняются.
+          if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]] &&
+             git merge-base --is-ancestor cbb0a50ce9da33877023c39297f1399b774b97eb "$NEXUS_CONSOLIDATION_BASE"; then
+            set -euo pipefail
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$(git show -s --format=%P HEAD)" = "$NEXUS_CONSOLIDATION_BASE $NEXUS_CONSOLIDATION_HEAD"
+            git diff --exit-code "$NEXUS_CONSOLIDATION_BASE" HEAD -- .github/workflows/nexus-main-consolidation.yml
+            printf '{"profile":"CONSOLIDATION","scope":"CURRENT_MAIN_REGRESSION","base":"%s","head":"%s","testMerge":"%s"}\n' \
+              "$NEXUS_CONSOLIDATION_BASE" "$NEXUS_CONSOLIDATION_HEAD" "$GITHUB_SHA" > ci-profile.json
+            echo 'profile=CONSOLIDATION' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if ! node tools/classify-cpp-clarity-ci.mjs --output ci-profile.json; then
             echo 'profile=FULL' >> "$GITHUB_OUTPUT"
             echo 'migration=false' >> "$GITHUB_OUTPUT"
