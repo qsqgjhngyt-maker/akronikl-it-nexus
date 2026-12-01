@@ -1,0 +1,52 @@
+# Review traceability before the defense
+
+**Outcome.** Link a requirement, a decision and a check, then determine the strength of the evidence. Start with [the architecture package](architecture-package.en.md) and [the workshop registry](../artifacts/workshop-traceability.json).
+
+## Follow the requirement to an observation
+
+R6 says a stale version must leave the current record intact. The state diagram shows the allowed transition, [the local model's update SQL](../artifacts/workshop-m4-model.mjs) supplies the version predicate, and D4 records the actions and observed record. One case connects multiple learning artifacts.
+
+```mermaid
+flowchart LR
+    R["R6: preserve the current version"] --> S["States and transition condition"]
+    S --> D["SQL: version predicate"]
+    D --> T["D4: SQLite check"]
+    T --> E["Observation and limits"]
+```
+
+**Traceability** works in both directions. A requirement change points to affected artifacts, while a failed check identifies the promise that needs attention. A trace row needs a check, observation and environment. Finding a file proves only that the file is present.
+
+## State what the evidence supports
+
+| Observation | What you can claim in the defense | Separate check |
+| --- | --- | --- |
+| D4, sequential SQLite run | An update with a stale version left the current record intact | Concurrent transactions in the intended database |
+| I7, Node.js model | A lost acknowledgement can make retry unsafe in a defined sequence | The live provider and its actual retry contract |
+| Q1, scripted durations | The figure was 5/6 and the 90% exercise target was missed | Shares and latency from a running implementation |
+| P1–P4, package audit | References, check scopes and evidence levels align | Separate runs establish component behavior |
+
+Review the [evidence map](../artifacts/workshop-defense-evidence.json). It identifies sources and observation scopes. Planned checks list the environments needed for HTTP, concurrent transactions and measurements. P1 checks the revision identifier's format. If you have the Git history, separately check that the revision exists with `git cat-file -t`. Any claim applies to that scenario, artifact revision and method.
+
+## Self-check
+
+1. Does D4 establish concurrent behavior in PostgreSQL?
+2. What changes if the system must notify two independent recipients?
+3. If P1 passes, have all functional requirements been verified?
+
+<details>
+<summary>Recall the model</summary>
+
+Start with the observed environment. Find the related decisions, contracts, diagrams and tests. Distinguish checking the evidence map from checking behavior.
+
+</details>
+
+<details>
+<summary>Compare after your attempt</summary>
+
+D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the request-to-job relation, retry scope and partial failure checks. P1 checks the map's coverage. Functional evidence comes from running the behavior in the relevant environment.
+
+</details>
+
+## Portfolio practice
+
+Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7. [Next lesson · Defend a decision under change](architecture-defense.en.md)

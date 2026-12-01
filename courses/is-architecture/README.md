@@ -66,6 +66,18 @@ Use the [workshop brief](workshop-quality-case.en.md) and the [lab template](art
 | Где проходят границы доверия | [RU](lessons/trust-boundaries.ru.md) · [EN](lessons/trust-boundaries.en.md) |
 | Сбой отправки и сигналы для дежурного | [RU](lessons/reliability-observability.ru.md) · [EN](lessons/reliability-observability.en.md) |
 
+## Модуль 6 · Полное архитектурное решение, документация и защита проекта
+
+Выберите [вариант итогового проекта](workshop-defense-case.ru.md), соберите доказательства и подготовьте ответ на изменение условия. Используйте [шаблон защиты](artifacts/defense-lab-template.ru.md). Разобранный пример мастерской открывайте после своей попытки.
+
+Choose [a capstone option](workshop-defense-case.en.md), collect evidence and prepare your response to a change. Use the [defense template](artifacts/defense-lab-template.en.md). Review the worked example after your attempt.
+
+| Тема | Редакции |
+| --- | --- |
+| Как собрать архитектурный комплект | [RU](lessons/architecture-package.ru.md) · [EN](lessons/architecture-package.en.md) |
+| Как проверить архитектуру перед защитой | [RU](lessons/traceability-review.ru.md) · [EN](lessons/traceability-review.en.md) |
+| Как защитить решение и ответить на изменение | [RU](lessons/architecture-defense.ru.md) · [EN](lessons/architecture-defense.en.md) |
+
 ## Библиотека · Reading
 
 - Практическое применение контекстной схемы в российских методических рекомендациях «ГосТеха», § 6.2, 2022. Материал на русском, доступ свободный. [Целевая архитектурная схема ИТ-систем домена](https://platform.gov.ru/wp-content/uploads/2022/12/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%BA%D0%B0_%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F_%D1%86%D0%B5%D0%BB%D0%B5%D0%B2%D0%BE%D0%B9_%D0%B0%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D1%8B_%D0%B4%D0%BE%D0%BC%D0%B5%D0%BD%D0%B0-1.pdf#page=82)
