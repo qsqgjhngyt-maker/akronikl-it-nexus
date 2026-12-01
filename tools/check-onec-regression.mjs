@@ -1,7 +1,12 @@
 import{spawnSync}from'node:child_process';import fs from'node:fs';import path from'node:path';
+import { onecCIContext } from './onec-ci-context.mjs';
 const out=path.resolve(process.env.ONEC_REGRESSION_EVIDENCE||'onec-regression-evidence');fs.mkdirSync(out,{recursive:true});
-const consolidation=process.env.NEXUS_SOURCE_BRANCH==='feature/nexus-main-consolidation-02-20261201';
-if(consolidation&&(!process.env.NEXUS_CONSOLIDATION_BASE||!process.env.NEXUS_CONSOLIDATION_HEAD))throw Error('Точный PR для проверки консолидации обязателен');
+const { mode } = onecCIContext();
+const preservation = {
+ historical:'tools/check-onec-preservation.mjs',
+ consolidation:'tools/check-nexus-consolidation.mjs',
+ current:'tools/onec-ci-context.mjs',
+}[mode];
 const commands=[
  ['ONEC_PEDAGOGY_V2',['--test','tests/onec-platform-ci-route.test.mjs','tests/onec-shared-fixture-transport.test.mjs','tests/onec-pedagogy.test.mjs','tests/onec-pedagogy-native-current.test.mjs','tests/onec-worker-configuration.test.mjs','tests/onec-assistant-context.test.mjs','tests/onec-pedagogy-preservation.test.mjs','tests/onec-learning-context.test.mjs','tests/onec-glossary.test.mjs','tests/onec-tutor.test.mjs','tests/onec-offline-data.test.mjs','tests/term-reference.test.mjs']],
  ['GOLD_SHARED_STYLE',['tools/build-learning-gold-style.mjs']],
@@ -19,7 +24,7 @@ const commands=[
  ['CONTENT_REVIEW_GENERIC',['tools/check-content-review.mjs']],['CONTENT_ROUTE_UNIT',['--test','tests/content-publication-route.test.mjs']],['INTRO_ROUTE_REGRESSION',['--test','tests/startup-intro-contract.test.mjs']],
  ['CP11',['tools/validate-content.mjs']],['CP11_UNIT',['--test','tests/content-contract.test.mjs']],['ONEC_UNIT',['--test','tests/onec-content.test.mjs']],['CONSOLIDATION_GATE',['tools/check-onec-consolidation.mjs']],['CONSOLIDATION_UNIT',['--test','tests/onec-consolidation.test.mjs']],
  ...['production-entry-syntax-check','benchmark-content-check','lesson-standard-freeze-check','programming-language-catalog-check','public-content-check','shared-learning-views-check','module-import-smoke-check','code-studio-foundation-check','project-studio-foundation-check','offline-learning-check','pwa-policy-check','cloud-sync-client-transport-check','cloud-sync-session-first-migration-check','cloud-sync-ui-check','cloud-unified-client-check'].map(name=>[name,[`tests/${name}.mjs`]]),
- ['PERF',['tools/check-cpp-course-perf.mjs']],['PRESERVATION',[consolidation?'tools/check-nexus-consolidation.mjs':'tools/check-onec-preservation.mjs']]
+ ['PERF',['tools/check-cpp-course-perf.mjs']],['PRESERVATION',[preservation]]
 ];
 const rows=[];for(const [name,args]of commands){const result=spawnSync(process.execPath,args,{encoding:'utf8',maxBuffer:5000000});fs.writeFileSync(path.join(out,name+'.txt'),(result.stdout||'')+(result.stderr||''));rows.push({name,exitCode:result.status,status:result.status===0?'PASS':'FAIL'});console.log(rows.at(-1).status+' '+name);}
 const report={status:rows.every(x=>x.status==='PASS')?'AUTOMATED PASS':'FAIL',checks:rows};fs.writeFileSync(path.join(out,'REGRESSION_RESULT.json'),JSON.stringify(report,null,2)+'\n');if(report.status==='FAIL')process.exitCode=1;

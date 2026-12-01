@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {ROOT,BASE,IMPLEMENTATION,GENERATION,WORKFLOWS,CI_PATHS,validateMetadata,assertPathAllowed,assertExpectedBytes,routeWorkflow} from '../tools/startup-intro-contract.mjs';
-import {historicalRouting} from './helpers/consolidation-route.mjs';
+import {featureScopedHistoricalWorkflow,historicalRouting} from './helpers/consolidation-route.mjs';
+const mainBeforeCIRouting='cbb0a50ce9da33877023c39297f1399b774b97eb';
 const correct={schema:1,kind:'startup-intro-implementation-candidate',baseCommit:BASE,implementationCommit:IMPLEMENTATION,generation:GENERATION,productionPublication:false,officialRelease:false};
 test('Произвольная база, иной source, новая схема и разрешение production не расширяют контракт',()=>{
  validateMetadata(correct);
@@ -22,7 +23,9 @@ test('Маршрутизация оставляет оригинальные к�
   const before=execFileSync('git',['show',BASE+':'+file],{cwd:ROOT,encoding:'utf8'}),after=routeWorkflow(before,lanes);
   const actual=await readFile(new URL('../'+file,import.meta.url),'utf8'),pin=/NEXUS_CONTENT_ROUTE_BOOTSTRAP_SHA: '([a-f0-9]{40})'/.exec(actual)?.[1];
   const contentLayer={'.github/workflows/academy-gold-cpp-module-1.yml':['gold-gate'],'.github/workflows/academy-gold-cpp-module-2-preflight.yml':['preflight','module2-gold','module1-regression']}[file];
-  const approvedRouting=contentLayer||file===WORKFLOW?historicalRouting(actual):actual;
+  const prior=execFileSync('git',['show',mainBeforeCIRouting+':'+file],{cwd:ROOT,encoding:'utf8'});
+  assert.equal(actual.replaceAll('\r\n','\n'),featureScopedHistoricalWorkflow(prior),'Изменены исторические шаги '+file);
+  const approvedRouting=contentLayer||file===WORKFLOW?historicalRouting(prior):prior;
   let reviewedActual=approvedRouting.replaceAll('\r\n','\n');
   if(contentLayer){
    // Дополнительный exact-approved content слой не меняет Intro/legacy steps.
