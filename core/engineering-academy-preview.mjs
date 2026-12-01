@@ -75,7 +75,8 @@ function renderer(edition, lessonTitle, t, diagrams) {
         block.header.map(cell => '<th scope="col">' + inline(cell) + '</th>').join('') +
         '</tr></thead><tbody>' + block.rows.map(row => '<tr>' + row.map(cell => '<td>' + inline(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
       case 'diagram': {
-        if (typeof block.id !== 'string' || (block.id !== edition &&
+        const workshopId = /^system-context\.(?:ru|en)$/.test(edition) ? edition + '.workshop' : null;
+        if (typeof block.id !== 'string' || (block.id !== edition && block.id !== workshopId &&
           !(block.id.startsWith(edition + '.') && /^(?:[2-9]|[1-9][0-9]+)$/.test(block.id.slice(edition.length + 1))))) return '';
         const title = typeof block.title === 'string' && block.title.trim() ? block.title : lessonTitle;
         const description = typeof block.description === 'string' ? block.description : '';

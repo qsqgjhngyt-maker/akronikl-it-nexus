@@ -252,14 +252,25 @@ export function openAcademyLibrary(root, {kind, courseId, topicId, title, locale
   }
   void loadCatalog(courseId).then(data => {
     if (!dialog.open) return;
-    const rows = data.topics?.[topicId]?.[kind] ?? [];
+    const topic = data.topics?.[topicId];
+    const rows = topic?.[kind] ?? [];
     const ordered = orderedResources(rows,data.sources??{},locale);
-    const cards = group => group.map(row => {
+    const cards = (group, resourceKind = kind) => group.map(row => {
       const source = data.sources?.[row.id];
-      return source?.kind === kind && available(source) ? resourceMarkup(source, row, locale) : '';
+      return source?.kind === resourceKind && available(source) ? resourceMarkup(source, row, locale) : '';
     }).join('');
     const isAdditional=row=>data.sources?.[row.id]?.professional===true;
     const markup=cards(ordered.filter(row=>!isAdditional(row))), extra=cards(ordered.filter(isAdditional));
+    const fallback = courseId === ENGINEERING_PREVIEW_COURSE && kind === 'video' && topic?.videoFallback;
+    const alternatives = fallback && !markup && !extra
+      ? cards((topic.reading ?? []).filter(row=>fallback.reading.includes(row.id)), 'reading') : '';
+    if (alternatives) {
+      result.innerHTML = `<p>${t('Подходящее открытое видео для этой темы пока не подтверждено.',
+        'A suitable open video for this lesson has not been confirmed yet.')}</p>
+        <section class="academy-library-category"><h3>${t('Разбор по теме', 'Read-through for this lesson')}</h3>
+        <p>${escape(fallback.note?.[locale])}</p><ul class="academy-library-list">${alternatives}</ul></section>`;
+      return;
+    }
     result.innerHTML = markup || extra ?
       (markup?`<ul class="academy-library-list">${markup}</ul>`:'') +
       (extra?`<section class="academy-library-category"><h3>${t('Дополнительно','Further reading')}</h3><ul class="academy-library-list">${extra}</ul></section>`:'') :

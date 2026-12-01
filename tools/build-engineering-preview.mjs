@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { renderC4Er } from './engineering-visual-c4-er.mjs';
+import { editorialDiagram } from './engineering-visual-editorial.mjs';
+import { renderQ1 } from './engineering-visual-q1.mjs';
+import { renderWorkshop, workshopIllustration } from './engineering-workshop-illustration.mjs';
 import { ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_MODULES as modules,
   ENGINEERING_PREVIEW_TOPICS as topics }
   from '../core/engineering-preview-access.mjs';
@@ -192,12 +196,20 @@ for (const module of curriculum.modules) for (const topic of module.topics) for 
     return id;
   };
   const blocks = section => parseBlocks(section, file, locale, addDiagram);
+  const explanation = blocks(lines.slice(0, selfcheck));
+  if (topic.id === courseId + '.system-context') {
+    const illustration = workshopIllustration(locale);
+    const id = edition + '.workshop';
+    assert.equal(explanation[2]?.type, 'paragraph', 'Workshop introduction changed');
+    diagrams.set(id, { model: JSON.stringify(illustration), moduleId: module.id });
+    explanation.splice(3, 0, { ...illustration, id });
+  }
   await save('lessons/' + edition + '.json', {
     schemaVersion: 1, courseId, lessonId: topic.id, locale, title: topic.title[locale],
     sourceSha256: sha(markdown), lab,
     ...(module.id === courseId + '.m1' ? {} : { practiceTitle }),
     stages: {
-      explanation: blocks(lines.slice(0, selfcheck)),
+      explanation,
       selfcheck: blocks(lines.slice(selfcheck + 1, practice)),
       practice: blocks(lines.slice(practice + 1)),
     },
@@ -215,15 +227,16 @@ for (const { id, stem, editable } of artifacts) for (const locale of locales) {
   });
 }
 
-async function renderDiagrams([bundle, playwright, chrome]) {
+async function renderDiagrams([bundle, playwright, chrome], authored) {
   const { chromium } = await import(pathToFileURL(path.resolve(playwright)));
   const browser = await chromium.launch({ headless: true, executablePath: chrome,
     args: ['--disable-background-networking', '--disable-sync', '--disable-component-update'] });
   try {
-    const rendered = {};
+    const rendered = { ...authored };
     for (const module of modules) {
       // Mermaid keeps sequence-diagram counters across renders in a page.
-      const input = [...diagrams].filter(([, { moduleId }]) => moduleId === module.id)
+      const input = [...diagrams].filter(([id, { moduleId }]) =>
+        moduleId === module.id && !Object.hasOwn(authored, id + '.day'))
         .map(([id, { model }]) => [id, model]);
       const page = await browser.newPage();
       try {
@@ -305,14 +318,25 @@ for (const id of diagrams.keys()) {
   const counterpart = id.replace(/\.(ru|en)(?=\.|$)/, (_, locale) => locale === 'ru' ? '.en' : '.ru');
   assert(diagrams.has(counterpart), 'Diagram is missing a localized counterpart: ' + id);
 }
-const rendered = rendering ? await renderDiagrams(args.slice(1)) : null;
+const authored = {};
+for (const [id, { model }] of diagrams) for (const theme of ['day', 'night']) {
+  const svg = renderC4Er(id, theme, model) ?? renderQ1(id, theme, model) ?? renderWorkshop(id, theme, model);
+  if (svg) authored[id + '.' + theme] = svg;
+}
+const rendered = rendering ? await renderDiagrams(args.slice(1), authored) : null;
 const index = {};
 for (const [id, { model }] of diagrams) {
   const record = { sourceSha256: sha(model) };
   for (const theme of ['day', 'night']) {
     const file = new URL('diagrams/' + id + '.' + theme + '.svg', output);
-    const svg = rendered ? rendered[id + '.' + theme] : canonicalText(await readFile(file, 'utf8'));
+    const variant = id + '.' + theme;
+    const svg = rendered
+      ? (authored[variant] ?? editorialDiagram(id, theme, model, rendered[variant]))
+      : canonicalText(await readFile(file, 'utf8'));
     validateSvg(svg, id);
+    if (authored[variant]) {
+      assert.equal(svg, authored[variant], 'Editorial SVG drift: ' + variant);
+    }
     record[theme] = sha(svg);
     if (rendered) {
       await mkdir(new URL('./', file), { recursive: true });
