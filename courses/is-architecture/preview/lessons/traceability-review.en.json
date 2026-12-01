@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.traceability-review",
   "locale": "en",
   "title": "Review traceability before the defense",
-  "sourceSha256": "dc74b61f2e891324d8a1913d74c5d509ff60f32f68c722463c917e3a90b2a731",
+  "sourceSha256": "42072a1c867236056fd7a12a13f6d65dc798b50a5d0840ebbb462710d1a7e32f",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -64,7 +64,10 @@
       },
       {
         "type": "diagram",
-        "id": "traceability-review.en"
+        "id": "traceability-review.en",
+        "source": "flowchart TB\n    accTitle: From requirement R6 to observation D4\n    accDescr: The current-version rule links the state view, the SQL predicate and the sequential SQLite run.\n    R[\"R6: preserve the current version\"] --> S[\"States and transition condition\"]\n    S --> D[\"SQL: version predicate\"]\n    D --> T[\"D4: SQLite check\"]\n    T --> E[\"Observation and limits\"]",
+        "title": "From requirement R6 to observation D4",
+        "description": "The current-version rule links the state view, the SQL predicate and the sequential SQLite run."
       },
       {
         "type": "paragraph",
@@ -199,6 +202,245 @@
             "text": ". Any claim applies to that scenario, artifact revision and method."
           }
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Follow the two D4 snapshots"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator reads R-101 twice. Both snapshots show NEW at version 1. The first operation assigns tech-a and advances the version to 2. The second tries to assign tech-b using its old snapshot. The operation reports a conflict and the record retains tech-a and version 2."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "Input"
+            }
+          ],
+          [
+            {
+              "text": "D4 observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Two reads"
+              }
+            ],
+            [
+              {
+                "text": "R-101 in NEW, version 1"
+              }
+            ],
+            [
+              {
+                "text": "Both clients see version 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "First assignment"
+              }
+            ],
+            [
+              {
+                "text": "tech-a, expected version 1"
+              }
+            ],
+            [
+              {
+                "text": "R-101 / ASSIGNED / tech-a / 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Second assignment"
+              }
+            ],
+            [
+              {
+                "text": "tech-b, expected version 1"
+              }
+            ],
+            [
+              {
+                "text": "Conflict, previous row retained"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Closure by the assignee"
+              }
+            ],
+            [
+              {
+                "text": "tech-a, expected version 1"
+              }
+            ],
+            [
+              {
+                "text": "Conflict even though state and assignee match"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Assignment with the wrong version"
+              }
+            ],
+            [
+              {
+                "text": "R-102 in NEW, expected version 2"
+              }
+            ],
+            [
+              {
+                "text": "Conflict, R-102 remains NEW at version 1 without an assignee"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The attempted closure of R-101 isolates the cause. An assignment could also fail because the state is ASSIGNED. Closure permits that state with the right technician. Keep the other inputs valid to exercise the stale version check. These sequential SQLite actions give evidence for the predicate. Claims about isolation require concurrent transactions on the intended database."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Separate auditing the map from observing behavior"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Check"
+            }
+          ],
+          [
+            {
+              "text": "What it examines"
+            }
+          ],
+          [
+            {
+              "text": "What still needs checking"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "P1"
+              }
+            ],
+            [
+              {
+                "text": "The 40-character hexadecimal SHA format, one row per requirement, permitted check links and evidence level"
+              }
+            ],
+            [
+              {
+                "text": "Whether the commit exists in history and the scenario actually ran"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "P2"
+              }
+            ],
+            [
+              {
+                "text": "Registered artifacts, paired logs and runners exist within the course"
+              }
+            ],
+            [
+              {
+                "text": "Whether the observed result matches the expected result"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "P3"
+              }
+            ],
+            [
+              {
+                "text": "Live HTTP, database concurrency, measurements, provider and release have separate plans"
+              }
+            ],
+            [
+              {
+                "text": "Execution in the relevant environment"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "P4"
+              }
+            ],
+            [
+              {
+                "text": "The audit rejects an unrelated check, a changed evidence level and an invented result"
+              }
+            ],
+            [
+              {
+                "text": "Execution of the relevant scenario"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Try linking I1 to R6. I1 registers and reads a request and never submits a stale version. A successful I1 result does not supply an R6 observation. P4 checks that the audit rejects the mismatch. Restore D4 at the in-memory SQLite evidence level. Reproduce D4 and record the row state to verify behavior. Check the commit in Git history separately if you need to establish that it exists."
+          }
+        ]
       }
     ],
     "selfcheck": [
@@ -245,6 +487,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Name the missing action"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A stale-version check needs input with an outdated version. Find that input or mark the evidence gap."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -253,7 +513,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the request-to-job relation, retry scope and partial failure checks. P1 checks the map's coverage. Functional evidence comes from running the behavior in the relevant environment."
+                "text": "D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the request-to-job relation, retry scope and partial failure checks. P1 checks the SHA format and requirement links. P2 checks the files exist. Functional evidence comes from running the behavior in the relevant environment."
               }
             ]
           }
@@ -265,8 +525,39 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7. "
-          },
+            "text": "Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Try a transfer. A library allows cancellation only for an active loan at its current version. The report links a successful replay of loan creation. Write down what the run does not observe, the negative input you need and the fields to compare afterward. Separate checking the artifact exists, observing a scenario and stating the scope of the result."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the transfer after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The create replay never calls cancellation with a stale version. Take a snapshot of the active loan, use an allowed action to change the version, submit cancellation with the old version and compare the current status and version after the conflict. A sequential run observes the version predicate, but it does not test simultaneous execution."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
           {
             "kind": "link",
             "text": "Next lesson · Defend a decision under change",

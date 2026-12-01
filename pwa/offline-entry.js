@@ -235,12 +235,17 @@ async function compiler(){
  button.disabled=false;
 }
 async function render(){
- if((!new URLSearchParams(location.hash.slice(1)).has('copy')||new URLSearchParams(location.hash.slice(1)).get('copy')===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;
+ const requestedCopy=new URLSearchParams(location.hash.slice(1)).get('copy');
+ if((requestedCopy===null||requestedCopy===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;
  if(clarityController&&!await clarityController.prepareNavigation()){
   if(clarityController.restoreRouteOnSaveFailure&&root.dataset.akroniklRoute)history.replaceState(null,'',root.dataset.akroniklRoute);
   return;
  }
  clarityController?.dispose();clarityController=null;
+ const route=new URLSearchParams(location.hash.slice(1));
+ if(isEngineeringPreview()&&route.get('course')===ENGINEERING_PREVIEW_COURSE&&route.has('locale')){
+  route.delete('locale');history.replaceState(history.state,'',engineeringPreviewHref(route));
+ }
  const renderHash=location.hash,seq=++renderSequence;delete root.dataset.akroniklRoute;assistantBridge.invalidate();
  await renderCurrent(seq);
  if(seq===renderSequence&&renderHash===location.hash){root.dataset.akroniklRoute=renderHash;if(!root.querySelector('[data-akronikl-open],#askAkronikl')){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.akroniklOpen='';b.textContent='Akronikl';root.prepend(b);}}
@@ -274,7 +279,7 @@ async function renderCurrent(seq){
   const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
   const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
   if(!active())return;
-  const mounted=await mountEngineeringPreview(root,{route,locale:route.get('locale')||locale,isCurrent:active,
+  const mounted=await mountEngineeringPreview(root,{route,locale,isCurrent:active,
     onLesson:setAkroniklContext,openAssistant:button=>assistantBridge.open(button)});
   if(!active()){mounted.dispose();return;}
   clarityController=mounted;return;

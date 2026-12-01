@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.trust-boundaries",
   "locale": "en",
   "title": "Find the trust boundaries",
-  "sourceSha256": "6c5d5c1c1ac972b26d0bc8827d400cf8e618ba8c294f4de7d036e8d14477f28f",
+  "sourceSha256": "d4bc8fac963d001cedd4740df7b52f1c2389faba9bee4549561bedcfc227f40e",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -182,13 +182,131 @@
         "level": 2,
         "text": [
           {
+            "text": "Derive controls from assets"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator needs the request record, an authorized actor changes its state, and an investigator needs the outcome of a denied read. Mark where information or control crosses into another area of responsibility. At each crossing, describe an unwanted action, a way to prevent it and an observation that would verify the control."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Boundary"
+            }
+          ],
+          [
+            {
+              "text": "Unwanted action"
+            }
+          ],
+          [
+            {
+              "text": "Control and observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Client → read operation"
+              }
+            ],
+            [
+              {
+                "text": "Retrieve a record by number or learn whether it exists"
+              }
+            ],
+            [
+              {
+                "text": "Check permission before lookup. The employee receives the same 403 without request fields for an existing and unknown number"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Client → close operation"
+              }
+            ],
+            [
+              {
+                "text": "Close as an unassigned technician or with a stale version"
+              }
+            ],
+            [
+              {
+                "text": "Compare the trusted assignee, state and version. State and version remain unchanged after denial"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Worker → provider"
+              }
+            ],
+            [
+              {
+                "text": "Release the description when a new field is added to the record"
+              }
+            ],
+            [
+              {
+                "text": "Build a new allowlisted object. The payload check finds only the key requestNumber"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Operation → log"
+              }
+            ],
+            [
+              {
+                "text": "Retain a full request body on denial"
+              }
+            ],
+            [
+              {
+                "text": "Check every logged field. A read event needs its type and outcome"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A role named in the request body grants no permissions. The exercise supplies the role through trusted context, so the role denial happens before lookup. Verify both the order of authorization and lookup and the contents of the response."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
             "text": "Draw the boundaries and threats"
           }
         ]
       },
       {
         "type": "diagram",
-        "id": "trust-boundaries.en"
+        "id": "trust-boundaries.en",
+        "source": "flowchart TB\n    accTitle: Request service trust boundaries\n    accDescr: The API authorizes reading and changes. The provider receives the number. The log receives the event type and outcome.\n    subgraph WKS[\"Workshop service\"]\n        A[\"API and permission check\"]\n        S[\"Workshop store\"]\n        W[\"Dispatch worker\"]\n        L[\"Model log\"]\n    end\n    E[\"Employee\"] -->|\"registration\"| A[\"API and permission check\"]\n    C[\"Coordinator\"] -->|\"read request\"| A\n    X[\"Assigned technician\"] -->|\"closes the assigned request\"| A\n    A -->|\"request and job\"| S[\"Workshop store\"]\n    S -->|\"saved request number\"| W[\"Dispatch worker\"]\n    W -->|\"number only\"| P[\"External provider\"]\n    A -->|\"event type and outcome\"| L[\"Model log\"]",
+        "title": "Request service trust boundaries",
+        "description": "The API authorizes reading and changes. The provider receives the number. The log receives the event type and outcome."
       },
       {
         "type": "paragraph",
@@ -304,6 +422,53 @@
         "level": 2,
         "text": [
           {
+            "text": "Trace a request before and after authorization"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In Q3 follow one path to saved record R-101 with two trusted roles. With the employee role, the operation denies the read before lookup, returns 403 without the record and logs "
+          },
+          {
+            "kind": "code",
+            "text": "request.read / denied"
+          },
+          {
+            "text": ". Repeat with an unknown number as in I8. The matching denial prevents a comparison from revealing which number exists."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "With the coordinator role, the operation permits lookup, returns 200 and logs "
+          },
+          {
+            "kind": "code",
+            "text": "request.read / ok"
+          },
+          {
+            "text": ". Looking up the number before checking the role could expose a record through a different 404 or 403 response. Move authorization before lookup and use two comparable inputs in the check."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Closing a request has an object-specific permission as well. The technician role alone does not allow every request to be closed. After R-101 is assigned to tech-a, a separate run with tech-b in M4 should show denial and unchanged state and version."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
             "text": "Verify the boundary observation"
           }
         ]
@@ -368,6 +533,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Separate the response and the log"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The status code could be right while the log exposes the description. Who can see each result and which fields do they need?"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -388,8 +571,39 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Add three boundaries to a threat model and record the outcome of Q3. Add a separate row for the notification recipient. For room booking, decide what instructors need to see, what support staff need and what can be removed from a notification. "
-          },
+            "text": "Add three boundaries to a threat model and record the outcome of Q3. Add a separate row for the notification recipient. For room booking, decide what instructors need to see, what support staff need and what can be removed from a notification."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a new version, only a supervisor assigned to a particular booking may read that booking. The duty operator needs just the operation type and outcome. Write two cases for the same supervisor: their assigned booking and a comparable booking assigned to another supervisor. Say what the operation checks before releasing the record and what each recipient sees. Add a check that a denial is logged without the other booking's session topic."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked transfer after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The rule compares the supervisor's trusted identity with the assignment on the particular booking. The role name alone is insufficient. The supervisor can read the assigned booking. The other response denies access without returning the record. The log still distinguishes outcomes using only the operation type and outcome. This is a booking exercise rule, separate from the existing workshop contract."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
           {
             "kind": "link",
             "text": "Next lesson · Dispatch failure and signals for operators",

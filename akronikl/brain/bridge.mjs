@@ -1,6 +1,6 @@
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 import {referenceRouteFor} from '../../core/reference-course-routes.mjs';
-import {isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
+import {engineeringPreviewHref,isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const COURSES=new Set(['cpp','c','onec','1c-enterprise','python']);
 const STAGES=new Set(['explanation','selfcheck','practice']);
@@ -30,7 +30,11 @@ export function brainLessonHash(target) {
   if (section) params.set('section',section);
   if (focus) params.set('focus',focus);
   if (at) params.set('at',at);
-  if (!engineering&&copyId(copy)) params.set('copy',copy);
+  if (engineering) {
+    params.delete('locale');
+    return engineeringPreviewHref(params);
+  }
+  if (copyId(copy)) params.set('copy',copy);
   return '#'+params;
 }
 

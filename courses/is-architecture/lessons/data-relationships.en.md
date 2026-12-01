@@ -8,10 +8,25 @@ Two employees file requests for the same machine. Later the coordinator assigns 
 
 **ER** stands for entity and relationship. An entity represents an identifiable fact we store. A relationship connects it to an instance of another fact. A request has its own number, reporter and equipment. A reporter and a machine may appear on many requests. A request can have at most one assigned technician.
 
+### Reconstruct the rows from the workshop log
+
+At 09:00 staff-a reports a noise from A-17 with key K-7. At 09:10 staff-b uses the same key to report a power failure on the same unit. If the equipment row holds a “latest request number” and an assignee, the second registration leaves A-17 pointing only to R-102. The coordinator can no longer find the first request.
+
+| Record | Immediately after both registrations | After assigning a technician to R-101 |
+| --- | --- | --- |
+| Equipment A-17 | One equipment record | The same A-17 row |
+| R-101 · staff-a · K-7 | NEW, no assignee, version 1 | ASSIGNED, tech-a, version 2 |
+| R-102 · staff-b · K-7 | NEW, no assignee, version 1 | NEW, no assignee, version 1 |
+| Jobs for R-101 and R-102 | Two PENDING rows | The same two rows, unaffected by assignment |
+
+A-17 may appear repeatedly in the request table. The reporter–key pair cannot repeat. The first rule answers “what does the fact concern?” and the second answers “which operation have we seen before?” Identify both purposes before adding constraints.
+
 ## Draw the data
 
 ```mermaid
 erDiagram
+    accTitle: Requests, equipment, roles and dispatch
+    accDescr: A request has one reporter and one device, with an optional assignee. A dispatch job uses the request number as its primary key.
     ACCOUNT ||..o{ REQUEST : "reports"
     ACCOUNT |o..o{ REQUEST : "repairs"
     EQUIPMENT ||..o{ REQUEST : "appears on"
@@ -52,6 +67,17 @@ Dashed lines identify relationships whose foreign keys are outside the request's
 
 To recall R2, revisit [request retries](integration-retries.en.md) and identify the fields that scope the key.
 
+### Turn a relationship into a SQL constraint
+
+Under R7 each request must have a reporter and refer to existing equipment. Separate rows preserve the history of different requests. The ER relationship from one device to many requests becomes a mandatory reference from each request to one device. The [teaching schema](../artifacts/workshop-m4-schema.sql) expresses the two rules as follows:
+
+```sql
+asset_code TEXT NOT NULL REFERENCES equipment (asset_code),
+UNIQUE (reporter_id, operation_key)
+```
+
+Predict two different failures. Missing A-99 violates the reference. Another insert for staff-a with K-7 violates the unique pair. The API handles an exact retry by reading the existing result, so it does not have to insert a duplicate. Constraints govern valid stored rows. The operation checks permission to assign work, and a transaction saves the request with its job.
+
 ## Decide where to enforce each rule
 
 Equipment labels are permanent in this workshop, so they can serve as keys. A trigger in the [SQLite schema](../artifacts/workshop-m4-schema.sql) prevents a code change even on equipment with no requests. A foreign key checks whether a referenced row exists. It has no reference to check when an unused code changes. If labels must change later, consider a permanent internal identifier and a separate visible label. A migration would then have to preserve each request's link to its original equipment.
@@ -78,6 +104,13 @@ Read the relationship in both directions. Identify the row that owns the referen
 </details>
 
 <details>
+<summary>Hint for the walkthrough</summary>
+
+Find two separate rules: which describes an operation already seen, and which would rule out two overlapping bookings of the same resource?
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
 The foreign key checks a job when its row is written. Committing a request and job together with rollback on failure protects against a break between writes. The assignee belongs to the request. The machine can have two requests with different assignees. To test immutability, try to rename an unused code and check that the original row remains. In the experiment the first two are allowed, the third conflicts and the fourth refers to missing equipment.
@@ -87,3 +120,10 @@ The foreign key checks a job when its row is written. Committing a request and j
 ## Portfolio practice
 
 Draw the ER view and add the four results to your log. Transfer the model to room booking and distinguish an operation retry key from a time-overlap rule. For the workshop case, record what checks each rule: key, constraint, transaction or user action. [Next lesson · How a request changes state](request-lifecycle.en.md)
+
+<details>
+<summary>Check the transfer after an attempt</summary>
+
+Two repairs can refer to one device, just as two bookings can refer to one room at different times. The instructor and key protect one registration from duplication. Overlapping bookings from different operations require a separate resource and time rule.
+
+</details>

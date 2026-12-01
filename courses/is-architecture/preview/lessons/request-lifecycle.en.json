@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.request-lifecycle",
   "locale": "en",
   "title": "How a request changes state",
-  "sourceSha256": "f0fe3500b0d08db1f3e5420d8ce98418f8b11c73e3235853d94ff99507dd82db",
+  "sourceSha256": "da22968e60a0347e9cafec1d13484ca01b23c09ebef3fac43a9e50db0733200f",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -85,7 +85,10 @@
       },
       {
         "type": "diagram",
-        "id": "request-lifecycle.en"
+        "id": "request-lifecycle.en",
+        "source": "stateDiagram-v2\n    accTitle: Repair request states\n    accDescr: Registration creates a NEW request. The coordinator assigns a technician. The assigned technician completes and closes the repair.\n    [*] --> NEW: registered\n    NEW --> ASSIGNED: assign [coordinator and technician selected]\n    ASSIGNED --> CLOSED: close [assigned technician]",
+        "title": "Repair request states",
+        "description": "Registration creates a NEW request. The coordinator assigns a technician. The assigned technician completes and closes the repair."
       },
       {
         "type": "table",
@@ -233,7 +236,10 @@
       },
       {
         "type": "diagram",
-        "id": "request-lifecycle.en.2"
+        "id": "request-lifecycle.en.2",
+        "source": "stateDiagram-v2\n    accTitle: Dispatch job states\n    accDescr: A job remains PENDING after rejection or when acknowledgement is lost. It becomes ACCEPTED once acceptance is acknowledged.\n    [*] --> PENDING: saved with the request\n    PENDING --> PENDING: rejected or acknowledgement missing\n    PENDING --> ACCEPTED: provider acceptance confirmed",
+        "title": "Dispatch job states",
+        "description": "A job remains PENDING after rejection or when acknowledgement is lost. It becomes ACCEPTED once acceptance is acknowledged."
       },
       {
         "type": "paragraph",
@@ -276,6 +282,176 @@
           },
           {
             "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Follow two histories for the same request number"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep two rows for R-101. For each step, identify the actor, the row they may change and the available evidence."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Step"
+            }
+          ],
+          [
+            {
+              "text": "Request row for R-101"
+            }
+          ],
+          [
+            {
+              "text": "Dispatch row for R-101"
+            }
+          ],
+          [
+            {
+              "text": "Observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Registration completes"
+              }
+            ],
+            [
+              {
+                "text": "NEW, version 1, no assignee"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The number is returned after commitment"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Coordinator assigns tech-a"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "A fresh read shows the assignee and version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "tech-b attempts to close"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "Rejection preserves both rows"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Provider accepts, acknowledgement is lost"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The worker observes a timeout; the model knows acceptance occurred"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "tech-a closes using version 2"
+              }
+            ],
+            [
+              {
+                "text": "CLOSED, version 3, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The closed repair remains in history"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If a genuine acknowledgement arrives later, only the dispatch row changes. If one field stored both life cycles, setting it to ACCEPTED would erase the fact that the repair is closed. Module 5 covers the retry policy under uncertainty."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict what a new reassignment rule would require. Define an authorized role, a transition condition, a version change, evidence of the decision and a negative case for the previous technician. The current model has no reassignment transition."
           }
         ]
       },
@@ -392,6 +568,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint for the walkthrough"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Take the last row of the table and mark the one column that an acknowledgement may change. Check who initiates the change."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -467,6 +661,24 @@
             "kind": "link",
             "text": "Next lesson · Check atomicity and stale updates",
             "lesson": "is-architecture.atomic-updates"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the transfer after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Acceptance of a booking message changes the dispatch job. The booking stays in the timetable with the same version. Cancellation or rescheduling uses a separate authorized operation on the booking. When an action is rejected, compare both rows before and after as well as reading the error."
+              }
+            ]
           }
         ]
       }

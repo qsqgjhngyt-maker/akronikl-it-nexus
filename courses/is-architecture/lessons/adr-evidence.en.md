@@ -15,10 +15,28 @@ Option A sends after saving the request and waits for the provider before replyi
 
 The timings are hypothetical. They omit network transfer and browser work. Suppose the number is due within 500 ms. Option A fits with a 200 ms provider response and misses the limit on a timeout. Option B decouples the response from provider latency. Meeting a real latency requirement still needs measurement.
 
+## Draft an ADR around one requirement
+
+A weak justification sounds plausible: “Option B is faster.” It leaves out the reader, event, deadline and reason the design helps. Start with a checkable requirement: the coordinator can get a number that resolves to a stored request even when notification times out. For this teaching comparison, keep the 500 ms threshold and the same assumed timings in both options.
+
+1. Record the **context**. The request and job can be saved before the provider responds. Once the number is available, the coordinator can look up the record.
+2. Compare the **alternatives** on the same input. With a 200 ms provider response, A takes 280 ms. With a timeout it takes 1,580 ms and misses the threshold. In both teaching rows, B depends on the 80 ms commitment.
+3. Record the **choice and its cost**. Choose B so that a timeout cannot hold up the save response. The team must store and monitor the queue, and delivery can be delayed. An uncertain outcome can lead to a duplicate on retry.
+4. State the **evidence and trigger for review**. With the provider unavailable, check the response and then look up the saved record after refresh. If the operator must see confirmed acceptance before completion, clarify the events and deadline in that new requirement before revisiting B.
+
+| Initial state | Action | ADR prediction | Observation in the teaching model |
+| --- | --- | --- | --- |
+| Empty store, A-17, key K-7, provider unavailable | Save, attempt to send the number, then refresh lookup | One stored request with dispatch pending | R-101 is available and the job is PENDING |
+| R-101 and PENDING, provider can acknowledge again | Send the same number and receive acknowledgement | The request number is unchanged and only the job changes | R-101 and ACCEPTED; reading the message was not checked |
+
+This is a manual model log with scripted outcomes. The assumed timings support the choice of experiment. Actual speed needs measurement in the target environment. A reader can reproduce this log and tell what its observations support.
+
 ## Trace failure and recovery
 
 ```mermaid
 sequenceDiagram
+    accTitle: Dispatch recovery after confirmed rejection
+    accDescr: The workshop returns the number after commitment. The worker gets an explicit rejection, keeps the job pending, and later records an acknowledged acceptance.
     participant P as Browser
     participant A as Requests API
     participant D as Data store
@@ -53,6 +71,13 @@ Identify the constraint that drives the decision. Then name the save and accepta
 </details>
 
 <details>
+<summary>Hint for the walkthrough</summary>
+
+In the draft, connect one check to a specific statement in the decision. If the result alone cannot tell you which condition held, add a fresh lookup after refresh.
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
 In a provider outage, B returns a number after saving while A is still waiting. The data store confirms commitment and the provider confirms acceptance. Revisit the decision if the business requires evidence of notification acceptance before returning the request number or introduces a maximum dispatch time. Clarify and measure that requirement before changing the design.
@@ -80,3 +105,10 @@ Begin the first run with an empty store. Keep that state for the remaining four 
 </details>
 
 Transfer your checks to a classroom booking service. State the booking uniqueness rule and explain which acknowledgement the instructor needs to see. [Back to the module and library](../README.md)
+
+<details>
+<summary>Check the transfer after an attempt</summary>
+
+In booking, the store confirms the booking, while the calendar acknowledges a separate message. Distinguish retrying one instructor operation from two independent submissions for a single time slot. An exact replay does not remove the availability check for a new operation.
+
+</details>

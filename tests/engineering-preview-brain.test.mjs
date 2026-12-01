@@ -19,15 +19,15 @@ const topicId = index => topics[index].id;
 const labHints = new Set(['adr-evidence', 'structure-verification', 'atomic-updates',
   'reliability-observability', 'architecture-defense']);
 const firstStep = {
-  ru: [/найдите инициатора/u, /от каждой внешней стрелки на C1/u, /с пустого хранилища/u,
+  ru: [/Выпишите четыре типа элементов/u, /от каждой внешней стрелки на C1/u, /с пустого хранилища/u,
     /кто независимо меняет/u, /владельца долгоживущего правила/u, /с обычного поиска/u,
-    /форму сообщения, правила операции/u, /пару для поиска результата/u, /отдельно фиксацию заявки/u,
+    /форму сообщения, правила операции/u, /пару для поиска результата/u, /Выпишите для каждого шага/u,
     /связь в обе стороны/u, /по записи, которую они меняют/u, /D1 с пустых таблиц/u,
     /входит ли попытка в выбранную группу/u, /действие, роль, объект/u, /столбцы «допущена»/u,
     /с вопроса и выберите представление/u, /какое окружение наблюдали/u, /одно состояние до действия/u],
-  en: [/Name the initiator/u, /Trace each external arrow/u, /with an empty store/u,
+  en: [/List four kinds of elements/u, /Trace each external arrow/u, /with an empty store/u,
     /deploy a part independently/u, /owner of the durable rule/u, /Start with lookup/u,
-    /message shape, operation rules and store state/u, /pair used to find a result/u, /provider acceptance/u,
+    /message shape, operation rules and store state/u, /pair used to find a result/u, /For each step, note who sees it/u,
     /relationship in both directions/u, /by the row they update/u, /D1 with empty request and dispatch tables/u,
     /whether it met the threshold/u, /action, role, object and response fields/u, /three columns for eligibility/u,
     /the question and select a view/u, /observed environment/u, /one starting state and one observable outcome/u],
@@ -97,7 +97,11 @@ test('Akronikl follows the canonical route across 18 engineering lessons in both
         stage: labHints.has(slugs[index]) ? 'practice' : 'selfcheck',
         reference: false, copy: null, section: null, focus: null, at: null,
       });
-      assert.equal(brainLessonHash(source.target), source.hash);
+      const previewLink = new URLSearchParams(brainLessonHash(source.target).slice(1));
+      assert.equal(previewLink.get('academyPreview'), 'engineering');
+      assert.equal(previewLink.get('lesson'), active);
+      assert.equal(previewLink.get('stage'), source.target.stage);
+      assert.equal(previewLink.has('locale'), false);
       const context = {course: courseId, lesson: active, locale, stage: 'practice'};
       const article = await loadEngineeringBrainLesson(context);
       assert.equal(article.record.title, topic.title);

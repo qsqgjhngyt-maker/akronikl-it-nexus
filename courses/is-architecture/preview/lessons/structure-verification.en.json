@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.structure-verification",
   "locale": "en",
   "title": "Justify the structure and verify boundaries",
-  "sourceSha256": "d3cf11da5e6f08fe2c07f9c557ea074df6066fb12aed35b6fd46e3f3195ea66b",
+  "sourceSha256": "bb2fb11528dfc4583b3fe47986d51b440926fb58976646ac575cf611657026c6",
   "lab": true,
   "practiceTitle": "Lab",
   "stages": {
@@ -72,13 +72,187 @@
       },
       {
         "type": "diagram",
-        "id": "structure-verification.en"
+        "id": "structure-verification.en",
+        "source": "sequenceDiagram\n    accTitle: What happens after a registration request\n    accDescr: The adapter passes on the request. Joint commitment returns a number and saves a job for later dispatch. Rollback leaves no new records or number.\n    participant H as HTTP\n    participant A as Operation\n    participant D as Store\n    H->>A: Register with K-7\n    A->>D: Save under contract\n    alt Commit\n        D-->>A: R-101 and a job\n        A-->>H: Number R-101\n    else Rollback\n        D-->>A: No records\n        A-->>H: Failure\n    end",
+        "title": "What happens after a registration request",
+        "description": "The adapter passes on the request. Joint commitment returns a number and saves a job for later dispatch. Rollback leaves no new records or number."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Save first, dispatch separately."
+          },
+          {
+            "text": " The diagram follows registration. After commitment, the dispatcher separately reads the pending job, passes only the number to the provider and records acceptance on acknowledgement. If the provider is unavailable, the job remains pending. A rollback issues no number and leaves nothing to dispatch."
+          }
+        ]
       },
       {
         "type": "paragraph",
         "text": [
           {
             "text": "These are runtime interactions. Request operations go through the contract to reach the SQL adapter. The dispatcher reads and updates its part of the store. The component map shows those interactions as arrows to the store container."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Take A1–A4 from the condition to the evidence"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Good evidence answers “what changed here?” In A1 change the client and permission, in A2 change provider availability, and in A3 and A4 change an edge. Keep the other conditions steady so you can explain a pair of identical results."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Case"
+            }
+          ],
+          [
+            {
+              "text": "Starting condition and action"
+            }
+          ],
+          [
+            {
+              "text": "Observation and conclusion"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "A1 · Shared operation"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator reads "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " in both clients. Repeat without the required permission."
+              }
+            ],
+            [
+              {
+                "text": "Record one path through HTTP, operations and rules. Both clients see the same record when allowed and apply the same rule when denied. Identical successful responses could have come from different paths."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A2 · Provider outage"
+              }
+            ],
+            [
+              {
+                "text": "Register with "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", make the provider unavailable and repeat the same request as the same employee with the same field values."
+              }
+            ],
+            [
+              {
+                "text": "The number follows joint commitment and the repeat returns that number. There is one request and one job. After recovery, only the number crosses the boundary. Dispatch changed and the saved request remained."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A3 · Bypassed operation"
+              }
+            ],
+            [
+              {
+                "text": "On a copy of the diagram, let the new client read the table directly. Try the actor without permission again."
+              }
+            ],
+            [
+              {
+                "text": "Mark which nodes the shortcut skips. Matching records for a coordinator do not prove the short path applies the common rule. Restore the route through the operation."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A4 · Cycle"
+              }
+            ],
+            [
+              {
+                "text": "Add a source dependency from rules to the HTTP adapter to prepare a response."
+              }
+            ],
+            [
+              {
+                "text": "Trace the closed path. Move response conversion back to the adapter and check that the rule produces an outcome without referring to the transport."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "structure-verification.en.2",
+        "source": "flowchart TB\n    accTitle: A4, a reverse dependency creates a cycle\n    accDescr: HTTP depends on operations, and operations depend on rules. Making rules depend on HTTP creates a three-part cycle. Removing the reverse edge restores one direction.\n    H[\"HTTP adapter\"]\n    O[\"Request operations\"]\n    P[\"Rules\"]\n    H --> O\n    O --> P\n    P -.->|Extra edge| H",
+        "title": "A4, a reverse dependency creates a cycle",
+        "description": "HTTP depends on operations, and operations depend on rules. Making rules depend on HTTP creates a three-part cycle. Removing the reverse edge restores one direction."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Diagnosing A4."
+          },
+          {
+            "text": " Ask whether the rule can return “access denied” without HTTP. It can, because it decides the outcome. Mapping that outcome to a "
+          },
+          {
+            "kind": "code",
+            "text": "403"
+          },
+          {
+            "text": " response belongs to the HTTP adapter in the M3 teaching contract. Move that conversion and check the source direction again."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Revisiting the release boundary."
+          },
+          {
+            "text": " If the new notification team needs to update between API releases, record a concrete delayed update in the ADR. Propose a check for C: update notifications alone, receive a waiting event from the previous API, process the same event again and measure time from request commitment to the appearance of work. For repeat processing, specify an observable criterion such as one pending job per event. Until verified, this test remains a plan and B remains the current model's decision."
           }
         ]
       },
@@ -206,6 +380,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Look for a negative result"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start lookup with a permitted request and change the actor's permission. For a save, keep evidence of commitment separate from evidence of dispatch. To find the cycle, follow the arrows until you reach the starting node again."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Worked example after your attempt"
           }
         ],
@@ -235,6 +427,41 @@
             "kind": "link",
             "text": "Back to the course outline",
             "outline": true
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Make a prediction for another team"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The web booking app already provides authorized lookup. A new mobile client finds the booking successfully, but its developer suggests querying the table directly. Choose one negative input that distinguishes the two paths. Then change provider availability alone and predict what evidence would show that the booking survived. Write down a decision before comparing."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Try the number of an existing booking as an actor without read permission, and check the shared path in addition to the matching denial. A correct lookup reaches the same access rule through the shared operation from both clients. During the outage, a separate read of the booking confirms its save, while a pending job shows dispatch remains unfinished. Record these observations separately in the ADR."
+              }
+            ]
           }
         ]
       }

@@ -7,7 +7,9 @@
 R6 says a stale version must leave the current record intact. The state diagram shows the allowed transition, [the local model's update SQL](../artifacts/workshop-m4-model.mjs) supplies the version predicate, and D4 records the actions and observed record. One case connects multiple learning artifacts.
 
 ```mermaid
-flowchart LR
+flowchart TB
+    accTitle: From requirement R6 to observation D4
+    accDescr: The current-version rule links the state view, the SQL predicate and the sequential SQLite run.
     R["R6: preserve the current version"] --> S["States and transition condition"]
     S --> D["SQL: version predicate"]
     D --> T["D4: SQLite check"]
@@ -27,6 +29,31 @@ flowchart LR
 
 Review the [evidence map](../artifacts/workshop-defense-evidence.json). It identifies sources and observation scopes. Planned checks list the environments needed for HTTP, concurrent transactions and measurements. P1 checks the revision identifier's format. If you have the Git history, separately check that the revision exists with `git cat-file -t`. Any claim applies to that scenario, artifact revision and method.
 
+## Follow the two D4 snapshots
+
+The coordinator reads R-101 twice. Both snapshots show NEW at version 1. The first operation assigns tech-a and advances the version to 2. The second tries to assign tech-b using its old snapshot. The operation reports a conflict and the record retains tech-a and version 2.
+
+| Action | Input | D4 observation |
+| --- | --- | --- |
+| Two reads | R-101 in NEW, version 1 | Both clients see version 1 |
+| First assignment | tech-a, expected version 1 | R-101 / ASSIGNED / tech-a / 2 |
+| Second assignment | tech-b, expected version 1 | Conflict, previous row retained |
+| Closure by the assignee | tech-a, expected version 1 | Conflict even though state and assignee match |
+| Assignment with the wrong version | R-102 in NEW, expected version 2 | Conflict, R-102 remains NEW at version 1 without an assignee |
+
+The attempted closure of R-101 isolates the cause. An assignment could also fail because the state is ASSIGNED. Closure permits that state with the right technician. Keep the other inputs valid to exercise the stale version check. These sequential SQLite actions give evidence for the predicate. Claims about isolation require concurrent transactions on the intended database.
+
+## Separate auditing the map from observing behavior
+
+| Check | What it examines | What still needs checking |
+| --- | --- | --- |
+| P1 | The 40-character hexadecimal SHA format, one row per requirement, permitted check links and evidence level | Whether the commit exists in history and the scenario actually ran |
+| P2 | Registered artifacts, paired logs and runners exist within the course | Whether the observed result matches the expected result |
+| P3 | Live HTTP, database concurrency, measurements, provider and release have separate plans | Execution in the relevant environment |
+| P4 | The audit rejects an unrelated check, a changed evidence level and an invented result | Execution of the relevant scenario |
+
+Try linking I1 to R6. I1 registers and reads a request and never submits a stale version. A successful I1 result does not supply an R6 observation. P4 checks that the audit rejects the mismatch. Restore D4 at the in-memory SQLite evidence level. Reproduce D4 and record the row state to verify behavior. Check the commit in Git history separately if you need to establish that it exists.
+
 ## Self-check
 
 1. Does D4 establish concurrent behavior in PostgreSQL?
@@ -41,12 +68,30 @@ Start with the observed environment. Find the related decisions, contracts, diag
 </details>
 
 <details>
+<summary>Hint 2 · Name the missing action</summary>
+
+A stale-version check needs input with an outdated version. Find that input or mark the evidence gap.
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
-D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the request-to-job relation, retry scope and partial failure checks. P1 checks the map's coverage. Functional evidence comes from running the behavior in the relevant environment.
+D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the request-to-job relation, retry scope and partial failure checks. P1 checks the SHA format and requirement links. P2 checks the files exist. Functional evidence comes from running the behavior in the relevant environment.
 
 </details>
 
 ## Portfolio practice
 
-Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7. [Next lesson · Defend a decision under change](architecture-defense.en.md)
+Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7.
+
+Try a transfer. A library allows cancellation only for an active loan at its current version. The report links a successful replay of loan creation. Write down what the run does not observe, the negative input you need and the fields to compare afterward. Separate checking the artifact exists, observing a scenario and stating the scope of the result.
+
+<details>
+<summary>Compare the transfer after your attempt</summary>
+
+The create replay never calls cancellation with a stale version. Take a snapshot of the active loan, use an allowed action to change the version, submit cancellation with the old version and compare the current status and version after the conflict. A sequential run observes the version predicate, but it does not test simultaneous execution.
+
+</details>
+
+[Next lesson · Defend a decision under change](architecture-defense.en.md)

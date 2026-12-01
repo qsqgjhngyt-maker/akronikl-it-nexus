@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.architectural-styles",
   "locale": "en",
   "title": "Compare structures for the same system",
-  "sourceSha256": "79315020bbe38f218845d73dddac3da238198a23a1af4d0adaf52a3996e15642",
+  "sourceSha256": "23e31957d71f08d52bedfb095bb7d7bb7dc20fd54567d0ef15fa4206d9a3e6c9",
   "lab": false,
   "practiceTitle": "Practice",
   "stages": {
@@ -171,6 +171,146 @@
         "level": 2,
         "text": [
           {
+            "text": "Follow both changes through all three structures"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "S1 · Second client."
+          },
+          {
+            "text": " The coordinator enters a number and needs the saved record. Compare the same request "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " through two clients with identical read permissions. Then remove read permission for the actor using the second client. That exposes a difference which a pair of successful lookups might hide."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Alternative"
+            }
+          ],
+          [
+            {
+              "text": "Path from the new client"
+            }
+          ],
+          [
+            {
+              "text": "What to check when the provider is unavailable in S2"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "A"
+              }
+            ],
+            [
+              {
+                "text": "The second handler calls the shared lookup function in the operations layer. If it copied the rules locally, a denial test reveals a discrepancy after the shared rules change."
+              }
+            ],
+            [
+              {
+                "text": "The write handler saves the request and job together. The background worker preserves pending state on failure. Check that the provider call is outside the path that returns the number."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "B"
+              }
+            ],
+            [
+              {
+                "text": "Both clients call the same API. The call crosses the Requests module boundary through one operation that applies the shared rule."
+              }
+            ],
+            [
+              {
+                "text": "The client gets the number after commitment and the job stays pending. The other process in the same release handles that job independently of the incoming HTTP call."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "C"
+              }
+            ],
+            [
+              {
+                "text": "Both clients call the shared request service. The notification service does not participate in lookup."
+              }
+            ],
+            [
+              {
+                "text": "The request and intent to publish an event commit in the request service. Before the notification service receives the event, it may have no job yet. After receipt and a provider failure, it has a job waiting for processing."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In B, the two processes can run separately while the team releases them together. In C, the team can install a new dispatcher version without installing a new API version. The notification service must still understand events from both old and new API versions. Test that by processing a saved event again and delaying event delivery during a release. One successful release does not provide that evidence by itself."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "architectural-styles.en",
+        "source": "flowchart TB\n    accTitle: Moving from a shared release to a separate service\n    accDescr: In C, the request service commits the request and event intent. The event crosses a release boundary into the notification service. That service records its own job and contacts the provider.\n    A[\"Request service<br/>Request and event\"]\n    E[\"Event transfer\"]\n    B[\"Notification service<br/>Pending job\"]\n    P[\"Provider\"]\n    A --> E\n    E --> B\n    B --> P",
+        "title": "Moving from a shared release to a separate service",
+        "description": "In C, the request service commits the request and event intent. The event crosses a release boundary into the notification service. That service records its own job and contacts the provider."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Dispatch in C."
+          },
+          {
+            "text": " While the event is delayed between services, the number is already valid and the notification service may have started no work. In B, the shared store exposes pending work as soon as the save commits. In C, observe event transfer and receipt separately."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Choice today."
+          },
+          {
+            "text": " One team can verify the boundaries and release B together. The cost of C may be justified if a separate owner regularly cannot update dispatch because the shared release blocks it. First document a delayed release and establish how long a notification may wait. Then try releasing dispatch independently and verify event delivery, recovery from a delay and safe repeated processing. Until there is evidence, the release conflict is a trigger for revisiting the ADR."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
             "text": "Compare a change and a failure"
           }
         ]
@@ -223,6 +363,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Separate two outcomes"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down what the employee sees after commitment. Then locate the pending dispatch work. For C, consider two moments: before event transfer and after event receipt."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -249,6 +407,59 @@
             "kind": "link",
             "text": "Next lesson · Map components and dependency directions",
             "lesson": "is-architecture.component-boundaries"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer · Library reminders"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "One team maintains book checkout and a background reminder process. Another team will take over reminders next month, and a messaging outage must not hold up a checkout. Choose a starting structure and identify one observation that would make you revisit it. Trace two paths: a successful checkout and a delayed reminder transfer."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Transfer hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Decide where to verify the saved checkout and where to verify reminder transfer. Then decide whether those parts need different release schedules today."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "With one team, B commits checkout and a job together. Revisit independent releases if the shared schedule demonstrably delays needed changes. C then requires an event committed with the checkout, a measurement of event lag and a test of repeated consumption. The checkout remains valid while the reminder is delayed."
+              }
+            ]
           }
         ]
       }

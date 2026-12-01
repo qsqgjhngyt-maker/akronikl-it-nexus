@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.data-relationships",
   "locale": "en",
   "title": "Relate a request to people and equipment",
-  "sourceSha256": "4e927be3d913c7db40acd87ce93f89cc8367c62b0d337344f96586e8bc7d9441",
+  "sourceSha256": "bfe3b50c86d26be80e220b10c3fb68b742ec1cbad8e559b18425004b5e27b62c",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -68,6 +68,121 @@
       },
       {
         "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Reconstruct the rows from the workshop log"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "At 09:00 staff-a reports a noise from A-17 with key K-7. At 09:10 staff-b uses the same key to report a power failure on the same unit. If the equipment row holds a “latest request number” and an assignee, the second registration leaves A-17 pointing only to R-102. The coordinator can no longer find the first request."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Record"
+            }
+          ],
+          [
+            {
+              "text": "Immediately after both registrations"
+            }
+          ],
+          [
+            {
+              "text": "After assigning a technician to R-101"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Equipment A-17"
+              }
+            ],
+            [
+              {
+                "text": "One equipment record"
+              }
+            ],
+            [
+              {
+                "text": "The same A-17 row"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-101 · staff-a · K-7"
+              }
+            ],
+            [
+              {
+                "text": "NEW, no assignee, version 1"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, tech-a, version 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-102 · staff-b · K-7"
+              }
+            ],
+            [
+              {
+                "text": "NEW, no assignee, version 1"
+              }
+            ],
+            [
+              {
+                "text": "NEW, no assignee, version 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Jobs for R-101 and R-102"
+              }
+            ],
+            [
+              {
+                "text": "Two PENDING rows"
+              }
+            ],
+            [
+              {
+                "text": "The same two rows, unaffected by assignment"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A-17 may appear repeatedly in the request table. The reporter–key pair cannot repeat. The first rule answers “what does the fact concern?” and the second answers “which operation have we seen before?” Identify both purposes before adding constraints."
+          }
+        ]
+      },
+      {
+        "type": "heading",
         "level": 2,
         "text": [
           {
@@ -77,7 +192,10 @@
       },
       {
         "type": "diagram",
-        "id": "data-relationships.en"
+        "id": "data-relationships.en",
+        "source": "erDiagram\n    accTitle: Requests, equipment, roles and dispatch\n    accDescr: A request has one reporter and one device, with an optional assignee. A dispatch job uses the request number as its primary key.\n    ACCOUNT ||..o{ REQUEST : \"reports\"\n    ACCOUNT |o..o{ REQUEST : \"repairs\"\n    EQUIPMENT ||..o{ REQUEST : \"appears on\"\n    REQUEST ||--o| DISPATCH_JOB : \"creates\"\n    ACCOUNT {\n        string account_id PK\n        string role\n    }\n    EQUIPMENT {\n        string asset_code PK\n    }\n    REQUEST {\n        string request_id PK\n        string reporter_id FK\n        string operation_key\n        string asset_code FK\n        string description\n        string status\n        string assignee_id FK\n        int version\n    }\n    DISPATCH_JOB {\n        string request_id PK, FK\n        string status\n        string accepted_at\n    }",
+        "title": "Requests, equipment, roles and dispatch",
+        "description": "A request has one reporter and one device, with an optional assignee. A dispatch job uses the request number as its primary key."
       },
       {
         "type": "table",
@@ -210,6 +328,44 @@
           },
           {
             "text": " and identify the fields that scope the key."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Turn a relationship into a SQL constraint"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Under R7 each request must have a reporter and refer to existing equipment. Separate rows preserve the history of different requests. The ER relationship from one device to many requests becomes a mandatory reference from each request to one device. The "
+          },
+          {
+            "kind": "link",
+            "text": "teaching schema",
+            "file": "artifacts/workshop-m4-schema.sql"
+          },
+          {
+            "text": " expresses the two rules as follows:"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "asset_code TEXT NOT NULL REFERENCES equipment (asset_code),\nUNIQUE (reporter_id, operation_key)",
+        "language": "sql"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict two different failures. Missing A-99 violates the reference. Another insert for staff-a with K-7 violates the unique pair. The API handles an exact retry by reading the existing result, so it does not have to insert a duplicate. Constraints govern valid stored rows. The operation checks permission to assign work, and a transaction saves the request with its job."
           }
         ]
       },
@@ -355,6 +511,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint for the walkthrough"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Find two separate rules: which describes an operation already seen, and which would rule out two overlapping bookings of the same resource?"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -381,6 +555,24 @@
             "kind": "link",
             "text": "Next lesson · How a request changes state",
             "lesson": "is-architecture.request-lifecycle"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the transfer after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Two repairs can refer to one device, just as two bookings can refer to one room at different times. The instructor and key protect one registration from duplication. Overlapping bookings from different operations require a separate resource and time rule."
+              }
+            ]
           }
         ]
       }

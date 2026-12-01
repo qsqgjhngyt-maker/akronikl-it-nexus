@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.architecture-defense",
   "locale": "en",
   "title": "Defend a decision under change",
-  "sourceSha256": "c6804db0f64f9dc02a40449332f786ce15f2bf90cb44a9409ed5b157a89c5589",
+  "sourceSha256": "3f5d43e868957fddd8cd23a3d726624b111a68b3f6d93b4e25f65185d8681e3e",
   "lab": true,
   "practiceTitle": "Capstone",
   "stages": {
@@ -59,6 +59,169 @@
         "text": [
           {
             "text": "Show two checks in the same environment, one allowed path and one failure. On failure, state the starting condition, action, observed result and evidence. One well-explained chain is enough for the presentation. Keep the complete registry and replay commands in the appendix."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "A defense excerpt · Atomic registration and job creation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Situation."
+          },
+          {
+            "text": " A coordinator must find the saved request by its number. If writing the dispatch job fails, the client must never receive a number for a partially saved request. This walkthrough covers the current schema, before the requirements in your capstone change."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Choice."
+          },
+          {
+            "text": " We could commit the request and create the job in a second operation. A stop between operations would then require recovery for missing jobs. We can instead write both rows in one transaction and issue the number after commit. Choose the second option for R7 and explain it through ADR-003. The trade-off is that a job insert failure also rolls back the request. The provider call happens later, outside the transaction."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "architecture-defense.en",
+        "source": "flowchart TB\n    accTitle: Defending R7 · Two branches in D1\n    accDescr: An invalid job status rolls back both inserts. The corrected attempt stores R-101 and its PENDING job.\n    B[\"Before the write · 0 requests, 0 jobs\"]\n    F[\"Invalid job status · rollback\"]\n    P[\"Valid PENDING status · commit\"]\n    N[\"After failure · 0 and 0\"]\n    Y[\"After success · R-101 and PENDING\"]\n    B --> F --> N\n    N --> P --> Y",
+        "title": "Defending R7 · Two branches in D1",
+        "description": "An invalid job status rolls back both inserts. The corrected attempt stores R-101 and its PENDING job."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Case in the same process"
+            }
+          ],
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "D1 observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Negative"
+              }
+            ],
+            [
+              {
+                "text": "Start in empty SQLite, create R-101 and try to write job status INVALID"
+              }
+            ],
+            [
+              {
+                "text": "A CHECK constraint rejects the job insert. Rollback leaves zero requests and zero jobs"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Allowed"
+              }
+            ],
+            [
+              {
+                "text": "Retry with the valid PENDING status after rollback"
+              }
+            ],
+            [
+              {
+                "text": "CREATED with number R-101. The request is NEW at version 1, with a linked PENDING job"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Reviewer."
+          },
+          {
+            "text": " A foreign key already links the rows. Why is that not enough? "
+          },
+          {
+            "kind": "strong",
+            "text": "Answer."
+          },
+          {
+            "text": " It prevents a job for a nonexistent request. It cannot roll back an independently committed request when the job insert fails. In the negative branch both tables are empty after the second insert is rejected. The allowed branch shows that D1 exercises a working path too, rather than a system that rejects every input."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A weak argument is “transactions are always more reliable.” Defend a specific claim: “The transaction preserves consistency between two rows if job insertion is rejected in the teaching SQLite model.” Add the "
+          },
+          {
+            "kind": "link",
+            "text": "D1 log",
+            "asset": "m4-example"
+          },
+          {
+            "text": " and the command "
+          },
+          {
+            "kind": "code",
+            "text": "node --test courses/is-architecture/artifacts/workshop-m4-model.mjs"
+          },
+          {
+            "text": " to your appendix. That in-memory result cannot establish concurrent behavior, live HTTP behavior or the provider's behavior."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Which artifacts change for a new requirement"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Take a separate change for this worked example. After 48 hours of waiting, an operator hands the notification over for manual review. The saved request remains readable. The provider's acceptance is still unknown. Clarify where to start the clock. Here we choose the job commit. If you store a separate status for manual review, revisit the dispatch state diagram and the SQL constraint on allowed states. Put a job signal in the queue and leave record access under the existing rule. Record the choice and alternative in the ADR. A derived flag without a new status still needs a reliable time from which to calculate it."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Plan checks at 47:59 and 48:00. The record remains readable in both, and automatic retry after an unknown outcome stays paused. At the boundary, verify the state transition or manual-review flag. Test late confirmation separately. If the change introduces a new stored state, try reverting the previous build against data written by the new one. This is a planned teaching experiment. The completed D1 run supports the current contract, which has no 48-hour handoff."
           }
         ]
       },
@@ -139,6 +302,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Compare the branches"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose two inputs that differ in one condition. Name the record you can observe after each one and the claim that remains unverified."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -200,6 +381,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Check coverage"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before comparing, verify that the failure scenario shows the stored state after the action. Name the documents you will rebuild for the new requirement."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Worked example after your attempt"
           }
         ],
@@ -226,8 +425,13 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Save editable documents, diagrams, the log and commands in your portfolio. "
-          },
+            "text": "Save editable documents, diagrams, the log and commands in your portfolio. Before the defense, ask someone to verify one claim from its revision, command and observation. State where the result comes from a model and where a check is still planned. Name the condition that would stop the trial and how you would verify readback after a rollback."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
           {
             "kind": "link",
             "text": "Back to the course outline",

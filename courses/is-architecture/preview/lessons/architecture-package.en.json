@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.architecture-package",
   "locale": "en",
   "title": "Assemble an architecture package",
-  "sourceSha256": "de4038c99b4927d0b9cba9ac70bcb3ec2cc9dfd534c4fe658b2ba9ebd274d614",
+  "sourceSha256": "34685094d2c8c8173fae07a5836ea7844fa3b5fbe741b631b984d1e73af778d5",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -215,6 +215,120 @@
             "text": " records the rationale for separate states. State what event would lead to revisiting it."
           }
         ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Build a small package for R3"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The provider does not answer and the coordinator needs saved request R-101. Start with one statement on the requirements map: “Request readback remains available during a dispatch failure.” Identify two outcomes, a readable record and a pending dispatch. If one status represents both outcomes, a reviewer cannot tell what completed."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "architecture-package.en",
+        "source": "flowchart TB\n    accTitle: One R3 case across three views\n    accDescr: Context locates the external provider. The operation view separates registration and dispatch. The I6 and Q6 logs show observations from two model runs.\n    R[\"R3 · Readback survives a dispatch failure\"]\n    C[\"Context · Provider outside the service\"]\n    D[\"Operations · Registration and dispatch are separate\"]\n    Q[\"Check · Record readable, dispatch PENDING\"]\n    R --> C\n    R --> D\n    C --> Q\n    D --> Q",
+        "title": "One R3 case across three views",
+        "description": "Context locates the external provider. The operation view separates registration and dispatch. The I6 and Q6 logs show observations from two model runs."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Package part"
+            }
+          ],
+          [
+            {
+              "text": "What to record for R-101"
+            }
+          ],
+          [
+            {
+              "text": "How to cross-check"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Context"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator contacts the service. The provider receives data from the service through a separate relationship"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator looks up the record where it is managed"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sequence and data"
+              }
+            ],
+            [
+              {
+                "text": "The API returns the number after commit. The worker handles the saved job"
+              }
+            ],
+            [
+              {
+                "text": "The ER source shows two related records, and the sequence separates commit from acceptance"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Log"
+              }
+            ],
+            [
+              {
+                "text": "The record is readable after a known rejection. Automatic retry stops after an unknown outcome"
+              }
+            ],
+            [
+              {
+                "text": "I6 observes readback in the failure model. Q6 observes reconciliation and the unchanged request. Neither result is a live run"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Fix a contradiction in the package"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A draft says the API “sends the notification” while a separate diagram gives sending to the queue worker. Check what “sends” means in each view. If one view means job creation, label it accordingly. If both promise an external call, check the ADR and the runnable model, fix the editable source and rebuild the diagram. To verify the coordinator's access, add an observation of readback while the provider is unavailable."
+          }
+        ]
       }
     ],
     "selfcheck": [
@@ -261,6 +375,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint 2 · Compare the verbs"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down the action labels. Recording a job and calling the provider leave different observations."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -289,8 +421,39 @@
             "asset": "m6-template"
           },
           {
-            "text": ". Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it. "
-          },
+            "text": ". Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Try a small package for a library. The checkout service saves a loan and gives the reader a number. One draft waits for an external email provider. Another returns the number immediately after saving. Name the rule that decides the outcome, the source file you would check first, and the observation you would present after simulating an email failure. A complete package answers the three readers' questions about the same loan number."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the small package after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The library requirement and the decision on the transaction boundary determine when to issue the number. Context needs only the independent email provider and its service relationship. The sequence must distinguish the save from the email call. The log should show readback by loan number and unconfirmed delivery. Reconcile discrepancies by comparing the editable sequence with the accepted decision and the model observation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
           {
             "kind": "link",
             "text": "Next lesson · Review traceability before the defense",

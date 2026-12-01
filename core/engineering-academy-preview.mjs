@@ -5,8 +5,9 @@ import {ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_TOPICS as to
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 
 const base = new URL('../courses/is-architecture/preview/', import.meta.url);
-const styles = ['academy-lesson-appearance.css', 'engineering-academy-preview.css']
+const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
   .map(name => new URL('../styles/' + name, import.meta.url).href);
+const styleRequests = new Map();
 const validAsset = id => /^(?:m[2-6]-)?(?:brief|template|example)$/.test(id ?? '');
 const validSource = file => /^artifacts\/[a-z0-9-]+\.(?:json|mjs|sql)$/.test(file ?? '');
 const stages = [['explanation', 'Объяснение', 'Explanation'], ['selfcheck', 'Самопроверка', 'Self-check'], ['practice', 'Практика', 'Practice']];
@@ -15,12 +16,33 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 }[char]));
 
 const academyHref = engineeringPreviewHref({view:'academy'});
-const courseHref = (locale, extra = {}) => engineeringPreviewHref({course:courseId, locale, ...extra});
-const lessonHref = (locale, lesson, stage = 'explanation') => courseHref(locale, {lesson, stage});
-const stylesheet = styles.map(url => '<link rel="stylesheet" href="' + esc(url) + '">').join('');
+const courseHref = (extra = {}) => engineeringPreviewHref({course:courseId, ...extra});
+const lessonHref = (lesson, stage = 'explanation') => courseHref({lesson, stage});
 const closeButton = label => '<form method="dialog"><button class="btn" type="submit">' + label + '</button></form>';
+const diagramURL = id => new URL('diagrams/' + id + '.' +
+  (document.documentElement.dataset.nexusTheme === 'day' ? 'day' : 'night') + '.svg', base).href;
+const diagramImage = ({id, title}, lazy = false) => '<img data-engineering-diagram-image="' + esc(id) +
+  '" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(diagramURL(id)) + '" alt="' + esc(title) + '">';
 
-function renderer(locale, edition, t) {
+function loadStyles() {
+  return Promise.all(styles.map(href => {
+    if (!styleRequests.has(href)) {
+      const link = Object.assign(document.createElement('link'), {rel:'stylesheet', href});
+      styleRequests.set(href, new Promise((resolve, reject) => {
+        link.addEventListener('load', resolve, {once:true});
+        link.addEventListener('error', () => {
+          link.remove();
+          styleRequests.delete(href);
+          reject(Error('ENGINEERING_STYLES_UNAVAILABLE'));
+        }, {once:true});
+        document.head.append(link);
+      }));
+    }
+    return styleRequests.get(href);
+  }));
+}
+
+function renderer(edition, lessonTitle, t, diagrams) {
   const inline = tokens => tokens.map(token => {
     const value = esc(token.text);
     if (token.kind === 'code') return '<code>' + value + '</code>';
@@ -33,7 +55,7 @@ function renderer(locale, edition, t) {
       return url.protocol === 'https:' && !url.username && !url.password
         ? '<a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' + value + '</a>' : value;
     }
-    const href = topics.includes(token.lesson) ? lessonHref(locale, token.lesson) : courseHref(locale);
+    const href = topics.includes(token.lesson) ? lessonHref(token.lesson) : courseHref();
     return '<a href="' + esc(href) + '">' + value + '</a>';
   }).join('');
   const blocks = items => items.map(block => {
@@ -55,10 +77,15 @@ function renderer(locale, edition, t) {
       case 'diagram': {
         if (typeof block.id !== 'string' || (block.id !== edition &&
           !(block.id.startsWith(edition + '.') && /^(?:[2-9]|[1-9][0-9]+)$/.test(block.id.slice(edition.length + 1))))) return '';
-        const alt = t('Схема учебного сервиса заявок. Связи также описаны в тексте урока.', 'Workshop request service diagram. Relationships are also described in the lesson text.');
-        return '<figure>' + ['night', 'day'].map(theme => '<img data-diagram-theme="' + theme + '" decoding="async" loading="lazy" src="' +
-          esc(new URL('diagrams/' + block.id + '.' + theme + '.svg', base).href) + '" alt="' + alt + '">').join('') +
-          '<figcaption><button type="button" class="btn" data-engineering-diagram aria-haspopup="dialog">' + t('Увеличить схему', 'Enlarge diagram') + '</button></figcaption></figure>';
+        const title = typeof block.title === 'string' && block.title.trim() ? block.title : lessonTitle;
+        const description = typeof block.description === 'string' ? block.description : '';
+        const source = typeof block.source === 'string' ? block.source : '';
+        const diagram = {id:block.id, title, description, source};
+        diagrams.set(block.id, diagram);
+        return '<figure class="engineering-figure">' + diagramImage(diagram, true) + '<figcaption>' +
+          (description ? '<p>' + esc(description) + '</p>' : '') +
+          '<button type="button" class="btn" data-engineering-diagram="' + esc(block.id) + '" aria-haspopup="dialog">' +
+          t('Увеличить схему', 'Enlarge diagram') + '</button></figcaption></figure>';
       }
       default: throw Error('ENGINEERING_INVALID_BLOCK');
     }
@@ -97,7 +124,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const index = topics.indexOf(heading);
   const stageIndex = Math.max(0, stages.findIndex(([id]) => id === route.get('stage')));
   const [stage] = stages[stageIndex];
-  const layout = content => stylesheet + '<section class="engineering-preview" lang="' + locale + '">' + content + '<p role="status" data-engineering-status></p></section>';
+  const layout = content => '<section class="engineering-preview" lang="' + locale + '">' + content + '<p role="status" data-engineering-status></p></section>';
   const showError = message => {
     const status = root.querySelector('[data-engineering-status]');
     if (status) status.textContent = message;
@@ -140,43 +167,39 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   };
 
   try {
-    const {modules} = await loadEngineeringPreviewCurriculum();
+    const [{modules}] = await Promise.all([loadEngineeringPreviewCurriculum(), loadStyles()]);
     const flattened = modules.flatMap(module => module.topics);
     const module = modules.find(item => item.topics.some(topic => topic.id === heading));
-    const alternate = en ? 'ru' : 'en';
-    const languageLink = href => '<a class="btn engineering-language" lang="' + alternate + '" href="' + esc(href) + '">' +
-      t('English', 'Русский') + '</a>';
     const previewNotice = t('Локальный просмотр курса. Черновики лабораторных хранятся в этом браузере.', 'Local course preview. Lab drafts are stored in this browser.');
     if (!isCurrent()) return result;
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
       const section = ['practice','final'].includes(route.get('tab')) ? route.get('tab') : 'outline';
-      const moduleHref = id => courseHref(locale, {module:id});
+      const moduleHref = id => courseHref({module:id});
       const mapped = modules.map(item => ({
         id:item.id, title:item.title[locale], description:item.goals[locale].join(' '), criterion:item.completion[locale],
-        topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(locale, topic.id)})),
+        topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(topic.id)})),
       }));
       const labels = en ? ['lessons','modules','labs','capstone'] : ['тем','модулей','лабораторных','итоговая работа'];
-      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:t('ИС','IS'), description:previewNotice,
+      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:t('ИС','IS'), description:previewNotice, includeStyles:false,
         academyHref, facts:[topics.length, modules.length, modules.length - 1, 1].map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
-        {href:courseHref(locale),title:t('Учебная траектория','Learning path'),active:section==='outline'},
-        {href:courseHref(locale,{tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
-        {href:courseHref(locale,{tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'},
+        {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
+        {href:courseHref({tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
+        {href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'},
       ]);
-      const navigation = courseNavigationMarkup({locale, selectedModule:selected, overviewHref:courseHref(locale), moduleHref, includeStyles:false,
+      const navigation = courseNavigationMarkup({locale, selectedModule:selected, overviewHref:courseHref(), moduleHref, includeStyles:false,
         modules:mapped});
       const last = modules.at(-1);
       const work = section==='final' ? [last] : modules.slice(0,-1);
       const workMarkup = '<div class="engineering-work-grid">' + work.map(item => {
         const assignment = item.topics.at(-1);
         return '<section class="engineering-material"><h2>' + esc(item.title[locale]) +
-          '</h2><p>' + esc(item.completion[locale]) + '</p><a class="btn primary" href="' + esc(lessonHref(locale, assignment.id, 'practice')) + '">' +
+          '</h2><p>' + esc(item.completion[locale]) + '</p><a class="btn primary" href="' + esc(lessonHref(assignment.id, 'practice')) + '">' +
           esc(assignment.title[locale]) + ' <span aria-hidden="true">→</span></a></section>';
       }).join('') + '</div>';
-      const tools = '<div class="engineering-lesson-actions">' + languageLink(courseHref(alternate,
-        section!=='outline' ? {tab:section} : selected ? {module:selected} : {})) +
-        '<button type="button" class="btn" data-engineering-offline>' + t('Подготовить курс для офлайна','Prepare course for offline use') + '</button></div>';
+      const tools = '<div class="engineering-lesson-actions"><button type="button" class="btn" data-engineering-offline>' +
+        t('Подготовить курс для офлайна','Prepare course for offline use') + '</button></div>';
       const first = mapped[0].topics[0];
       root.innerHTML = layout(hero + tools + tabs + (section==='outline'
         ? (selected ? '' : courseContinueMarkup({locale,title:first.title,href:first.href,visited:false})) + navigation : workMarkup));
@@ -202,39 +225,62 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (!isCurrent()) return result;
     if (material.schemaVersion !== 1 || material.courseId !== courseId || material.lessonId !== heading ||
       material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage])) throw Error('ENGINEERING_PREVIEW_INVALID');
-    const content = renderer(locale, edition, t);
+    const diagrams = new Map();
+    const content = renderer(edition, material.title, t, diagrams);
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
-    const topicLink = (position, prefix, css) => link(lessonHref(locale, flattened[position].id), prefix + flattened[position].title[locale], css);
+    const topicLink = (position, prefix, css) => link(lessonHref(flattened[position].id), prefix + flattened[position].title[locale], css);
     const neighbours = '<nav class="academy-lesson-neighbours" aria-label="' + t('Соседние темы', 'Adjacent lessons') + '">' +
       (index ? topicLink(index - 1, t('← Предыдущий урок: ', '← Previous lesson: ')) : '') +
       (index + 1 < topics.length ? topicLink(index + 1, t('Следующий урок: ', 'Next lesson: ')) : '') + '</nav>';
     const stageTabs = '<nav class="academy-lesson-stages" aria-label="' + t('Этапы урока', 'Lesson stages') + '">' + stages.map(([id, ru, english]) =>
-      '<a href="' + esc(lessonHref(locale, heading, id)) + '"' + (stage === id ? ' aria-current="step"' : '') + '>' + t(ru,english) + '</a>').join('') + '</nav>';
-    const continuation = stageIndex === 0 ? link(lessonHref(locale,heading,'selfcheck'),t('Дальше: самопроверка →','Next: self-check →'),'btn primary') :
-      stageIndex === 1 ? link(lessonHref(locale,heading,'practice'),t('Перейти к практике →','Go to practice →'),'btn primary') :
+      '<a href="' + esc(lessonHref(heading, id)) + '"' + (stage === id ? ' aria-current="step"' : '') + '>' + t(ru,english) + '</a>').join('') + '</nav>';
+    const continuation = stageIndex === 0 ? link(lessonHref(heading,'selfcheck'),t('Дальше: самопроверка →','Next: self-check →'),'btn primary') :
+      stageIndex === 1 ? link(lessonHref(heading,'practice'),t('Перейти к практике →','Go to practice →'),'btn primary') :
       index + 1 < topics.length ? topicLink(index + 1, t('Следующий урок: ', 'Next lesson: '), 'btn primary') :
-      link(courseHref(locale),t('Вернуться к программе курса →','Return to the course outline →'),'btn primary');
+      link(courseHref(),t('Вернуться к программе курса →','Return to the course outline →'),'btn primary');
     const practiceTitle = stage === 'practice' ? '<h2>' + esc(material.practiceTitle ||
       (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice'))) + '</h2>' : '';
-    root.innerHTML = layout(courseBackMarkup(locale,courseHref(locale)) +
-      '<p class="engineering-module-link"><a href="' + esc(courseHref(locale,{module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
+    root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
+      '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
       '<header class="academy-lesson-context engineering-lesson-header"><div><span>' + t('Тема','Lesson') + ' ' + (index + 1) + '/' + topics.length +
       '</span><strong>' + esc(material.title) + '</strong>' + academyLessonMenuToggle(locale) + '</div>' + stageTabs +
-      academyLessonMenuPanel({locale, programHref:courseHref(locale), assistantEnabled:true}) + '</header>' +
+      academyLessonMenuPanel({locale, programHref:courseHref(), assistantEnabled:true}) + '</header>' +
       neighbours + '<div class="engineering-lesson-actions"><button type="button" class="btn" data-akronikl-open>' +
-      t('Разобрать с Akronikl','Discuss with Akronikl') + '</button>' + languageLink(lessonHref(alternate,heading,stage)) + '</div>' +
+      t('Разобрать с Akronikl','Discuss with Akronikl') + '</button></div>' +
       '<article class="engineering-material" data-engineering-lesson="' + esc(heading) + '" data-stage="' + stage + '"><h1>' + esc(material.title) +
       '</h1>' + practiceTitle + content(material.stages[stage]) + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');
     onLesson({courseId,lessonId:heading,sectionId:stage,taskId:null,code:null,stdin:null,stdout:null,stderr:null,attempts:[]});
     bindAcademyLessonMenu(root, {locale,courseId,topicId:heading,title:material.title,offline:true,signal,isCurrent,openAssistant,showError});
+    document.addEventListener('nexus-appearance-change', () => {
+      for (const image of root.querySelectorAll('[data-engineering-diagram-image]')) {
+        const next = diagramURL(image.dataset.engineeringDiagramImage);
+        if (image.src !== next) image.src = next;
+      }
+      const svg = dialog?.querySelector('[data-engineering-diagram-svg]');
+      if (svg) svg.href = diagramURL(svg.dataset.engineeringDiagramSvg);
+    }, {signal});
     root.addEventListener('click', async event => {
       const trigger = event.target.closest('[data-engineering-asset],[data-engineering-source],[data-engineering-diagram]');
       if (!trigger || trigger.disabled || !isCurrent()) return;
       if (trigger.hasAttribute('data-engineering-diagram')) {
-        const image = [...trigger.closest('figure').querySelectorAll('img')].find(item => getComputedStyle(item).display !== 'none');
-        if (image) showDialog(t('Схема сервиса заявок','Request service diagram'), '<div class="engineering-diagram-scroll"><img src="' + esc(image.src) + '" alt="' + esc(image.alt) + '"></div>', trigger);
+        const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
+        if (!diagram) return;
+        const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
+          '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
+          '<select id="engineering-diagram-scale"><option value="fit">' + t('Целиком','Fit') + '</option>' +
+          '<option value="detail" selected>' + t('Детали','Detail') + '</option><option value="large">' + t('Крупно','Large') + '</option></select>' +
+          '<a class="btn" data-engineering-diagram-svg="' + esc(diagram.id) + '" href="' + esc(diagramURL(diagram.id)) + '" download>' +
+          t('Скачать SVG','Download SVG') + '</a>' + (diagram.source ? '<button type="button" class="btn" data-engineering-diagram-source>' +
+          t('Скачать исходник Mermaid','Download Mermaid source') + '</button>' : '') + '</div>' +
+          '<div class="engineering-diagram-scroll" tabindex="0" role="region" aria-label="' +
+          t('Прокручиваемая область схемы','Scrollable diagram area') + '" data-scale="detail">' + diagramImage(diagram) + '</div>', trigger);
+        opened.classList.add('engineering-diagram-dialog');
+        const viewport = opened.querySelector('.engineering-diagram-scroll');
+        opened.querySelector('select').onchange = event => {viewport.dataset.scale = event.target.value;};
+        const sourceDownload = opened.querySelector('[data-engineering-diagram-source]');
+        if (sourceDownload) sourceDownload.onclick = () => downloadText(diagram.source, diagram.id + '.mmd');
         return;
       }
       const asset = trigger.dataset.engineeringAsset;

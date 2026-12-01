@@ -10,6 +10,8 @@ A **state** identifies the current stage. An **event** starts a transition attem
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Repair request states
+    accDescr: Registration creates a NEW request. The coordinator assigns a technician. The assigned technician completes and closes the repair.
     [*] --> NEW: registered
     NEW --> ASSIGNED: assign [coordinator and technician selected]
     ASSIGNED --> CLOSED: close [assigned technician]
@@ -28,12 +30,30 @@ A closed request stays in history and has no outgoing repair transitions. For ca
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Dispatch job states
+    accDescr: A job remains PENDING after rejection or when acknowledgement is lost. It becomes ACCEPTED once acceptance is acknowledged.
     [*] --> PENDING: saved with the request
     PENDING --> PENDING: rejected or acknowledgement missing
     PENDING --> ACCEPTED: provider acceptance confirmed
 ```
 
 Dispatch state changes in `dispatch_job`. After an uncertain result, the job stays `PENDING` even if the provider has accepted the message. Compare this with [the lost acknowledgement in module 3](async-notifications.en.md). `ACCEPTED` means the sender has received an acknowledgement of acceptance. Read repair state from `request`.
+
+## Follow two histories for the same request number
+
+Keep two rows for R-101. For each step, identify the actor, the row they may change and the available evidence.
+
+| Step | Request row for R-101 | Dispatch row for R-101 | Observation |
+| --- | --- | --- | --- |
+| Registration completes | NEW, version 1, no assignee | PENDING | The number is returned after commitment |
+| Coordinator assigns tech-a | ASSIGNED, version 2, tech-a | PENDING | A fresh read shows the assignee and version |
+| tech-b attempts to close | ASSIGNED, version 2, tech-a | PENDING | Rejection preserves both rows |
+| Provider accepts, acknowledgement is lost | ASSIGNED, version 2, tech-a | PENDING | The worker observes a timeout; the model knows acceptance occurred |
+| tech-a closes using version 2 | CLOSED, version 3, tech-a | PENDING | The closed repair remains in history |
+
+If a genuine acknowledgement arrives later, only the dispatch row changes. If one field stored both life cycles, setting it to ACCEPTED would erase the fact that the repair is closed. Module 5 covers the retry policy under uncertainty.
+
+Predict what a new reassignment rule would require. Define an authorized role, a transition condition, a version change, evidence of the decision and a negative case for the previous technician. The current model has no reassignment transition.
 
 ## Trace a rejected action
 
@@ -55,6 +75,13 @@ Group events by the row they update. Identify the state before the transition, t
 </details>
 
 <details>
+<summary>Hint for the walkthrough</summary>
+
+Take the last row of the table and mark the one column that an acknowledgement may change. Check who initiates the change.
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
 An acknowledgement changes the dispatch job alone to `ACCEPTED`. A lost acknowledgement leaves it `PENDING`. `tech-a` can close the assigned request with a matching version. Rejection of `tech-b` preserves `ASSIGNED`, assignee `tech-a` and version 2. A successful closure uses version 3, state `CLOSED` and the same assignee. For reassignment, specify who initiates it, which states allow it, what the former assignee should see and how the version changes.
@@ -64,3 +91,10 @@ An acknowledgement changes the dispatch job alone to `ACCEPTED`. A lost acknowle
 ## Portfolio practice
 
 Draw the repair transitions and a separate dispatch lifecycle. Trace registration, assignment, rejection of the wrong technician, a lost acknowledgement and a received acknowledgement after retry. Record the input, action, updated row and preserved fields. For the room booking variant, decide whether a booking notification changes the room schedule. [Next lesson · Check atomicity and stale updates](atomic-updates.en.md)
+
+<details>
+<summary>Check the transfer after an attempt</summary>
+
+Acceptance of a booking message changes the dispatch job. The booking stays in the timetable with the same version. Cancellation or rescheduling uses a separate authorized operation on the booking. When an action is rejected, compare both rows before and after as well as reading the error.
+
+</details>

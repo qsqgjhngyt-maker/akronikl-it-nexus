@@ -101,7 +101,11 @@ function parseBlocks(lines, source, locale, addDiagram) {
       lines.shift();
       if (language === 'mermaid') {
         assert(addDiagram, 'Diagram needs a lesson edition: ' + source);
-        blocks.push({ type: 'diagram', id: addDiagram(text) });
+        const title = /^\s*accTitle:\s*(.+)$/m.exec(text)?.[1].trim()
+          ?? (/^xychart-beta\b/.test(text) ? /^\s*title\s+"([^"]+)"$/m.exec(text)?.[1] : undefined);
+        const description = /^\s*accDescr:\s*(.+)$/m.exec(text)?.[1].trim();
+        blocks.push({ type: 'diagram', id: addDiagram(text), source: text,
+          ...(title ? { title } : {}), ...(description ? { description } : {}) });
       } else {
         assert(['sh', 'sql', 'text'].includes(language), 'Unsupported code fence in ' + source + ': ' + language);
         blocks.push({ type: 'code', text, language });
@@ -227,14 +231,53 @@ async function renderDiagrams([bundle, playwright, chrome]) {
         await page.setContent('<!doctype html><html lang="ru"><body></body></html>');
         await page.addScriptTag({ path: path.resolve(bundle) });
         const files = await page.evaluate(async models => {
+          const palettes = {
+            day: {
+              background: '#ffffff', primaryColor: '#eaf4f6', primaryTextColor: '#132b3a',
+              primaryBorderColor: '#397b83', secondaryColor: '#eef2fa', secondaryTextColor: '#192c4e',
+              secondaryBorderColor: '#64799a', tertiaryColor: '#f6f8fb',
+              lineColor: '#456274', textColor: '#132b3a', edgeLabelBackground: '#f6f8fb',
+              clusterBkg: '#f6f8fb', clusterBorder: '#8098ac',
+              actorBkg: '#eaf4f6', actorBorder: '#397b83', actorTextColor: '#132b3a',
+              actorLineColor: '#8098ac', signalColor: '#395c70', signalTextColor: '#132b3a',
+              noteBkgColor: '#fff4dc', noteBorderColor: '#ac7626', noteTextColor: '#4b3215',
+              plotColorPalette: '#438b9f, #661927',
+            },
+            night: {
+              darkMode: true, background: '#0f1e2d', primaryColor: '#183442',
+              primaryTextColor: '#edfbff', primaryBorderColor: '#63b6b7',
+              secondaryColor: '#243750', secondaryTextColor: '#eff6ff',
+              secondaryBorderColor: '#8299bd', tertiaryColor: '#192a3e',
+              lineColor: '#a6bccf', textColor: '#edfbff', edgeLabelBackground: '#192a3e',
+              clusterBkg: '#152638', clusterBorder: '#91abbc',
+              actorBkg: '#183442', actorBorder: '#63b6b7', actorTextColor: '#edfbff',
+              actorLineColor: '#91abbc', signalColor: '#a6bccf', signalTextColor: '#edfbff',
+              noteBkgColor: '#3f3422', noteBorderColor: '#cfa564', noteTextColor: '#ffedc9',
+              plotColorPalette: '#337f92, #ffdf8c',
+            },
+          };
           const svgFiles = {};
-          for (const [theme, name] of [['default', 'day'], ['dark', 'night']]) {
+          for (const [name, { plotColorPalette, ...palette }] of Object.entries(palettes)) {
+            const text = palette.primaryTextColor;
+            const line = palette.lineColor;
+            const xyChart = {
+              plotColorPalette, backgroundColor: palette.background, titleColor: text,
+              xAxisLabelColor: text, xAxisTitleColor: text, xAxisTickColor: line, xAxisLineColor: line,
+              yAxisLabelColor: text, yAxisTitleColor: text, yAxisTickColor: line, yAxisLineColor: line,
+            };
             mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', deterministicIds: true,
-              handDrawnSeed: 1,
-              theme, htmlLabels: false, flowchart: { htmlLabels: false } });
+              handDrawnSeed: 1, theme: 'base',
+              themeVariables: { fontFamily: 'Arial, sans-serif', fontSize: '16px', ...palette, xyChart },
+              htmlLabels: false, flowchart: { htmlLabels: false, curve: 'linear' } });
             for (const [id, model] of models) {
-              const { svg } = await mermaid.render('diagram-' + id.replaceAll('.', '-') + '-' + name, model);
-              svgFiles[id + '.' + name] = svg;
+              const svgId = 'diagram-' + id.replaceAll('.', '-') + '-' + name;
+              const { svg } = await mermaid.render(svgId, model);
+              // Mermaid's SVG-only ER label inherits the same fill for its background and text.
+              const erLabels = '#' + svgId + ' .edgeLabel rect.background{fill:' + palette.edgeLabelBackground +
+                '}#' + svgId + ' .edgeLabel text{fill:' + text + '}';
+              svgFiles[id + '.' + name] = /^erDiagram\b/.test(model)
+                ? svg.replace('</style>', erLabels + '</style>')
+                : svg;
             }
           }
           return svgFiles;
@@ -258,7 +301,10 @@ function validateSvg(svg, id) {
     !/@import|url\((?!\s*#[\w.:-]+\s*\))/i.test(svg), 'Unsafe diagram: ' + id);
 }
 
-assert.equal(diagrams.size, 32);
+for (const id of diagrams.keys()) {
+  const counterpart = id.replace(/\.(ru|en)(?=\.|$)/, (_, locale) => locale === 'ru' ? '.en' : '.ru');
+  assert(diagrams.has(counterpart), 'Diagram is missing a localized counterpart: ' + id);
+}
 const rendered = rendering ? await renderDiagrams(args.slice(1)) : null;
 const index = {};
 for (const [id, { model }] of diagrams) {

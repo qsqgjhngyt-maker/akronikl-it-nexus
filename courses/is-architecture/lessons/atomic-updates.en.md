@@ -16,6 +16,29 @@ WHERE request_id = :number AND status = 'NEW' AND version = :expected;
 
 The service first checks the coordinator role and that the selected technician exists. One affected row means assignment succeeded. Zero after the permission check means the current row does not match the expected version and state. Return a conflict and ask for a refreshed record before trying a new action. Retrying closure also checks current role, assignee, state and version.
 
+## Mark the point after which the result is durable
+
+Read the [transaction in the local model](../artifacts/workshop-m4-model.mjs) as a series of snapshots. The first insert can succeed and the second can fail. A separate early commit and a joint rollback produce different results after the operation is complete.
+
+```mermaid
+flowchart TB
+    accTitle: Joint commitment or joint rollback
+    accDescr: A failed job insert rolls back the request insert. A successful commit preserves the request and its PENDING job together.
+    B["Begin transaction"] --> R["Insert request"]
+    R --> Q{"Job inserted?"}
+    Q -->|"Yes"| C["COMMIT · request and PENDING"]
+    Q -->|"No"| A["ROLLBACK · neither row"]
+```
+
+| Moment in D1 | Inside the current transaction | Result after the action |
+| --- | --- | --- |
+| Before inserts | Both tables empty | No number announced yet |
+| Request inserted | The first row is visible | No number announced yet |
+| Second insert rejected | The request has no job yet | Rollback removes the first row |
+| Alternative with an early separate COMMIT | The request was committed before the job | Failure would leave a request without a job |
+
+For D4, read the UPDATE conditions separately. The number selects the row, the status permits the transition, and the version checks the snapshot. Assignment changes both status and version. Attempting to close with the current status ASSIGNED and an old version isolates the version check.
+
 ## Walk through both traces
 
 | Step | Input or event | Observable record |
@@ -37,6 +60,13 @@ This trace orders the actions. Both state and version could explain the first co
 <summary>Recall the model</summary>
 
 Compare the purpose of the retry key with the purpose of the version. For the second question, record state and version before editing the note and during the closure attempt.
+
+</details>
+
+<details>
+<summary>Hint for the walkthrough</summary>
+
+Before closing or cancelling, write down the expected and current versions. Then check whether all other conditions for the operation would have allowed it.
 
 </details>
 
@@ -66,3 +96,10 @@ Open the [completed results](../artifacts/data-lab-example.en.md). Save the [SQL
 </details>
 
 For transfer, design two views of the same booking. The first edits the description. The second tries to cancel from an old version. Explain what the instructor sees and whether the new description is preserved. [Back to the course outline](../README.md)
+
+<details>
+<summary>Check the transfer after an attempt</summary>
+
+In the transfer case, the first window saves the new description and increments the version. The second submits the old version and gets a conflict even if its role and current state would allow cancellation. A fresh read still shows the new description. Check both the response and the stored row.
+
+</details>

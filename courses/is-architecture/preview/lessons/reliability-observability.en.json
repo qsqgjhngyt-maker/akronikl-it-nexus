@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.reliability-observability",
   "locale": "en",
   "title": "Dispatch failure and signals for operators",
-  "sourceSha256": "cb0c6eb9223977ce26f02002d9a3369a06e654d674f2c4c255e0d64a60c12f25",
+  "sourceSha256": "25888a03273b7ef988381daff1a076e917ac231c44b4fc1e0a54882b5ab36fc8",
   "lab": true,
   "practiceTitle": "Lab",
   "stages": {
@@ -115,7 +115,10 @@
       },
       {
         "type": "diagram",
-        "id": "reliability-observability.en"
+        "id": "reliability-observability.en",
+        "source": "flowchart TD\n    accTitle: Decision after a dispatch attempt\n    accDescr: An acknowledgement completes the job. An uncertain outcome requires reconciliation. Explicit rejection allows another scheduled attempt within the limit.\n    A[\"Request and job committed\"] --> B[\"Dispatch attempt\"]\n    B -->|\"acknowledgement received\"| C[\"Dispatch ACCEPTED\"]\n    B -->|\"outcome uncertain\"| D[\"PENDING and reconcile\"]\n    B -->|\"explicit rejection before acceptance\"| E{\"Attempts remaining?\"}\n    E -->|\"yes\"| F[\"Wait until the next scheduled time\"]\n    F --> B\n    E -->|\"no\"| G[\"PENDING, retry limit reached\"]",
+        "title": "Decision after a dispatch attempt",
+        "description": "An acknowledgement completes the job. An uncertain outcome requires reconciliation. Explicit rejection allows another scheduled attempt within the limit."
       },
       {
         "type": "paragraph",
@@ -130,13 +133,114 @@
         "level": 2,
         "text": [
           {
+            "text": "Reconstruct two histories from the same observation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The operator sees one outbound attempt, an expired wait and a PENDING job. In one model scenario the request never reached the provider. In the other the provider accepted it and the acknowledgement was lost. The sender's log looks the same. Zero acceptances in the first scenario and one in the second are known only to an observer with both sides of the exercise."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "What the operator knows"
+            }
+          ],
+          [
+            {
+              "text": "What remains unknown"
+            }
+          ],
+          [
+            {
+              "text": "Action"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "One attempt timed out without acknowledgement"
+              }
+            ],
+            [
+              {
+                "text": "Whether the request arrived, whether it was accepted, whether it was read"
+              }
+            ],
+            [
+              {
+                "text": "Keep PENDING, stop automatic retries and pass the job for reconciliation"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reconciliation matched evidence of acceptance to this dispatch"
+              }
+            ],
+            [
+              {
+                "text": "Whether the recipient read the notification"
+              }
+            ],
+            [
+              {
+                "text": "Set ACCEPTED and keep the attempt count at one"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The reconciliation evidence is insufficient"
+              }
+            ],
+            [
+              {
+                "text": "Whether acceptance took place"
+              }
+            ],
+            [
+              {
+                "text": "Keep PENDING and record the uncertainty"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Q6 supplies the reconciliation result in the exercise. The diagram represents the flow of evidence. The model has no provider API and makes no external network calls. If the job is sent again without reconciliation in the second scenario, it may be accepted twice. That is the I7 observation. Q6 tests a separate policy that stops automatic retries after uncertainty."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
             "text": "Trace a lost acknowledgement"
           }
         ]
       },
       {
         "type": "diagram",
-        "id": "reliability-observability.en.2"
+        "id": "reliability-observability.en.2",
+        "source": "sequenceDiagram\n    accTitle: Q6 · Reconciliation without another attempt\n    accDescr: The dispatcher passes the pending job to the operator. The exercise supplies confirmation, and the dispatcher closes the job.\n    participant W as Dispatch worker\n    participant P as Provider\n    participant O as Operator\n    W->>P: Send the request number\n    Note over P: Message accepted\n    Note over W,P: Acknowledgement missed the deadline\n    W-->>O: PENDING, reconcile the outcome\n    Note over O: The exercise confirms acceptance\n    O-->>W: Complete the job without sending again",
+        "title": "Q6 · Reconciliation without another attempt",
+        "description": "The dispatcher passes the pending job to the operator. The exercise supplies confirmation, and the dispatcher closes the job."
       },
       {
         "type": "heading",
@@ -233,13 +337,118 @@
       },
       {
         "type": "diagram",
-        "id": "reliability-observability.en.3"
+        "id": "reliability-observability.en.3",
+        "source": "flowchart TB\n    accTitle: Reading a request and waiting for dispatch\n    accDescr: The trace, R8 indicator and log describe registration and readback. A separate clock measures PENDING age.\n    A[\"Registration and readback\"] -->|\"step durations\"| T[\"Journey trace\"]\n    A -->|\"good and eligible attempts\"| M[\"R8 indicator\"]\n    A -->|\"read event and outcome\"| L[\"Diagnostic log\"]\n    W[\"Dispatch queue\"] -->|\"age of PENDING work\"| O[\"Operator signal\"]",
+        "title": "Reading a request and waiting for dispatch",
+        "description": "The trace, R8 indicator and log describe registration and readback. A separate clock measures PENDING age."
       },
       {
         "type": "paragraph",
         "text": [
           {
             "text": "Alert the operator when unresolved dispatch reaches 20 minutes. A known absence of pending jobs means the queue is empty. Missing queue observations mean the threshold cannot be evaluated. The operator first checks provider acknowledgement and the attempt count. The full request description is unnecessary for that check."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the model clock"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Minute 0 is when the request and job commit. Each explicit rejection before acceptance leaves the job PENDING. Later times are measured from commit, so the gaps are five and ten minutes. If the third attempt is rejected, the job already needs review at minute 19, but the age threshold has not been reached. The alert fires at minute 20, and there is no fourth attempt."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Job age, min"
+            }
+          ],
+          [
+            {
+              "text": "What Q5 shows after three explicit rejections"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "0"
+              }
+            ],
+            [
+              {
+                "text": "First attempt is rejected, PENDING"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "5"
+              }
+            ],
+            [
+              {
+                "text": "Second attempt is rejected, PENDING"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "15"
+              }
+            ],
+            [
+              {
+                "text": "Third attempt is rejected, retry limit reached"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "19"
+              }
+            ],
+            [
+              {
+                "text": "Age alert is off"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "20"
+              }
+            ],
+            [
+              {
+                "text": "Age alert is on, no new attempts"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Consider a faulty implementation that resets the age clock on every attempt. At minute 20 it would report only five minutes of waiting. Measure age from commit to the current model time instead. Before computing it, distinguish an empty queue from missing monitoring data."
           }
         ]
       }
@@ -279,6 +488,24 @@
             "text": [
               {
                 "text": "Separate the request record and dispatch. For each observation, identify the part of the system, the clock and the threshold."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Start with what you observed"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare a lost acknowledgement with a known rejection before acceptance. What fact would you need before resuming automatic retries?"
               }
             ]
           }
@@ -375,8 +602,39 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Transfer the idea to room booking. Identify which timetable functions stay available during an email outage and how the operator can see that a pending job is old. "
-          },
+            "text": "Transfer the idea to room booking. Identify which timetable functions stay available during an email outage and how the operator can see that a pending job is old."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For your report, record the outcome and next action after three explicit rejections and, separately, after the first timeout. For each, give the timetable observation, the attempt count, the evidence of acceptance and whether the age alert is due. If queue data is unavailable, record that explicitly."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the transfer after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The saved booking remains in the timetable in both cases. Three explicit rejections exhaust the retry limit, and the pending job reaches the age threshold at minute 20. The first timeout goes straight to reconciliation with the number of acceptances unknown. If reconciliation confirms acceptance, close the job with one attempt. Missing monitoring data does not establish that the queue is empty."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
           {
             "kind": "link",
             "text": "Back to the course outline",

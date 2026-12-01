@@ -7,7 +7,9 @@
 The system context showed the service as one box. Keep the same roles and provider while opening up the box. A **C4 container** here means an application or data store with a distinct responsibility. Examples include a browser application, a server application, a separate sending process or a database. C4 describes architecture. Packaging and the number of running instances belong to deployment.
 
 ```mermaid
-flowchart LR
+flowchart TB
+    accTitle: Containers of the request service
+    accDescr: The browser calls the API. The API saves requests and jobs in PostgreSQL. The worker reads jobs from the store and sends the number to the provider.
     E["Employee · person"]
     C["Coordinator · person"]
     N["Notification provider · external system"]
@@ -36,6 +38,34 @@ An **API** is a software interface. The browser uses it to create or look up a r
 
 The dispatch log keeps the job state. The only request field sent to the provider is the request number. After a timeout the provider may already have accepted the notification. Preventing duplicate requests does not prove that a notification cannot be sent twice. That property needs a verified provider contract such as support for a stable sending key. This project assumes no such guarantee.
 
+## Trace what survives a restart
+
+In C1 the employee talks to the service and the service contacts the provider. In C2 the form accepts input, the API owns the save, the store makes the result survive a restart, and the worker contacts the provider. Keep the same external roles and relationships when moving between views. The detail within the boundary now tells you where to look for a failure.
+
+Before sending, the browser holds a draft with equipment A-17 and key K-7. The key correlates retries. The trusted request context identifies the employee; a name entered into a client-controlled field cannot establish that identity. The API compares the submitted fields on behalf of the known actor.
+
+```mermaid
+flowchart TB
+    accTitle: From form data to a saved request and dispatch
+    accDescr: The API commits the request and job together. After commitment the browser can look up the record, while the worker reads the saved job separately.
+    F["Form · A-17 and K-7"] --> A["API · trusted actor"]
+    A --> D[("Commit · R-101 and PENDING")]
+    D --> R["API returns R-101"]
+    D --> J["Worker reads PENDING"]
+    J --> N["Provider gets the number"]
+```
+
+| Moment | What the client sees | What survives a restart |
+| --- | --- | --- |
+| Form sent, transaction not yet committed | K-7 and a wait for the result | After rollback, neither the request nor the job from this attempt |
+| R-101 committed, response still outstanding | Same key and a wait for the response | R-101 with its PENDING job |
+| Number shown | R-101 can be copied for lookup | The same record is available after refresh |
+| Worker calls the provider | R-101 still identifies the request to look up | The job remains pending until acceptance is acknowledged |
+
+Compare two interruptions. If the save did not commit and rolled back, the next valid registration can create the request. If the save committed but the response was lost, an exact retry by the same employee returns R-101 and leaves one job. Both interruptions can look like a wait to the client. The durable result depends on the stored employee–key pair and the submitted field values.
+
+**Design mistake.** Disabling the submit button helps in the current window. Another window or a post-failure retry can still issue a call. Check what happens when two attempts try to save the same pair. A datastore uniqueness rule protects the stored result, while the API reads it to report a replay or conflict. Actual concurrency still needs its own evidence.
+
 ## Run a thought experiment
 
 Assume the response for `A-17` and `K-7` was lost. Compare what happens next:
@@ -62,6 +92,13 @@ Trace each external arrow from C1 to its application on C2. For failures, look f
 </details>
 
 <details>
+<summary>Hint for the walkthrough</summary>
+
+Mark who knows the key before the call, who holds the committed result, and which process can continue after a restart.
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
 The dispatcher calls the provider. That is the service-to-provider relationship from C1. A restarted process finds the pending job in the store. Two reads can both find nothing, so enforce uniqueness in the store. An exact `staff-a` retry gets the original number. Replacing `A-17` with `A-18` returns a conflict. For `staff-b`, this is a first request with a separate number.
@@ -73,3 +110,10 @@ The dispatcher calls the provider. That is the service-to-provider relationship 
 Add the coordinator to your C2 diagram. Mark the parts responsible for saving and sending, then trace two paths. One goes from form submission to lookup after refresh. The other goes from a pending job to an external provider response. Compare the roles and external relationships with your C1 view. For the transfer exercise, identify the owner of a classroom booking record and the right place to check an operation retry.
 
 Save C2 and the responsibility table in the [portfolio template](../artifacts/portfolio-template.en.md). [Next lesson · Justify a decision and check a failure](adr-evidence.en.md)
+
+<details>
+<summary>Check the transfer after an attempt</summary>
+
+In booking, the form holds the intent and key, the API accepts or rejects the booking, the store saves the booking and dispatch job, and the worker reads the job later. The API checks an operation retry at registration. The provider relationship is present in C1 and C2, while C2 identifies the worker as its initiator.
+
+</details>

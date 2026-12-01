@@ -12,6 +12,8 @@ A **timeout** limits how long the sender waits. When it expires locally, we know
 
 ```mermaid
 flowchart TD
+    accTitle: Decision after a dispatch attempt
+    accDescr: An acknowledgement completes the job. An uncertain outcome requires reconciliation. Explicit rejection allows another scheduled attempt within the limit.
     A["Request and job committed"] --> B["Dispatch attempt"]
     B -->|"acknowledgement received"| C["Dispatch ACCEPTED"]
     B -->|"outcome uncertain"| D["PENDING and reconcile"]
@@ -23,10 +25,24 @@ flowchart TD
 
 An uncertain dispatch may have to wait for an operator. If the provider offers a verifiable deduplication agreement, reconsider the decision and test retries after a lost acknowledgement. The lab uses a fixed schedule. For a real service, consider load, latency budget and the risk of many jobs retrying at once.
 
+## Reconstruct two histories from the same observation
+
+The operator sees one outbound attempt, an expired wait and a PENDING job. In one model scenario the request never reached the provider. In the other the provider accepted it and the acknowledgement was lost. The sender's log looks the same. Zero acceptances in the first scenario and one in the second are known only to an observer with both sides of the exercise.
+
+| What the operator knows | What remains unknown | Action |
+| --- | --- | --- |
+| One attempt timed out without acknowledgement | Whether the request arrived, whether it was accepted, whether it was read | Keep PENDING, stop automatic retries and pass the job for reconciliation |
+| Reconciliation matched evidence of acceptance to this dispatch | Whether the recipient read the notification | Set ACCEPTED and keep the attempt count at one |
+| The reconciliation evidence is insufficient | Whether acceptance took place | Keep PENDING and record the uncertainty |
+
+Q6 supplies the reconciliation result in the exercise. The diagram represents the flow of evidence. The model has no provider API and makes no external network calls. If the job is sent again without reconciliation in the second scenario, it may be accepted twice. That is the I7 observation. Q6 tests a separate policy that stops automatic retries after uncertainty.
+
 ## Trace a lost acknowledgement
 
 ```mermaid
 sequenceDiagram
+    accTitle: Q6 · Reconciliation without another attempt
+    accDescr: The dispatcher passes the pending job to the operator. The exercise supplies confirmation, and the dispatcher closes the job.
     participant W as Dispatch worker
     participant P as Provider
     participant O as Operator
@@ -34,8 +50,7 @@ sequenceDiagram
     Note over P: Message accepted
     Note over W,P: Acknowledgement missed the deadline
     W-->>O: PENDING, reconcile the outcome
-    O->>P: Check the result of this dispatch
-    P-->>O: Acceptance confirmed
+    Note over O: The exercise confirms acceptance
     O-->>W: Complete the job without sending again
 ```
 
@@ -51,7 +66,9 @@ sequenceDiagram
 The example trace runs from registration start through joint commit, number issuance and readback. A separate clock starts when the job commits and supplies queue age. Correlate the observations using a lab run identifier. Keep record fields outside the diagnostic log.
 
 ```mermaid
-flowchart LR
+flowchart TB
+    accTitle: Reading a request and waiting for dispatch
+    accDescr: The trace, R8 indicator and log describe registration and readback. A separate clock measures PENDING age.
     A["Registration and readback"] -->|"step durations"| T["Journey trace"]
     A -->|"good and eligible attempts"| M["R8 indicator"]
     A -->|"read event and outcome"| L["Diagnostic log"]
@@ -59,6 +76,20 @@ flowchart LR
 ```
 
 Alert the operator when unresolved dispatch reaches 20 minutes. A known absence of pending jobs means the queue is empty. Missing queue observations mean the threshold cannot be evaluated. The operator first checks provider acknowledgement and the attempt count. The full request description is unnecessary for that check.
+
+## Read the model clock
+
+Minute 0 is when the request and job commit. Each explicit rejection before acceptance leaves the job PENDING. Later times are measured from commit, so the gaps are five and ten minutes. If the third attempt is rejected, the job already needs review at minute 19, but the age threshold has not been reached. The alert fires at minute 20, and there is no fourth attempt.
+
+| Job age, min | What Q5 shows after three explicit rejections |
+| --- | --- |
+| 0 | First attempt is rejected, PENDING |
+| 5 | Second attempt is rejected, PENDING |
+| 15 | Third attempt is rejected, retry limit reached |
+| 19 | Age alert is off |
+| 20 | Age alert is on, no new attempts |
+
+Consider a faulty implementation that resets the age clock on every attempt. At minute 20 it would report only five minutes of waiting. Measure age from commit to the current model time instead. Before computing it, distinguish an empty queue from missing monitoring data.
 
 ## Self-check
 
@@ -70,6 +101,13 @@ Alert the operator when unresolved dispatch reaches 20 minutes. A known absence 
 <summary>Recall the model</summary>
 
 Separate the request record and dispatch. For each observation, identify the part of the system, the clock and the threshold.
+
+</details>
+
+<details>
+<summary>Hint 2 · Start with what you observed</summary>
+
+Compare a lost acknowledgement with a known rejection before acceptance. What fact would you need before resuming automatic retries?
 
 </details>
 
@@ -98,4 +136,15 @@ Read the [completed log and ADR-004](../artifacts/quality-lab-example.en.md). Fr
 
 </details>
 
-Transfer the idea to room booking. Identify which timetable functions stay available during an email outage and how the operator can see that a pending job is old. [Back to the course outline](../README.md)
+Transfer the idea to room booking. Identify which timetable functions stay available during an email outage and how the operator can see that a pending job is old.
+
+For your report, record the outcome and next action after three explicit rejections and, separately, after the first timeout. For each, give the timetable observation, the attempt count, the evidence of acceptance and whether the age alert is due. If queue data is unavailable, record that explicitly.
+
+<details>
+<summary>Compare the transfer after your attempt</summary>
+
+The saved booking remains in the timetable in both cases. Three explicit rejections exhaust the retry limit, and the pending job reaches the age threshold at minute 20. The first timeout goes straight to reconciliation with the number of acceptances unknown. If reconciliation confirms acceptance, close the job with one attempt. Missing monitoring data does not establish that the queue is empty.
+
+</details>
+
+[Back to the course outline](../README.md)

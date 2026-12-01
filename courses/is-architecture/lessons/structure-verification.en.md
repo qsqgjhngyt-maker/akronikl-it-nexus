@@ -10,33 +10,52 @@ In example B, the API and dispatcher share a release. The API checks the operati
 
 ```mermaid
 sequenceDiagram
-    participant H as HTTP adapter
-    participant A as Request operations
-    participant S as SQL adapter
+    accTitle: What happens after a registration request
+    accDescr: The adapter passes on the request. Joint commitment returns a number and saves a job for later dispatch. Rollback leaves no new records or number.
+    participant H as HTTP
+    participant A as Operation
     participant D as Store
-    participant J as Dispatcher
-    participant N as Provider
     H->>A: Register with K-7
-    A->>S: Commit request and job under the contract
-    S->>D: Commit both rows in one transaction
-    alt Commit succeeds
-        S-->>A: R-101 and pending job are saved
-        A-->>H: Return R-101
-        J->>D: Read the pending job
-        J->>N: Pass R-101 alone
-        alt Provider unavailable
-            N-->>J: Failure, job remains pending
-        else Acceptance acknowledged
-            N-->>J: Accepted
-            J->>D: Record acceptance
-        end
-    else Commit fails
-        S-->>A: Transaction rolled back
-        A-->>H: Return failure without a new number
+    A->>D: Save under contract
+    alt Commit
+        D-->>A: R-101 and a job
+        A-->>H: Number R-101
+    else Rollback
+        D-->>A: No records
+        A-->>H: Failure
     end
 ```
 
+**Save first, dispatch separately.** The diagram follows registration. After commitment, the dispatcher separately reads the pending job, passes only the number to the provider and records acceptance on acknowledgement. If the provider is unavailable, the job remains pending. A rollback issues no number and leaves nothing to dispatch.
+
 These are runtime interactions. Request operations go through the contract to reach the SQL adapter. The dispatcher reads and updates its part of the store. The component map shows those interactions as arrows to the store container.
+
+## Take A1–A4 from the condition to the evidence
+
+Good evidence answers “what changed here?” In A1 change the client and permission, in A2 change provider availability, and in A3 and A4 change an edge. Keep the other conditions steady so you can explain a pair of identical results.
+
+| Case | Starting condition and action | Observation and conclusion |
+| --- | --- | --- |
+| A1 · Shared operation | The coordinator reads `R-101` in both clients. Repeat without the required permission. | Record one path through HTTP, operations and rules. Both clients see the same record when allowed and apply the same rule when denied. Identical successful responses could have come from different paths. |
+| A2 · Provider outage | Register with `K-7`, make the provider unavailable and repeat the same request as the same employee with the same field values. | The number follows joint commitment and the repeat returns that number. There is one request and one job. After recovery, only the number crosses the boundary. Dispatch changed and the saved request remained. |
+| A3 · Bypassed operation | On a copy of the diagram, let the new client read the table directly. Try the actor without permission again. | Mark which nodes the shortcut skips. Matching records for a coordinator do not prove the short path applies the common rule. Restore the route through the operation. |
+| A4 · Cycle | Add a source dependency from rules to the HTTP adapter to prepare a response. | Trace the closed path. Move response conversion back to the adapter and check that the rule produces an outcome without referring to the transport. |
+
+```mermaid
+flowchart TB
+    accTitle: A4, a reverse dependency creates a cycle
+    accDescr: HTTP depends on operations, and operations depend on rules. Making rules depend on HTTP creates a three-part cycle. Removing the reverse edge restores one direction.
+    H["HTTP adapter"]
+    O["Request operations"]
+    P["Rules"]
+    H --> O
+    O --> P
+    P -.->|Extra edge| H
+```
+
+**Diagnosing A4.** Ask whether the rule can return “access denied” without HTTP. It can, because it decides the outcome. Mapping that outcome to a `403` response belongs to the HTTP adapter in the M3 teaching contract. Move that conversion and check the source direction again.
+
+**Revisiting the release boundary.** If the new notification team needs to update between API releases, record a concrete delayed update in the ADR. Propose a check for C: update notifications alone, receive a waiting event from the previous API, process the same event again and measure time from request commitment to the appearance of work. For repeat processing, specify an observable criterion such as one pending job per event. Until verified, this test remains a plan and B remains the current model's decision.
 
 ## Test proposed changes
 
@@ -76,6 +95,13 @@ Start with lookup. Add two client arrows to the same operation. Find the provide
 </details>
 
 <details>
+<summary>Hint 2 · Look for a negative result</summary>
+
+Start lookup with a permitted request and change the actor's permission. For a save, keep evidence of commitment separate from evidence of dispatch. To find the cycle, follow the arrows until you reach the starting node again.
+
+</details>
+
+<details>
 <summary>Worked example after your attempt</summary>
 
 [Decision matrix, ADR and four verification cases](../artifacts/structure-lab-example.en.md).
@@ -83,3 +109,14 @@ Start with lookup. Add two client arrows to the same operation. Find the provide
 </details>
 
 For transfer, give a mobile client room lookup. Explain where shared permission to view bookings remains and what happens when the notification channel is unavailable. [Back to the course outline](../README.md)
+
+### Make a prediction for another team
+
+The web booking app already provides authorized lookup. A new mobile client finds the booking successfully, but its developer suggests querying the table directly. Choose one negative input that distinguishes the two paths. Then change provider availability alone and predict what evidence would show that the booking survived. Write down a decision before comparing.
+
+<details>
+<summary>Compare after your attempt</summary>
+
+Try the number of an existing booking as an actor without read permission, and check the shared path in addition to the matching denial. A correct lookup reaches the same access rule through the shared operation from both clients. During the outage, a separate read of the booking confirms its save, while a pending job shows dispatch remains unfinished. Record these observations separately in the ADR.
+
+</details>

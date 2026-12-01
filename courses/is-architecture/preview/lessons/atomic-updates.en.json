@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.atomic-updates",
   "locale": "en",
   "title": "Check atomicity and stale updates",
-  "sourceSha256": "3a413066e833f33059431f08c1ae5130271c73cf53032d66cd8e6838be27a2cc",
+  "sourceSha256": "164826344fcc772f028fc426ef2a3d86bef4295b6dbb0e146df10ff8fb2f98e9",
   "lab": true,
   "practiceTitle": "Lab",
   "stages": {
@@ -92,6 +92,136 @@
         "text": [
           {
             "text": "The service first checks the coordinator role and that the selected technician exists. One affected row means assignment succeeded. Zero after the permission check means the current row does not match the expected version and state. Return a conflict and ask for a refreshed record before trying a new action. Retrying closure also checks current role, assignee, state and version."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Mark the point after which the result is durable"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read the "
+          },
+          {
+            "kind": "link",
+            "text": "transaction in the local model",
+            "file": "artifacts/workshop-m4-model.mjs"
+          },
+          {
+            "text": " as a series of snapshots. The first insert can succeed and the second can fail. A separate early commit and a joint rollback produce different results after the operation is complete."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "atomic-updates.en",
+        "source": "flowchart TB\n    accTitle: Joint commitment or joint rollback\n    accDescr: A failed job insert rolls back the request insert. A successful commit preserves the request and its PENDING job together.\n    B[\"Begin transaction\"] --> R[\"Insert request\"]\n    R --> Q{\"Job inserted?\"}\n    Q -->|\"Yes\"| C[\"COMMIT · request and PENDING\"]\n    Q -->|\"No\"| A[\"ROLLBACK · neither row\"]",
+        "title": "Joint commitment or joint rollback",
+        "description": "A failed job insert rolls back the request insert. A successful commit preserves the request and its PENDING job together."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Moment in D1"
+            }
+          ],
+          [
+            {
+              "text": "Inside the current transaction"
+            }
+          ],
+          [
+            {
+              "text": "Result after the action"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Before inserts"
+              }
+            ],
+            [
+              {
+                "text": "Both tables empty"
+              }
+            ],
+            [
+              {
+                "text": "No number announced yet"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Request inserted"
+              }
+            ],
+            [
+              {
+                "text": "The first row is visible"
+              }
+            ],
+            [
+              {
+                "text": "No number announced yet"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Second insert rejected"
+              }
+            ],
+            [
+              {
+                "text": "The request has no job yet"
+              }
+            ],
+            [
+              {
+                "text": "Rollback removes the first row"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Alternative with an early separate COMMIT"
+              }
+            ],
+            [
+              {
+                "text": "The request was committed before the job"
+              }
+            ],
+            [
+              {
+                "text": "Failure would leave a request without a job"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For D4, read the UPDATE conditions separately. The number selects the row, the status permits the transition, and the version checks the snapshot. Assignment changes both status and version. Attempting to close with the current status ASSIGNED and an old version isolates the version check."
           }
         ]
       },
@@ -303,6 +433,24 @@
         "type": "details",
         "summary": [
           {
+            "text": "Hint for the walkthrough"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before closing or cancelling, write down the expected and current versions. Then check whether all other conditions for the operation would have allowed it."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
             "text": "Compare after your attempt"
           }
         ],
@@ -419,6 +567,24 @@
             "kind": "link",
             "text": "Back to the course outline",
             "outline": true
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the transfer after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In the transfer case, the first window saves the new description and increments the version. The second submits the old version and gets a conflict even if its role and current state would allow cancellation. A fresh read still shows the new description. Check both the response and the stored row."
+              }
+            ]
           }
         ]
       }

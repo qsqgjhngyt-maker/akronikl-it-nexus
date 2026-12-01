@@ -20,6 +20,34 @@ Follow the request number from creation to readback. One transaction commits the
 
 Record the version, author, scope, editable sources and review criteria. Title each diagram, explain its boundary and label relationship directions. [ADR-003](../artifacts/data-lab-example.en.md) records the rationale for separate states. State what event would lead to revisiting it.
 
+## Build a small package for R3
+
+The provider does not answer and the coordinator needs saved request R-101. Start with one statement on the requirements map: “Request readback remains available during a dispatch failure.” Identify two outcomes, a readable record and a pending dispatch. If one status represents both outcomes, a reviewer cannot tell what completed.
+
+```mermaid
+flowchart TB
+    accTitle: One R3 case across three views
+    accDescr: Context locates the external provider. The operation view separates registration and dispatch. The I6 and Q6 logs show observations from two model runs.
+    R["R3 · Readback survives a dispatch failure"]
+    C["Context · Provider outside the service"]
+    D["Operations · Registration and dispatch are separate"]
+    Q["Check · Record readable, dispatch PENDING"]
+    R --> C
+    R --> D
+    C --> Q
+    D --> Q
+```
+
+| Package part | What to record for R-101 | How to cross-check |
+| --- | --- | --- |
+| Context | The coordinator contacts the service. The provider receives data from the service through a separate relationship | The coordinator looks up the record where it is managed |
+| Sequence and data | The API returns the number after commit. The worker handles the saved job | The ER source shows two related records, and the sequence separates commit from acceptance |
+| Log | The record is readable after a known rejection. Automatic retry stops after an unknown outcome | I6 observes readback in the failure model. Q6 observes reconciliation and the unchanged request. Neither result is a live run |
+
+### Fix a contradiction in the package
+
+A draft says the API “sends the notification” while a separate diagram gives sending to the queue worker. Check what “sends” means in each view. If one view means job creation, label it accordingly. If both promise an external call, check the ADR and the runnable model, fix the editable source and rebuild the diagram. To verify the coordinator's access, add an observation of readback while the provider is unavailable.
+
 ## Self-check
 
 1. How would you explain to the requester that the record remains readable during an outage?
@@ -34,6 +62,13 @@ Start from the question and select a view. Then find the document that identifie
 </details>
 
 <details>
+<summary>Hint 2 · Compare the verbs</summary>
+
+Write down the action labels. Recording a job and calling the provider leave different observations.
+
+</details>
+
+<details>
 <summary>Compare after your attempt</summary>
 
 Show the boundary and the readable record under R3. Look at the state diagram, SQL and D4 for the version check. For the discrepancy, check the view scopes first. The API may record a job while the worker handles delivery. If both captions promise delivery, fix the responsibilities in the editable diagrams and decision.
@@ -42,4 +77,15 @@ Show the boundary and the readable record under R3. Look at the state diagram, S
 
 ## Portfolio practice
 
-Fill in the first part of the [template](../artifacts/defense-lab-template.en.md). Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it. [Next lesson · Review traceability before the defense](traceability-review.en.md)
+Fill in the first part of the [template](../artifacts/defense-lab-template.en.md). Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it.
+
+Try a small package for a library. The checkout service saves a loan and gives the reader a number. One draft waits for an external email provider. Another returns the number immediately after saving. Name the rule that decides the outcome, the source file you would check first, and the observation you would present after simulating an email failure. A complete package answers the three readers' questions about the same loan number.
+
+<details>
+<summary>Compare the small package after your attempt</summary>
+
+The library requirement and the decision on the transaction boundary determine when to issue the number. Context needs only the independent email provider and its service relationship. The sequence must distinguish the save from the email call. The log should show readback by loan number and unconfirmed delivery. Reconcile discrepancies by comparing the editable sequence with the accepted decision and the model observation.
+
+</details>
+
+[Next lesson · Review traceability before the defense](traceability-review.en.md)
