@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.atomic-updates",
+  "locale": "en",
+  "title": "Check atomicity and stale updates",
+  "sourceSha256": "3a413066e833f33059431f08c1ae5130271c73cf53032d66cd8e6838be27a2cc",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Reproduce a registration failure and a conflict between stale views. Bring your "
+          },
+          {
+            "kind": "link",
+            "text": "state diagram",
+            "lesson": "is-architecture.request-lifecycle"
+          },
+          {
+            "text": " and a spreadsheet or paper. The runnable example requires Node.js 24."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Two operations, two risks"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Registration changes two rows: the request and its dispatch job. "
+          },
+          {
+            "kind": "strong",
+            "text": "Atomicity"
+          },
+          {
+            "text": " lets those changes commit as one unit. When a constraint rejects the second write, the model explicitly rolls back the whole transaction. The application can confirm the number after a successful commit. With two independent commits, the first row would survive failure of the second write and the notification would be lost."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Assignment changes one row. Two coordinator windows read "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " at version 1. The first assigns "
+          },
+          {
+            "kind": "code",
+            "text": "tech-a"
+          },
+          {
+            "text": ". The second still shows the old record and chooses "
+          },
+          {
+            "kind": "code",
+            "text": "tech-b"
+          },
+          {
+            "text": ". An update by number alone can overwrite the first assignment. Check the expected version and allowed state in the same statement that writes the change."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "UPDATE request\nSET status = 'ASSIGNED', assignee_id = :tech, version = version + 1\nWHERE request_id = :number AND status = 'NEW' AND version = :expected;",
+        "language": "sql"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The service first checks the coordinator role and that the selected technician exists. One affected row means assignment succeeded. Zero after the permission check means the current row does not match the expected version and state. Return a conflict and ask for a refreshed record before trying a new action. Retrying closure also checks current role, assignee, state and version."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Walk through both traces"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Step"
+            }
+          ],
+          [
+            {
+              "text": "Input or event"
+            }
+          ],
+          [
+            {
+              "text": "Observable record"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "1"
+              }
+            ],
+            [
+              {
+                "text": "Insert a request, then fail job validation before commit"
+              }
+            ],
+            [
+              {
+                "text": "Rollback leaves neither request nor job"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "2"
+              }
+            ],
+            [
+              {
+                "text": "Retry with a valid job"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "R-101 / NEW / 1"
+              },
+              {
+                "text": " and one "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " job"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "3"
+              }
+            ],
+            [
+              {
+                "text": "Two windows read version 1. The first assigns "
+              },
+              {
+                "kind": "code",
+                "text": "tech-a"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "R-101 / ASSIGNED / 2 / tech-a"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "4"
+              }
+            ],
+            [
+              {
+                "text": "The second submits "
+              },
+              {
+                "kind": "code",
+                "text": "tech-b"
+              },
+              {
+                "text": " with version 1"
+              }
+            ],
+            [
+              {
+                "text": "Zero rows affected. "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": " remains"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "5"
+              }
+            ],
+            [
+              {
+                "text": "The assigned "
+              },
+              {
+                "kind": "code",
+                "text": "tech-a"
+              },
+              {
+                "text": " submits closure with stale version 1"
+              }
+            ],
+            [
+              {
+                "text": "The role and state allow the action. The version check rejects the write. "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": " remains"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "This trace orders the actions. Both state and version could explain the first conflict. The last row isolates the version check because all other closure conditions hold. A concurrent transaction test in PostgreSQL would require two actual connections, a chosen isolation level, a controlled commit order and a record of both outcomes."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why can registration after a lost response return the original number while a stale assignment conflicts?"
+            }
+          ],
+          [
+            {
+              "text": "Suppose a technician can later edit a note without changing state, while increasing the version. Which error would a state-only check miss?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare the purpose of the retry key with the purpose of the version. For the second question, record state and version before editing the note and during the closure attempt."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "On registration, the key identifies the same operation with the same data. On assignment, the version identifies the snapshot used to make a decision. If a note edit changes version 2 to 3 while still "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED"
+              },
+              {
+                "text": ", a state-only check could close the request from a stale view. Comparing versions holds that decision until the user refreshes."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Copy the "
+          },
+          {
+            "kind": "link",
+            "text": "log template",
+            "asset": "m4-template"
+          },
+          {
+            "text": " and work through D1–D7. Record initial data, prediction, observed state and which requirement the result verifies. On paper, model the request and dispatch tables and add an equipment list for D7. Fill your own log first and then run the local worked model."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First-step hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start D1 with empty request and dispatch tables. Inject a failure after request insertion and before committing. Then carry the state forward from one case to the next."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked model after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the "
+              },
+              {
+                "kind": "link",
+                "text": "completed results",
+                "asset": "m4-example"
+              },
+              {
+                "text": ". Save the "
+              },
+              {
+                "kind": "link",
+                "text": "SQLite schema",
+                "file": "artifacts/workshop-m4-schema.sql"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "link",
+                "text": "local runner",
+                "file": "artifacts/workshop-m4-model.mjs"
+              },
+              {
+                "text": " in the same directory. In that directory, run "
+              },
+              {
+                "kind": "code",
+                "text": "node workshop-m4-model.mjs"
+              },
+              {
+                "text": ". The model creates an in-memory store and prints seven results."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For transfer, design two views of the same booking. The first edits the description. The second tries to cancel from an old version. Explain what the instructor sees and whether the new description is preserved. "
+          },
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

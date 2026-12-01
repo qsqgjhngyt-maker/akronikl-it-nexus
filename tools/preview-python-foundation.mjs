@@ -25,7 +25,7 @@ if(!/^ui1a-[a-z0-9-]+$/.test(generation)||!known.has('offline.html')||
 }
 const host='127.0.0.1:'+publicPort;
 const origin='http://'+host;
-const route=engineeringPreview?'/offline.html?academyPreview=engineering#view=academy':'/offline.html#course=python&locale=ru';
+const route=engineeringPreview?'/offline.html#view=academy&academyPreview=engineering':'/offline.html#course=python&locale=ru';
 const deny=(response,status)=>response.writeHead(status,{'cache-control':'no-store'}).end();
 
 async function serve(request,response) {

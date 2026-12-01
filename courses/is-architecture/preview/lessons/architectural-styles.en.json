@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.architectural-styles",
+  "locale": "en",
+  "title": "Compare structures for the same system",
+  "sourceSha256": "79315020bbe38f218845d73dddac3da238198a23a1af4d0adaf52a3996e15642",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Compare three structures against the same requirements and identify evidence that would change your choice. Open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m2-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "first module ADR",
+            "lesson": "is-architecture.adr-evidence"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Know what you are comparing"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator wants a second lookup interface. At the same time, the email provider goes offline. A good structure explains where shared rules belong and why the employee still gets a number during the outage."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Client–server separation identifies the requester and the party carrying out an operation. "
+          },
+          {
+            "kind": "strong",
+            "text": "Layers"
+          },
+          {
+            "text": " group roles such as HTTP handling, operations and persistence inside a server. "
+          },
+          {
+            "kind": "strong",
+            "text": "Modules"
+          },
+          {
+            "text": " establish responsibilities such as requests and notifications. These approaches can be combined. The requests module can have its own layers. Independently released services introduce a different boundary: network interaction and separate releases."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Three alternatives for the workshop"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Alternative"
+            }
+          ],
+          [
+            {
+              "text": "What becomes simpler"
+            }
+          ],
+          [
+            {
+              "text": "What it costs"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "A · Shared layers, adjacent rules in one server application"
+              }
+            ],
+            [
+              {
+                "text": "A small codebase is easy to start. Saving and queuing use one transaction."
+              }
+            ],
+            [
+              {
+                "text": "Different handlers can accidentally enforce different rules. The provider can become a dependency of shared code."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "B · Separate request and notification boundaries, one API and dispatcher release"
+              }
+            ],
+            [
+              {
+                "text": "A second client uses the same operation. Request and job still commit together, with asynchronous dispatch."
+              }
+            ],
+            [
+              {
+                "text": "The team must maintain and enforce explicit contracts. Dispatch still shares the release."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "C · Independently released services with separate stores"
+              }
+            ],
+            [
+              {
+                "text": "Dispatch can have its own owner and release schedule."
+              }
+            ],
+            [
+              {
+                "text": "Reliable event transfer, handling repeated processing and measuring delay between save and receipt become necessary."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A and B can keep the provider behind the background process. In B the operation boundary makes that separation easier to preserve during changes. For C, retain a transaction for the request and the intent to publish an event in the request service. The notification service receives that event later. Before adopting C, confirm whether that lag is acceptable and how a missing or duplicate event is detected. This module models the design trade-offs."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Compare a change and a failure"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For S1, add a second lookup client to each option. Where is permission checked? What does the coordinator observe when the request exists? For S2, record the employee's response separately from dispatch state. Name a fact that could change your decision, such as two teams with different release windows. State which outcome would improve and how you would verify it."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Can a system use layers and modules at the same time? Give a requests example."
+            }
+          ],
+          [
+            {
+              "text": "What new work appears when two independently released services have their own stores?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Separate three questions: who calls the operation, where the code boundary lies and who can change or deploy a part independently."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The requests module can use an HTTP adapter, a request operation and a persistence adapter. These roles form layers within the module. With separate stores, one local transaction cannot span the two databases. Save event intent at the source, deliver it and make repeated consumption safe."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Fill out the comparison for S1 and S2. Explain how your option preserves R1–R4. Add a review trigger and a corresponding verification case. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson · Map components and dependency directions",
+            "lesson": "is-architecture.component-boundaries"
+          }
+        ]
+      }
+    ]
+  }
+}

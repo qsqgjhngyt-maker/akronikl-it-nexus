@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "id": "m5-example",
+  "locale": "en",
+  "title": "Worked log · Quality, access and failure",
+  "sourceSha256": "0c3c26ddb052538e737857c5b390b6c079df8cee48fcd36bfdf829b1eb2cdc08",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Method. Synthetic milliseconds cover registration and readback. Dispatch minutes use a separate model clock starting at commit. Replay the supplied outcomes with "
+        },
+        {
+          "kind": "link",
+          "text": "the local Node.js runner",
+          "file": "artifacts/workshop-m5-model.mjs"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Case"
+          }
+        ],
+        [
+          {
+            "text": "Observation"
+          }
+        ],
+        [
+          {
+            "text": "Requirement"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Q1"
+            }
+          ],
+          [
+            {
+              "text": "The ineligible caller is excluded. 200 ms counts and 201 ms misses. The result is 5/6, about 83.3%. The 90% target is missed."
+            }
+          ],
+          [
+            {
+              "text": "R8"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Q2"
+            }
+          ],
+          [
+            {
+              "text": "The internal failure remains in the denominator. The result is 4/6, about 66.7%. The empty window is “no data”."
+            }
+          ],
+          [
+            {
+              "text": "R8"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Q3"
+            }
+          ],
+          [
+            {
+              "text": "The employee receives 403 with no record fields. The coordinator receives 200 and the record. Two "
+            },
+            {
+              "kind": "code",
+              "text": "request.read"
+            },
+            {
+              "text": " events contain outcomes "
+            },
+            {
+              "kind": "code",
+              "text": "denied"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "kind": "code",
+              "text": "ok"
+            },
+            {
+              "text": "."
+            }
+          ],
+          [
+            {
+              "text": "R10"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Q4"
+            }
+          ],
+          [
+            {
+              "text": "Attempts at minutes 0, 5 and 15. Acknowledgement sets dispatch to "
+            },
+            {
+              "kind": "code",
+              "text": "ACCEPTED"
+            },
+            {
+              "text": ". The payload is "
+            },
+            {
+              "kind": "code",
+              "text": "{\"requestNumber\":\"R-101\"}"
+            },
+            {
+              "text": ". The record remains readable and the repair stays "
+            },
+            {
+              "kind": "code",
+              "text": "CLOSED / tech-a / 3"
+            },
+            {
+              "text": "."
+            }
+          ],
+          [
+            {
+              "text": "R3, R4, R9, R10"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Q5"
+            }
+          ],
+          [
+            {
+              "text": "No new attempt after the third rejection. The job stays "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": ". The alert is off at 19 minutes and on at 20. An empty queue and missing observations are distinct."
+            }
+          ],
+          [
+            {
+              "text": "R9, R10"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Q6"
+            }
+          ],
+          [
+            {
+              "text": "The uncertain outcome at minute 0 leaves the job "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": " and stops automatic retry. With no further evidence it stays pending. A confirmed receipt changes it to "
+            },
+            {
+              "kind": "code",
+              "text": "ACCEPTED"
+            },
+            {
+              "text": " with the attempt count still at one."
+            }
+          ],
+          [
+            {
+              "text": "R3, R9"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Teaching incident · A readable request and a delayed notification"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "First, the coordinator opens the record by number. Then the team observes a "
+        },
+        {
+          "kind": "code",
+          "text": "PENDING"
+        },
+        {
+          "text": " job and an uncertain first attempt. Reconciliation shows that the provider accepted the message. The operator completes the job without another send. Until reconciliation, the count of attempts says nothing conclusive about acceptances. "
+        },
+        {
+          "kind": "link",
+          "text": "D3 and D4",
+          "asset": "m4-example"
+        },
+        {
+          "text": " leave different evidence. D3 rejects an equipment reference before saving, and D4 preserves the request version after a conflict. Both differ from a delay in an already saved dispatch."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "ADR-004 · Retry after explicit rejection"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Context."
+        },
+        {
+          "text": " R3 keeps the request readable during an outage, and I7 shows a possible duplicate after acknowledgement loss. A returned request number provides no evidence of dispatch."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Decision."
+        },
+        {
+          "text": " Under R9, retry only after explicit rejection before acceptance. Allow up to three attempts. Reconcile uncertain outcomes with an operator. Keep repair and dispatch states separate under ADR-003."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Alternative."
+        },
+        {
+          "text": " Automatically retry every failure. This reduces waiting for an operator but can repeat an action that already happened when the response was lost."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Review."
+        },
+        {
+          "text": " If the provider adds a verifiable deduplication contract, rerun Q6 with a lost acknowledgement and count acceptances. Revisit the age threshold after measuring a running queue under load."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.async-notifications",
+  "locale": "en",
+  "title": "How to handle an integration failure",
+  "sourceSha256": "9445fad3de98bee84880f393dd4c96c233e535456cd164e2edbc49cf9b087bb4",
+  "lab": true,
+  "practiceTitle": "Independent lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Separate issuing a request number from sending a notification, trace states after a failure and check which data cross the boundary. Bring "
+          },
+          {
+            "kind": "link",
+            "text": "retry handling",
+            "lesson": "is-architecture.integration-retries"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "ADR-001",
+            "asset": "example"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide when to wait and when to hand off work"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "synchronous exchange"
+          },
+          {
+            "text": " returns a result within the caller's operation. Here the client needs the registration result after commitment so it can display the number. "
+          },
+          {
+            "kind": "strong",
+            "text": "Asynchronous work"
+          },
+          {
+            "text": " continues after a separate saved intent. It suits dispatch because R3 lets a user continue with a number even if the provider is unavailable."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The API records a request and job in one transaction. This is the idea behind a "
+          },
+          {
+            "kind": "strong",
+            "text": "transactional outbox"
+          },
+          {
+            "text": ": save the intent to send together with the data change, then let a separate worker process saved intent. Having a job proves no acceptance by the provider. The job stays pending after a rejection or uncertain outcome."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "async-notifications.en"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Observe both sides of the boundary"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Moment"
+            }
+          ],
+          [
+            {
+              "text": "What the workshop knows"
+            }
+          ],
+          [
+            {
+              "text": "What the provider may know"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Request and job committed"
+              }
+            ],
+            [
+              {
+                "text": "Number issued and job pending"
+              }
+            ],
+            [
+              {
+                "text": "The provider may not have been called"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Call rejected before acceptance"
+              }
+            ],
+            [
+              {
+                "text": "The job stays pending"
+              }
+            ],
+            [
+              {
+                "text": "There was no acceptance in this scenario"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Provider accepted and the acknowledgement was lost"
+              }
+            ],
+            [
+              {
+                "text": "The job still appears pending"
+              }
+            ],
+            [
+              {
+                "text": "A message may already have been accepted"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Acceptance acknowledgement obtained"
+              }
+            ],
+            [
+              {
+                "text": "The job can be marked accepted"
+              }
+            ],
+            [
+              {
+                "text": "Acceptance provides no evidence of someone reading the email"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Sending again after an uncertain outcome can cause another acceptance without an agreement on duplicate handling. Registration idempotency protects the workshop's own request and job only. A stronger guarantee needs a verifiable arrangement with the recipient, such as a stable message identity and agreed duplicate handling. When that contract changes, review what may cross the boundary. Here the dispatcher constructs a fresh object "
+          },
+          {
+            "kind": "code",
+            "text": "{\"requestNumber\":\"R-101\"}"
+          },
+          {
+            "text": ". Sending a record “minus a few fields” risks including new fields when the record changes."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why can the API return 201 when the provider is unavailable?"
+            }
+          ],
+          [
+            {
+              "text": "The provider records two acceptances while the workshop holds one job. How could that happen?"
+            }
+          ],
+          [
+            {
+              "text": "How can the log demonstrate R4 without printing the whole request?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Reasoning hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down commitment, the attempt, provider acceptance and receipt of an acknowledgement separately. Identify which side can observe each event and which fields cross the boundary."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Commitment includes a request and job, so the number is available before dispatch. The first acceptance may have lost its acknowledgement, and a second attempt may receive one. Count jobs at the workshop and acceptances at the provider separately. For R4 show the allowed shape, check the exact outgoing keys and verify the number."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start with the "
+          },
+          {
+            "kind": "link",
+            "text": "blank observation log",
+            "asset": "m3-template"
+          },
+          {
+            "text": ". Predict I1–I8 and follow the events on paper or run the local model as described there. The lost acknowledgement requires two observations: job state and acceptance in the simulated provider. Save your notes before comparing."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the "
+              },
+              {
+                "kind": "link",
+                "text": "worked log and explanations",
+                "asset": "m3-example"
+              },
+              {
+                "text": ". Compare statuses, record counts, message shape and evidence on each side of the boundary."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A classroom booking service notifies an instructor after a save. Decide what confirms the booking, who gets the notification and how the log shows a lost acknowledgement. Give one condition under which retry behavior would need an agreement with the recipient."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Sources"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "AWS Prescriptive Guidance. Compare joint persistence, the rule about rollback and the possibility of duplicate delivery. "
+            },
+            {
+              "kind": "link",
+              "text": "Transactional outbox pattern",
+              "external": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

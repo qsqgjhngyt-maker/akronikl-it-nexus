@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.trust-boundaries",
+  "locale": "en",
+  "title": "Find the trust boundaries",
+  "sourceSha256": "6c5d5c1c1ac972b26d0bc8827d400cf8e618ba8c294f4de7d036e8d14477f28f",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Draw an access map and verify what each party receives. Use "
+          },
+          {
+            "kind": "link",
+            "text": "the module 3 contract",
+            "asset": "m3-brief"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "the workshop brief",
+            "asset": "m5-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Separate identity from permission"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two teaching clients use the same API. The identity service helps establish who is calling. The service operation then decides whether that caller may perform the specific action. The model supplies identity and role through the exercise context. Under this slice's contract, the coordinator reads the record and the employee receives a number after saving. Hiding a button in the client does not decide access."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Map roles and permissions"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Actor"
+            }
+          ],
+          [
+            {
+              "text": "Allowed action in this slice"
+            }
+          ],
+          [
+            {
+              "text": "What the operation checks"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Employee"
+              }
+            ],
+            [
+              {
+                "text": "Register and receive the number"
+              }
+            ],
+            [
+              {
+                "text": "Allowed fields and existing equipment"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Coordinator"
+              }
+            ],
+            [
+              {
+                "text": "Read the record and assign a technician"
+              }
+            ],
+            [
+              {
+                "text": "Role, valid state and version on assignment"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Assigned technician"
+              }
+            ],
+            [
+              {
+                "text": "Close the assigned repair"
+              }
+            ],
+            [
+              {
+                "text": "Assignee, state and version under R5–R6"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Provider"
+              }
+            ],
+            [
+              {
+                "text": "Receive the number for dispatch"
+              }
+            ],
+            [
+              {
+                "text": "The worker constructs a separate message under the contract"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Give each actor the permissions needed for the task. Authentication establishes identity, authorization decides permission and validation checks input. "
+          },
+          {
+            "kind": "link",
+            "text": "Module 3's OpenAPI",
+            "file": "artifacts/workshop-interface.openapi.json"
+          },
+          {
+            "text": " describes the registration shape, and "
+          },
+          {
+            "kind": "link",
+            "text": "module 4's SQL DDL",
+            "file": "artifacts/workshop-m4-schema.sql"
+          },
+          {
+            "text": " checks that equipment exists. These controls complement the role check. Define who may read diagnostic logs and how long they are kept."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Draw the boundaries and threats"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "trust-boundaries.en"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Each arrow transfers information or initiates an action. At the client–API boundary, the operation checks permission using trusted context. At the provider boundary, the dispatch worker builds a message with a single field, "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". For each boundary, record the actor, the allowed outcome and what the team can check after a denial."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Situation"
+            }
+          ],
+          [
+            {
+              "text": "Control"
+            }
+          ],
+          [
+            {
+              "text": "Observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Coordinator reads a record"
+              }
+            ],
+            [
+              {
+                "text": "The operation checks the role before reading"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator receives the record"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Employee asks to read a record"
+              }
+            ],
+            [
+              {
+                "text": "The employee role does not allow readback under this contract"
+              }
+            ],
+            [
+              {
+                "text": "Denial with no request fields"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Worker prepares a notification"
+              }
+            ],
+            [
+              {
+                "text": "The provider contract allows only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              }
+            ],
+            [
+              {
+                "text": "No description or equipment reaches the provider"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Team investigates a read denial"
+              }
+            ],
+            [
+              {
+                "text": "The log is built from the event type and allowed outcome"
+              }
+            ],
+            [
+              {
+                "text": "The denial is visible and the request body stays out of the log"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Verify the boundary observation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the same read check with the two supplied roles. Compare the entire field list in the log as well as the visible result. A "
+          },
+          {
+            "kind": "code",
+            "text": "request.read / denied"
+          },
+          {
+            "text": " event supports diagnosis. This event has no need for request numbers, descriptions, equipment codes or sign-in data. A full system would need its own justification for audit data and retention."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What evidence demonstrates that the coordinator may read the record?"
+            }
+          ],
+          [
+            {
+              "text": "If the log records the denial and the whole description, does it meet R10?"
+            }
+          ],
+          [
+            {
+              "text": "How would the access matrix change if employees could read their own records in a future version?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down the action, role, object and response fields separately. Identify the recipients of both the response and the log event."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The service's role check decides access and the successful observation includes the record. A full description in the log exceeds R10. A new own-record rule would require an ownership check and two observable cases, one for the caller's record and one for another person's record. The current contract keeps the existing read role."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Add three boundaries to a threat model and record the outcome of Q3. Add a separate row for the notification recipient. For room booking, decide what instructors need to see, what support staff need and what can be removed from a notification. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson · Dispatch failure and signals for operators",
+            "lesson": "is-architecture.reliability-observability"
+          }
+        ]
+      }
+    ]
+  }
+}

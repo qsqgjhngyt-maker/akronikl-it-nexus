@@ -133,6 +133,15 @@ if(files.includes('sandbox/python/bootstrap.mjs')){
  offline=offline.replace(directive,directive+" 'sha256-"+frameHash+"'");
 }
 await output('offline.html',Buffer.from(offline),'offline.html: independent public educational shell; local vault unlock required');
+if(engineeringPreview){
+ const courseFiles=records.filter(item=>item.file.startsWith(prefix+'courses/is-architecture/')||
+   item.file===prefix+'courses/academy-library/is-architecture.json');
+ const coursePack={schemaVersion:1,courseId:'is-architecture',files:courseFiles
+  .map(({file,bytes,sha256})=>({file:file.slice(prefix.length),bytes,sha256}))
+  .sort((left,right)=>left.file.localeCompare(right.file,'en'))};
+ await output(prefix+'courses/is-architecture/preview/offline-pack.json',
+  Buffer.from(JSON.stringify(coursePack)+'\n'),'Локальная Академия: учебные материалы по запросу');
+}
 const mime=staticMime;
 // Сохраняет правило также при будущем удержании прежнего intro-поколения.
 const optional=r=>/^(?:releases\/ui1a-[a-z0-9-]+\/)?intro-media\//.test(r.file);

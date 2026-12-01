@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_TOPICS as topics }
+import { ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_MODULES as modules,
+  ENGINEERING_PREVIEW_TOPICS as topics }
   from '../core/engineering-preview-access.mjs';
 
 const root = new URL('../courses/is-architecture/', import.meta.url);
@@ -11,17 +12,55 @@ const output = new URL('preview/', root);
 const locales = ['ru', 'en'];
 const sha = value => createHash('sha256').update(value).digest('hex');
 const canonicalText = text => text.replace(/\r\n/g, '\n');
-const artifacts = {
-  brief: 'workshop-case',
-  template: 'artifacts/portfolio-template',
-  example: 'artifacts/portfolio-example',
-};
+const artifactSets = [
+  ['workshop-case', 'portfolio-template', 'portfolio-example'],
+  ['workshop-structure-case', 'structure-lab-template', 'structure-lab-example'],
+  ['workshop-interface-case', 'interface-lab-template', 'interface-lab-example'],
+  ['workshop-state-case', 'data-lab-template', 'data-lab-example'],
+  ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
+  ['workshop-defense-case', 'defense-lab-template', 'defense-lab-example'],
+];
+const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
+  const prefix = index === 0 ? '' : 'm' + (index + 1) + '-';
+  return [
+    { id: prefix + 'brief', stem: brief },
+    { id: prefix + 'template', stem: 'artifacts/' + template, editable: true },
+    { id: prefix + 'example', stem: 'artifacts/' + example },
+  ];
+});
+const lessonStem = id => 'lessons/' + id.split('.').at(-1);
+const lessonSources = new Map(topics.flatMap(id =>
+  locales.map(locale => [lessonStem(id) + '.' + locale + '.md', { locale, lesson: id }])));
+const artifactSources = new Map(artifacts.flatMap(({ id, stem }) =>
+  locales.map(locale => [stem + '.' + locale + '.md', { locale, asset: id }])));
+const artifactFiles = new Set((await readdir(new URL('artifacts/', root), { withFileTypes: true }))
+  .filter(entry => entry.isFile() && /^[a-z0-9][a-z0-9.-]*\.(?:mjs|sql|json)$/.test(entry.name))
+  .map(entry => 'artifacts/' + entry.name));
 const args = process.argv.slice(2);
 const rendering = args[0] === '--render';
 const checking = args[0] === '--check';
 assert(!args.length || checking && args.length === 1 || rendering && args.length === 4,
   'Usage: build-engineering-preview.mjs [--check | --render MERMAID_BUNDLE PLAYWRIGHT_MODULE CHROME]');
 const diagrams = new Map();
+
+function link(text, href, source, locale) {
+  if (href.startsWith('https://')) {
+    const url = new URL(href);
+    assert(url.protocol === 'https:' && !url.username && !url.password && !/[\s\\]/u.test(href),
+      'Unsafe external link in ' + source + ': ' + href);
+    return { kind: 'link', text, external: href };
+  }
+  assert(/^(?:\.\.\/)?(?:[a-z0-9-]+\/)*[A-Za-z0-9][A-Za-z0-9.-]*$/.test(href),
+    'Unsupported local link in ' + source + ': ' + href);
+  const target = path.posix.normalize(path.posix.join(path.posix.dirname(source), href));
+  const lesson = lessonSources.get(target);
+  const artifact = artifactSources.get(target);
+  if (lesson?.locale === locale) return { kind: 'link', text, lesson: lesson.lesson };
+  if (artifact?.locale === locale) return { kind: 'link', text, asset: artifact.asset };
+  if (artifactFiles.has(target)) return { kind: 'link', text, file: target };
+  assert.equal(target, 'README.md', 'Unrecognized lesson link in ' + source + ': ' + target);
+  return { kind: 'link', text, outline: true };
+}
 
 function inline(text, source, locale) {
   const tokens = [];
@@ -30,20 +69,14 @@ function inline(text, source, locale) {
     if (match.index > cursor) tokens.push({ text: text.slice(cursor, match.index) });
     if (match[1]) tokens.push({ kind: 'code', text: match[1] });
     else if (match[2]) tokens.push({ kind: 'strong', text: match[2] });
-    else {
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(source), match[4]));
-      const asset = Object.keys(artifacts).find(id => target === artifacts[id] + '.' + locale + '.md');
-      const lesson = topics.find(id => target === 'lessons/' + id.split('.').at(-1) + '.' + locale + '.md');
-      assert(lesson || asset || target === 'README.md', 'Unrecognized lesson link in ' + source + ': ' + target);
-      tokens.push({ kind: 'link', text: match[3], ...(lesson ? { lesson } : asset ? { asset } : { outline: true }) });
-    }
+    else tokens.push(link(match[3], match[4], source, locale));
     cursor = match.index + match[0].length;
   }
   if (cursor < text.length) tokens.push({ text: text.slice(cursor) });
   return tokens;
 }
 
-function parseBlocks(lines, source, locale, edition) {
+function parseBlocks(lines, source, locale, addDiagram) {
   const blocks = [];
   const tokens = line => inline(line, source, locale);
   const rows = () => lines.shift().trim().slice(1, -1).split('|').map(cell => tokens(cell.trim()));
@@ -59,15 +92,20 @@ function parseBlocks(lines, source, locale, edition) {
       assert(summary && close >= 0, 'Disclosure is incomplete: ' + source);
       const inner = lines.splice(0, close);
       lines.shift();
-      blocks.push({ type: 'details', summary: tokens(summary[1]), blocks: parseBlocks(inner, source, locale, edition) });
-    } else if (line === '```mermaid') {
+      blocks.push({ type: 'details', summary: tokens(summary[1]), blocks: parseBlocks(inner, source, locale, addDiagram) });
+    } else if (line.startsWith('```')) {
+      const language = line.slice(3);
       const close = lines.indexOf('```');
-      assert(close >= 0, 'Diagram is incomplete: ' + source);
-      const model = lines.splice(0, close).join('\n');
+      assert(close >= 0, 'Code fence is incomplete: ' + source);
+      const text = lines.splice(0, close).join('\n');
       lines.shift();
-      assert(edition && !diagrams.has(edition), 'Expected one diagram for ' + source);
-      diagrams.set(edition, model);
-      blocks.push({ type: 'diagram', id: edition });
+      if (language === 'mermaid') {
+        assert(addDiagram, 'Diagram needs a lesson edition: ' + source);
+        blocks.push({ type: 'diagram', id: addDiagram(text) });
+      } else {
+        assert(['sh', 'sql', 'text'].includes(language), 'Unsupported code fence in ' + source + ': ' + language);
+        blocks.push({ type: 'code', text, language });
+      }
     } else if (line.startsWith('|')) {
       const header = line.slice(1, -1).split('|').map(cell => tokens(cell.trim()));
       assert(/^\|(?:\s*:?-+:?\s*\|)+$/.test(lines.shift()?.trim() ?? ''), 'Table header is incomplete: ' + source);
@@ -101,14 +139,21 @@ function parseBlocks(lines, source, locale, edition) {
   return blocks;
 }
 
-function stageBounds(lines, locale) {
-  const words = locale === 'ru'
-    ? ['## Самопроверка', '## Практика для портфолио', '## Лабораторная работа']
-    : ['## Self-check', '## Portfolio practice', '## Lab'];
-  const selfcheck = lines.indexOf(words[0]);
-  const practice = lines.findIndex(line => line === words[1] || line === words[2]);
-  assert(selfcheck > 0 && practice > selfcheck, 'Lesson stages are missing');
-  return { selfcheck, practice, lab: lines[practice] === words[2] };
+function stageBounds(lines, locale, source) {
+  const titles = locale === 'ru' ? {
+    selfcheck: ['Самопроверка'],
+    practice: ['Практика для портфолио', 'Практика'],
+    lab: ['Лабораторная работа', 'Самостоятельная лабораторная', 'Итоговая работа'],
+  } : {
+    selfcheck: ['Self-check', 'Check your understanding'],
+    practice: ['Portfolio practice', 'Practice'],
+    lab: ['Lab', 'Independent lab', 'Capstone'],
+  };
+  const selfcheck = lines.findIndex(line => titles.selfcheck.some(title => line === '## ' + title));
+  const practice = lines.findIndex(line => [...titles.practice, ...titles.lab].some(title => line === '## ' + title));
+  assert(selfcheck > 0 && practice > selfcheck, 'Lesson stages are missing or out of order: ' + source);
+  const practiceTitle = lines[practice].slice(3);
+  return { selfcheck, practice, practiceTitle, lab: titles.lab.includes(practiceTitle) };
 }
 
 async function save(file, value) {
@@ -122,26 +167,39 @@ async function save(file, value) {
 }
 
 const curriculum = JSON.parse(await readFile(new URL('curriculum.json', root), 'utf8'));
-const module = curriculum.modules.find(item => item.id === courseId + '.m1');
-assert.deepEqual(module.topics.map(item => item.id), topics);
-for (const topic of module.topics) for (const locale of locales) {
+assert.equal(curriculum.courseId, courseId);
+assert.deepEqual(curriculum.modules.map(module => ({
+  id: module.id, topics: module.topics.map(topic => topic.id),
+})), modules);
+assert.equal(artifactSets.length, modules.length);
+for (const module of curriculum.modules) for (const topic of module.topics) for (const locale of locales) {
   const edition = topic.id.split('.').at(-1) + '.' + locale;
-  const file = 'lessons/' + edition + '.md';
+  const file = lessonStem(topic.id) + '.' + locale + '.md';
   const markdown = canonicalText(await readFile(new URL(file, root), 'utf8'));
   const lines = markdown.trim().split('\n');
   assert.equal(lines.shift(), '# ' + topic.title[locale], file);
-  const { selfcheck, practice, lab } = stageBounds(lines, locale);
-  const blocks = section => parseBlocks(section, file, locale, edition);
+  const { selfcheck, practice, practiceTitle, lab } = stageBounds(lines, locale, file);
+  assert.equal(lab, topic.id === module.topics.at(-1).id, 'Module lab must close its module: ' + file);
+  let diagramNumber = 0;
+  const addDiagram = model => {
+    diagramNumber += 1;
+    const id = diagramNumber === 1 ? edition : edition + '.' + diagramNumber;
+    diagrams.set(id, { model, moduleId: module.id });
+    return id;
+  };
+  const blocks = section => parseBlocks(section, file, locale, addDiagram);
   await save('lessons/' + edition + '.json', {
     schemaVersion: 1, courseId, lessonId: topic.id, locale, title: topic.title[locale],
-    sourceSha256: sha(markdown), lab, stages: {
+    sourceSha256: sha(markdown), lab,
+    ...(module.id === courseId + '.m1' ? {} : { practiceTitle }),
+    stages: {
       explanation: blocks(lines.slice(0, selfcheck)),
       selfcheck: blocks(lines.slice(selfcheck + 1, practice)),
       practice: blocks(lines.slice(practice + 1)),
     },
   });
 }
-for (const [id, stem] of Object.entries(artifacts)) for (const locale of locales) {
+for (const { id, stem, editable } of artifacts) for (const locale of locales) {
   const file = stem + '.' + locale + '.md';
   const markdown = canonicalText(await readFile(new URL(file, root), 'utf8'));
   const lines = markdown.trim().split('\n');
@@ -149,7 +207,7 @@ for (const [id, stem] of Object.entries(artifacts)) for (const locale of locales
   assert(title.startsWith('# '), file);
   await save('artifacts/' + id + '.' + locale + '.json', {
     schemaVersion: 1, id, locale, title: title.slice(2), sourceSha256: sha(markdown),
-    blocks: parseBlocks(lines, file, locale), ...(id === 'template' ? { markdown } : {}),
+    blocks: parseBlocks(lines, file, locale), ...(editable ? { markdown } : {}),
   });
 }
 
@@ -158,37 +216,52 @@ async function renderDiagrams([bundle, playwright, chrome]) {
   const browser = await chromium.launch({ headless: true, executablePath: chrome,
     args: ['--disable-background-networking', '--disable-sync', '--disable-component-update'] });
   try {
-    const page = await browser.newPage();
-    await page.route('**/*', route => route.abort());
-    await page.setContent('<!doctype html><html lang="ru"><body></body></html>');
-    await page.addScriptTag({ path: bundle });
-    return await page.evaluate(async input => {
-      const files = {};
-      for (const [theme, name] of [['default','day'], ['dark','night']]) {
-        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', deterministicIds: true,
-          theme, htmlLabels: false, flowchart: { htmlLabels: false } });
-        for (const [id, model] of input) {
-          const { svg } = await mermaid.render('diagram-' + id.replaceAll('.', '-') + '-' + name, model);
-          files[id + '.' + name] = svg;
-        }
+    const rendered = {};
+    for (const module of modules) {
+      // Mermaid keeps sequence-diagram counters across renders in a page.
+      const input = [...diagrams].filter(([, { moduleId }]) => moduleId === module.id)
+        .map(([id, { model }]) => [id, model]);
+      const page = await browser.newPage();
+      try {
+        await page.route('**/*', route => route.abort());
+        await page.setContent('<!doctype html><html lang="ru"><body></body></html>');
+        await page.addScriptTag({ path: path.resolve(bundle) });
+        const files = await page.evaluate(async models => {
+          const svgFiles = {};
+          for (const [theme, name] of [['default', 'day'], ['dark', 'night']]) {
+            mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', deterministicIds: true,
+              handDrawnSeed: 1,
+              theme, htmlLabels: false, flowchart: { htmlLabels: false } });
+            for (const [id, model] of models) {
+              const { svg } = await mermaid.render('diagram-' + id.replaceAll('.', '-') + '-' + name, model);
+              svgFiles[id + '.' + name] = svg;
+            }
+          }
+          return svgFiles;
+        }, input);
+        Object.assign(rendered, files);
+      } finally {
+        await page.close();
       }
-      return files;
-    }, [...diagrams]);
+    }
+    return rendered;
   } finally {
     await browser.close();
   }
 }
 
 function validateSvg(svg, id) {
-  assert(/^<svg\b/.test(svg) && svg.includes('viewBox=') &&
-    !/<(?:script|foreignObject)\b|\son[a-z]+=|\b(?:href|xlink:href)\s*=\s*["'](?!#)|@import/i.test(svg),
-  'Unsafe diagram: ' + id);
+  assert(/^<svg\b[\s\S]*<\/svg>$/.test(svg) && svg.includes('viewBox='), 'Invalid diagram: ' + id);
+  assert(!/<(?:script|foreignObject|iframe|image|object|embed|animate(?:Motion|Transform)?|set)\b/i.test(svg) &&
+    !/\s(?:[\w.-]+:)?on[a-z]+\s*=/i.test(svg) &&
+    !/\b(?:href|src)\s*=(?!\s*(["'])#[\w.:-]+\1)/i.test(svg) &&
+    !/@import|url\((?!\s*#[\w.:-]+\s*\))/i.test(svg), 'Unsafe diagram: ' + id);
 }
 
-assert.equal(diagrams.size, 6);
+assert.equal(diagrams.size, 32);
 const rendered = rendering ? await renderDiagrams(args.slice(1)) : null;
 const index = {};
-for (const [id, model] of diagrams) {
+for (const [id, { model }] of diagrams) {
   const record = { sourceSha256: sha(model) };
   for (const theme of ['day', 'night']) {
     const file = new URL('diagrams/' + id + '.' + theme + '.svg', output);
@@ -208,5 +281,5 @@ if (!rendered) {
 }
 await save('diagrams.json', index);
 console.log(JSON.stringify({ status: checking ? 'PREVIEW_GENERATION_CHECKED' : 'PREVIEW_GENERATED',
-  lessons: topics.length * locales.length, artifacts: Object.keys(artifacts).length * locales.length,
+  lessons: topics.length * locales.length, artifacts: artifacts.length * locales.length,
   diagrams: diagrams.size * 2 }));

@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.integration-retries",
+  "locale": "en",
+  "title": "What happens when a request is retried",
+  "sourceSha256": "6e5268b636ecc907ef9c188c2bc0b000cf11a5779b693e5ec8af0ab1f068b0f4",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Distinguish a confirmed failure from uncertainty and predict what repeat registration does. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "API contract",
+            "lesson": "is-architecture.interface-contracts"
+          },
+          {
+            "text": " and R2 from the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Reconstruct events after a lost response"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An employee presses Send. The client fails to receive a response in time. This tells us only that the acknowledgement did not arrive. The server could still have stored nothing or could have assigned a number. Starting a new operation loses the relation to the first click and can create a duplicate."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Idempotency"
+          },
+          {
+            "text": " here means that an exact retry of one intent under the same employee and key preserves one result in the store. A 201 on creation and a 200 on replay can both be correct while the stored number and row counts stay the same. HTTP alone offers no such guarantee for POST. The workshop specifies it in a separate contract."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "integration-retries.en"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check key, actor and fields separately"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Repeat after R-101 is saved"
+            }
+          ],
+          [
+            {
+              "text": "Result"
+            }
+          ],
+          [
+            {
+              "text": "Requests and jobs"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": ", “noise”"
+              }
+            ],
+            [
+              {
+                "text": "200 and existing "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              }
+            ],
+            [
+              {
+                "text": "1 and 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-18"
+              },
+              {
+                "text": ", “noise”"
+              }
+            ],
+            [
+              {
+                "text": "409, key conflict"
+              }
+            ],
+            [
+              {
+                "text": "1 and 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": ", “noise”"
+              }
+            ],
+            [
+              {
+                "text": "201 with its own number"
+              }
+            ],
+            [
+              {
+                "text": "2 and 2"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The key scope is the pair of trusted actor and key. Compare the two parsed field values without transformation. Changing JSON field order preserves the values; adding a space inside the description changes one. The teaching contract retains stored key associations throughout the exercise."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a real store, looking up a key and preventing simultaneous insertions must agree. A sequential memory check demonstrates the rules, while two concurrent clients could both see no prior row before either inserts. "
+          },
+          {
+            "kind": "link",
+            "text": "M4",
+            "lesson": "is-architecture.atomic-updates"
+          },
+          {
+            "text": " covers the uniqueness constraint and transaction for the save."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Challenge an assumption"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Write “zero records” in the log immediately after a timeout, then follow the arrows to the store. Which observation would justify zero? A controlled rollback followed by a store check in the lab is one example. In a client log after a lost response, record “no acknowledgement received” and the result of the follow-up check."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why does an exact retry return the same number even though its status differs?"
+            }
+          ],
+          [
+            {
+              "text": "A second employee uses the same key. Should they get R-101? Which rule applies?"
+            }
+          ],
+          [
+            {
+              "text": "What happens if a repeat uses the same key with a different description?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write the pair used to find a result. Then compare the intent with the stored fields."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The status distinguishes a creation from a replay. The idempotent result is one stored request and one job. The other employee has a different pair and can create a separate record. Changed fields for a prior pair give 409 and preserve the original row."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Fill in results for a lost response and a joint save that fails before commit. In each case decide when the retry sees 200 or 201. Transfer the rule to booking a classroom. Which pair scopes an operation retry, and why does it leave the separate overlap check unresolved?"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Sources"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "IETF, RFC 9110. Compare method idempotency with the agreement for a particular operation. "
+            },
+            {
+              "kind": "link",
+              "text": "Idempotent Methods, § 9.2.2",
+              "external": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next · How to handle an integration failure",
+            "lesson": "is-architecture.async-notifications"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,13 +1,14 @@
 import {textFor} from './i18n.js';
 import {academyCourseCards,courseCardFacts} from './academy-course-cards.js';
-import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview} from './engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview} from './engineering-preview-access.mjs';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visualIcon,previewModule}){
+export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visualIcon,previewModules}){
   if(!academyViewFilter.initialized)Object.assign(academyViewFilter,{category:'all',availability:'available',query:'',initialized:true});
-  const localPreview=Boolean(previewModule&&isEngineeringPreview());
+  const localPreview=Boolean(previewModules?.length&&isEngineeringPreview());
   const entries=academyCourseCards(catalog).map(card=>localPreview&&card.id===ENGINEERING_PREVIEW_COURSE
-    ? {...card,status:'available-alpha',route:'#course='+card.id,localPreview:true,
-      profile:{name:card.title,topics:previewModule.topics.length,modules:1,outcome:previewModule.completion}}
+    ? {...card,status:'available-alpha',route:engineeringPreviewHref({course:card.id}),localPreview:true,
+      profile:{name:card.title,topics:previewModules.reduce((count,module)=>count+module.topics.length,0),
+        modules:previewModules.length,outcome:previewModules.at(-1).completion}}
     : card),en=prefs.uiLocale==='en';
   const allLabel=en?'Full catalog':'Весь каталог',availableLabel=localPreview?(en?'Can be opened':'Можно открыть'):(en?'Available in alpha':'Доступно в альфе');
   const categories=[...new Map(entries.map(item=>[item.category,item.categoryTitle])).entries()];

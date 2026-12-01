@@ -15,7 +15,7 @@ import {createLearningResume,continuationNote,recentProjectsMarkup} from '../cor
 import {bindNexusOrbit} from '../effects/nexus-solar-system.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {academyCatalogMarkup,bindAcademyCatalog} from '../core/academy-catalog.js';
-import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
 import {bindLanguageJourneys} from '../core/nexus-language-journey.js';
 import {bindLearningDiscovery,discoveryPageMarkup,focusLearningSection} from '../core/nexus-learning-discovery.js';
@@ -41,6 +41,12 @@ import {exerciseCopy,learningState,rememberLearningWorkspace,markTask} from './o
 import {graphicsWorkshopMarkup,bindGraphicsWorkshop} from '../effects/nexus-graphics-workshop.js';
 import {localGraphicsAdapter} from './offline-graphics.js';
 const host=document.querySelector('#offlineShell'),store=createVaultStore();
+const entryURL=new URL(location.href);
+if(isEngineeringPreview(entryURL)&&entryURL.searchParams.get('academyPreview')==='engineering'){
+ entryURL.searchParams.delete('academyPreview');
+ entryURL.hash=engineeringPreviewHref(entryURL.hash.slice(1)||'view=academy');
+ history.replaceState(history.state,'',entryURL);
+}
 const preferenceKey='akronikl:it-nexus:prefs:v1',publicKeys=['uiLocale','courseLocale','mentorLocale','sidebarCollapsed','focusReading','effectsQuality','rightRailCollapsed','nexusAppearance'];
 let storedPrefs={};try{storedPrefs=JSON.parse(localStorage.getItem(preferenceKey)||'{}')||{}}catch{}
 const prefs={uiLocale:'ru',courseLocale:'ru',mentorLocale:'ru',sidebarCollapsed:false,focusReading:false,effectsQuality:'auto',...Object.fromEntries(publicKeys.filter(k=>Object.hasOwn(storedPrefs,k)).map(k=>[k,storedPrefs[k]]))};
@@ -229,7 +235,12 @@ async function compiler(){
  button.disabled=false;
 }
 async function render(){
- if((!new URLSearchParams(location.hash.slice(1)).has('copy')||new URLSearchParams(location.hash.slice(1)).get('copy')===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;if(clarityController&&!await clarityController.prepareNavigation())return;clarityController?.dispose();clarityController=null;
+ if((!new URLSearchParams(location.hash.slice(1)).has('copy')||new URLSearchParams(location.hash.slice(1)).get('copy')===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;
+ if(clarityController&&!await clarityController.prepareNavigation()){
+  if(clarityController.restoreRouteOnSaveFailure&&root.dataset.akroniklRoute)history.replaceState(null,'',root.dataset.akroniklRoute);
+  return;
+ }
+ clarityController?.dispose();clarityController=null;
  const renderHash=location.hash,seq=++renderSequence;delete root.dataset.akroniklRoute;assistantBridge.invalidate();
  await renderCurrent(seq);
  if(seq===renderSequence&&renderHash===location.hash){root.dataset.akroniklRoute=renderHash;if(!root.querySelector('[data-akronikl-open],#askAkronikl')){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.akroniklOpen='';b.textContent='Akronikl';root.prepend(b);}}
@@ -238,6 +249,10 @@ async function renderCurrent(seq){
  await graphics?.flush();graphics=null;await settled();if(seq!==renderSequence)return;studio=null;const route=new URLSearchParams(location.hash.slice(1));
  disposeTerms?.();disposeTerms=null;disposeOrbit?.();disposeOrbit=null;
  updateChrome(route);
+ const preview=isEngineeringPreview();
+ if(preview){
+  for(const link of document.querySelectorAll('#appShell a[href="#view=academy"]'))link.href=engineeringPreviewHref({view:'academy'});
+ }
  // hashchange может прийти во время начальной загрузки метаданных. Bootstrap
  // повторит render для текущего hash; локальную копию и её данные не изменяем.
  if(!course){root.innerHTML='<p role="status">Подготавливаем учебные материалы…</p>';return}
@@ -249,13 +264,13 @@ async function renderCurrent(seq){
  }
  if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){
   const hash=location.hash;
-  const previewModule=isEngineeringPreview()?await loadEngineeringPreviewCurriculum().then(result=>result.modules[0],()=>undefined):undefined;
+  const previewModules=preview?await loadEngineeringPreviewCurriculum().then(result=>result.modules,()=>undefined):undefined;
   if(seq!==renderSequence||hash!==location.hash)return;
   const academyViewFilter={category:'all',availability:'all',query:''};
-  root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModule});
+  root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModules});
   bindAcademyCatalog({prefs,t,academyViewFilter});return;
  }
- if(route.get('course')===ENGINEERING_PREVIEW_COURSE&&isEngineeringPreview()){
+ if(route.get('course')===ENGINEERING_PREVIEW_COURSE&&preview){
   const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
   const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
   if(!active())return;

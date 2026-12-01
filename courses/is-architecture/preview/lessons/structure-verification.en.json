@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.structure-verification",
+  "locale": "en",
+  "title": "Justify the structure and verify boundaries",
+  "sourceSha256": "d3cf11da5e6f08fe2c07f9c557ea074df6066fb12aed35b6fd46e3f3195ea66b",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Write a structure ADR and test it against a client change, provider failure and two boundary violations. Bring your "
+          },
+          {
+            "kind": "link",
+            "text": "comparison",
+            "lesson": "is-architecture.architectural-styles"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "component map",
+            "lesson": "is-architecture.component-boundaries"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "requirements",
+            "asset": "brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "A decision has an observable effect"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The first ADR chose to reply after commitment and dispatch in the background. The second assigns responsibility and identifies the contract that clients use. Shared ownership of rules gives a new client access to checked behavior. The team must verify that the module boundaries are respected."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In example B, the API and dispatcher share a release. The API checks the operation and gets a number only after the request and job are committed. Dispatch proceeds outside the HTTP request. The SQL adapter confirms joint commitment. A provider outage changes availability while R3 remains observable."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "structure-verification.en"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "These are runtime interactions. Request operations go through the contract to reach the SQL adapter. The dispatcher reads and updates its part of the store. The component map shows those interactions as arrows to the store container."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Test proposed changes"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare observable facts. If both clients have the same access, looking up a request produces the same result. Under a provider outage, the employee keeps the number and the dispatcher keeps a pending job. Inspect the dependency path. A direct browser query would skip the common operation. A dependency from rules back to HTTP would produce a cycle: HTTP → operations → rules → HTTP."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If delivery conditions change, write a new ADR. For independent releases, show which process actually needs its own release schedule and how you will measure lag and handle repeats at the event boundary. Provider availability remains a useful test in each structure."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What does the app see if the request insert succeeds and the job insert fails before their joint commit?"
+            }
+          ],
+          [
+            {
+              "text": "Which path proves that the new client uses the same lookup rules?"
+            }
+          ],
+          [
+            {
+              "text": "What evidence would justify reviewing a separate release for notifications?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Find the transaction boundary, the rule owner and the change that would justify the cost of a separate service."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "If joint commitment fails, the response is a failure and both writes roll back. Both clients send the same operation through the HTTP adapter and request module. A separate owner or release schedule may justify studying C. Then check delivery, repeat handling and delay detection."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Copy the "
+          },
+          {
+            "kind": "link",
+            "text": "template",
+            "asset": "m2-template"
+          },
+          {
+            "text": ". Walk through A1–A4 in the diagram or model them in a table. Record the starting condition, path, prediction and observation. Produce one ADR and a diagram that help a colleague understand your reasoning."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First-step hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start with lookup. Add two client arrows to the same operation. Find the provider link and mark it temporarily unavailable."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "link",
+                "text": "Decision matrix, ADR and four verification cases",
+                "asset": "m2-example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For transfer, give a mobile client room lookup. Explain where shared permission to view bookings remains and what happens when the notification channel is unavailable. "
+          },
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

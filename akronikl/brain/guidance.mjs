@@ -166,8 +166,8 @@ function recommendation({intent,courseId,lessonId,locale,graph,profile,reference
   } else {
     const following=current?topics[topics.indexOf(current)+1]:topics[0];
     if (!following) return reply(isEngineeringPreviewLesson(courseId,lessonId)
-      ? t('Это последняя тема модуля в локальной Академии. Можно вернуться к предыдущей теме или повторить текущую.',
-        'This is the last topic in the module in the local Academy. You can revisit the previous or current topic.')
+      ? t('Это последняя тема курса в локальной Академии. Можно вернуться к предыдущей теме или повторить текущую.',
+        'This is the last topic in the course in the local Academy. You can revisit the previous or current topic.')
       : t('Вы дошли до последней темы программы. Для повторения можно выбрать правило текущего урока.',
         'You are at the last topic in this course. You can revisit the current lesson’s rule.'));
     const prerequisites=pre(following);
@@ -220,8 +220,11 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
   }
   if (intent==='repeat' || intent==='next') {
     const result=recommendation({intent,courseId,lessonId,locale:courseLocale,graph,profile,reference,en});
-    const next=result?.sources[0]?.lessonId;
-    if (engineering && next && next!==lessonId && !await loadPreview(next)) return unavailable();
+    const target=result?.sources[0];
+    if (engineering && target) {
+      const targetArticle=target.lessonId===lessonId?preview:await loadPreview(target.lessonId);
+      if (targetArticle?.record.title!==target.label) return unavailable();
+    }
     return result ?? unavailable();
   }
   const context=lessonHelpRoute({courseId,lessonId,stage},courseLocale);

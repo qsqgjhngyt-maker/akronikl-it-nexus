@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.data-relationships",
+  "locale": "en",
+  "title": "Relate a request to people and equipment",
+  "sourceSha256": "4e927be3d913c7db40acd87ce93f89cc8367c62b0d337344f96586e8bc7d9441",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Draw an ER diagram and explain the rules enforced by the store. Start with "
+          },
+          {
+            "kind": "link",
+            "text": "the lesson on integration failure",
+            "lesson": "is-architecture.async-notifications"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "lab brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Turn the situation into entities"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two employees file requests for the same machine. Later the coordinator assigns one of the requests. If the equipment table holds the latest request number and assignee name, the second write erases important history. Separate facts with different lifecycles."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "ER"
+          },
+          {
+            "text": " stands for entity and relationship. An entity represents an identifiable fact we store. A relationship connects it to an instance of another fact. A request has its own number, reporter and equipment. A reporter and a machine may appear on many requests. A request can have at most one assigned technician."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Draw the data"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "data-relationships.en"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Field or relationship"
+            }
+          ],
+          [
+            {
+              "text": "Rule"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "REQUEST.request_id"
+              }
+            ],
+            [
+              {
+                "text": "The primary key identifies one record. An exact retry uses the same number."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "reporter_id"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "asset_code"
+              }
+            ],
+            [
+              {
+                "text": "Required foreign keys refer to existing rows. Equipment codes stay stable for retry comparison."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "reporter_id"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "operation_key"
+              }
+            ],
+            [
+              {
+                "text": "Uniqueness applies to the pair. "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " can reuse "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": "'s key. A retry from the same employee follows R2."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "assignee_id"
+              }
+            ],
+            [
+              {
+                "text": "The field is empty before assignment. It refers to the technician on assigned and closed requests. The assignment operation checks the role."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "DISPATCH_JOB.request_id"
+              }
+            ],
+            [
+              {
+                "text": "A primary and foreign key allows at most one job per request. Every job refers to a request."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Dashed lines identify relationships whose foreign keys are outside the request's primary key. The solid line shows that the job takes its identity from the request. Creating a job for every registered request requires committing both rows together. The diagram describes permissible relationships between stored rows and the registration procedure enforces the rest of R7."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "To recall R2, revisit "
+          },
+          {
+            "kind": "link",
+            "text": "request retries",
+            "lesson": "is-architecture.integration-retries"
+          },
+          {
+            "text": " and identify the fields that scope the key."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide where to enforce each rule"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Equipment labels are permanent in this workshop, so they can serve as keys. A trigger in the "
+          },
+          {
+            "kind": "link",
+            "text": "SQLite schema",
+            "file": "artifacts/workshop-m4-schema.sql"
+          },
+          {
+            "text": " prevents a code change even on equipment with no requests. A foreign key checks whether a referenced row exists. It has no reference to check when an unused code changes. If labels must change later, consider a permanent internal identifier and a separate visible label. A migration would then have to preserve each request's link to its original equipment."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Similarly, separate the storage type from the business rule. On the request table, SQLite's "
+          },
+          {
+            "kind": "code",
+            "text": "STRICT"
+          },
+          {
+            "text": " mode requires a version value that can be represented as an integer without loss. "
+          },
+          {
+            "kind": "code",
+            "text": "CHECK (version >= 1)"
+          },
+          {
+            "text": " sets the lower bound. The transition increments the version. These rules govern storage, allowable values and the history of changes."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Run a small experiment"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Draft four rows. The first two point to "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and use "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": " with different reporters. For the third, reuse the first reporter and key but change the description. Give the fourth an equipment code that does not exist. Predict each result and justify it with a rule."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Common mistake."
+          },
+          {
+            "text": " A unique equipment code on requests prevents two repairs of the same machine from keeping separate history. Put the unique constraint on reporter and operation key. The registration procedure compares retry payloads."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why do we still need a registration transaction after adding the foreign key to "
+            },
+            {
+              "kind": "code",
+              "text": "DISPATCH_JOB"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "Where should the assignee be stored if two requests for one machine receive different technicians?"
+            }
+          ],
+          [
+            {
+              "text": "How would you test that equipment codes cannot change independently of foreign keys?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Read the relationship in both directions. Identify the row that owns the reference and the history that must preserve its value."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The foreign key checks a job when its row is written. Committing a request and job together with rollback on failure protects against a break between writes. The assignee belongs to the request. The machine can have two requests with different assignees. To test immutability, try to rename an unused code and check that the original row remains. In the experiment the first two are allowed, the third conflicts and the fourth refers to missing equipment."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Draw the ER view and add the four results to your log. Transfer the model to room booking and distinguish an operation retry key from a time-overlap rule. For the workshop case, record what checks each rule: key, constraint, transaction or user action. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson · How a request changes state",
+            "lesson": "is-architecture.request-lifecycle"
+          }
+        ]
+      }
+    ]
+  }
+}

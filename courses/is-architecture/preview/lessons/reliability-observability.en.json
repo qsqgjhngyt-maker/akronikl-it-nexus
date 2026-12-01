@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.reliability-observability",
+  "locale": "en",
+  "title": "Dispatch failure and signals for operators",
+  "sourceSha256": "cb0c6eb9223977ce26f02002d9a3369a06e654d674f2c4c255e0d64a60c12f25",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Distinguish explicit rejection before acceptance from an uncertain outcome, bound retries and choose a signal for the operator. Start with "
+          },
+          {
+            "kind": "link",
+            "text": "trust boundaries",
+            "lesson": "is-architecture.trust-boundaries"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "case I7",
+            "asset": "m3-example"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Preserve the main workflow during partial failure"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator can read a saved request during a provider outage. Dispatch stays "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". In this scenario an explicit rejection before acceptance carries no duplicate effect from that attempt. The lab clock allows attempts at minutes 0, 5 and 15. After the last rejection, the job stays pending and automatic retry stops."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After a lost acknowledgement, the provider may have already accepted the message. Retrying before reconciliation can produce a second notification. This design hands the job to an operator immediately. Receiving an acknowledgement sets dispatch to "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". The repair keeps its own state under every outcome."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "timeout"
+          },
+          {
+            "text": " limits how long the sender waits. When it expires locally, we know the acknowledgement did not arrive in time. To move from "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " to "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ", the operator verifies acknowledgement for that same dispatch. In Q6 a confirmed receipt completes the job without a new attempt. Compare registration. Under "
+          },
+          {
+            "kind": "link",
+            "text": "R2",
+            "lesson": "is-architecture.integration-retries"
+          },
+          {
+            "text": ", replaying the same registration with the same key returns the original number. A retry guarantee for one interaction applies within that interaction's contract."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reliability-observability.en"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An uncertain dispatch may have to wait for an operator. If the provider offers a verifiable deduplication agreement, reconsider the decision and test retries after a lost acknowledgement. The lab uses a fixed schedule. For a real service, consider load, latency budget and the risk of many jobs retrying at once."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace a lost acknowledgement"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reliability-observability.en.2"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Distinguish the signals"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Signal"
+            }
+          ],
+          [
+            {
+              "text": "Question it helps answer"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Metric for the successful readback share from R8"
+              }
+            ],
+            [
+              {
+                "text": "How many eligible attempts completed on time?"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Age of the oldest "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " job"
+              }
+            ],
+            [
+              {
+                "text": "How long has dispatch been unresolved?"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Log event "
+              },
+              {
+                "kind": "code",
+                "text": "request.read / denied"
+              }
+            ],
+            [
+              {
+                "text": "Did the access check reject this read?"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Registration and readback trace"
+              }
+            ],
+            [
+              {
+                "text": "Where did one journey spend its time?"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The example trace runs from registration start through joint commit, number issuance and readback. A separate clock starts when the job commits and supplies queue age. Correlate the observations using a lab run identifier. Keep record fields outside the diagnostic log."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reliability-observability.en.3"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Alert the operator when unresolved dispatch reaches 20 minutes. A known absence of pending jobs means the queue is empty. Missing queue observations mean the threshold cannot be evaluated. The operator first checks provider acknowledgement and the attempt count. The full request description is unnecessary for that check."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Should dispatch automatically retry after the first acknowledgement is lost?"
+            }
+          ],
+          [
+            {
+              "text": "If registration and readback take 100 ms in total but dispatch has waited 20 minutes, which two observations belong in the exercise?"
+            }
+          ],
+          [
+            {
+              "text": "What helps distinguish slow readback from a long provider wait?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Separate the request record and dispatch. For each observation, identify the part of the system, the clock and the threshold."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Reconcile the outcome after a lost acknowledgement. Registration and readback provide one good attempt, and dispatch age reaches the operator threshold. Look at the readback trace for individual step times. Use queue age and attempt outcomes to investigate dispatch separately."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the "
+          },
+          {
+            "kind": "link",
+            "text": "template",
+            "asset": "m5-template"
+          },
+          {
+            "text": ". Predict Q1–Q6 and verify them using a table or the local model. In Q5 record job age separately from whether automatic retries have stopped. Compare with the worked log after your own run."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First-step hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Begin with three columns for eligibility, successful readback and time. Keep attempt outcome, the model clock and request state separate in dispatch cases."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Read the "
+              },
+              {
+                "kind": "link",
+                "text": "completed log and ADR-004",
+                "asset": "m5-example"
+              },
+              {
+                "text": ". From the repository root, run "
+              },
+              {
+                "kind": "code",
+                "text": "node --test courses/is-architecture/artifacts/workshop-m5-model.mjs"
+              },
+              {
+                "text": ". The exercise supplies the observations. The model evaluates the rules against them without measuring a live service."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Transfer the idea to room booking. Identify which timetable functions stay available during an email outage and how the operator can see that a pending job is old. "
+          },
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

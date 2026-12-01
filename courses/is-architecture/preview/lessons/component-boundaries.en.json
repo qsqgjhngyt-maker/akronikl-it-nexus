@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.component-boundaries",
+  "locale": "en",
+  "title": "Map components and dependency directions",
+  "sourceSha256": "3692d84412465174035034d80cde374db8834ac1f8c77ac25b69e12d74eb847f",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Zoom into one C4 container and identify permitted dependencies. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "container view",
+            "lesson": "is-architecture.container-responsibilities"
+          },
+          {
+            "text": " and your comparison of alternatives."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Open up the requests API"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A C4 container describes an executable application or store. A "
+          },
+          {
+            "kind": "strong",
+            "text": "component"
+          },
+          {
+            "text": " describes part of an application with a responsibility and an interface. Open the requests API container. The dispatcher stays outside it as a neighboring container. Its internal design can have a separate view."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "component-boundaries.en"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Component"
+            }
+          ],
+          [
+            {
+              "text": "Input and output"
+            }
+          ],
+          [
+            {
+              "text": "Boundary"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "HTTP adapter"
+              }
+            ],
+            [
+              {
+                "text": "Request fields and verified actor context. Number or a check result"
+              }
+            ],
+            [
+              {
+                "text": "Translates the request and delegates the decision"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Request operations"
+              }
+            ],
+            [
+              {
+                "text": "Create or lookup command. Saved number, found record or rejection"
+              }
+            ],
+            [
+              {
+                "text": "Calls rules and persistence contract and owns the operation result"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Access and retry rules"
+              }
+            ],
+            [
+              {
+                "text": "Actor, action and current data. Permission or retry decision"
+              }
+            ],
+            [
+              {
+                "text": "Holds policy shared by both clients"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Persistence contract"
+              }
+            ],
+            [
+              {
+                "text": "Required data and joint-commit condition. Commitment or failure"
+              }
+            ],
+            [
+              {
+                "text": "Specifies behavior the implementation must provide"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "SQL adapter"
+              }
+            ],
+            [
+              {
+                "text": "Data required by the contract. Read or commit result"
+              }
+            ],
+            [
+              {
+                "text": "Owns query and transaction details"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Inside the API, arrows show which code uses which contract. At runtime the operation invokes an implementation through that contract. The SQL adapter depends on the contract definition it implements. Application wiring connects them. Store and provider arrows show interactions across container boundaries."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Cohesion"
+          },
+          {
+            "text": " is stronger when a component groups decisions for one responsibility. "
+          },
+          {
+            "kind": "strong",
+            "text": "Coupling"
+          },
+          {
+            "text": " shows up when changes in one part force changes elsewhere. If a provider response change forces changes to request registration, check why the operation depends on delivery details. In the chosen design, the provider remains a dependency of the dispatcher."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Diagnose a faulty edge"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A new client developer wants to read the request table directly. Mark the proposed edge. Which shared check would it bypass, and how would it make changes to the schema harder? Give the second client an allowed route to the lookup operation."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why do request operations use the persistence contract and why does the SQL adapter refer to that same contract?"
+            }
+          ],
+          [
+            {
+              "text": "Who turns a provider failure into a pending job? Which parts need verification if the provider changes?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Find the owner of the durable rule first. Separate that rule from how a table is read or a provider is called."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The contract defines the conditions and the adapter implements them. The operation uses the contract. The dispatcher handles provider failure and preserves pending state. A provider change calls for checking the payload, response and retry rule. Both clients still use HTTP and the request operation."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Draw a component map, label arrow types and mark the API boundary. Add the second client. Identify an allowed direction, a direct access edge that would bypass a rule and a reverse dependency that would create a cycle. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson · Justify the structure and verify boundaries",
+            "lesson": "is-architecture.structure-verification"
+          }
+        ]
+      }
+    ]
+  }
+}
