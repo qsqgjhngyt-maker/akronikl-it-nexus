@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.data-relationships",
   "locale": "en",
   "title": "Relate a request to people and equipment",
-  "sourceSha256": "bfe3b50c86d26be80e220b10c3fb68b742ec1cbad8e559b18425004b5e27b62c",
+  "sourceSha256": "a1dec7d363af525b3a57a319212b024f50891d49b6d307134a9b69343b75774c",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -546,15 +546,244 @@
     ],
     "practice": [
       {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
         "type": "paragraph",
         "text": [
           {
-            "text": "Draw the ER view and add the four results to your log. Transfer the model to room booking and distinguish an operation retry key from a time-overlap rule. For the workshop case, record what checks each rule: key, constraint, transaction or user action. "
+            "text": "Draw the workshop ER view and evaluate each attempted insert. Identify where each workshop rule is checked: key, constraint, transaction, or user action."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use "
           },
           {
-            "kind": "link",
-            "text": "Next lesson · How a request changes state",
-            "lesson": "is-architecture.request-lifecycle"
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b"
+          },
+          {
+            "text": ", equipment "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ", and the missing code "
+          },
+          {
+            "kind": "code",
+            "text": "A-99"
+          },
+          {
+            "text": ". Start with empty request and dispatch tables. Inspect four proposed inserts in order: "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a / K-7 / A-17"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b / K-7 / A-17"
+          },
+          {
+            "text": ", a different row with "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a / K-7 / A-17"
+          },
+          {
+            "text": ", then "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a / K-8 / A-99"
+          },
+          {
+            "text": ". For this exercise, assume the API has already handed a new row to storage."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An ER diagram for "
+          },
+          {
+            "kind": "code",
+            "text": "ACCOUNT"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "EQUIPMENT"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "REQUEST"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "DISPATCH_JOB"
+          },
+          {
+            "text": ", plus a log of the four insert attempts. For each attempt, name the constraint that determines the result and the rows that remain."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The diagram can be read in both directions. The log distinguishes a duplicate pair, a missing reference, and whether an actor is allowed to perform an action. A refused insertion leaves neither a request nor its job."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Underline the operation key separately from the request number and equipment code. Compare the composite pair in the first three attempts."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For the last row, first check whether the referenced row exists. Then mark where the two new rows would have to commit together."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked main task after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The first two attempts have different "
+              },
+              {
+                "kind": "code",
+                "text": "reporter_id"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "operation_key"
+              },
+              {
+                "text": " pairs. Both requests share one "
+              },
+              {
+                "kind": "code",
+                "text": "asset_code"
+              },
+              {
+                "text": ", with separate primary identifiers and jobs. The third attempt fails on pair uniqueness, and the fourth fails on the "
+              },
+              {
+                "kind": "code",
+                "text": "asset_code"
+              },
+              {
+                "text": " foreign key. Request and job counts stay unchanged after both errors. The application operation checks the role before writing."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer: Two bookings for one room"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Consider a replay of one teacher’s request and a separate request by another teacher for an overlapping time. Identify the field or rule that distinguishes each case."
           }
         ]
       },
@@ -573,6 +802,16 @@
                 "text": "Two repairs can refer to one device, just as two bookings can refer to one room at different times. The instructor and key protect one registration from duplication. Overlapping bookings from different operations require a separate resource and time rule."
               }
             ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson · How a request changes state",
+            "lesson": "is-architecture.request-lifecycle"
           }
         ]
       }

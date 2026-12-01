@@ -1,0 +1,291 @@
+{
+  "title": "System context and architecture decision",
+  "subtitle": "Module 1 · Nexus Service Desk · Teaching system design · v1.0",
+  "pages": [
+    {
+      "title": "Purpose, boundary and requirements",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A workshop employee registers a repair request for training equipment. A coordinator uses its number to open the record and start work. The Nexus Service Desk team owns intake, storage, lookup and dispatch preparation. The external provider handles sending. Deployment topology and cloud selection lie outside this module."
+        },
+        {
+          "type": "figure",
+          "topic": "system-context",
+          "caption": "C4 Context (C1). The employee and coordinator use the service. Only the request number crosses to the provider.",
+          "diagram": 2
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Observable result"
+          ],
+          "rows": [
+            [
+              "R1",
+              "A number is issued after saving. A coordinator can find the saved request by number."
+            ],
+            [
+              "R2",
+              "An exact replay for the same employee and key returns the prior number. Changed fields for that pair produce a conflict."
+            ],
+            [
+              "R3",
+              "A request stays available during an outage. Its dispatch job awaits an acceptance acknowledgement."
+            ],
+            [
+              "R4",
+              "The provider receives only the number from the request data. Equipment code and description stay inside the service."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Containers and interactions",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The web interface passes the action to the requests API. The API checks the operation, delegates persistence to PostgreSQL and returns the number after joint commitment of the request and dispatch job. The dispatcher reads a pending job from the store and calls the external provider separately from the user request."
+        },
+        {
+          "type": "figure",
+          "topic": "container-responsibilities",
+          "caption": "C4 Container (C2). Applications and store within the agreed boundary."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "C1 relationship",
+            "C2 path"
+          ],
+          "rows": [
+            [
+              "Employee → service",
+              "Web interface → API → store. The API returns the number."
+            ],
+            [
+              "Coordinator → service",
+              "Web interface → API → store. Lookup uses the number."
+            ],
+            [
+              "Service → provider",
+              "Dispatcher → provider. The acknowledgement confirms acceptance."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ADR-001. Acknowledge after commitment",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Status — accepted in the teaching model. The decision covers R1–R4 and keeps the number available during provider outages."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Option",
+            "Behavior",
+            "Consequences"
+          ],
+          "rows": [
+            [
+              "A. Wait for the provider after saving",
+              "The response that includes the number depends on the provider reply.",
+              "Simpler first path. A timeout delays the number. Dispatch recovery needs separate handling."
+            ],
+            [
+              "B. Commit the request and job together",
+              "One transaction records both objects. The number confirms the save. The dispatcher handles the job independently.",
+              "Requires a background process, delay monitoring and a policy for lost acknowledgements."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Decision — option B. The store enforces uniqueness of the employee–key pair. A lost acknowledgement leaves the job pending. Sending again can lead to repeat acceptance. Monitor the age of the oldest pending job. Revisit the ADR if a measurable delivery deadline appears or the provider must acknowledge before the number is issued."
+        },
+        {
+          "type": "p",
+          "text": "Use the next page's five modeled cases to review the decision. Single-acceptance guarantees need a separate observable agreement and evidence from the provider."
+        }
+      ]
+    },
+    {
+      "title": "Verification log F1–F5",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Method — walkthrough of a sequential model. The store starts empty and the first number is R-101. The fictional inputs use training equipment A-17 and A-18, employee staff-a and key K-7. An exact replay preserves the description."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Case",
+            "Action",
+            "Expected observation",
+            "ID"
+          ],
+          "rows": [
+            [
+              "F1",
+              "Register A-17. Open the returned number as coordinator.",
+              "One readable request R-101. Its job is pending.",
+              "R1"
+            ],
+            [
+              "F2",
+              "Replay the fields with the same employee and key.",
+              "R-101 is returned. One request and one job remain.",
+              "R2"
+            ],
+            [
+              "F3",
+              "Send A-18 under the same pair.",
+              "Conflict. R-101 still stores A-17.",
+              "R2"
+            ],
+            [
+              "F4",
+              "Make the provider unavailable. Open R-101 as coordinator.",
+              "The request is readable and its job is pending.",
+              "R1, R3"
+            ],
+            [
+              "F5",
+              "Receive an acceptance acknowledgement on the next attempt.",
+              "Only R-101 is sent. One request remains and acceptance is recorded.",
+              "R3, R4"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Authoring sources — workshop-case.en.md, portfolio-example.en.md (ADR-001), C4-CONTEXT and C4-CONTAINER. The table records model outcomes. Network failure and delivery timing require separate implementation tests."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "System context design template",
+    "subtitle": "Module 1 · Independent practice · v1.0",
+    "pages": [
+      {
+        "title": "Boundary and C4 views",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Author and version — [enter]. System purpose — [state an observable user result]. Team responsibilities — [list]. Outside the project — [identify]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Actor or neighboring system",
+              "Goal",
+              "Data crossing the boundary",
+              "Requirement"
+            ],
+            "rows": [
+              [
+                "[enter]",
+                "[describe]",
+                "[list]",
+                "[ID]"
+              ],
+              [
+                "[enter]",
+                "[describe]",
+                "[list]",
+                "[ID]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Figure 1. [Insert the C4 Context and label each relationship with an action.]"
+          },
+          {
+            "type": "p",
+            "text": "Figure 2. [Insert the C4 Container view. Match each C1 relationship to a C2 path.]"
+          }
+        ]
+      },
+      {
+        "title": "Decision and verification plan",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "ADR [number and title]. Status — [enter]. Conditions — [requirements and constraints]. Decision and rationale — [explain]. Consequences and trigger for review — [describe]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Option",
+              "Benefit",
+              "Trade-off",
+              "Verification method"
+            ],
+            "rows": [
+              [
+                "[A]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[B]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "ID",
+              "Initial conditions and action",
+              "Prediction",
+              "Actual observation and method"
+            ],
+            "rows": [
+              [
+                "[F1]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[F2]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[F3]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[F4]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[F5]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

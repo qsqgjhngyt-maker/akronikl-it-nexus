@@ -7,129 +7,129 @@ import {
 const sources = {
   'system-context': {
     sha256: {
-      ru: 'f76006e0dbac5e92143937772f7cb1977e2194e65723e1dca33412de88459f20',
-      en: '4b72382121def570ff79e6bcca3b2133376f2826ba15ffe9f7cdc9ad4f1d35bc',
+      ru: '5f257f1f94f55278b2d208716030ae5c7825c64aa2d4bc028a9a11507f790b59',
+      en: '0890bf7c2871f7f0d42a3bc733b4763a5ae3457287f4b822a7b4f429e9b6307d',
     },
-    lines: {explain: [9], diagnose: [82], hint: 99, hintStage: 'selfcheck', transfer: [119]},
+    lines: {explain: [9], diagnose: [82], hint: 99, hintStage: 'selfcheck', transfer: [121]},
   },
   'container-responsibilities': {
     sha256: {
-      ru: 'e75383a07c3e63a68f05520c64ad14906f5efadc8ec96f9ca494ccee252427cf',
-      en: 'cca624c6a5765229d72d2fce779eca8ca21fc7085d891e3b0d5a4ad36aecb0ae',
+      ru: '96d63ce39da9b828db2981d119c65eda45e7988b89b0812f44acb37923129b6a',
+      en: '23791a2e5d28751f4e5e3cad9e946b2d601013eee244a7ec0a7d6ff945ce1bd1',
     },
-    lines: {explain: [7], diagnose: [39], hint: 90, hintStage: 'selfcheck', transfer: [110]},
+    lines: {explain: [7], diagnose: [39], hint: 90, hintStage: 'selfcheck', transfer: [147]},
   },
   'adr-evidence': {
     sha256: {
-      ru: 'e84f127903120abf58f9e56e634a289f4b90fb608223341c96601f00b39cd6a2',
-      en: '7990c1ac553657d8875be4e71f30dbdd5e8583fc8e5b8dc578e631e564ba76e7',
+      ru: 'dc9e29698e39c6cc5c7c6936e53b1386b4eac3b97b401cfc2a4374efe845560d',
+      en: 'ad8ecfa1e5009747fd05380dd1d3a2295e4c9301b2929b088d99a9091c069565',
     },
-    lines: {explain: [7, 9], diagnose: [58], hint: 96, hintStage: 'practice', transfer: [107]},
+    lines: {explain: [7, 9], diagnose: [58], hint: 104, hintStage: 'practice', transfer: [122]},
   },
   'architectural-styles': {
     sha256: {
-      ru: 'f05b4295cb71fa77a610673d6a24c81fc024a71a8d94a081d5986cf80dbcbe79',
-      en: '23e31957d71f08d52bedfb095bb7d7bb7dc20fd54567d0ef15fa4206d9a3e6c9',
+      ru: '1c9d735665754b162f9bf5dab8a54406bdb0f7d3f6b8eeace13f1d456b3b972b',
+      en: '0ccd6e6c700548293e8c56c0b3b058c4aa9fd55da34a37a4d5b7ad37271f4340',
     },
-    lines: {explain: [9], diagnose: [19], hint: 62, hintStage: 'selfcheck', transfer: [82]},
+    lines: {explain: [9], diagnose: [19], hint: 63, hintStage: 'selfcheck', transfer: [120]},
   },
   'component-boundaries': {
     sha256: {
-      ru: 'ba195cfbac31909fdfbf1e0e973c4fd810a81ac9f119c423e78ff95654514861',
-      en: 'fef4b4c86a297b40a9d6322335fc2890b8ff059672bff2607adfae77fdd0b5b4',
+      ru: '4df2156905adf4c1d243d099b348257e99383a11bbd5c74cf5b3593025c09216',
+      en: 'ab878d7aa1ffbcbf747c48cbb1d3a6d6bce07f86cdc85d4e942819777b1014a8',
     },
-    lines: {explain: [7], diagnose: [92], hint: 102, hintStage: 'selfcheck', transfer: [122]},
+    lines: {explain: [7], diagnose: [92], hint: 103, hintStage: 'selfcheck', transfer: [160]},
   },
   'structure-verification': {
     sha256: {
-      ru: '792796b873f1406125d4c2b370b5efb645eaafb45c0bac73090fc7b176b50b76',
-      en: 'bb2fb11528dfc4583b3fe47986d51b440926fb58976646ac575cf611657026c6',
+      ru: 'c3ebabad04f8dbb73b7161cf97b2606bb2c84bf8d728c899953cedf4366d6dcb',
+      en: 'f9c0e5f405a9dc942cc6d204c8a655761f5749a4f72b75e55b065f1d72e52747',
     },
-    lines: {explain: [7], diagnose: [62], hint: 93, hintStage: 'practice', transfer: [111]},
+    lines: {explain: [7], diagnose: [62], hint: 103, hintStage: 'practice', transfer: [121]},
   },
   'interface-contracts': {
     sha256: {
-      ru: '5b0d01709216ecac9483c323ba8c855359dafff27c1087b32ef55029ba5693a5',
-      en: '9a21397dfc30f9cf3797702d86c5a83c214922a6216a2fc5f6e69dfdf4a105b4',
+      ru: '8312b3df40c0b00aaf4dd33a3c34b18cf910a5168132abb9776f3b381d0d6944',
+      en: 'b95f22e6363899b6c91f3166dd5b74bdad2375f4721444006cf41ba49cd6ad52',
     },
-    lines: {explain: [9], diagnose: [82], hint: 94, hintStage: 'selfcheck', transfer: [114]},
+    lines: {explain: [9], diagnose: [82], hint: 95, hintStage: 'selfcheck', transfer: [119]},
   },
   'integration-retries': {
     sha256: {
-      ru: '3b7834df96a270daed1a44038f79ef0675ded05db0ec19cc2e3781d2ddbfb117',
-      en: '7d022e7cd7963c74fd8b52993a2ed97927e858dac488ac866319eea6ea8026ef',
+      ru: '74cbef5b63acb786be3716ada6b4a3991f48df71d87c26e062f87e14813f37df',
+      en: 'dc47eb019d56576fad437a0c2463e48d705105601b028f62f1765354f93ec54a',
     },
-    lines: {explain: [9], diagnose: [7], hint: 87, hintStage: 'selfcheck', transfer: [107]},
+    lines: {explain: [9], diagnose: [7], hint: 87, hintStage: 'selfcheck', transfer: [109]},
   },
   'async-notifications': {
     sha256: {
-      ru: 'fef1305246062691af807c3c036f87d048e241d7dafef592be0fa2bb2605539f',
-      en: '350b2894cd27cd4874852269306faf2ebffc3ea677593fc59515e7156a13f4d7',
+      ru: '81aa10247072ecbd048492166ddad7c12a00d6c7ecb9423f8c42cc8429f97c48',
+      en: 'a9e907756cbf3e1d205e4d86eb6d819f81dccdd8b75b235807750b58770bf22d',
     },
-    lines: {explain: [9, 28], diagnose: [86], hint: 102, hintStage: 'selfcheck', transfer: [137]},
+    lines: {explain: [9, 28], diagnose: [86], hint: 102, hintStage: 'selfcheck', transfer: [161]},
   },
   'data-relationships': {
     sha256: {
-      ru: '448125ba38db69c04989a9a6f6789a39da99feb4224fc50e50f2e2adb94b5116',
-      en: 'bfe3b50c86d26be80e220b10c3fb68b742ec1cbad8e559b18425004b5e27b62c',
+      ru: '01ac10c1817c0a4db6b878984b3949c0f08773f81cb25b6da3dc67b6bae0e514',
+      en: 'a1dec7d363af525b3a57a319212b024f50891d49b6d307134a9b69343b75774c',
     },
-    lines: {explain: [9], diagnose: [91], hint: 102, hintStage: 'selfcheck', transfer: [122]},
+    lines: {explain: [9], diagnose: [91], hint: 102, hintStage: 'selfcheck', transfer: [159]},
   },
   'request-lifecycle': {
     sha256: {
-      ru: '6ebaa41533ee03aaa3978777526e9c69a46ea1020b7b6dbae8de500b021f4efa',
-      en: 'da22968e60a0347e9cafec1d13484ca01b23c09ebef3fac43a9e50db0733200f',
+      ru: '97aa6f2c3743cb19ad64ea8ac073495ac3d97d994c941ab26dc27bf4f9da8165',
+      en: 'a67dec627e253ecd3fc0718c9441e420de794db2cf8eaa0b04b0814b1ebe23d3',
     },
-    lines: {explain: [9], diagnose: [62], hint: 73, hintStage: 'selfcheck', transfer: [93]},
+    lines: {explain: [9], diagnose: [62], hint: 73, hintStage: 'selfcheck', transfer: [130]},
   },
   'atomic-updates': {
     sha256: {
-      ru: '0f27b98f0dd82649f938f973e3e99489a2e40e0586670f2ee4abbb3fc8606974',
-      en: '164826344fcc772f028fc426ef2a3d86bef4295b6dbb0e146df10ff8fb2f98e9',
+      ru: 'beefe5be37acf57a189e4987823e7fa5f14567a73aea9921245f598fc96150ad',
+      en: '56d101f84b9fc2579727ed9f9e930dddf0fdd4a7ef6c44b49fde8f62ba0dfd00',
     },
-    lines: {explain: [7, 9], diagnose: [52], hint: 87, hintStage: 'practice', transfer: [98]},
+    lines: {explain: [7, 9], diagnose: [52], hint: 100, hintStage: 'practice', transfer: [118]},
   },
   'quality-attributes': {
     sha256: {
-      ru: '5d11ce4b71c71bc515a334fe47288abbdb69c9f86214875836b289dcaa882191',
-      en: 'e41cd4352c29258f697b3775d067d8ba1cf23754b7b85beffb6cadd42ff9e3f3',
+      ru: '7c7a98eddb4eff142643db1e811344272334a06c5c6b20e6cdf37bee50cd77a1',
+      en: '9442eb2a1d1a4e6982aa518469d3539c7bd3563154191232906ef7067e44a222',
     },
-    lines: {explain: [9], diagnose: [47], hint: 58, hintStage: 'selfcheck', transfer: [78]},
+    lines: {explain: [9], diagnose: [47], hint: 58, hintStage: 'selfcheck', transfer: [80]},
   },
   'trust-boundaries': {
     sha256: {
-      ru: '83b8948df54286824f0475d53db0ad4f90aab40edcac9f4b4e2e5fed3026cec6',
-      en: 'd4bc8fac963d001cedd4740df7b52f1c2389faba9bee4549561bedcfc227f40e',
+      ru: '710b4d0b97c4bfa8f88b9b55001140d3134e436df22cb447b5935dffed23a377',
+      en: 'd1dcf481dfffe9505ac06132ff6d5d9818309980b8e9f9b9918adaddc8bb0bea',
     },
-    lines: {explain: [7, 18], diagnose: [73], hint: 84, hintStage: 'selfcheck', transfer: [104]},
+    lines: {explain: [7, 18], diagnose: [73], hint: 84, hintStage: 'selfcheck', transfer: [106]},
   },
   'reliability-observability': {
     sha256: {
-      ru: 'b3144c1094e723182b2babc9861e5ce858a4d924f3adaaa585f92808a2469707',
-      en: '25888a03273b7ef988381daff1a076e917ac231c44b4fc1e0a54882b5ab36fc8',
+      ru: 'c1e0188d2f8274c3c550e432efff8a3667e4c73c52a8add7206ce367f6fc31fc',
+      en: '517f37fa62a947bcc63c1ac00010e4a283be67b6f2ee1f67fb15049907e92914',
     },
-    lines: {explain: [7, 9], diagnose: [78], hint: 128, hintStage: 'practice', transfer: [139]},
+    lines: {explain: [7, 9], diagnose: [78], hint: 138, hintStage: 'practice', transfer: [156]},
   },
   'architecture-package': {
     sha256: {
-      ru: '02c773ab3e58fd0eea9ff9c5137ceb10d8289edbcfd0407e7eb5891892ec0d73',
-      en: '34685094d2c8c8173fae07a5836ea7844fa3b5fbe741b631b984d1e73af778d5',
+      ru: '2ddf7e1fb7fe23a2761b8ffd16e16555a3d3a24821851d84e8045cee85b076e5',
+      en: '0f52790173d22afd2e29f6f678b8672616fe032fd7dbb367c7dcc140a46d9203',
     },
-    lines: {explain: [9], diagnose: [19], hint: 60, hintStage: 'selfcheck', transfer: [80]},
+    lines: {explain: [9], diagnose: [19], hint: 60, hintStage: 'selfcheck', transfer: [82]},
   },
   'traceability-review': {
     sha256: {
-      ru: '77f5c9c7dd086fd3370898f75a70e86a2db57ffa77bba4a79998eefe34865084',
-      en: '42072a1c867236056fd7a12a13f6d65dc798b50a5d0840ebbb462710d1a7e32f',
+      ru: 'd87c82a9c6f922e2f1c2d8e67f29501b3143d1ca3d4572058c4d88dda8f9512b',
+      en: 'c1ec0880063338275a9121b4b5df754a86aec45ef0b231b79c6b6fc718c15a9c',
     },
-    lines: {explain: [19], diagnose: [30], hint: 66, hintStage: 'selfcheck', transfer: [86]},
+    lines: {explain: [19], diagnose: [30], hint: 66, hintStage: 'selfcheck', transfer: [88]},
   },
   'architecture-defense': {
     sha256: {
-      ru: '0d87c3f331ff32470dc016488194af22bd907c45d3679c8e94d658585f5c6e53',
-      en: '3f5d43e868957fddd8cd23a3d726624b111a68b3f6d93b4e25f65185d8681e3e',
+      ru: 'b577cf024f67e9a913e2fcad369bf80dc52ec82f6cc96ae970fb48e84849884e',
+      en: 'c4546211e9291a541d8ec2e83bc0db113d86cd025a2511d5793a18203a45e94c',
     },
-    lines: {explain: [7, 9], diagnose: [49], hint: 85, hintStage: 'practice', transfer: [47], transferStage: 'explanation'},
+    lines: {explain: [7, 9], diagnose: [49], hint: 95, hintStage: 'practice', transfer: [47], transferStage: 'explanation'},
   },
 };
 const locales = new Set(['ru', 'en']);
@@ -151,7 +151,7 @@ export async function engineeringPreviewGraph(locale) {
   const {modules} = await loadEngineeringPreviewCurriculum();
   if (!isEngineeringPreview()) return null;
   return {
-    courseId, locale, revision: 'is-architecture-local-preview-depth-v1',
+    courseId, locale, revision: 'is-architecture-local-preview-practice-v1',
     topics: modules.flatMap(module => module.topics.map(topic => {
       const slug = slugFor(topic.id);
       return {

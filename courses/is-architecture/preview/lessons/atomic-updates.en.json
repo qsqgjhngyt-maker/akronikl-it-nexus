@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.atomic-updates",
   "locale": "en",
   "title": "Check atomicity and stale updates",
-  "sourceSha256": "164826344fcc772f028fc426ef2a3d86bef4295b6dbb0e146df10ff8fb2f98e9",
+  "sourceSha256": "56d101f84b9fc2579727ed9f9e930dddf0fdd4a7ef6c44b49fde8f62ba0dfd00",
   "lab": true,
   "practiceTitle": "Lab",
   "stages": {
@@ -408,6 +408,11 @@
             {
               "text": "Suppose a technician can later edit a note without changing state, while increasing the version. Which error would a state-only check miss?"
             }
+          ],
+          [
+            {
+              "text": "The request insert succeeded, the job insert failed, and the first row committed in a separate transaction. What observation distinguishes this implementation from a correct one?"
+            }
           ]
         ]
       },
@@ -469,11 +474,28 @@
                 "text": ", a state-only check could close the request from a stale view. Comparing versions holds that decision until the user refreshes."
               }
             ]
+          },
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The incorrect implementation leaves a request without a job after the operation ends. Correct joint rollback leaves both tables in their starting state. Compare snapshots after the operation has finished."
+              }
+            ]
           }
         ]
       }
     ],
     "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
       {
         "type": "paragraph",
         "text": [
@@ -491,6 +513,40 @@
         ]
       },
       {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A D1–D7 log and two sets of snapshots: both tables after the D1 refusal and the request after the D4 attempt. Mark which outcomes came from the paper walkthrough and which were observed in the model."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "D1 shows both rows after a successful commit and no new rows after rollback. D4 isolates the version check while the role and state still permit the operation. The log names SQLite and the boundary of sequential verification."
+          }
+        ]
+      },
+      {
         "type": "details",
         "summary": [
           {
@@ -503,6 +559,24 @@
             "text": [
               {
                 "text": "Start D1 with empty request and dispatch tables. Inject a failure after request insertion and before committing. Then carry the state forward from one case to the next."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For D4, first choose an action whose role and state allow it. Change only the expected version and compare the number of affected rows."
               }
             ]
           }

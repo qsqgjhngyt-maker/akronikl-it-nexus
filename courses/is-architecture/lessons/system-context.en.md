@@ -116,14 +116,29 @@ The coordinator looks up R-101 in the request service. The integration owner che
 
 ## Portfolio practice
 
+### Assignment and inputs
+
 In a classroom booking service, an instructor submits a request, a dispatcher looks up a booking by number, and an independent timetable system provides slot availability on request. The service can send a confirmed booking number to a notification provider. Draw the context and write a relationship table. In a second copy, replace the direct timetable check with a manual lookup. State which direct relationship you removed and why.
 
-Check your work. The service boundary is visible, both roles are named, external systems are distinct, each arrow names an action, and the provider does not receive the instructor's name or the meeting subject. Explain how the dispatcher can check a saved booking if the message is late.
+### What to prepare
+
+Two C4 Context versions and a table of initiator, recipient, action, and observable outcome. Mark the row that disappears when the schedule is checked manually.
+
+### How to verify
+
+Both diagrams show the service boundary and two roles. The dispatcher finds the saved booking by number even if notification is delayed. Manual lookup changes only the timetable interaction. The notification contains only the booking number.
 
 <details>
 <summary>First step</summary>
 
 Write down each direct action that a person performs and identify who contacts the timetable system.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+In the first version, find the interaction that begins inside the service. In the second, ask whether the service acts directly on the same external system.
 
 </details>
 

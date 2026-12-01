@@ -107,9 +107,44 @@ The dispatcher calls the provider. That is the service-to-provider relationship 
 
 ## Portfolio practice
 
-Add the coordinator to your C2 diagram. Mark the parts responsible for saving and sending, then trace two paths. One goes from form submission to lookup after refresh. The other goes from a pending job to an external provider response. Compare the roles and external relationships with your C1 view. For the transfer exercise, identify the owner of a classroom booking record and the right place to check an operation retry.
+### Assignment and inputs
 
-Save C2 and the responsibility table in the [portfolio template](../artifacts/portfolio-template.en.md). [Next lesson · Justify a decision and check a failure](adr-evidence.en.md)
+Add the coordinator to your C2 diagram. Mark the parts responsible for saving and sending, then trace two paths. One goes from form submission to lookup after refresh. The other goes from a pending job to an external provider response. Compare the roles and external relationships with your C1 view.
+
+Save C2 and the responsibility table in the [portfolio template](../artifacts/portfolio-template.en.md).
+
+### What to prepare
+
+A C4 Container diagram and two traces with an operation on each arrow. For each trace, name the data owner, the observable result for the staff member, and where work resumes after a restart.
+
+### How to verify
+
+The external provider interaction matches C1. The request number remains accessible after the sender stops, and a replacement sender can discover the persisted work. Each flow identifies which part is responsible for its write.
+
+<details>
+<summary>Hint 1</summary>
+
+Start by carrying only the actors and external interactions from C1 to C2. Then replace the central system with parts that have distinct responsibilities.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Trace the first flow through the response to the user and stop. Start the second flow from a persisted row that remains readable after the first process ends.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+The form sends the payload and key to the server application. The API records the request and dispatch job in shared storage, returns its number, and serves the later lookup. The sender takes the pending job from storage, calls the provider, and records confirmation. If it stops before calling, the coordinator can still read the card and a replacement sender can find the job.
+
+</details>
+
+### Transfer: Room booking
+
+Identify the owner of a booking and the point that checks whether the operation was already submitted.
 
 <details>
 <summary>Check the transfer after an attempt</summary>
@@ -117,3 +152,5 @@ Save C2 and the responsibility table in the [portfolio template](../artifacts/po
 In booking, the form holds the intent and key, the API accepts or rejects the booking, the store saves the booking and dispatch job, and the worker reads the job later. The API checks an operation retry at registration. The provider relationship is present in C1 and C2, while C2 identifies the worker as its initiator.
 
 </details>
+
+[Next lesson · Justify a decision and check a failure](adr-evidence.en.md)

@@ -3,6 +3,7 @@ import {createAssetStore} from './durable-store.js';
 const manifestURL = new URL('../courses/is-architecture/preview/offline-pack.json', import.meta.url);
 const releaseURL = new URL('../../../', manifestURL);
 const permittedFile = /^courses\/(?:academy-library\/is-architecture\.json|is-architecture\/(?:README\.md|(?:[a-z0-9][a-z0-9.-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:json|md|mjs|sql|svg)))$/;
+const permittedDocument = /^courses\/is-architecture\/preview\/documents\/m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/;
 const verifiedHash = /^[a-f0-9]{64}$/;
 
 async function getBytes(url, signal) {
@@ -17,7 +18,7 @@ export async function prepareEngineeringOfflinePack({signal, onProgress = () => 
   const manifest = JSON.parse(new TextDecoder().decode(bytes));
   if (manifest.schemaVersion !== 1 || manifest.courseId !== 'is-architecture' ||
     !Array.isArray(manifest.files) || !manifest.files.length || manifest.files.length > 500 ||
-    !manifest.files.every(item => permittedFile.test(item.file) && verifiedHash.test(item.sha256) &&
+    !manifest.files.every(item => (permittedFile.test(item.file) || permittedDocument.test(item.file)) && verifiedHash.test(item.sha256) &&
       Number.isSafeInteger(item.bytes) && item.bytes > 0)) throw Error('ENGINEERING_OFFLINE_MANIFEST_INVALID');
   const records = manifest.files;
   let complete = 0;

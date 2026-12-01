@@ -90,7 +90,44 @@ An acknowledgement changes the dispatch job alone to `ACCEPTED`. A lost acknowle
 
 ## Portfolio practice
 
-Draw the repair transitions and a separate dispatch lifecycle. Trace registration, assignment, rejection of the wrong technician, a lost acknowledgement and a received acknowledgement after retry. Record the input, action, updated row and preserved fields. For the room booking variant, decide whether a booking notification changes the room schedule. [Next lesson · Check atomicity and stale updates](atomic-updates.en.md)
+### Assignment and inputs
+
+Draw separate transitions for repair and dispatch. Record five events in order: registration, assignment, refusal to close, a lost confirmation, and receipt of confirmation during reconciliation.
+
+Start with no history for R-101. The coordinator assigns `tech-a`, and `tech-b` attempts to close the request with current version 2. The provider then accepts the notification but the confirmation is lost. For the final row, suppose a controlled exercise reconciliation gives the sender valid confirmation without sending again.
+
+### What to prepare
+
+Two state diagrams and five log rows. Record the input, actor, request state and version before and after, separate dispatch status, and evidence for each transition.
+
+### How to verify
+
+A refused closure preserves the assignee, version, and both records. Confirmation changes only the dispatch record. The sequence introduces no automated resend after an unknown outcome.
+
+<details>
+<summary>Hint 1</summary>
+
+Split the sheet into request and dispatch columns. For each event, mark only the row the actor is allowed to change.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Before the refusal row, record the current assignee and version. Reread and compare the same fields afterwards, even if the error code matched the prediction.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+Registration produces `NEW / 1` and `PENDING`, and assignment produces `ASSIGNED / 2 / tech-a`. Refusing `tech-b` preserves them. A timeout leaves `PENDING` because the sender lacks confirmation. Valid confirmation during reconciliation moves dispatch to `ACCEPTED`, leaving `ASSIGNED / 2 / tech-a`.
+
+</details>
+
+### Transfer: Room schedule
+
+Determine whether notification changes a saved booking. Separately propose one permitted operation that would change the schedule.
 
 <details>
 <summary>Check the transfer after an attempt</summary>
@@ -98,3 +135,5 @@ Draw the repair transitions and a separate dispatch lifecycle. Trace registratio
 Acceptance of a booking message changes the dispatch job. The booking stays in the timetable with the same version. Cancellation or rescheduling uses a separate authorized operation on the booking. When an action is rejected, compare both rows before and after as well as reading the error.
 
 </details>
+
+[Next lesson · Check atomicity and stale updates](atomic-updates.en.md)

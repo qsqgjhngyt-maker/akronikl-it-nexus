@@ -204,14 +204,21 @@ for (const module of curriculum.modules) for (const topic of module.topics) for 
     diagrams.set(id, { model: JSON.stringify(illustration), moduleId: module.id });
     explanation.splice(3, 0, { ...illustration, id });
   }
+  const selfcheckBlocks = blocks(lines.slice(selfcheck + 1, practice));
+  const practiceBlocks = blocks(lines.slice(practice + 1));
+  assert(selfcheckBlocks.find(block => block.type === 'list' && block.ordered)?.items.length >= 3 &&
+    selfcheckBlocks.some(block => block.type === 'details' && block.blocks.length), 'Self-check is incomplete: ' + file);
+  assert(practiceBlocks.filter(block => block.type === 'heading').length >= 3 &&
+    practiceBlocks.filter(block => block.type === 'details' && block.blocks.length).length >= 3,
+  'Practice is missing an assignment, hints or a worked comparison: ' + file);
   await save('lessons/' + edition + '.json', {
     schemaVersion: 1, courseId, lessonId: topic.id, locale, title: topic.title[locale],
     sourceSha256: sha(markdown), lab,
     ...(module.id === courseId + '.m1' ? {} : { practiceTitle }),
     stages: {
       explanation,
-      selfcheck: blocks(lines.slice(selfcheck + 1, practice)),
-      practice: blocks(lines.slice(practice + 1)),
+      selfcheck: selfcheckBlocks,
+      practice: practiceBlocks,
     },
   });
 }

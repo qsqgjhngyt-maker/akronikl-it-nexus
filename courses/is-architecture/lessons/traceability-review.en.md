@@ -83,9 +83,33 @@ D4 observes sequential behavior in SQLite. Two recipients affect ADR-003, the re
 
 ## Portfolio practice
 
+### Assignment and inputs
+
 Choose two requirements from your project. Record an artifact, observation and evidence limit for each. In the workshop map, compare I7 and Q6. Explain their different purposes and how Q6 builds on I7.
 
 Try a transfer. A library allows cancellation only for an active loan at its current version. The report links a successful replay of loan creation. Write down what the run does not observe, the negative input you need and the fields to compare afterward. Separate checking the artifact exists, observing a scenario and stating the scope of the result.
+
+### What to prepare
+
+Two traceability rows for your project and a finding in the library report. In each row, associate a requirement, a decision, a check, an observation, and the limit of the inference.
+
+### How to verify
+
+Distinguish a reference to an existing artifact from evidence of behavior. The proposed check includes a negative input and post-action record state. Identify any environment that still needs verification.
+
+<details>
+<summary>Hint 1</summary>
+
+In the observation column, write what the review or run actually showed. The name of a test is insufficient.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Take the current state and record version, then change only the version supplied to the operation under test.
+
+</details>
 
 <details>
 <summary>Compare the transfer after your attempt</summary>

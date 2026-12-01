@@ -104,7 +104,38 @@ The status distinguishes a creation from a replay. The idempotent result is one 
 
 ## Practice
 
+### Assignment and inputs
+
 Fill in results for a lost response and a joint save that fails before commit. In each case decide when the retry sees 200 or 201. Transfer the rule to booking a classroom. Which pair scopes an operation retry, and why does it leave the separate overlap check unresolved?
+
+### What to prepare
+
+A log for two registration paths and a separate sketch for the two requests for a room. For each path, record the key, the commit outcome, the replay response, and the record count before and after replay.
+
+### How to verify
+
+Replay recognises the existing operation only within its key scope. After a lost response, replay preserves the record count. The overlapping-booking case tests the resource and time constraint separately.
+
+<details>
+<summary>Hint 1</summary>
+
+Pause both traces immediately before replay. Record what can be read from storage at each point.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Before comparing responses, note whether the key-to-result mapping persisted. For different teachers, separately compare what the two bookings share.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+A response lost after commit leaves a request and its key-to-number mapping. Repeating the same input returns `200` and the previous number. A failure before commit leaves no new rows, so retrying after the cause is addressed can produce `201`. These are different starting states even if the client initially sees the same timeout.
+
+</details>
 
 ### Transfer · Booking the same interval
 

@@ -85,7 +85,17 @@ If joint commitment fails, the response is a failure and both writes roll back. 
 
 ## Lab
 
+### Assignment and inputs
+
 Copy the [template](../artifacts/structure-lab-template.en.md). Walk through A1–A4 in the diagram or model them in a table. Record the starting condition, path, prediction and observation. Produce one ADR and a diagram that help a colleague understand your reasoning.
+
+### What to prepare
+
+An A1–A4 matrix with predicted and observed outcomes, one ADR, and a diagram of the flow that best supports the choice. Use the starting conditions and scenario names from the worksheet.
+
+### How to verify
+
+At least one refusal includes post-action state. The boundary check identifies the operation the request went through. The persistence check separately confirms that the record remains available after a delivery failure.
 
 <details>
 <summary>First-step hint</summary>

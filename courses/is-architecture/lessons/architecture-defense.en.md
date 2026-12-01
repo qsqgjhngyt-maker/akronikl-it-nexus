@@ -77,7 +77,17 @@ Record the revision, conditions, command and observation. Ninety percent is the 
 
 ## Capstone
 
+### Assignment and inputs
+
 Open the [defense template](../artifacts/defense-lab-template.en.md). Choose an option, run the checks and prepare your response to the change. In the workshop, audit the package from the repository root with `node --test courses/is-architecture/artifacts/workshop-m6-review.mjs`.
+
+### What to prepare
+
+A defense package for the selected variant: change context, option comparison, linked architecture views, a success and refusal log, and a release and rollback plan.
+
+### How to verify
+
+A reviewer can follow one identifier from requirement to decision and observation. The refusal case shows post-action state. The rollback plan includes a stop condition and a check on the data after rollback.
 
 <details>
 <summary>First-step hint</summary>

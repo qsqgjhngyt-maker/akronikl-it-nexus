@@ -119,11 +119,35 @@ The coordinator searches for `R-101` and gets the saved record with `200` throug
 
 ## Independent lab
 
+### Assignment and inputs
+
 1. Copy the [blank observation log](../artifacts/interface-lab-template.en.md). First predict results for I1–I8, including response codes, counts of requests and jobs, and provider acceptances.
 2. For I5, I6 and I7, record the initial state, the action and what each side can observe. In I7, predict the outcome of each dispatch cycle before running it. Include the cycle after `ACCEPTED`.
 3. Follow the cases on paper or run the local Node.js model from the instructions. This is a sequential exercise with fictional in-memory data. It uses no real network, provider, or database. Save your notes and explain at least one difference between your prediction and the result, or why they matched.
 
 **Completion criterion.** Your log explains why the request remains readable during a provider outage, how you know the acceptance count, when `ACCEPTED` is justified, and which field crosses the boundary. For I5, also show that there is nothing to dispatch before a successful save.
+
+### What to prepare
+
+An I1–I8 log and a diagram of one delivery cycle showing the request commit. On paper, identify the observations supplied by the exercise. If you run the model, include the command and output for one case.
+
+### How to verify
+
+Compare I5 and I7 using two columns: whether the request exists and whether provider acceptance is known. The log shows why those answers cannot be reduced to a single status.
+
+<details>
+<summary>Hint 1</summary>
+
+Split the sheet into three areas: user-visible result, request storage, and provider observations. Place the records for one cycle in the appropriate areas.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Mark the point in I7 where the response is lost. After it, distinguish known state from the fact that still needs confirmation.
+
+</details>
 
 <details>
 <summary>Worked example after an attempt</summary>

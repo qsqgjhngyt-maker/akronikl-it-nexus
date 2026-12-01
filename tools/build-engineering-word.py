@@ -1,0 +1,197 @@
+"""Build editable Word documents and portable course inputs from authored pages."""
+
+import hashlib
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Mm, Pt, RGBColor
+from PIL import Image
+
+
+def xml(name, **attrs):
+    node = OxmlElement(f"w:{name}")
+    for key, value in attrs.items():
+        node.set(qn(f"w:{key}"), str(value))
+    return node
+
+
+def style(doc, name, size, color, *, before=0, after=0, bold=False):
+    styles = doc.styles
+    entry = styles[name] if name in styles else styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+    entry.font.name = "Segoe UI"
+    entry.font.size = Pt(size)
+    entry.font.color.rgb = RGBColor.from_string(color)
+    entry.font.bold = bold
+    entry.paragraph_format.space_before = Pt(before)
+    entry.paragraph_format.space_after = Pt(after)
+    entry.paragraph_format.line_spacing = 1.16
+    return entry
+
+
+def add_table(doc, headers, rows, ratios):
+    table = doc.add_table(rows=0, cols=len(headers))
+    table.autofit = False
+    widths = [Mm(168 * ratio / 100) for ratio in ratios]
+    for column, width in zip(table.columns, widths):
+        column.width = width
+    borders = xml("tblBorders")
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        borders.append(xml(side, val="single", sz=5, color="CBD8E2"))
+    table._tbl.tblPr.append(borders)
+    margin = xml("tblCellMar")
+    for side in ("top", "bottom", "left", "right"):
+        margin.append(xml(side, w=95, type="dxa"))
+    table._tbl.tblPr.append(margin)
+    for index, text in enumerate([headers, *rows]):
+        row = table.add_row()
+        row._tr.get_or_add_trPr().append(xml("cantSplit"))
+        if index == 0:
+            row._tr.get_or_add_trPr().append(xml("tblHeader"))
+        for cell, width, value in zip(row.cells, widths, text):
+            cell.width = width
+            if index == 0 or index % 2 == 0:
+                cell._tc.get_or_add_tcPr().append(xml("shd", fill="1D3B55" if index == 0 else "F1F6FA"))
+            paragraph = cell.paragraphs[0]
+            paragraph.style = "Nexus Table"
+            paragraph.paragraph_format.keep_with_next = index == 0
+            run = paragraph.add_run(value)
+            if index == 0:
+                run.bold = True
+                run.font.color.rgb = RGBColor.from_string("FFFFFF")
+    doc.add_paragraph(style="Nexus Gap")
+
+
+def add_picture(doc, block, label, number):
+    paragraph = doc.add_paragraph(style="Nexus Picture")
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    paragraph.paragraph_format.keep_with_next = True
+    with Image.open(block["png"]) as image:
+        width, height = image.size
+    shape = paragraph.add_run().add_picture(block["png"], width=min(Mm(168), int(Mm(block["heightMm"]) * width / height)))
+    shape._inline.docPr.set("descr", block["caption"])
+    caption = doc.add_paragraph(f"{label} {number}. {block['caption']}", style="Nexus Caption")
+    caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def build_word(value, badge, locale, target):
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Mm(210), Mm(297)
+    sec.left_margin = sec.right_margin = Mm(21)
+    sec.top_margin, sec.bottom_margin = Mm(20), Mm(19)
+    sec.footer_distance = Mm(7)
+    props = doc.core_properties
+    props.title = value["title"]
+    props.subject = value["subtitle"]
+    props.author = "Nexus Academy"
+    props.last_modified_by = "Nexus Academy"
+    props.created = props.modified = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    props.language = "ru-RU" if locale == "ru" else "en-US"
+    props.version = "1.0"
+
+    normal = style(doc, "Normal", 11, "1C2937", after=8)
+    normal.element.get_or_add_rPr().append(xml("lang", val=props.language))
+    style(doc, "Title", 24, "132D44", after=7, bold=True)
+    style(doc, "Heading 1", 18, "132D44", after=10, bold=True)
+    style(doc, "Nexus Label", 9, "22665E", after=8, bold=True)
+    style(doc, "Nexus Subtitle", 11, "455B70", after=16)
+    style(doc, "Nexus Table", 9.5, "1C2937")
+    style(doc, "Nexus Caption", 9, "435A6C", after=8)
+    style(doc, "Nexus Picture", 9, "1C2937", before=4, after=4)
+    style(doc, "Nexus Gap", 4, "1C2937")
+    style(doc, "Nexus Footer", 9, "435A6C")
+    footer = sec.footer.paragraphs[0]
+    footer.style = "Nexus Footer"
+    footer.paragraph_format.tab_stops.add_tab_stop(Mm(168), WD_TAB_ALIGNMENT.RIGHT)
+    footer.add_run("Nexus Academy\t")
+    footer.add_run()._r.append(xml("fldChar", fldCharType="begin"))
+    instruction = xml("instrText")
+    instruction.text = "PAGE"
+    footer.add_run()._r.append(instruction)
+    footer.add_run()._r.append(xml("fldChar", fldCharType="end"))
+
+    cover = len(value["pages"]) >= 4
+    doc.add_paragraph(badge, style="Nexus Label")
+    doc.add_paragraph(value["title"], style="Title")
+    doc.add_paragraph(value["subtitle"], style="Nexus Subtitle")
+    if cover:
+        doc.add_heading("Содержание" if locale == "ru" else "Contents", level=1)
+        for index, page in enumerate(value["pages"], 1):
+            paragraph = doc.add_paragraph(f"{index}. {page['title']}\t{index + 1}")
+            paragraph.paragraph_format.tab_stops.add_tab_stop(Mm(168), WD_TAB_ALIGNMENT.RIGHT)
+
+    figure_number = 0
+    for index, page in enumerate(value["pages"], 1):
+        title = doc.add_heading(f"{index}. {page['title']}", level=1)
+        title.paragraph_format.page_break_before = cover or index > 1
+        for block in page["blocks"]:
+            if block["type"] == "p":
+                doc.add_paragraph(block["text"])
+            elif block["type"] == "table":
+                add_table(doc, block["headers"], block["rows"], block["widths"])
+            else:
+                figure_number += 1
+                add_picture(doc, block, "Рисунок" if locale == "ru" else "Figure", figure_number)
+    doc.save(target)
+
+
+BRIEFS = ["workshop-case", "workshop-structure-case", "workshop-interface-case",
+          "workshop-state-case", "workshop-quality-case", "workshop-defense-case"]
+STEMS = ["portfolio", "structure-lab", "interface-lab", "data-lab", "quality-lab", "defense-lab"]
+CONTRACTS = [[], [], ["workshop-interface.openapi.json", "workshop-m3-model.mjs"],
+             ["workshop-m4-schema.sql", "workshop-m4-model.mjs"], ["workshop-m5-model.mjs"],
+             ["workshop-interface.openapi.json", "workshop-m4-schema.sql", "workshop-m6-review.mjs",
+              "workshop-m3-model.mjs", "workshop-m4-model.mjs", "workshop-m5-model.mjs",
+              "workshop-traceability.json", "workshop-defense-evidence.json"]]
+STARTER_DIAGRAMS = ["flowchart LR\n    actor[Actor] --> system[System]\n", "flowchart LR\n    componentA[Component A] --> componentB[Component B]\n",
+                    "sequenceDiagram\n    participant C as Client\n    participant S as Service\n    C->>S: Request\n",
+                    "erDiagram\n    ENTITY_A ||--o{ ENTITY_B : relates\n", "flowchart LR\n    subgraph boundary [Boundary]\n        service[Service]\n    end\n",
+                    "flowchart LR\n    requirement[Requirement] --> evidence[Evidence]\n"]
+
+
+def make_zip(file, entries):
+    manifest = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())}
+    with ZipFile(file, "w") as archive:
+        for name, data in sorted({**entries, "SHA256.json": (json.dumps(manifest, indent=2) + "\n").encode()}.items()):
+            archive.writestr(ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)), data, compress_type=ZIP_DEFLATED)
+
+
+def main(record_path, root, out):
+    meta = json.loads(record_path.read_text(encoding="utf-8"))
+    locale, name = meta["locale"], meta["name"]
+    module_index = int(name[1]) - 1
+    for record in meta["records"]:
+        build_word(record["document"], record["badge"], locale, out / f"{name}-{record['kind']}.docx")
+    artifact_dir = root / "artifacts"
+    brief = f"{BRIEFS[module_index]}.{locale}.md"
+    stem = STEMS[module_index]
+    starter = {brief: (root / brief).read_bytes(),
+               f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
+               "diagram-template.mmd": STARTER_DIAGRAMS[module_index].encode()}
+    if module_index == 2:
+        starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
+    make_zip(out / f"{name}-starter.zip", starter)
+
+    sources = dict(starter)
+    canonical = Path(meta["source"])
+    sources[canonical.name] = (root / canonical).read_bytes()
+    sources[f"{stem}-example.{locale}.md"] = (artifact_dir / f"{stem}-example.{locale}.md").read_bytes()
+    for file in CONTRACTS[module_index]:
+        sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
+    for diagram in meta["figures"]:
+        key = "diagrams/" + diagram["id"]
+        sources[key + ".mmd"] = (diagram["model"].rstrip() + "\n").encode()
+        sources[key + ".svg"] = (root / diagram["file"]).read_bytes()
+    make_zip(out / f"{name}-sources.zip", sources)
+
+
+if __name__ == "__main__":
+    main(*(Path(argument) for argument in sys.argv[1:]))

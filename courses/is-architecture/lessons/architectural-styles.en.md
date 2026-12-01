@@ -55,6 +55,7 @@ For S1, add a second lookup client to each option. Where is permission checked? 
 
 1. Can a system use layers and modules at the same time? Give a requests example.
 2. What new work appears when two independently released services have their own stores?
+3. One team owns persistence and delivery. The provider is sometimes unavailable, and independent deployments are not currently required. What observation would justify revisiting the chosen option?
 
 <details>
 <summary>Recall the model</summary>
@@ -75,11 +76,44 @@ Write down what the employee sees after commitment. Then locate the pending disp
 
 The requests module can use an HTTP adapter, a request operation and a persistence adapter. These roles form layers within the module. With separate stores, one local transaction cannot span the two databases. Save event intent at the source, deliver it and make repeated consumption safe.
 
+An observed delay caused by a shared release schedule for genuinely independent teams justifies a review. Provider failure alone calls for isolating delivery, which is possible without splitting the database or release.
+
 </details>
 
 ## Practice
 
-Fill out the comparison for S1 and S2. Explain how your option preserves R1–R4. Add a review trigger and a corresponding verification case. [Next lesson · Map components and dependency directions](component-boundaries.en.md)
+### Assignment and inputs
+
+Fill out the comparison for S1 and S2. Explain how your option preserves R1–R4. Add a review trigger and a corresponding verification case.
+
+### What to prepare
+
+An A/B/C comparison matrix and a short recommendation. For S1 and S2, record who owns the result, where pending work sits, how the request is read, and what observation would trigger a review.
+
+### How to verify
+
+Each option identifies its deployment and commit boundary. The chosen option checks R1–R4 even when the provider fails. The review trigger can be observed in practice.
+
+<details>
+<summary>Hint 1</summary>
+
+First compare the options with no failure. Separate when the staff member sees a number from when delivery begins.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+In the failure row, check the point after saving the request and the point after attempting delivery. Note which part can reliably observe state at each point.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+In B, the request, retry key, and dispatch job commit together. Staff can read the number while the provider is down and receive the original request on replay. C retains an intent in the source but adds event delivery, repeated consumption, and delay monitoring. The extra cost is justified only if independent deployment addresses an observed problem.
+
+</details>
 
 ### Transfer · Library reminders
 
@@ -98,3 +132,5 @@ Decide where to verify the saved checkout and where to verify reminder transfer.
 With one team, B commits checkout and a job together. Revisit independent releases if the shared schedule demonstrably delays needed changes. C then requires an event committed with the checkout, a measurement of event lag and a test of repeated consumption. The checkout remains valid while the reminder is delayed.
 
 </details>
+
+[Next lesson · Map components and dependency directions](component-boundaries.en.md)

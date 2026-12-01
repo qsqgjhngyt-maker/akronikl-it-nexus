@@ -101,9 +101,33 @@ The service's role check decides access and the successful observation includes 
 
 ## Portfolio practice
 
+### Assignment and inputs
+
 Add three boundaries to a threat model and record the outcome of Q3. Add a separate row for the notification recipient. For room booking, decide what instructors need to see, what support staff need and what can be removed from a notification.
 
 In a new version, only a supervisor assigned to a particular booking may read that booking. The duty operator needs just the operation type and outcome. Write two cases for the same supervisor: their assigned booking and a comparable booking assigned to another supervisor. Say what the operation checks before releasing the record and what each recipient sees. Add a check that a denial is logged without the other booking's session topic.
+
+### What to prepare
+
+Three threat-model rows recording data on each side of its boundary, and a Q3 log. For the curator variation, record two lookup attempts, data in the responses, and minimal audit signals.
+
+### How to verify
+
+The read decision uses trusted context before a card is returned. A refusal and the audit log disclose no data about another person's booking. The model shows which fields the receiving party needs.
+
+<details>
+<summary>Hint 1</summary>
+
+For each boundary, name a recipient and their task. Mark data needed only inside the service.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Keep the role identical in both checks. Change only the curator's assignment to the booking. Compare what the user and the support operator can see.
+
+</details>
 
 <details>
 <summary>Worked transfer after your attempt</summary>

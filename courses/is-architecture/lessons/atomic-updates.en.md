@@ -55,6 +55,7 @@ This trace orders the actions. Both state and version could explain the first co
 
 1. Why can registration after a lost response return the original number while a stale assignment conflicts?
 2. Suppose a technician can later edit a note without changing state, while increasing the version. Which error would a state-only check miss?
+3. The request insert succeeded, the job insert failed, and the first row committed in a separate transaction. What observation distinguishes this implementation from a correct one?
 
 <details>
 <summary>Recall the model</summary>
@@ -75,16 +76,35 @@ Before closing or cancelling, write down the expected and current versions. Then
 
 On registration, the key identifies the same operation with the same data. On assignment, the version identifies the snapshot used to make a decision. If a note edit changes version 2 to 3 while still `ASSIGNED`, a state-only check could close the request from a stale view. Comparing versions holds that decision until the user refreshes.
 
+The incorrect implementation leaves a request without a job after the operation ends. Correct joint rollback leaves both tables in their starting state. Compare snapshots after the operation has finished.
+
 </details>
 
 ## Lab
 
+### Assignment and inputs
+
 Copy the [log template](../artifacts/data-lab-template.en.md) and work through D1–D7. Record initial data, prediction, observed state and which requirement the result verifies. On paper, model the request and dispatch tables and add an equipment list for D7. Fill your own log first and then run the local worked model.
+
+### What to prepare
+
+A D1–D7 log and two sets of snapshots: both tables after the D1 refusal and the request after the D4 attempt. Mark which outcomes came from the paper walkthrough and which were observed in the model.
+
+### How to verify
+
+D1 shows both rows after a successful commit and no new rows after rollback. D4 isolates the version check while the role and state still permit the operation. The log names SQLite and the boundary of sequential verification.
 
 <details>
 <summary>First-step hint</summary>
 
 Start D1 with empty request and dispatch tables. Inject a failure after request insertion and before committing. Then carry the state forward from one case to the next.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+For D4, first choose an action whose role and state allow it. Change only the expected version and compare the number of affected rows.
 
 </details>
 

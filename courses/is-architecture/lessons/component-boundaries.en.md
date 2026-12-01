@@ -95,6 +95,7 @@ A new client developer wants to read the request table directly. Mark the propos
 
 1. Why do request operations use the persistence contract and why does the SQL adapter refer to that same contract?
 2. Who turns a provider failure into a pending job? Which parts need verification if the provider changes?
+3. A second client needs to read a matching card, with no change in storage. What single check shows that the new route preserves the access boundary?
 
 <details>
 <summary>Recall the model</summary>
@@ -115,11 +116,44 @@ List the definitions that the source refers to, the implementation supplied at s
 
 The contract defines the conditions and the adapter implements them. The operation uses the contract. The dispatcher handles provider failure and preserves pending state. A provider change calls for checking the payload, response and retry rule. Both clients still use HTTP and the request operation.
 
+Repeat the permitted lookup with a trusted session belonging to an actor without the necessary role. Both clients must receive a refusal without the card. Confirm that the shared application operation made the decision before reading the record.
+
 </details>
 
 ## Practice
 
-Draw a component map, label arrow types and mark the API boundary. Add the second client. Identify an allowed direction, a direct access edge that would bypass a rule and a reverse dependency that would create a cycle. [Next lesson · Justify the structure and verify boundaries](structure-verification.en.md)
+### Assignment and inputs
+
+Draw a component map, label arrow types and mark the API boundary. Add the second client. Identify an allowed direction, a direct access edge that would bypass a rule and a reverse dependency that would create a cycle.
+
+### What to prepare
+
+A source dependency map and a separate execution trace for one read. Show how the old and new clients share a single access check.
+
+### How to verify
+
+Source dependencies and runtime calls are labeled distinctly. The map shows which two elements would form a cycle and where the chosen route preserves the access decision.
+
+<details>
+<summary>Hint 1</summary>
+
+Before selecting an adapter implementation, list the types the application operation knows. Show that on the map.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Start the trace with a user who has no right to see the record. Find the common access check, and make sure execution stops there.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+In source code, the operation and the SQL adapter both use the read contract. At runtime, web and mobile clients go through HTTP and the access check in the shared operation before the selected adapter is called. Depending on the concrete SQL adapter from the operation while the adapter depends on the operation's types can create a cycle. Application wiring selects the adapter without changing the access rule.
+
+</details>
 
 ### Transfer · Classroom availability
 
@@ -138,3 +172,5 @@ Focus on one outcome: can a client that lacks permission learn about the booking
 With direct reads, the client needs storage details and may bypass the common rule. Route both clients through the shared lookup. It receives verified actor context, applies the rule and calls through the contract. In source, the catalog adapter implements that contract. At runtime, the call reaches the selected adapter and the permission check stays in the operation.
 
 </details>
+
+[Next lesson · Justify the structure and verify boundaries](structure-verification.en.md)

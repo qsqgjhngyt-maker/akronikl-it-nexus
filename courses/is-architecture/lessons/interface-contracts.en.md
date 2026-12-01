@@ -87,6 +87,7 @@ The existing `RequestRecord` uses `additionalProperties: false`. Adding dispatch
 
 1. If error formatting changes, should the request operation itself switch to different HTTP statuses? Explain the boundary.
 2. The coordinator looks up a number from an old tab. Which results distinguish a denial by role from a number absent from saved records?
+3. The request is readable, but the equipment code is absent from the catalogue. Which layer reports the problem, which returns the HTTP status, and which rows should be checked?
 
 <details>
 <summary>Hint</summary>
@@ -107,11 +108,44 @@ Before checking a number, the operation needs to know whether the actor can read
 
 The operation reports an outcome. The adapter maps it to an HTTP status and body. Here a role-based refusal gives 403 and an authorized lookup of a missing number gives 404. Permission is checked first, so a forbidden read reveals no fact about existence.
 
+The application operation rejects the content, and the HTTP adapter responds with `422`. There is no new request or dispatch job. A separate check confirms that permitted content produces `201`.
+
 </details>
 
 ## Practice
 
+### Assignment and inputs
+
 Make a four-row matrix for creation and lookup. For each row record input, role, result, the check's owner and whether a record changes. Transfer the idea to equipment checkout. What outcome must a second client see, and which inventory fields can stay inside the boundary?
+
+### What to prepare
+
+A four-case matrix: permitted creation, invalid content, lookup without the required permission, and permitted lookup of an unknown number. Include a compatible response shape for the second client and a separate check for the existing client.
+
+### How to verify
+
+Each row states the expected status, observable body, and whether data changed. The two lookup refusals identify their stopping points. The field needed by the new client leaves the agreed response to the existing client intact.
+
+<details>
+<summary>Hint 1</summary>
+
+Choose a positive control row. Change just one condition in each following row and mark whether the request reached a read or write.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Separate the role from whether the record exists. First decide whether this session may look up the number at all, then decide the status and body.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+A permitted creation produces `201` and one request with its job. Invalid content produces `422` with no new rows. Lookup stops at `403` for insufficient permission, and a permitted lookup of an unknown number returns `404`. Compare the response bodies with the machine-readable contract.
+
+</details>
 
 ### Transfer · Two checkout clients
 

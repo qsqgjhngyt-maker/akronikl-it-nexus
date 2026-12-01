@@ -119,7 +119,44 @@ The foreign key checks a job when its row is written. Committing a request and j
 
 ## Portfolio practice
 
-Draw the ER view and add the four results to your log. Transfer the model to room booking and distinguish an operation retry key from a time-overlap rule. For the workshop case, record what checks each rule: key, constraint, transaction or user action. [Next lesson · How a request changes state](request-lifecycle.en.md)
+### Assignment and inputs
+
+Draw the workshop ER view and evaluate each attempted insert. Identify where each workshop rule is checked: key, constraint, transaction, or user action.
+
+Use `staff-a`, `staff-b`, equipment `A-17`, and the missing code `A-99`. Start with empty request and dispatch tables. Inspect four proposed inserts in order: `staff-a / K-7 / A-17`, `staff-b / K-7 / A-17`, a different row with `staff-a / K-7 / A-17`, then `staff-a / K-8 / A-99`. For this exercise, assume the API has already handed a new row to storage.
+
+### What to prepare
+
+An ER diagram for `ACCOUNT`, `EQUIPMENT`, `REQUEST`, and `DISPATCH_JOB`, plus a log of the four insert attempts. For each attempt, name the constraint that determines the result and the rows that remain.
+
+### How to verify
+
+The diagram can be read in both directions. The log distinguishes a duplicate pair, a missing reference, and whether an actor is allowed to perform an action. A refused insertion leaves neither a request nor its job.
+
+<details>
+<summary>Hint 1</summary>
+
+Underline the operation key separately from the request number and equipment code. Compare the composite pair in the first three attempts.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+For the last row, first check whether the referenced row exists. Then mark where the two new rows would have to commit together.
+
+</details>
+
+<details>
+<summary>Worked main task after your attempt</summary>
+
+The first two attempts have different `reporter_id` and `operation_key` pairs. Both requests share one `asset_code`, with separate primary identifiers and jobs. The third attempt fails on pair uniqueness, and the fourth fails on the `asset_code` foreign key. Request and job counts stay unchanged after both errors. The application operation checks the role before writing.
+
+</details>
+
+### Transfer: Two bookings for one room
+
+Consider a replay of one teacher’s request and a separate request by another teacher for an overlapping time. Identify the field or rule that distinguishes each case.
 
 <details>
 <summary>Check the transfer after an attempt</summary>
@@ -127,3 +164,5 @@ Draw the ER view and add the four results to your log. Transfer the model to roo
 Two repairs can refer to one device, just as two bookings can refer to one room at different times. The instructor and key protect one registration from duplication. Overlapping bookings from different operations require a separate resource and time rule.
 
 </details>
+
+[Next lesson · How a request changes state](request-lifecycle.en.md)

@@ -1,0 +1,342 @@
+{
+  "title": "Integration interface specification",
+  "subtitle": "Module 3 · Nexus Service Desk · API contract and failure verification · v1.0",
+  "pages": [
+    {
+      "title": "Public HTTP contract",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Contract source — workshop-interface.openapi.json, OpenAPI 3.1.2, API version 1.0.0. The specification and fictional data support the lab. The model receives the actor from trusted context independently of submitted fields. The server address is illustrative."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Operation",
+            "Parameters",
+            "Successful response"
+          ],
+          "rows": [
+            [
+              "POST /requests\nregisterRequest",
+              "Employee. Required nonempty Idempotency-Key. Two nonempty JSON strings: equipmentCode and description. Additional fields are rejected.",
+              "201 after joint commitment, Location: /requests/R-101. 200 after exact replay. Both return {\"number\":\"R-101\"}."
+            ],
+            [
+              "GET /requests/{number}\nreadRequest",
+              "Coordinator. The number parameter matches ^R-[0-9]+$.",
+              "200 with number, equipmentCode and description. The provider is outside the lookup path."
+            ]
+          ]
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Status and code",
+            "When it is returned"
+          ],
+          "rows": [
+            [
+              "400 invalid-request",
+              "POST. Missing key or invalid request fields."
+            ],
+            [
+              "403 forbidden",
+              "POST or GET. Actor cannot perform the operation."
+            ],
+            [
+              "409 key-conflict",
+              "POST. The same employee–key pair is reused with different fields."
+            ],
+            [
+              "422 unknown-equipment",
+              "POST. A valid new operation refers to unknown equipment."
+            ],
+            [
+              "503 save-failed",
+              "POST. Joint commitment fails and no number is issued."
+            ],
+            [
+              "404 not-found",
+              "GET. A coordinator can read, but no saved request matches the number."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A failure body contains one code field. Example POST body with K-7 — {\"equipmentCode\":\"A-17\",\"description\":\"noise\"}. A coordinator reads the same saved values."
+        }
+      ]
+    },
+    {
+      "title": "Retrying registration and scoping the key",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "integration-retries",
+          "caption": "I2. The response is lost after commitment. The exact replay returns the original number."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "State before replay",
+            "Result of an exact replay"
+          ],
+          "rows": [
+            [
+              "Request and job are committed. The client has missed the response.",
+              "200 with existing R-101. One request and one job remain."
+            ],
+            [
+              "The joint save was rolled back. No request, job or pair remains.",
+              "201 after recovery, with the number of the first committed request."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For one trusted employee–key pair, compare the exact equipmentCode and description values. JSON field order preserves the values. A trailing space inside the description changes a value and leads to 409. Employee staff-b can independently use K-7. Reuse the first key while resolving an uncertain result. A new key denotes a new intent."
+        }
+      ]
+    },
+    {
+      "title": "Dispatch and a missing acknowledgement",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "async-notifications",
+          "caption": "I7. The provider accepted the message and its reply did not reach the dispatcher.",
+          "diagram": 3
+        },
+        {
+          "type": "p",
+          "text": "The request is readable after commitment. The dispatcher reads the pending job and constructs {\"requestNumber\":\"R-101\"}. This is the only message field. A provider acknowledgement moves the job from PENDING to ACCEPTED. Provider acceptance and a person reading the message are distinct events."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "First outcome",
+            "Dispatcher observation",
+            "Model acceptances"
+          ],
+          "rows": [
+            [
+              "I6. The provider does not receive the message.",
+              "Attempt with no acknowledgement. PENDING.",
+              "Zero after the first attempt."
+            ],
+            [
+              "I7. The provider accepts it and the reply is lost.",
+              "Attempt with no acknowledgement. PENDING.",
+              "One after the first attempt. The demonstration retry creates a duplicate. Under ADR-004 in M5, reconcile first."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A timeout only establishes a missing acknowledgement. A single-acceptance guarantee needs a separate, observable provider agreement. Preserving a number during registration replay does not extend that guarantee to dispatch."
+        }
+      ]
+    },
+    {
+      "title": "Verification matrix I1–I8",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Start each scenario with an empty model. Record response and payload shape, request and job counts, state and provider acceptances where the scenario observes them."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Condition and observation",
+            "Link"
+          ],
+          "rows": [
+            [
+              "I1",
+              "201 with Location. A second client gets 200 with the original fields and number. One request, one PENDING job.",
+              "R1"
+            ],
+            [
+              "I2",
+              "After a lost reply, exact replay gets 200 and R-101 with reordered fields. One request and job remain.",
+              "R2"
+            ],
+            [
+              "I3",
+              "Changed equipment or a trailing space in the description each give 409. Original record is preserved.",
+              "R2"
+            ],
+            [
+              "I4",
+              "Another employee uses the same key and gets 201 and R-102. Two requests and jobs.",
+              "R2"
+            ],
+            [
+              "I5",
+              "503 and lookup 404. No request, job or dispatch attempt. After recovery, exact replay returns 201.",
+              "R1, R3"
+            ],
+            [
+              "I6",
+              "Provider outage leaves lookup at 200 and job PENDING. One attempt, zero acceptances. Only the number is sent.",
+              "R1, R3, R4"
+            ],
+            [
+              "I7",
+              "After a lost acknowledgement the job stays PENDING. Retry results in two acceptances and one ACCEPTED job. A third cycle skips it.",
+              "R3, R4"
+            ],
+            [
+              "I8",
+              "Forbidden actor gets 403. Extra field and empty key get 400. Unknown equipment gets 422. No records. After a valid save, employee receives identical 403 for existing and absent numbers. Coordinator gets 404 for the absent number.",
+              "R1 boundary"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Authoring sources — workshop-interface-case.en.md, interface-lab-example.en.md and workshop-m3-model.mjs. The model runs in memory with synthetic data and specified failures. Real network, identity and concurrent-storage behavior require separate tests."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Integration specification template",
+    "subtitle": "Module 3 · Independent practice · v1.0",
+    "pages": [
+      {
+        "title": "Operations, data and errors",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Author and version — [enter]. API purpose — [state]. Clients and trusted context — [identify]. Data allowed across the boundary — [list]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Method and path",
+              "Context and parameters",
+              "Fields and constraints",
+              "Successful response"
+            ],
+            "rows": [
+              [
+                "[enter]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[enter]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Code and state",
+              "Condition",
+              "Stored result",
+              "Client action"
+            ],
+            "rows": [
+              [
+                "[enter]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[enter]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Replay rules — [define key scope, input comparison and effects after a lost reply]. Machine-readable OpenAPI — [provide file and version]."
+          }
+        ]
+      },
+      {
+        "title": "Sequence and verification criteria",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Figure 1. [Insert the initial request, replay and dispatch sequences. Identify commitment and observation points.]"
+          },
+          {
+            "type": "table",
+            "headers": [
+              "ID",
+              "Input and modeled failure",
+              "Expected response and state",
+              "Actual observation"
+            ],
+            "rows": [
+              [
+                "[I1]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I2]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I3]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I4]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I5]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I6]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I7]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[I8]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Run method, evidence limit and next verification conditions — [describe]."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -86,14 +86,29 @@ In a provider outage, B returns a number after saving while A is still waiting. 
 
 ## Lab
 
+### Assignment and inputs
+
 Copy the [editable template](../artifacts/portfolio-template.en.md). Add your C1 and C2 diagrams, write one ADR and record predictions for five cases. Then walk through the operations in a table. Track the request, operation key and notification state separately. Record the observed state after each step. For outage and recovery, use the supplied inputs so someone can replay your work.
 
-Your reader should be able to identify each transition's owner from a diagram, recover the rationale from the ADR and reproduce all five checks from the log. The lookup, retry, conflict, outage and recovery should each be observable. Record the risk of a duplicate notification after a lost provider reply. If you chose a different design, show how it meets R1–R4 and where it adds responsibilities.
+### What to prepare
+
+A portfolio with C1, C2, one ADR, and a five-scenario log. Record the input, predicted and observed result, and the relevant R1–R4 requirement in each row.
+
+### How to verify
+
+Lookup, retry, conflict, outage, and recovery are observed separately. At least one scenario distinguishes the chosen write boundary from an alternative. The log shows where the request and delivery were checked and when a lost reply creates duplication risk. If you choose a different design, show how it meets R1–R4 and identify the added responsibilities.
 
 <details>
 <summary>First-step hint</summary>
 
 Begin the first run with an empty store. Keep that state for the remaining four cases. Separate the request number from the notification status, then neither event can stand in for the other.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+For each alternative, change exactly one condition after persistence and compare what the staff member sees. Tie a specific consequence in the ADR to that observation.
 
 </details>
 

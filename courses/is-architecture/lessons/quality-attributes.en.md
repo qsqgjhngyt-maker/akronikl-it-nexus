@@ -75,9 +75,33 @@ The denominator stays at six and the numerator drops to four. An empty window yi
 
 ## Portfolio practice
 
+### Assignment and inputs
+
 Add R8 to your project matrix, calculate Q1 and Q2 and propose one more boundary case. Transfer the scenario to room booking. Specify the moment when an instructor can verify that the booking appears in the timetable.
 
 The booking system has a teaching threshold of 300 ms and an objective of 75%. There are four eligible attempts: a booking appears in 240, 300 and 305 ms, and the fourth attempt fails internally at 100 ms. A fifth attempt is denied for lack of permission. Defend your conclusion about the window. Check that you defined when observation starts and ends, justified how each row counts, and reported both the resulting share and the objective.
+
+### What to prepare
+
+An R8 card and a separate booking-window table. For each attempt, record its input, eligibility, result visibility, duration, and contribution to the numerator and denominator. Mark the supplied values as exercise data.
+
+### How to verify
+
+State the measurement boundaries and units. Evaluate the threshold case with the inclusive rule. A failed eligible operation remains in the denominator, and a permission refusal is reported separately.
+
+<details>
+<summary>Hint 1</summary>
+
+Fill in only the eligibility column first. Duration and outcome should not change which inputs belong to the window.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Compare the exact-threshold attempt and the quickly failed attempt separately. Ask whether the user can see the record in each case.
+
+</details>
 
 <details>
 <summary>Worked transfer after your attempt</summary>

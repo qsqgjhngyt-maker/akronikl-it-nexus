@@ -120,12 +120,29 @@ Reconcile the outcome after a lost acknowledgement. Registration and readback pr
 
 ## Lab
 
+### Assignment and inputs
+
 Use the [template](../artifacts/quality-lab-template.en.md). Predict Q1–Q6 and verify them using a table or the local model. In Q5 record job age separately from whether automatic retries have stopped. Compare with the worked log after your own run.
+
+### What to prepare
+
+A Q1–Q6 log, a short rule for the operator, and two transfer rows for bookings. Record request state, dispatch outcome, job age, and delivery evidence separately.
+
+### How to verify
+
+The log makes clear which event requires reconciliation before any resend and which threshold triggers an alert. The model durations and results are marked as exercise observations.
 
 <details>
 <summary>First-step hint</summary>
 
 Begin with three columns for eligibility, successful readback and time. Keep attempt outcome, the model clock and request state separate in dispatch cases.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Compare two log rows with the same age but different certainty about delivery. Choose the safe next action for each.
 
 </details>
 

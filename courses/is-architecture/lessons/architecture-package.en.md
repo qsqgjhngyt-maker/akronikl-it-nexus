@@ -77,9 +77,33 @@ Show the boundary and the readable record under R3. Look at the state diagram, S
 
 ## Portfolio practice
 
+### Assignment and inputs
+
 Fill in the first part of the [template](../artifacts/defense-lab-template.en.md). Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it.
 
 Try a small package for a library. The checkout service saves a loan and gives the reader a number. One draft waits for an external email provider. Another returns the number immediately after saving. Name the rule that decides the outcome, the source file you would check first, and the observation you would present after simulating an email failure. A complete package answers the three readers' questions about the same loan number.
+
+### What to prepare
+
+A small package with four views of one path: context, component responsibilities, data, and a failure sequence. Add a discrepancy row with a decision source and a verification source.
+
+### How to verify
+
+The four views refer to the same operation and agree on the commit point. The log states who verified the outcome, what was read, and whether delivery was confirmed.
+
+<details>
+<summary>Hint 1</summary>
+
+Choose one checkout number. Mark on each view the point after which the number can be given to the reader.
+
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+Give an imagined customer, developer, and reviewer different questions. If they identify different boundaries for the same operation, record the discrepancy.
+
+</details>
 
 <details>
 <summary>Compare the small package after your attempt</summary>

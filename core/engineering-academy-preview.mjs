@@ -10,6 +10,8 @@ const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css'
 const styleRequests = new Map();
 const validAsset = id => /^(?:m[2-6]-)?(?:brief|template|example)$/.test(id ?? '');
 const validSource = file => /^artifacts\/[a-z0-9-]+\.(?:json|mjs|sql)$/.test(file ?? '');
+const documentURL = (asset, locale, format) => new URL('documents/' +
+  (asset.match(/^m[2-6]/)?.[0] ?? 'm1') + '.' + locale + '-' + format, base).href;
 const stages = [['explanation', 'Объяснение', 'Explanation'], ['selfcheck', 'Самопроверка', 'Self-check'], ['practice', 'Практика', 'Practice']];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
@@ -225,7 +227,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const material = await load('lessons/' + edition + '.json', signal);
     if (!isCurrent()) return result;
     if (material.schemaVersion !== 1 || material.courseId !== courseId || material.lessonId !== heading ||
-      material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage])) throw Error('ENGINEERING_PREVIEW_INVALID');
+      material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage]) ||
+      !material.stages[stage].length) throw Error('ENGINEERING_PREVIEW_INVALID');
     const diagrams = new Map();
     const content = renderer(edition, material.title, t, diagrams);
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
@@ -239,8 +242,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       stageIndex === 1 ? link(lessonHref(heading,'practice'),t('Перейти к практике →','Go to practice →'),'btn primary') :
       index + 1 < topics.length ? topicLink(index + 1, t('Следующий урок: ', 'Next lesson: '), 'btn primary') :
       link(courseHref(),t('Вернуться к программе курса →','Return to the course outline →'),'btn primary');
-    const practiceTitle = stage === 'practice' ? '<h2>' + esc(material.practiceTitle ||
-      (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice'))) + '</h2>' : '';
+    const stageTitle = stage === 'selfcheck' ? t('Самопроверка', 'Self-check') : stage === 'practice' ?
+      material.practiceTitle || (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice')) : '';
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
       '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
       '<header class="academy-lesson-context engineering-lesson-header"><div><span>' + t('Тема','Lesson') + ' ' + (index + 1) + '/' + topics.length +
@@ -249,7 +252,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       neighbours + '<div class="engineering-lesson-actions"><button type="button" class="btn" data-akronikl-open>' +
       t('Разобрать с Akronikl','Discuss with Akronikl') + '</button></div>' +
       '<article class="engineering-material" data-engineering-lesson="' + esc(heading) + '" data-stage="' + stage + '"><h1>' + esc(material.title) +
-      '</h1>' + practiceTitle + content(material.stages[stage]) + '</article>' +
+      '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + content(material.stages[stage]) + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');
     onLesson({courseId,lessonId:heading,sectionId:stage,taskId:null,code:null,stdin:null,stdout:null,stderr:null,attempts:[]});
@@ -306,6 +309,15 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         if (!isCurrent() || signal.aborted) return;
         if (doc.schemaVersion !== 1 || doc.id !== asset || doc.locale !== locale || !Array.isArray(doc.blocks)) throw Error('ENGINEERING_PREVIEW_INVALID');
         const editable = asset.endsWith('template');
+        const example = asset.endsWith('example');
+        const download = (format, label, view = false) => '<a class="btn" href="' +
+          esc(documentURL(asset, locale, format)) + '" ' + (view ? 'target="_blank" rel="noopener noreferrer"' : 'download') +
+          '>' + label + '</a>';
+        const documents = editable ? download('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
+          download('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : example ?
+          download('example.pdf', t('Открыть эталон PDF', 'Open PDF example'), true) +
+          download('example.docx', t('Скачать эталон Word', 'Download Word example')) +
+          download('sources.zip', t('Скачать исходники эталона', 'Download example sources')) : '';
         const key = draftStorageKey(asset,locale);
         let previous;
         if (editable) {
@@ -322,7 +334,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
             t('Скачать мою работу','Download my work') + '</button><button type="button" class="btn" data-engineering-retry hidden>' +
             t('Повторить сохранение','Retry saving') + '</button></div>'
           : content(doc.blocks);
-        const opened = showDialog(doc.title, markup, trigger);
+        const actions = documents ? '<div class="engineering-lesson-actions engineering-document-actions">' + documents + '</div>' : '';
+        const opened = showDialog(doc.title, actions + markup, trigger);
         if (!editable) return;
         const field = opened.querySelector('textarea');
         const note = opened.querySelector('#engineering-draft-note');

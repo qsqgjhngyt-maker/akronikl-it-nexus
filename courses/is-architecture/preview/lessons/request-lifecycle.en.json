@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.request-lifecycle",
   "locale": "en",
   "title": "How a request changes state",
-  "sourceSha256": "da22968e60a0347e9cafec1d13484ca01b23c09ebef3fac43a9e50db0733200f",
+  "sourceSha256": "a67dec627e253ecd3fc0718c9441e420de794db2cf8eaa0b04b0814b1ebe23d3",
   "lab": false,
   "practiceTitle": "Portfolio practice",
   "stages": {
@@ -652,15 +652,195 @@
     ],
     "practice": [
       {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
         "type": "paragraph",
         "text": [
           {
-            "text": "Draw the repair transitions and a separate dispatch lifecycle. Trace registration, assignment, rejection of the wrong technician, a lost acknowledgement and a received acknowledgement after retry. Record the input, action, updated row and preserved fields. For the room booking variant, decide whether a booking notification changes the room schedule. "
+            "text": "Draw separate transitions for repair and dispatch. Record five events in order: registration, assignment, refusal to close, a lost confirmation, and receipt of confirmation during reconciliation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start with no history for R-101. The coordinator assigns "
           },
           {
-            "kind": "link",
-            "text": "Next lesson · Check atomicity and stale updates",
-            "lesson": "is-architecture.atomic-updates"
+            "kind": "code",
+            "text": "tech-a"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "tech-b"
+          },
+          {
+            "text": " attempts to close the request with current version 2. The provider then accepts the notification but the confirmation is lost. For the final row, suppose a controlled exercise reconciliation gives the sender valid confirmation without sending again."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two state diagrams and five log rows. Record the input, actor, request state and version before and after, separate dispatch status, and evidence for each transition."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A refused closure preserves the assignee, version, and both records. Confirmation changes only the dispatch record. The sequence introduces no automated resend after an unknown outcome."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Split the sheet into request and dispatch columns. For each event, mark only the row the actor is allowed to change."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before the refusal row, record the current assignee and version. Reread and compare the same fields afterwards, even if the error code matched the prediction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked main task after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Registration produces "
+              },
+              {
+                "kind": "code",
+                "text": "NEW / 1"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": ", and assignment produces "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": ". Refusing "
+              },
+              {
+                "kind": "code",
+                "text": "tech-b"
+              },
+              {
+                "text": " preserves them. A timeout leaves "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " because the sender lacks confirmation. Valid confirmation during reconciliation moves dispatch to "
+              },
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": ", leaving "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer: Room schedule"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Determine whether notification changes a saved booking. Separately propose one permitted operation that would change the schedule."
           }
         ]
       },
@@ -679,6 +859,16 @@
                 "text": "Acceptance of a booking message changes the dispatch job. The booking stays in the timetable with the same version. Cancellation or rescheduling uses a separate authorized operation on the booking. When an action is rejected, compare both rows before and after as well as reading the error."
               }
             ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson · Check atomicity and stale updates",
+            "lesson": "is-architecture.atomic-updates"
           }
         ]
       }
