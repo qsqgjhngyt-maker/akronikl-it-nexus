@@ -1,6 +1,8 @@
 # Архитектура информационных систем
 
-Модуль «От требований к архитектуре» посвящён учебному сервису заявок мастерской. Сначала вы определите границу системы, затем распределите ответственность и проверите, выполняются ли требования при сбое. Для работы достаточно текстового редактора. Схемы можно открыть в редакторе с поддержкой Mermaid или перечитать по таблицам связей в уроках.
+Nexus Service Desk начинается с учебного сервиса заявок мастерской. Сначала вы определите границу системы, затем распределите ответственность и проверите, выполняются ли требования при сбое. Для работы достаточно текстового редактора. Схемы можно открыть в редакторе с поддержкой Mermaid или перечитать по таблицам связей в уроках. [Требования, артефакты и проверки](artifacts/workshop-traceability.json)
+
+## Модуль 1 · От требований к архитектуре
 
 | Тема | Редакции |
 | --- | --- |
@@ -15,6 +17,30 @@
 In *From requirements to architecture*, you will define the boundary of a workshop request service, assign responsibilities and test a design against failure scenarios. A plain text editor is enough. Mermaid diagrams have accompanying relationship tables.
 
 Start with the [project brief](workshop-case.en.md). Copy the [editable template](artifacts/portfolio-template.en.md) for the lab. Find the worked example in the third lesson after your attempt.
+
+## Модуль 2 · Архитектурные стили, декомпозиция и выбор структуры системы
+
+На [примере мастерской](workshop-structure-case.ru.md) сравните три структуры. Составьте карту компонентов и защитите решение на четырёх сценариях. Для работы используйте [шаблон лабораторной](artifacts/structure-lab-template.ru.md).
+
+Compare three structures using the [workshop brief](workshop-structure-case.en.md) and the [lab template](artifacts/structure-lab-template.en.md).
+
+| Тема | Редакции |
+| --- | --- |
+| Как сравнить структуры одной системы | [RU](lessons/architectural-styles.ru.md) · [EN](lessons/architectural-styles.en.md) |
+| Карта компонентов и направления зависимостей | [RU](lessons/component-boundaries.ru.md) · [EN](lessons/component-boundaries.en.md) |
+| Как обосновать структуру и проверить границы | [RU](lessons/structure-verification.ru.md) · [EN](lessons/structure-verification.en.md) |
+
+## Модуль 4 · Архитектура данных и согласованность
+
+В подготовленных темах [проекта мастерской](workshop-state-case.ru.md) свяжите заявки с оборудованием и участниками, проверьте переходы и сравните записи после сбоя. Для работы на бумаге предусмотрен [журнал экспериментов](artifacts/data-lab-template.ru.md). Локальный эталон в конце третьей темы запускается на Node.js 24 с SQLite в памяти.
+
+Continue with the [data and states brief](workshop-state-case.en.md) and [editable log](artifacts/data-lab-template.en.md). The runnable example in the third lesson uses Node.js 24 and in-memory SQLite.
+
+| Тема | Редакции |
+| --- | --- |
+| Как связать заявку, сотрудника и оборудование | [RU](lessons/data-relationships.ru.md) · [EN](lessons/data-relationships.en.md) |
+| Как меняется состояние заявки | [RU](lessons/request-lifecycle.ru.md) · [EN](lessons/request-lifecycle.en.md) |
+| Как проверить атомарность и устаревшую запись | [RU](lessons/atomic-updates.ru.md) · [EN](lessons/atomic-updates.en.md) |
 
 ## Библиотека · Reading
 

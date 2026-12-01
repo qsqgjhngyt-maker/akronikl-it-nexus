@@ -1,0 +1,80 @@
+# Relate a request to people and equipment
+
+**Outcome.** Draw an ER diagram and explain the rules enforced by the store. Start with the [decision on saving requests and jobs](adr-evidence.en.md) and the [lab brief](../workshop-state-case.en.md).
+
+## Turn the situation into entities
+
+Two employees file requests for the same machine. Later the coordinator assigns one of the requests. If the equipment table holds the latest request number and assignee name, the second write erases important history. Separate facts with different lifecycles.
+
+**ER** stands for entity and relationship. An entity represents an identifiable fact we store. A relationship connects it to an instance of another fact. A request has its own number, reporter and equipment. A reporter and a machine may appear on many requests. A request can have at most one assigned technician.
+
+## Draw the data
+
+```mermaid
+erDiagram
+    ACCOUNT ||..o{ REQUEST : "reports"
+    ACCOUNT |o..o{ REQUEST : "repairs"
+    EQUIPMENT ||..o{ REQUEST : "appears on"
+    REQUEST ||--o| DISPATCH_JOB : "creates"
+    ACCOUNT {
+        string account_id PK
+        string role
+    }
+    EQUIPMENT {
+        string asset_code PK
+    }
+    REQUEST {
+        string request_id PK
+        string reporter_id FK
+        string operation_key
+        string asset_code FK
+        string description
+        string status
+        string assignee_id FK
+        int version
+    }
+    DISPATCH_JOB {
+        string request_id PK, FK
+        string status
+        string accepted_at
+    }
+```
+
+| Field or relationship | Rule |
+| --- | --- |
+| `REQUEST.request_id` | The primary key identifies one record. An exact retry uses the same number. |
+| `reporter_id` and `asset_code` | Required foreign keys refer to existing rows. Equipment codes stay stable for retry comparison. |
+| `reporter_id` and `operation_key` | Uniqueness applies to the pair. `staff-b` can reuse `staff-a`'s key. A retry from the same employee follows R2. |
+| `assignee_id` | The field is empty before assignment. It refers to the technician on assigned and closed requests. The assignment operation checks the role. |
+| `DISPATCH_JOB.request_id` | A primary and foreign key allows at most one job per request. Every job refers to a request. |
+
+Dashed lines identify relationships whose foreign keys are outside the request's primary key. The solid line shows that the job takes its identity from the request. Creating a job for every registered request requires committing both rows together. The diagram describes permissible relationships between stored rows and the registration procedure enforces the rest of R7.
+
+## Run a small experiment
+
+Draft four rows. The first two point to `A-17` and use `K-7` with different reporters. For the third, reuse the first reporter and key but change the description. Give the fourth an equipment code that does not exist. Predict each result and justify it with a rule.
+
+**Common mistake.** A unique equipment code on requests prevents two repairs of the same machine from keeping separate history. Put the unique constraint on reporter and operation key. The registration procedure compares retry payloads.
+
+## Self-check
+
+1. Why do we still need a registration transaction after adding the foreign key to `DISPATCH_JOB`?
+2. Where should the assignee be stored if two requests for one machine receive different technicians?
+
+<details>
+<summary>Recall the model</summary>
+
+Read the relationship in both directions. Identify the row that owns the reference and the history that must preserve its value.
+
+</details>
+
+<details>
+<summary>Compare after your attempt</summary>
+
+The foreign key checks a job when its row is written. Committing a request and job together with rollback on failure protects against a break between writes. The assignee belongs to the request. The machine can have two requests with different assignees. In the experiment the first two are allowed, the third conflicts and the fourth refers to missing equipment.
+
+</details>
+
+## Portfolio practice
+
+Draw the ER view and add the four results to your log. Transfer the model to room booking and distinguish an operation retry key from a time-overlap rule. For the workshop case, record what checks each rule: key, constraint, transaction or user action. [Next lesson · How a request changes state](request-lifecycle.en.md)
