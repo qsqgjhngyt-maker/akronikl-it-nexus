@@ -30,6 +30,18 @@ Compare three structures using the [workshop brief](workshop-structure-case.en.m
 | Карта компонентов и направления зависимостей | [RU](lessons/component-boundaries.ru.md) · [EN](lessons/component-boundaries.en.md) |
 | Как обосновать структуру и проверить границы | [RU](lessons/structure-verification.ru.md) · [EN](lessons/structure-verification.en.md) |
 
+## Модуль 3 · Компоненты, интерфейсы и интеграции
+
+В [проекте мастерской](workshop-interface-case.ru.md) спроектируйте контракт для двух клиентов, проверьте повтор заявки и разберите потерю подтверждения от поставщика. Для работы подготовлены [описание API](artifacts/workshop-interface.openapi.json) и [шаблон лабораторной](artifacts/interface-lab-template.ru.md).
+
+Design a two-client contract using the [workshop brief](workshop-interface-case.en.md), the [API description](artifacts/workshop-interface.openapi.json) and the [lab template](artifacts/interface-lab-template.en.md).
+
+| Тема | Редакции |
+| --- | --- |
+| Контракты компонентов и границы API | [RU](lessons/interface-contracts.ru.md) · [EN](lessons/interface-contracts.en.md) |
+| Что происходит при повторе запроса | [RU](lessons/integration-retries.ru.md) · [EN](lessons/integration-retries.en.md) |
+| Как пережить сбой интеграции | [RU](lessons/async-notifications.ru.md) · [EN](lessons/async-notifications.en.md) |
+
 ## Модуль 4 · Архитектура данных и согласованность
 
 В подготовленных темах [проекта мастерской](workshop-state-case.ru.md) свяжите заявки с оборудованием и участниками, проверьте переходы и сравните записи после сбоя. Для работы на бумаге предусмотрен [журнал экспериментов](artifacts/data-lab-template.ru.md). Локальный эталон в конце третьей темы запускается на Node.js 24 с SQLite в памяти.
