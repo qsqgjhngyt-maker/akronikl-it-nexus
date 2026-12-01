@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {academyCourseCards,courseCardFacts,topicsCountLabel} from '../core/academy-course-cards.js';
 import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
+import {releaseNumber} from '../core/shell-presentation.js';
 
 const catalog=JSON.parse(readAcademyCardCatalog(fileURLToPath(new URL('../',import.meta.url))));
 const courses=academyCourseCards(catalog).filter(course=>course.status==='available-alpha'&&course.profile).map(course=>course.profile);
@@ -35,8 +36,8 @@ export function auditGuestPresentation(html,{generation,version}){
   assert.match(html,/<section class="possibilities" id="possibilities"[\s\S]*?<\/section>/);
   const topics=courses.reduce((sum,item)=>sum+item.topics,0);
   const courseCount=courses.length+' '+coursePlural[new Intl.PluralRules('ru').select(courses.length)];
-  const overview=`<p class="hero-description">Изучайте C++, C17 и 1С на реальных задачах. Разберите урок, проверьте программу и соберите свой проект.</p>
-    <ul class="guest-facts"><li>${topicsCountLabel(topics,'ru')} · RU / EN</li><li>${courseCount}</li><li>Бесплатное обучение</li><li>Альфа-версия</li></ul>`;
+  const overview=`<p class="hero-description">Изучайте C++, C17, Python и 1С на реальных задачах. Разберите урок, проверьте программу и соберите свой проект.</p>
+    <ul class="guest-facts"><li>${topicsCountLabel(topics,'ru')} · RU / EN</li><li>${courseCount}</li><li>Бесплатное обучение</li><li title="${version}">Выпуск ${releaseNumber(version)} · альфа</li></ul>`;
   const lesson='/releases/'+generation+'/courses/guest-cpp/index.html';
   const possibilities=`<section class="guest-sample" id="lesson-preview" aria-labelledby="guestSampleTitle">
     <h2 id="guestSampleTitle">Попробуйте первый урок C++</h2>
@@ -51,7 +52,7 @@ export function auditGuestPresentation(html,{generation,version}){
     <p>Уроки можно загрузить на устройство и читать без сети. Для работы с учебной базой 1С нужен установленный клиент 1С:Предприятие.</p>
     <p>Следующие шаги — развитие навигации по курсам, Карта навыков и проверка удобства на мобильных устройствах.</p>
   </section>`;
-  const footer=`<p class="guest-footer-version">Версия ${version}</p>`;
+  const footer=`<p class="guest-footer-version" title="${version}">Nexus ${releaseNumber(version)}</p>`;
   return html.replace('</head>',css+'</head>')
     .replace(/<p class="hero-description">[\s\S]*?<\/p>/,overview)
     .replace(/<a class="explore-link" href="#possibilities">[\s\S]*?<\/a>/,

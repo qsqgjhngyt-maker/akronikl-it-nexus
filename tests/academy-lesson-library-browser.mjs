@@ -5,10 +5,19 @@ import {pathToFileURL} from 'node:url';
 import {GATEWAY_ORIGIN as origin} from '../server-access/bff/account-read.mjs';
 import {staticMime} from '../pwa/static-mime.js';
 import {courseCardFacts} from '../core/academy-course-cards.js';
+import {releaseNumber} from '../core/shell-presentation.js';
 import {decodeFixturePathname, resolveFixtureFile} from './helpers/public-fixture-path.mjs';
 
 const frontend = path.resolve(process.env.NEXUS_FRONTEND_DIR);
-const prefix = '/' + JSON.parse(await readFile(path.join(frontend,'BUILD_MANIFEST.json'),'utf8')).prefix;
+const manifest = JSON.parse(await readFile(path.join(frontend,'BUILD_MANIFEST.json'),'utf8'));
+const prefix = '/' + manifest.prefix;
+const version = releaseNumber(manifest.version);
+for (const file of ['index.html','account/entry/index.html']) {
+  const html = await readFile(path.join(frontend,file),'utf8');
+  assert.ok(html.includes('title="'+manifest.version+'">Выпуск '+version+' · альфа'),file);
+}
+const shell = await readFile(path.join(frontend,'nexus-shell.html'),'utf8');
+assert.ok(shell.includes('const VERSION='+JSON.stringify(manifest.version)+';'),'Boot diagnostics use the built version');
 const out = path.resolve(process.env.NEXUS_ACADEMY_LIBRARY_EVIDENCE);
 const {chromium} = await import(pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE));
 const account = {accountId:'synthetic-academy-library', displayName:'Учебная проверка', status:'active'};
@@ -76,6 +85,8 @@ try {
       const root = routeRoot(page,course,lesson);
       const menu = root.locator('[data-academy-menu-toggle]');
       await menu.waitFor();
+      const release = page.locator('footer [title="'+manifest.version+'"]');
+      assert.equal(await release.innerText(),'Nexus '+version,'The shell displays the version of the loaded build');
       const geometry = await root.locator('.academy-lesson-stages a').evaluateAll(nodes =>
         nodes.map(node=>[node.offsetWidth,node.offsetHeight,node.scrollWidth<=node.clientWidth+1,node.textContent]));
       assert.equal(geometry.length,3);

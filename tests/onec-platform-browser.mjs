@@ -3,6 +3,7 @@ import{launchOnecBrowser,ONEC_BROWSER_ENGINE}from'./onec-browser-engine.mjs';
 import{openClarityWorkspace,closeClarityWorkspace}from'./helpers/open-clarity-workspace.mjs';
 import { onecCIContext } from '../tools/onec-ci-context.mjs';
 import{BLOG_DRAFTS}from'../core/blog-seeds.js';
+import{releaseNumber}from'../core/shell-presentation.js';
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(process.env.ONEC_EVIDENCE||'onec-browser-evidence');await fs.mkdir(out,{recursive:true});
 const modern=onecCIContext().mode!=='historical';
 const pw=await import(process.env.NEXUS_PLAYWRIGHT_MODULE?pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE).href:'playwright');
@@ -59,8 +60,51 @@ try{
   await page.setViewportSize({width:1366,height:900});
  });
 
- await record('Главная сообщает о новом контенте и ведёт в два отдельных курса RU/EN',async()=>{
-  for(const locale of ['ru','en']){await page.evaluate(async locale=>{const {loadPrefs,savePrefs}=await import('/core/storage.js');savePrefs({...loadPrefs(),uiLocale:locale});},locale);await page.reload();await route('#view=home','[data-new-courses]');assert.equal(await page.locator('[data-new-content-notice]').count(),1);assert.match(await page.locator('[data-new-content-notice]').innerText(),locale==='en'?/New: two independent/:/Новое: два самостоятельных/);assert.equal(await page.locator('[data-new-course]').count(),2);for(const id of ['onec','1c-enterprise']){const card=page.locator('[data-new-course="'+id+'"]');assert.equal(await card.getAttribute('href'),'#course='+id);assert.ok((await card.locator('h3').innerText()).length>10);}await page.screenshot({path:path.join(out,'S10_HOME_'+locale+'.png')});}await page.evaluate(async()=>{const{loadPrefs,savePrefs}=await import('/core/storage.js');savePrefs({...loadPrefs(),uiLocale:'ru'});});await page.reload();
+ if(modern)await record('Контраст определений 1С в обеих темах, RU/EN и на узком экране',async()=>{
+  const measurements=[];
+  for(const [course,lesson] of [['onec','onec.p2.topic-1'],['1c-enterprise','1c-enterprise.a2.topic-2']]){
+   for(const width of [1366,320])for(const locale of ['ru','en']){
+    await page.setViewportSize({width,height:900});
+    const lessonRoot=await route('#'+new URLSearchParams({course,lesson,stage:'explanation',locale}));
+    await lessonRoot.locator('[data-reference-open]').click();
+    const drawer=lessonRoot.locator('.reference-dialog[open]');
+    await drawer.locator('.drawer-term:not([hidden]) > p').first().waitFor();
+    const previous=await page.locator('html').getAttribute('data-nexus-theme');
+    try {
+     for(const theme of ['day','night']){
+      await page.evaluate(theme=>{document.documentElement.dataset.nexusTheme=theme;},theme);
+      const minimum=await drawer.evaluate(dialog=>{
+       const luminance=color=>{
+        const [red,green,blue]=color.match(/\d+(?:\.\d+)?/g).slice(0,3).map(value=>{
+         const channel=Number(value)/255;
+         return channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4;
+        });
+        return 0.2126*red+0.7152*green+0.0722*blue;
+       };
+       const background=luminance(getComputedStyle(dialog).backgroundColor);
+       const copy=[...dialog.querySelectorAll('.drawer-term:not([hidden]) :is(p,span,small)')];
+       if(!copy.length)throw Error('Определения не отображаются');
+       return Math.min(...copy.map(element=>{
+        const text=luminance(getComputedStyle(element).color);
+        return (Math.max(text,background)+0.05)/(Math.min(text,background)+0.05);
+       }));
+      });
+      assert.ok(minimum>=4.5,JSON.stringify({course,locale,width,theme,minimum}));
+      measurements.push({course,locale,width,theme,minimum});
+      if(theme==='day'&&width===320&&locale==='ru')await page.screenshot({path:path.join(out,'ONEC_CONTRAST_'+course+'.png')});
+     }
+    } finally {
+     await page.evaluate(theme=>{if(theme)document.documentElement.dataset.nexusTheme=theme;else delete document.documentElement.dataset.nexusTheme;},previous);
+    }
+    await page.keyboard.press('Escape');
+   }
+  }
+  await page.setViewportSize({width:1366,height:900});
+  await fs.writeFile(path.join(out,'ONEC_CONTRAST.json'),JSON.stringify(measurements,null,2)+'\n');
+ });
+
+ await record('Главная показывает выпуск и ведёт в два отдельных курса 1С на RU/EN',async()=>{
+  for(const locale of ['ru','en']){await page.evaluate(async locale=>{const {loadPrefs,savePrefs}=await import('/core/storage.js');savePrefs({...loadPrefs(),uiLocale:locale});},locale);await page.reload();await route('#view=home','[data-new-courses]');assert.equal(await page.locator('[data-release-notice]').count(),1);assert.ok((await page.locator('[data-release-notice]').innerText()).includes((locale==='en'?'Nexus release':'Выпуск Nexus')+' '+releaseNumber()));assert.equal(await page.locator('[data-new-course]').count(),2);for(const id of ['onec','1c-enterprise']){const card=page.locator('[data-new-course="'+id+'"]');assert.equal(await card.getAttribute('href'),'#course='+id);assert.ok((await card.locator('h3').innerText()).length>10);}await page.screenshot({path:path.join(out,'S10_HOME_'+locale+'.png')});}await page.evaluate(async()=>{const{loadPrefs,savePrefs}=await import('/core/storage.js');savePrefs({...loadPrefs(),uiLocale:'ru'});});await page.reload();
  });
  await record('Готовая статья блога: настоящие cover assets, канонические ссылки, адаптивный preview',async()=>{
   await route('#view=blog&article=dva-kursa-1c-v-nexus','.blog-article');await page.locator('.blog-photo').evaluate(img=>img.decode());assert.equal(await page.locator('.blog-photo').evaluate(img=>img.naturalWidth>0),true);assert.match(await page.locator('.blog-cover figcaption').innerText(),/созданная с помощью ИИ/);assert.equal(await page.locator('.blog-article [href="#course=onec"]').count(),1);assert.equal(await page.locator('.blog-article [href="#course=1c-enterprise"]').count(),1);assert.match(await page.locator('.blog-prose').innerText(),/ещё не официальный финальный релиз/);await page.screenshot({path:path.join(out,'S10_BLOG_DESKTOP.png')});for(const width of [390,320]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await page.screenshot({path:path.join(out,'S10_BLOG_'+width+'.png')});}await page.setViewportSize({width:1366,height:900});
