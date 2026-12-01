@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {glossaryItems,richText,benchmarkMarkup} from '../core/lesson-presentation.js';
-import {nexusShellMarkup} from '../core/shell-presentation.js';
+import {nexusShellMarkup,interfaceBuildVersion,releaseNumber} from '../core/shell-presentation.js';
 import {memoryLabMarkup} from '../core/memory-lab.js';
 import {oopLabMarkup} from '../core/oop-lab.js';
 import {academyCatalogMarkup} from '../core/academy-catalog.js';
@@ -45,7 +45,12 @@ for(const collapsed of [false,true])for(const active of ['home','academy','proje
  // The owner-approved P4-Q logo replaces only the old ANX brand contents.
  const brand='<img class="nexus-brand-image" src="'+new URL('../assets/brand-mark.svg',import.meta.url).href+'" alt="" aria-hidden="true" decoding="async">';
  assert.ok(current.includes('<span class="brand-mark">'+brand+'</span>'));
- const previous=baseline('<p>SYNTHETIC_BODY &lt;x&gt;</p>',active).replaceAll('0.1.7-alpha.2.4.6-ui1a.10.1',version).replace('<span class="brand-mark">ANX</span>','<span class="brand-mark">'+brand+'</span>');
+ assert.equal(interfaceBuildVersion,version);
+ const currentVersion='Nexus '+releaseNumber(version);
+ const previous=baseline('<p>SYNTHETIC_BODY &lt;x&gt;</p>',active)
+  .replace('<small>v0.1.7-alpha.2.4.6-ui1a.10.1</small>','<small title="'+version+'">'+currentVersion+'</small>')
+  .replace('<span>Platform Shell v0.1.7-alpha.2.4.6-ui1a.10.1</span>','<span title="'+version+'">'+currentVersion+'</span>')
+  .replace('<span class="brand-mark">ANX</span>','<span class="brand-mark">'+brand+'</span>');
  assert.equal(current.replace(tools,''),previous.replace(/<a href="#view=offline"[^>]*>[\s\S]*?<\/a>/,''));
 }
 const app=await readFile(new URL('../core/app.js',import.meta.url),'utf8');
@@ -81,6 +86,8 @@ assert.ok(loginMarkup(guest));
 assert.equal(loginMarkup(decorated),loginMarkup(guest));
 const topics=learnerCards.reduce((sum,course)=>sum+course.profile.topics,0);
 assert.ok(decorated.includes(topicsCountLabel(topics,'ru')+' · RU / EN'));
+assert.ok(decorated.includes('Выпуск 0.1.7-alpha · альфа'));
+assert.ok(decorated.includes('Изучайте C++, C17, Python и 1С'));
 assert.match(decorated,/href="\/releases\/ui1a-candidate-review\/courses\/guest-cpp\/index\.html"/);
 for(const locale of ['ru','en']){
  for(const [markup,course,lesson] of [

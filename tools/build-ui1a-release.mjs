@@ -21,6 +21,7 @@ if(process.argv.includes('--startup-fast'))config.retainedPublicGenerations=[...
 if(process.argv.includes('--startup-mobile-restore'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),'ui1a-startup-fast-opening-20261029'])];
 if(value('--generation')&&value('--version'))Object.assign(config,{assetGeneration:value('--generation'),version:value('--version')});
 if(!/^ui1a-[a-z0-9-]+$/.test(config.assetGeneration))throw Error('Неверный generation ID');
+if(!/^[0-9][A-Za-z0-9.+-]{0,79}$/.test(config.version))throw Error('Неверная версия интерфейса');
 const folders=['core','effects','styles','locales','courses','assets','sandbox','project-studio','course-final','sync','collaboration','akronikl','feedback','pwa'];
 const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
@@ -41,6 +42,11 @@ const versionBytes=value('--generation')?Buffer.from(JSON.stringify(versionMetad
 for(const file of files){
  let bytes;
  if(file==='version.json')bytes=versionBytes;
+ else if(file==='core/shell-presentation.js'){
+  const sourceText=await readFile(path.join(source,file),'utf8');
+  const marker=/^export const interfaceBuildVersion = '[A-Za-z0-9.+-]+';$/m;
+  bytes=Buffer.from(sourceText.replace(marker,'export const interfaceBuildVersion = '+JSON.stringify(config.version)+';'));
+ }
  else if(file==='courses/catalog.json')bytes=readAcademyCardCatalog(source);
  else if(file==='core/startup-intro.js'){
   const intro=await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'});
@@ -70,6 +76,7 @@ const renderHTML=html=>{
   result=result.replace('const target=event.target;const resource=',"const target=event.target;if(target?.closest?.('[data-startup-intro]')||target?.matches?.('[data-startup-intro-style]'))return;const resource=");
  }
  result=result.replaceAll(/(\.\/releases\/ui1a-[a-z0-9-]+\/(?:core\/(?:app|bootstrap)\.js|styles\/app\.css))\?v=[^"'<>\s]+/g,'$1?v='+config.version);
+ result=result.replace(/\bconst VERSION='[A-Za-z0-9.+-]+'; \/\/ interface build version/,'const VERSION='+JSON.stringify(config.version)+';');
  result=(process.argv.includes('--startup-first-paint')||process.argv.includes('--startup-smooth'))?withStartupCover(result):result;
  return withEarlyIntro(result,config.assetGeneration);
 };
