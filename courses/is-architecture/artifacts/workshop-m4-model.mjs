@@ -67,10 +67,10 @@ function close({ actor, number, expectedVersion }) {
   return result.changes === 1 ? 'CLOSED' : 'CONFLICT';
 }
 
-function dispatch(number, providerAccepted) {
+function dispatch(number, acknowledged) {
   assert.equal(jobStatus(number), 'PENDING');
-  const payload = { number };
-  if (providerAccepted) {
+  const payload = { requestNumber: number };
+  if (acknowledged) {
     const result = db.prepare(`
       UPDATE dispatch_job
       SET status = 'ACCEPTED', accepted_at = ?
@@ -128,8 +128,12 @@ try {
   const secondRead = snapshot(number).version;
   assert.equal(assign({ actor: 'coord', number, technician: 'tech-a', expectedVersion: firstRead }), 'ASSIGNED');
   assert.equal(assign({ actor: 'coord', number, technician: 'tech-b', expectedVersion: secondRead }), 'CONFLICT');
+  // Подходят состояние и исполнитель. Здесь отказ доказывает проверку именно версии.
+  assert.equal(close({ actor: 'tech-a', number, expectedVersion: secondRead }), 'CONFLICT');
   assert.deepEqual(snapshot(number), { status: 'ASSIGNED', assignee: 'tech-a', version: 2 });
-  output.push('D4 first=ASSIGNED, stale=CONFLICT; tech-a v2');
+  assert.equal(assign({ actor: 'coord', number: 'R-102', technician: 'tech-b', expectedVersion: 2 }), 'CONFLICT');
+  assert.deepEqual(snapshot('R-102'), { status: 'NEW', assignee: null, version: 1 });
+  output.push('D4 first=ASSIGNED; version conflicts preserve R-101/ASSIGNED/v2 and R-102/NEW/v1');
 
   // D5. Закрытие требует назначенного техника.
   assert.equal(close({ actor: 'tech-b', number, expectedVersion: 2 }), 'FORBIDDEN');
@@ -139,12 +143,23 @@ try {
   output.push('D5 wrong technician=FORBIDDEN; assigned technician=CLOSED v3');
 
   // D6. Два исхода отправки затрагивают только задачу отправки.
-  assert.deepEqual(dispatch(number, false), { number });
+  assert.deepEqual(dispatch(number, false), { requestNumber: number });
   assert.equal(jobStatus(number), 'PENDING');
-  assert.deepEqual(dispatch(number, true), { number });
+  assert.deepEqual(dispatch(number, true), { requestNumber: number });
   assert.equal(jobStatus(number), 'ACCEPTED');
   assert.deepEqual(snapshot(number), { status: 'CLOSED', assignee: 'tech-a', version: 3 });
-  output.push('D6 PENDING -> ACCEPTED; request stays CLOSED v3 and payload contains only the number');
+  output.push('D6 PENDING -> ACCEPTED; request stays CLOSED v3 and payload={"requestNumber":"R-101"}');
+
+  // D7. Проверяем неиспользуемый код, чтобы внешний ключ не подменил проверку неизменяемости.
+  assert.throws(() => db.prepare('UPDATE equipment SET asset_code = ? WHERE asset_code = ?').run('A-19', 'A-18'),
+    /equipment code is immutable/);
+  assert.deepEqual(db.prepare('SELECT asset_code FROM equipment ORDER BY asset_code').all().map(row => row.asset_code),
+    ['A-17', 'A-18']);
+  assert.throws(() => db.prepare('UPDATE request SET version = ? WHERE request_id = ?').run(3.5, number),
+    /cannot store REAL value in INTEGER column/);
+  assert.deepEqual(snapshot(number), { status: 'CLOSED', assignee: 'tech-a', version: 3 });
+  assert.deepEqual(countRows(), { requests: 2, jobs: 2 });
+  output.push('D7 unused equipment code immutable; fractional version rejected; CLOSED v3 preserved');
   console.log(output.join('\n'));
 } finally {
   db.close();

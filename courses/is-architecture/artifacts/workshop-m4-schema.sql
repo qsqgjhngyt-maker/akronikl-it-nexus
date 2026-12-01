@@ -7,6 +7,13 @@ CREATE TABLE equipment (
     asset_code TEXT PRIMARY KEY NOT NULL
 );
 
+CREATE TRIGGER equipment_code_immutable
+BEFORE UPDATE OF asset_code ON equipment
+WHEN NEW.asset_code <> OLD.asset_code
+BEGIN
+    SELECT RAISE(ABORT, 'equipment code is immutable');
+END;
+
 CREATE TABLE request (
     request_id TEXT PRIMARY KEY NOT NULL,
     reporter_id TEXT NOT NULL REFERENCES account (account_id),
@@ -21,7 +28,7 @@ CREATE TABLE request (
         (status = 'NEW' AND assignee_id IS NULL)
         OR (status IN ('ASSIGNED', 'CLOSED') AND assignee_id IS NOT NULL)
     )
-);
+) STRICT;
 
 CREATE TABLE dispatch_job (
     request_id TEXT PRIMARY KEY NOT NULL REFERENCES request (request_id),

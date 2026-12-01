@@ -1,6 +1,6 @@
 # Relate a request to people and equipment
 
-**Outcome.** Draw an ER diagram and explain the rules enforced by the store. Start with the [decision on saving requests and jobs](adr-evidence.en.md) and the [lab brief](../workshop-state-case.en.md).
+**Outcome.** Draw an ER diagram and explain the rules enforced by the store. Start with [the lesson on integration failure](async-notifications.en.md) and the [lab brief](../workshop-state-case.en.md).
 
 ## Turn the situation into entities
 
@@ -50,6 +50,14 @@ erDiagram
 
 Dashed lines identify relationships whose foreign keys are outside the request's primary key. The solid line shows that the job takes its identity from the request. Creating a job for every registered request requires committing both rows together. The diagram describes permissible relationships between stored rows and the registration procedure enforces the rest of R7.
 
+To recall R2, revisit [request retries](integration-retries.en.md) and identify the fields that scope the key.
+
+## Decide where to enforce each rule
+
+Equipment labels are permanent in this workshop, so they can serve as keys. A trigger in the [SQLite schema](../artifacts/workshop-m4-schema.sql) prevents a code change even on equipment with no requests. A foreign key checks whether a referenced row exists. It has no reference to check when an unused code changes. If labels must change later, consider a permanent internal identifier and a separate visible label. A migration would then have to preserve each request's link to its original equipment.
+
+Similarly, separate the storage type from the business rule. On the request table, SQLite's `STRICT` mode requires a version value that can be represented as an integer without loss. `CHECK (version >= 1)` sets the lower bound. The transition increments the version. These rules govern storage, allowable values and the history of changes.
+
 ## Run a small experiment
 
 Draft four rows. The first two point to `A-17` and use `K-7` with different reporters. For the third, reuse the first reporter and key but change the description. Give the fourth an equipment code that does not exist. Predict each result and justify it with a rule.
@@ -60,6 +68,7 @@ Draft four rows. The first two point to `A-17` and use `K-7` with different repo
 
 1. Why do we still need a registration transaction after adding the foreign key to `DISPATCH_JOB`?
 2. Where should the assignee be stored if two requests for one machine receive different technicians?
+3. How would you test that equipment codes cannot change independently of foreign keys?
 
 <details>
 <summary>Recall the model</summary>
@@ -71,7 +80,7 @@ Read the relationship in both directions. Identify the row that owns the referen
 <details>
 <summary>Compare after your attempt</summary>
 
-The foreign key checks a job when its row is written. Committing a request and job together with rollback on failure protects against a break between writes. The assignee belongs to the request. The machine can have two requests with different assignees. In the experiment the first two are allowed, the third conflicts and the fourth refers to missing equipment.
+The foreign key checks a job when its row is written. Committing a request and job together with rollback on failure protects against a break between writes. The assignee belongs to the request. The machine can have two requests with different assignees. To test immutability, try to rename an unused code and check that the original row remains. In the experiment the first two are allowed, the third conflicts and the fourth refers to missing equipment.
 
 </details>
 

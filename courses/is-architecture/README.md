@@ -44,9 +44,9 @@ Design a two-client contract using the [workshop brief](workshop-interface-case.
 
 ## Модуль 4 · Архитектура данных и согласованность
 
-В подготовленных темах [проекта мастерской](workshop-state-case.ru.md) свяжите заявки с оборудованием и участниками, проверьте переходы и сравните записи после сбоя. Для работы на бумаге предусмотрен [журнал экспериментов](artifacts/data-lab-template.ru.md). Локальный эталон в конце третьей темы запускается на Node.js 24 с SQLite в памяти.
+В [проекте мастерской](workshop-state-case.ru.md) свяжите заявки с оборудованием и участниками, отделите состояние ремонта от отправки и сравните записи после сбоя. Для работы предусмотрен [журнал семи проверок](artifacts/data-lab-template.ru.md). Локальный эталон в конце третьей темы запускается на Node.js 24 с SQLite в памяти и включает образец ADR-003.
 
-Continue with the [data and states brief](workshop-state-case.en.md) and [editable log](artifacts/data-lab-template.en.md). The runnable example in the third lesson uses Node.js 24 and in-memory SQLite.
+Continue with the [data and states brief](workshop-state-case.en.md) and [editable seven-case log](artifacts/data-lab-template.en.md). The worked example in the third lesson includes ADR-003 and runs with Node.js 24 and in-memory SQLite.
 
 | Тема | Редакции |
 | --- | --- |
