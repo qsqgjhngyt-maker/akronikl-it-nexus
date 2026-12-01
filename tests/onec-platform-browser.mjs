@@ -1,10 +1,10 @@
 import assert from'node:assert/strict';import fs from'node:fs/promises';import path from'node:path';import http from'node:http';import{fileURLToPath,pathToFileURL}from'node:url';
 import{launchOnecBrowser,ONEC_BROWSER_ENGINE}from'./onec-browser-engine.mjs';
 import{openClarityWorkspace,closeClarityWorkspace}from'./helpers/open-clarity-workspace.mjs';
+import { onecCIContext } from '../tools/onec-ci-context.mjs';
 import{BLOG_DRAFTS}from'../core/blog-seeds.js';
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(process.env.ONEC_EVIDENCE||'onec-browser-evidence');await fs.mkdir(out,{recursive:true});
-const modern=process.env.NEXUS_SOURCE_BRANCH==='feature/nexus-main-consolidation-02-20261201';
-if(modern&&![process.env.NEXUS_CONSOLIDATION_BASE,process.env.NEXUS_CONSOLIDATION_HEAD].every(sha=>/^[a-f0-9]{40}$/.test(sha??'')))throw Error('Точные base и head обязательны для проверки маршрута Академии');
+const modern=onecCIContext().mode!=='historical';
 const pw=await import(process.env.NEXUS_PLAYWRIGHT_MODULE?pathToFileURL(process.env.NEXUS_PLAYWRIGHT_MODULE).href:'playwright');
 // Local-only synthetic verified DTO. No production Identity origin, cookie or API.
 const fixture=`<!doctype html><html lang="ru"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles/app.css"></head><body><main id="app"></main><script type="module">
@@ -128,9 +128,21 @@ try{
     await page.locator('#courseLocale').click();
     await page.locator('#courseLocaleMenu [data-value="en"]').click();
     await currentLesson(architecture,'en').locator('[data-course-progress]').getByText(/A saved completion mark exists/).waitFor();
-    assert.equal(await stored(),saved);
     await route('#course=onec&locale=en','[data-progress]');
     assert.equal(await page.locator('[data-progress]').innerText(),'1/52');
+    const departed = await stored();
+    const withoutScroll = value => {
+     const state = JSON.parse(value);
+     const draft = state.lessons[architecture].clarityDraft;
+     delete draft.positions;
+     delete draft.stateRevision;
+     return state;
+    };
+    // На выходе из R3 сохраняется позиция. Попытки, ответы и состояние самой работы сравниваются целиком.
+    assert.deepEqual(withoutScroll(departed), withoutScroll(saved));
+    assert.ok(JSON.parse(departed).lessons[architecture].clarityDraft.stateRevision >=
+     JSON.parse(saved).lessons[architecture].clarityDraft.stateRevision);
+    saved = departed;
    });
   }else{
   await record('Страницы курсов независимы; урок имеет структуру Gold и прямой переход в лабораторную',async()=>{
