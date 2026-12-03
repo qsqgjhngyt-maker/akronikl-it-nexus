@@ -1,16 +1,24 @@
 export const ENGINEERING_PREVIEW_COURSE = 'is-architecture';
-export const ENGINEERING_PREVIEW_MODULES = Object.freeze([
+export const DESIGN_METHODS_PREVIEW_COURSE = 'is-design-methods';
+const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
+  id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
+})));
+export const ENGINEERING_PREVIEW_MODULES = modulesFor(ENGINEERING_PREVIEW_COURSE, [
   ['system-context', 'container-responsibilities', 'adr-evidence'],
   ['architectural-styles', 'component-boundaries', 'structure-verification'],
   ['interface-contracts', 'integration-retries', 'async-notifications'],
   ['data-relationships', 'request-lifecycle', 'atomic-updates'],
   ['quality-attributes', 'trust-boundaries', 'reliability-observability'],
   ['architecture-package', 'traceability-review', 'architecture-defense'],
-].map((slugs, index) => Object.freeze({
-  id:ENGINEERING_PREVIEW_COURSE + '.m' + (index + 1),
-  topics:Object.freeze(slugs.map(slug => ENGINEERING_PREVIEW_COURSE + '.' + slug)),
-})));
+]);
 export const ENGINEERING_PREVIEW_TOPICS = Object.freeze(ENGINEERING_PREVIEW_MODULES.flatMap(module => module.topics));
+const registry = new Map([
+  [ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_MODULES],
+  [DESIGN_METHODS_PREVIEW_COURSE, modulesFor(DESIGN_METHODS_PREVIEW_COURSE,
+    [['domain-stakeholders', 'requirement-clarification', 'acceptance-traceability']])],
+]);
+export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
+export const engineeringPreviewModules = courseId => registry.get(courseId);
 
 export function isEngineeringPreview(location = globalThis.location) {
   return Boolean(location &&
@@ -27,29 +35,28 @@ export function engineeringPreviewHref(params) {
 }
 
 export function isEngineeringPreviewLesson(courseId, lessonId, location = globalThis.location) {
-  return isEngineeringPreview(location) && courseId === ENGINEERING_PREVIEW_COURSE &&
-    ENGINEERING_PREVIEW_TOPICS.includes(lessonId);
+  return isEngineeringPreview(location) && Boolean(registry.get(courseId)?.some(module => module.topics.includes(lessonId)));
 }
 
-let curriculumRequest;
-export function loadEngineeringPreviewCurriculum() {
-  if (!isEngineeringPreview()) return Promise.reject(Error('ENGINEERING_PREVIEW_REQUIRED'));
-  curriculumRequest ??= fetch(new URL('../courses/is-architecture/curriculum.json', import.meta.url),
+const curriculumRequests = new Map();
+export function loadEngineeringPreviewCurriculum(courseId = ENGINEERING_PREVIEW_COURSE) {
+  const modules = registry.get(courseId);
+  if (!isEngineeringPreview() || !modules) return Promise.reject(Error('ENGINEERING_PREVIEW_REQUIRED'));
+  if (!curriculumRequests.has(courseId)) curriculumRequests.set(courseId, fetch(new URL('../courses/' + courseId + '/curriculum.json', import.meta.url),
     { credentials: 'omit', redirect: 'error' })
     .then(response => {
       if (!response.ok) throw Error('ENGINEERING_CURRICULUM_UNAVAILABLE');
       return response.json();
     }).then(curriculum => {
-      if (curriculum.courseId !== ENGINEERING_PREVIEW_COURSE ||
-        curriculum.modules?.length !== ENGINEERING_PREVIEW_MODULES.length ||
-        !ENGINEERING_PREVIEW_MODULES.every(({id, topics}, index) => {
+      if (curriculum.courseId !== courseId || curriculum.modules?.length !== modules.length ||
+        !modules.every(({id, topics}, index) => {
           const module = curriculum.modules[index];
           return module?.id === id && module.topics?.map(topic => topic.id).join('|') === topics.join('|');
         })) throw Error('ENGINEERING_CURRICULUM_INVALID');
       return curriculum;
     }).catch(error => {
-      curriculumRequest = undefined;
+      curriculumRequests.delete(courseId);
       throw error;
-    });
-  return curriculumRequest;
+    }));
+  return curriculumRequests.get(courseId);
 }

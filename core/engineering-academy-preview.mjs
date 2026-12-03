@@ -3,10 +3,9 @@ import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringDocumentPack, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_TOPICS as topics,
+import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 
-const base = new URL('../courses/is-architecture/preview/', import.meta.url);
 const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
   .map(name => new URL('../styles/' + name, import.meta.url).href);
 const styleRequests = new Map();
@@ -18,13 +17,7 @@ const protectTableTokens = value => esc(value).replace(/\b(?:[A-Z]{1,4}-?\d{1,6}
   '<span class="engineering-table-token">$&</span>');
 
 const academyHref = engineeringPreviewHref({view:'academy'});
-const courseHref = (extra = {}) => engineeringPreviewHref({course:courseId, ...extra});
-const lessonHref = (lesson, stage = 'explanation') => courseHref({lesson, stage});
 const closeButton = label => '<form method="dialog"><button class="btn" type="submit">' + label + '</button></form>';
-const diagramURL = id => new URL('diagrams/' + id + '.' +
-  (document.documentElement.dataset.nexusTheme === 'day' ? 'day' : 'night') + '.svg', base).href;
-const diagramImage = ({id, title}, lazy = false) => '<img data-engineering-diagram-image="' + esc(id) +
-  '" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(diagramURL(id)) + '" alt="' + esc(title) + '">';
 
 function loadStyles() {
   return Promise.all(styles.map(href => {
@@ -44,7 +37,7 @@ function loadStyles() {
   }));
 }
 
-function renderer(edition, lessonTitle, t, diagrams) {
+function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lessonHref, diagramImage}) {
   const inline = (tokens, format = esc) => tokens.map(token => {
     const value = format(token.text);
     if (token.kind === 'code') return '<code>' + value + '</code>';
@@ -97,14 +90,15 @@ function renderer(edition, lessonTitle, t, diagrams) {
   return blocks;
 }
 
-async function load(relative, signal) {
-  const response = await fetch(new URL(relative, base), {credentials:'omit', redirect:'error', signal});
+async function load(url, signal) {
+  const response = await fetch(url, {credentials:'omit', redirect:'error', signal});
   if (!response.ok) throw Error('ENGINEERING_PREVIEW_UNAVAILABLE');
   return response.json();
 }
 
-function draftStorageKey(asset, locale) {
-  return 'nexus:engineering-preview:lab:v1:' + asset + ':' + locale;
+function draftStorageKey(courseId, asset, locale) {
+  const scope = courseId === ENGINEERING_PREVIEW_COURSE ? '' : courseId + ':';
+  return 'nexus:engineering-preview:' + scope + 'lab:v1:' + asset + ':' + locale;
 }
 
 function downloadText(text, filename, type = 'text/plain;charset=utf-8') {
@@ -114,13 +108,25 @@ function downloadText(text, filename, type = 'text/plain;charset=utf-8') {
 }
 
 export async function mountEngineeringPreview(root, {route, locale, isCurrent, openAssistant, onLesson}) {
+  const courseId = route.get('course');
+  const topics = engineeringPreviewModules(courseId).flatMap(module => module.topics);
+  const architecture = courseId === ENGINEERING_PREVIEW_COURSE;
+  const base = new URL('../courses/' + courseId + '/preview/', import.meta.url);
+  const courseHref = (extra = {}) => engineeringPreviewHref({course:courseId, ...extra});
+  const lessonHref = (lesson, stage = 'explanation') => courseHref({lesson, stage});
+  const diagramURL = id => new URL('diagrams/' + id + '.' +
+    (document.documentElement.dataset.nexusTheme === 'day' ? 'day' : 'night') + '.svg', base).href;
+  const diagramImage = ({id, title}, lazy = false) => '<img data-engineering-diagram-image="' + esc(id) +
+    '" decoding="async"' + (lazy ? ' loading="lazy"' : '') + ' src="' + esc(diagramURL(id)) + '" alt="' + esc(title) + '">';
   const en = locale === 'en';
   locale = en ? 'en' : 'ru';
   const t = (ru, english) => en ? english : ru;
-  const name = t('Архитектура информационных систем', 'Information systems architecture');
+  const name = architecture ? t('Архитектура информационных систем', 'Information systems architecture') :
+    t('Методы и средства проектирования информационных систем и технологий', 'Information Systems Design Methods and Tools');
   const errorMessage = t('Материал не удалось открыть. Обновите страницу и попробуйте снова.', 'This material could not be opened. Refresh and try again.');
   const controller = new AbortController();
   const {signal} = controller;
+  const loadMaterial = relative => load(new URL(relative, base), signal);
   const pendingDrafts = new Map();
   const dialogs = new Set();
   let dialogCount = 0;
@@ -181,7 +187,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   };
 
   try {
-    const [{modules}] = await Promise.all([loadEngineeringPreviewCurriculum(), loadStyles()]);
+    const [{modules}] = await Promise.all([loadEngineeringPreviewCurriculum(courseId), loadStyles()]);
     const flattened = modules.flatMap(module => module.topics);
     const module = modules.find(item => item.topics.some(topic => topic.id === heading));
     const previewNotice = t('Локальный просмотр курса. Черновики лабораторных хранятся в этом браузере.', 'Local course preview. Lab drafts are stored in this browser.');
@@ -189,25 +195,29 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (!isCurrent()) return result;
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
-      const section = ['practice','final','documents'].includes(route.get('tab')) ? route.get('tab') : 'outline';
+      const sections = architecture ? ['practice','final','documents'] : ['practice','documents'];
+      const section = sections.includes(route.get('tab')) ? route.get('tab') : 'outline';
       const moduleHref = id => courseHref({module:id});
       const mapped = modules.map(item => ({
         id:item.id, title:item.title[locale], description:item.goals[locale].join(' '), criterion:item.completion[locale],
         topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(topic.id)})),
       }));
-      const labels = en ? ['lessons','modules','labs','capstone'] : ['тем','модулей','лабораторных','итоговая работа'];
+      const labels = en ? ['lessons','modules','labs','capstone'] :
+        (architecture ? ['тем','модулей','лабораторных','итоговая работа'] : ['темы','модуль','лабораторная']);
+      const labs = architecture ? modules.slice(0,-1) : modules;
+      const counts = [topics.length, modules.length, labs.length];
+      if (architecture) counts.push(1);
       const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:t('ИС','IS'), description:previewNotice, includeStyles:false,
-        academyHref, facts:[topics.length, modules.length, modules.length - 1, 1].map((count, item) => [count, labels[item]])});
+        academyHref, facts:counts.map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
         {href:courseHref({tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
-        {href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'},
+        ...architecture ? [{href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'}] : [],
         {href:courseHref({tab:'documents'}),title:documentTitle,active:section==='documents'},
       ]);
       const navigation = courseNavigationMarkup({locale, selectedModule:selected, overviewHref:courseHref(), moduleHref, includeStyles:false,
         modules:mapped});
-      const last = modules.at(-1);
-      const work = section==='final' ? [last] : modules.slice(0,-1);
+      const work = section==='final' ? [modules.at(-1)] : labs;
       const workMarkup = '<div class="engineering-work-grid">' + work.map(item => {
         const assignment = item.topics.at(-1);
         return '<section class="engineering-material"><h2>' + esc(item.title[locale]) +
@@ -220,7 +230,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       let sectionContent = workMarkup;
       if (section === 'outline') sectionContent = (selected ? '' : courseContinueMarkup({locale,title:first.title,href:first.href,visited:false})) + navigation;
       if (section === 'documents') {
-        const documentIndex = await load('documents/index.json', signal);
+        const documentIndex = await loadMaterial('documents/index.json');
         if (!isCurrent()) return result;
         if (documentIndex.schemaVersion !== 1 || !Array.isArray(documentIndex.files)) throw Error('ENGINEERING_DOCUMENT_INDEX_INVALID');
         const files = new Set(documentIndex.files.map(record => record.file).filter(isDocument));
@@ -235,7 +245,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         prepare.disabled = true;
         try {
           const {prepareEngineeringOfflinePack} = await import('../pwa/engineering-offline-pack.mjs');
-          await prepareEngineeringOfflinePack({signal, onProgress:(done,total) => showError(
+          await prepareEngineeringOfflinePack({courseId, signal, onProgress:(done,total) => showError(
             t('Подготовлено файлов ', 'Files prepared ') + done + '/' + total)});
           if (isCurrent()) showError(t('Курс подготовлен. Эту страницу можно снова открыть без сети.',
             'The course is prepared. You can reopen this page without a connection.'));
@@ -248,13 +258,13 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
 
     const topic = flattened[index];
     const edition = heading.split('.').at(-1) + '.' + locale;
-    const material = await load('lessons/' + edition + '.json', signal);
+    const material = await loadMaterial('lessons/' + edition + '.json');
     if (!isCurrent()) return result;
     if (material.schemaVersion !== 1 || material.courseId !== courseId || material.lessonId !== heading ||
       material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage]) ||
       !material.stages[stage].length) throw Error('ENGINEERING_PREVIEW_INVALID');
     const diagrams = new Map();
-    const content = renderer(edition, material.title, t, diagrams);
+    const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
     const topicLink = (position, prefix, css) => link(lessonHref(flattened[position].id), prefix + flattened[position].title[locale], css);
     const neighbours = '<nav class="academy-lesson-neighbours" aria-label="' + t('Соседние темы', 'Adjacent lessons') + '">' +
@@ -345,13 +355,13 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
             filename.endsWith('.json') ? 'application/json;charset=utf-8' : undefined);
           return;
         }
-        const doc = await load('artifacts/' + asset + '.' + locale + '.json', signal);
+        const doc = await loadMaterial('artifacts/' + asset + '.' + locale + '.json');
         if (!isCurrent() || signal.aborted) return;
         if (doc.schemaVersion !== 1 || doc.id !== asset || doc.locale !== locale || !Array.isArray(doc.blocks)) throw Error('ENGINEERING_PREVIEW_INVALID');
         const editable = asset.endsWith('template');
         const docs = engineeringDocumentLinks(courseId + '.' + (asset.match(/^m[2-6]/)?.[0] ?? 'm1'), locale, base, t);
         const documents = editable ? docs.starter : asset.endsWith('example') ? docs.example : '';
-        const key = draftStorageKey(asset,locale);
+        const key = draftStorageKey(courseId,asset,locale);
         let previous;
         if (editable) {
           if (typeof doc.markdown !== 'string') throw Error('ENGINEERING_PREVIEW_INVALID');
@@ -388,7 +398,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         retry.onclick = save;
         opened.querySelector('[data-engineering-download]').onclick = () => {
           const suffix = asset === 'template' ? '' : '-' + asset.split('-')[0];
-          downloadText(field.value, 'architecture-lab' + suffix + '.' + locale + '.md');
+          downloadText(field.value, (architecture ? 'architecture-lab' : 'requirements-lab') + suffix + '.' + locale + '.md');
           if (pendingDrafts.delete(key)) {
             retry.hidden = true;
             showError('');

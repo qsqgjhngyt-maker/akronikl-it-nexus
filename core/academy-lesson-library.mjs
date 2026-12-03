@@ -1,4 +1,4 @@
-import {ENGINEERING_PREVIEW_COURSE,isEngineeringPreview,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSES,isEngineeringPreview,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 
 const catalogs = new Map();
 const outlines = new Map();
@@ -9,6 +9,10 @@ const courseNames = {
   python:['Программирование на Python','Python programming'],
   onec:['Программирование 1С','1C programming'],
   '1c-enterprise':['Прикладная 1С','Applied 1C'],
+};
+const previewNames = {
+  'is-architecture':['Архитектура информационных систем','Information systems architecture'],
+  'is-design-methods':['Методы и средства проектирования информационных систем и технологий','Information Systems Design Methods and Tools'],
 };
 const categories = {
   book:['Книги и учебники','Books and textbooks'],
@@ -24,7 +28,7 @@ const available = source => source && !['unavailable','restricted'].includes(sou
 
 function loadCatalog(courseId) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(courseId)) return Promise.reject(Error('Invalid course'));
-  if (courseId === ENGINEERING_PREVIEW_COURSE && !isEngineeringPreview()) return Promise.reject(Error('Local preview required'));
+  if (ENGINEERING_PREVIEW_COURSES.includes(courseId) && !isEngineeringPreview()) return Promise.reject(Error('Local preview required'));
   if (!catalogs.has(courseId)) {
     const url = new URL('../courses/academy-library/' + courseId + '.json', import.meta.url);
     catalogs.set(courseId, fetch(url, {credentials:'omit'}).then(response => {
@@ -42,7 +46,7 @@ function loadCatalog(courseId) {
 }
 
 function loadOutline(courseId) {
-  if (courseId === ENGINEERING_PREVIEW_COURSE) return loadEngineeringPreviewCurriculum();
+  if (ENGINEERING_PREVIEW_COURSES.includes(courseId)) return loadEngineeringPreviewCurriculum(courseId);
   if (!Object.hasOwn(courseNames,courseId)) return Promise.reject(Error('Invalid course'));
   if (!outlines.has(courseId)) {
     const url = new URL('../courses/' + courseId + '/curriculum.json',import.meta.url);
@@ -123,8 +127,8 @@ export async function checkedAcademyResources({courseId,topicId,kind,locale}) {
 }
 
 function courseFilters(courseId,locale) {
-  const courses = courseId === ENGINEERING_PREVIEW_COURSE
-    ? {[courseId]:['Архитектура информационных систем','Information systems architecture']}
+  const courses = ENGINEERING_PREVIEW_COURSES.includes(courseId)
+    ? {[courseId]:previewNames[courseId]}
     : courseNames;
   const index=locale==='en'?1:0;
   const t=(ru,en)=>index?en:ru;
@@ -167,7 +171,7 @@ function bindCourseLibrary(dialog,result,locale) {
     const search=fields.search.value.trim().toLocaleLowerCase(locale);
     const matches=new Map();
     for(const [topicId,record] of Object.entries(data.topics)){
-      if(fields.course.value===ENGINEERING_PREVIEW_COURSE&&!titles.has(topicId))continue;
+      if(ENGINEERING_PREVIEW_COURSES.includes(fields.course.value)&&!titles.has(topicId))continue;
       if(fields.topic.value&&fields.topic.value!==topicId)continue;
       for(const row of [...record.reading,...record.video]){
         const source=data.sources[row.id];
@@ -261,7 +265,7 @@ export function openAcademyLibrary(root, {kind, courseId, topicId, title, locale
     }).join('');
     const isAdditional=row=>data.sources?.[row.id]?.professional===true;
     const markup=cards(ordered.filter(row=>!isAdditional(row))), extra=cards(ordered.filter(isAdditional));
-    const fallback = courseId === ENGINEERING_PREVIEW_COURSE && kind === 'video' && topic?.videoFallback;
+    const fallback = ENGINEERING_PREVIEW_COURSES.includes(courseId) && kind === 'video' && topic?.videoFallback;
     const alternatives = fallback && !markup && !extra
       ? cards((topic.reading ?? []).filter(row=>fallback.reading.includes(row.id)), 'reading') : '';
     if (alternatives) {

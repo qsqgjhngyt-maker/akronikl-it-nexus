@@ -7,23 +7,28 @@ import { renderC4Er } from './engineering-visual-c4-er.mjs';
 import { editorialDiagram } from './engineering-visual-editorial.mjs';
 import { renderQ1 } from './engineering-visual-q1.mjs';
 import { renderWorkshop, workshopIllustration } from './engineering-workshop-illustration.mjs';
-import { ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_MODULES as modules,
-  ENGINEERING_PREVIEW_TOPICS as topics }
+import { ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules }
   from '../core/engineering-preview-access.mjs';
 
-const root = new URL('../courses/is-architecture/', import.meta.url);
+const args = process.argv.slice(2);
+const courseId = args[0] === '--course' ? args.splice(0, 2)[1] : ENGINEERING_PREVIEW_COURSE;
+const modules = engineeringPreviewModules(courseId);
+assert(modules, 'Unknown engineering preview course: ' + courseId);
+const topics = modules.flatMap(module => module.topics);
+const root = new URL('../courses/' + courseId + '/', import.meta.url);
 const output = new URL('preview/', root);
 const locales = ['ru', 'en'];
 const sha = value => createHash('sha256').update(value).digest('hex');
 const canonicalText = text => text.replace(/\r\n/g, '\n');
-const artifactSets = [
-  ['workshop-case', 'portfolio-template', 'portfolio-example'],
+const starterArtifacts = ['workshop-case', 'portfolio-template', 'portfolio-example'];
+const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
+  starterArtifacts,
   ['workshop-structure-case', 'structure-lab-template', 'structure-lab-example'],
   ['workshop-interface-case', 'interface-lab-template', 'interface-lab-example'],
   ['workshop-state-case', 'data-lab-template', 'data-lab-example'],
   ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
   ['workshop-defense-case', 'defense-lab-template', 'defense-lab-example'],
-];
+] : [starterArtifacts];
 const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
   const prefix = index === 0 ? '' : 'm' + (index + 1) + '-';
   return [
@@ -40,11 +45,10 @@ const artifactSources = new Map(artifacts.flatMap(({ id, stem }) =>
 const artifactFiles = new Set((await readdir(new URL('artifacts/', root), { withFileTypes: true }))
   .filter(entry => entry.isFile() && /^[a-z0-9][a-z0-9.-]*\.(?:mjs|sql|json)$/.test(entry.name))
   .map(entry => 'artifacts/' + entry.name));
-const args = process.argv.slice(2);
 const rendering = args[0] === '--render';
 const checking = args[0] === '--check';
 assert(!args.length || checking && args.length === 1 || rendering && args.length === 4,
-  'Usage: build-engineering-preview.mjs [--check | --render MERMAID_BUNDLE PLAYWRIGHT_MODULE CHROME]');
+  'Usage: build-engineering-preview.mjs [--course COURSE] [--check | --render MERMAID_BUNDLE PLAYWRIGHT_MODULE CHROME]');
 const diagrams = new Map();
 
 function link(text, href, source, locale) {

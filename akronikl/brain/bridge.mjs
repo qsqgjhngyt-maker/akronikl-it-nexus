@@ -79,7 +79,7 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,read
       engineering?import('./engineering-preview.mjs'):import('./learner.mjs'),import('./guidance.mjs'),
     ]);
     same();
-    const graph=engineering?await learner.engineeringPreviewGraph(route.locale).catch(()=>null):
+    const graph=engineering?await learner.engineeringPreviewGraph(route.locale,route.course).catch(()=>null):
       await learner.loadLearnerGraph(route.course,route.locale,{signal}).catch(()=>null);
     same();
     let profile=null;

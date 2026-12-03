@@ -173,9 +173,11 @@ def main(record_path, root, out):
     artifact_dir = root / "artifacts"
     brief = f"{BRIEFS[module_index]}.{locale}.md"
     stem = STEMS[module_index]
+    diagram_template = root / "documentation" / f"diagram-template.{locale}.mmd"
+    diagram = diagram_template.read_bytes() if diagram_template.is_file() else STARTER_DIAGRAMS[module_index].encode()
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
-               "diagram-template.mmd": STARTER_DIAGRAMS[module_index].encode()}
+               "diagram-template.mmd": diagram}
     if module_index == 2:
         starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)

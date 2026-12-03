@@ -8,6 +8,7 @@ import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 import {staticMime} from '../pwa/static-mime.js';
 import {PIPER_PUBLIC_ASSETS} from '../akronikl/experience/piper-assets.js';
 import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
+import {ENGINEERING_PREVIEW_COURSES, DESIGN_METHODS_PREVIEW_COURSE} from '../core/engineering-preview-access.mjs';
 const {build}=createRequire(new URL('../server-access/package.json',import.meta.url))('esbuild');
 const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i+1]:null},source=path.resolve(value('--source')||fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(value('--out')||path.join(source,'dist-ui1a'));
 if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя писать build поверх исходников');
@@ -27,7 +28,7 @@ if(engineeringPreview)config.retainedPublicGenerations=[];
 if(!/^ui1a-[a-z0-9-]+$/.test(config.assetGeneration))throw Error('Неверный generation ID');
 if(!/^[0-9][A-Za-z0-9.+-]{0,79}$/.test(config.version))throw Error('Неверная версия интерфейса');
 const folders=['core','effects','styles','locales','courses','assets','sandbox','project-studio','course-final','sync','collaboration','akronikl','feedback','pwa'];
-const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(f==='courses/is-architecture/documentation'||!engineeringPreview&&f==='courses/is-architecture/preview')continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
+const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||!engineeringPreview&&['courses/is-architecture/preview','courses/'+DESIGN_METHODS_PREVIEW_COURSE,'courses/academy-library/'+DESIGN_METHODS_PREVIEW_COURSE+'.json'].includes(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
 if(!engineeringPreview)try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
 // В новом поколении нужны новый Desktop и прежний Mobile; опубликованные
@@ -133,13 +134,15 @@ if(files.includes('sandbox/python/bootstrap.mjs')){
  offline=offline.replace(directive,directive+" 'sha256-"+frameHash+"'");
 }
 await output('offline.html',Buffer.from(offline),'offline.html: independent public educational shell; local vault unlock required');
-if(engineeringPreview){
- const courseFiles=records.filter(item=>item.file.startsWith(prefix+'courses/is-architecture/')||
-   item.file===prefix+'courses/academy-library/is-architecture.json');
- const coursePack={schemaVersion:1,courseId:'is-architecture',files:courseFiles
+if(engineeringPreview)for(const courseId of ENGINEERING_PREVIEW_COURSES){
+ const courseRoot=prefix+'courses/'+courseId+'/';
+ if(!records.some(item=>item.file===courseRoot+'curriculum.json'))continue;
+ const courseFiles=records.filter(item=>item.file.startsWith(courseRoot)||
+   item.file===prefix+'courses/academy-library/'+courseId+'.json');
+ const coursePack={schemaVersion:1,courseId,files:courseFiles
   .map(({file,bytes,sha256})=>({file:file.slice(prefix.length),bytes,sha256}))
   .sort((left,right)=>left.file.localeCompare(right.file,'en'))};
- await output(prefix+'courses/is-architecture/preview/offline-pack.json',
+ await output(courseRoot+'preview/offline-pack.json',
   Buffer.from(JSON.stringify(coursePack)+'\n'),'Локальная Академия: учебные материалы по запросу');
 }
 const mime=staticMime;
@@ -147,7 +150,7 @@ const mime=staticMime;
 const optional=r=>/^(?:releases\/ui1a-[a-z0-9-]+\/)?intro-media\//.test(r.file);
 const pythonRuntimePack=r=>/^releases\/ui1a-[a-z0-9-]+\/sandbox\/python\/pyodide-[0-9.]+\/[a-z]+(?:-[0-9]+)?\.bin$/.test(r.file);
 const academyOnDemand=r=>/^releases\/ui1a-[a-z0-9-]+\/courses\/(?:academy-library\/[a-z0-9-]+\.json|python\/(?:project-solutions\.json|solutions\/python\.[a-z-]+\.json))$/.test(r.file)||
-  (engineeringPreview&&r.file.startsWith(prefix+'courses/is-architecture/'));
+  (engineeringPreview&&ENGINEERING_PREVIEW_COURSES.some(id=>r.file.startsWith(prefix+'courses/'+id+'/')));
 const optionalAssets=records.filter(optional).map(r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file)})).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
 const recordFor=r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file),...(r.version?{version:r.version}:{})});
 const approved=records.filter(r=>!optional(r)&&!pythonRuntimePack(r)&&!academyOnDemand(r)&&!['index.html','nexus-shell.html','version.json','startup-intro.json'].includes(r.file)).map(recordFor).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);

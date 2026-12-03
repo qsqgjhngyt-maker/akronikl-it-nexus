@@ -1,15 +1,18 @@
 import {textFor} from './i18n.js';
 import {academyCourseCards,courseCardFacts} from './academy-course-cards.js';
-import {ENGINEERING_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview} from './engineering-preview-access.mjs';
+import {engineeringPreviewHref,isEngineeringPreview} from './engineering-preview-access.mjs';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visualIcon,previewModules}){
   if(!academyViewFilter.initialized)Object.assign(academyViewFilter,{category:'all',availability:'available',query:'',initialized:true});
-  const localPreview=Boolean(previewModules?.length&&isEngineeringPreview());
-  const entries=academyCourseCards(catalog).map(card=>localPreview&&card.id===ENGINEERING_PREVIEW_COURSE
+  const localPreview=Boolean(previewModules?.size&&isEngineeringPreview());
+  const entries=academyCourseCards(catalog).map(card=>{
+    const modules=localPreview&&previewModules.get(card.id);
+    return modules?.length
     ? {...card,status:'available-alpha',route:engineeringPreviewHref({course:card.id}),localPreview:true,
-      profile:{name:card.title,topics:previewModules.reduce((count,module)=>count+module.topics.length,0),
-        modules:previewModules.length,outcome:previewModules.at(-1).completion}}
-    : card),en=prefs.uiLocale==='en';
+      profile:{name:card.title,topics:modules.reduce((count,module)=>count+module.topics.length,0),
+        modules:modules.length,outcome:modules.at(-1).completion}}
+    : card;
+  }),en=prefs.uiLocale==='en';
   const allLabel=en?'Full catalog':'Весь каталог',availableLabel=localPreview?(en?'Can be opened':'Можно открыть'):(en?'Available in alpha':'Доступно в альфе');
   const categories=[...new Map(entries.map(item=>[item.category,item.categoryTitle])).entries()];
   const categoryLabel=(id,title)=>id==='software-engineering'?t('visual.academy.softwareEngineering'):textFor(title,prefs.uiLocale);

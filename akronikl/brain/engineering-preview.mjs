@@ -1,5 +1,5 @@
 import {
-  ENGINEERING_PREVIEW_COURSE as courseId, ENGINEERING_PREVIEW_TOPICS as previewTopics,
+  ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules,
   isEngineeringPreview, isEngineeringPreviewLesson, loadEngineeringPreviewCurriculum,
 } from '../../core/engineering-preview-access.mjs';
 
@@ -133,9 +133,11 @@ const sources = {
   },
 };
 const locales = new Set(['ru', 'en']);
-const slugFor = lessonId => lessonId.slice(courseId.length + 1);
-const sourceFor = (slug, locale) => 'courses/' + courseId + '/lessons/' + slug + '.' + locale + '.md';
+const slugFor = lessonId => lessonId.split('.').at(-1);
+const sourceFor = (courseId, slug, locale) => 'courses/' + courseId + '/lessons/' + slug + '.' + locale + '.md';
 const contentRevision = (source, locale) => 'sha256-' + source.sha256[locale];
+const sourceIndex = async courseId => courseId === ENGINEERING_PREVIEW_COURSE ? sources :
+  (await import('./engineering-design-methods.mjs')).default;
 
 function plain(text) {
   return text.replace(/\[([^\]]+)\]\([^)]*\)/gu, '$1').replace(/\*\*|\x60/gu, '').trim();
@@ -145,18 +147,20 @@ function firstSentence(text) {
   return text.match(/^.*?[.!?](?=\s|$)/u)?.[0] ?? text;
 }
 
-export async function engineeringPreviewGraph(locale) {
-  if (!locales.has(locale) || !isEngineeringPreview() ||
-      !previewTopics.every(id => Object.hasOwn(sources, slugFor(id)))) return null;
-  const {modules} = await loadEngineeringPreviewCurriculum();
+export async function engineeringPreviewGraph(locale, courseId = ENGINEERING_PREVIEW_COURSE) {
+  const definition = engineeringPreviewModules(courseId);
+  if (!locales.has(locale) || !isEngineeringPreview() || !definition) return null;
+  const index = await sourceIndex(courseId);
+  if (!definition.every(module => module.topics.every(id => Object.hasOwn(index, slugFor(id))))) return null;
+  const {modules, contentVersion} = await loadEngineeringPreviewCurriculum(courseId);
   if (!isEngineeringPreview()) return null;
   return {
-    courseId, locale, revision: 'is-architecture-local-preview-practice-v1',
+    courseId, locale, revision: courseId === ENGINEERING_PREVIEW_COURSE ? 'is-architecture-local-preview-practice-v1' : contentVersion,
     topics: modules.flatMap(module => module.topics.map(topic => {
       const slug = slugFor(topic.id);
       return {
         id: topic.id, moduleId: module.id, title: topic.title[locale],
-        revision: contentRevision(sources[slug], locale), sourcePath: sourceFor(slug, locale),
+        revision: contentRevision(index[slug], locale), sourcePath: sourceFor(courseId, slug, locale),
         prerequisites: topic.prerequisites,
       };
     })),
@@ -164,12 +168,14 @@ export async function engineeringPreviewGraph(locale) {
 }
 
 export async function loadEngineeringBrainLesson({course, lesson, locale}, {signal} = {}) {
-  if (course !== courseId || !locales.has(locale) || !isEngineeringPreviewLesson(course, lesson)) return null;
+  if (!locales.has(locale) || !isEngineeringPreviewLesson(course, lesson)) return null;
+  const courseId = course;
+  const index = await sourceIndex(courseId);
   const slug = slugFor(lesson);
-  const source = Object.hasOwn(sources, slug) ? sources[slug] : null;
+  const source = Object.hasOwn(index, slug) ? index[slug] : null;
   if (!source) return null;
   signal?.throwIfAborted();
-  const sourcePath = sourceFor(slug, locale);
+  const sourcePath = sourceFor(courseId, slug, locale);
   const response = await fetch(new URL('../../' + sourcePath, import.meta.url), {credentials: 'omit', redirect: 'error', signal});
   if (!response.ok) return null;
   const bytes = await response.arrayBuffer();
@@ -179,7 +185,7 @@ export async function loadEngineeringBrainLesson({course, lesson, locale}, {sign
   if (hex !== source.sha256[locale]) return null;
   const lines = new TextDecoder('utf-8', {fatal: true}).decode(bytes).split(/\r?\n/u);
   const paragraphs = indexes => indexes.map(number => plain(lines[number - 1])).join(' ');
-  const {explain, diagnose, hint, hintStage, transfer, transferStage = 'practice'} = source.lines;
+  const {explain, diagnose, hint, hintStage, transfer, transferStage = 'practice'} = source.lines[locale] ?? source.lines;
   const title = lines[0]?.match(/^# (.+)$/u)?.[1];
   const goal = lines.slice(1, lines.findIndex(line => line.startsWith('## ')))
     .map(line => line.match(/^\*\*(?:Результат|Outcome)\.\*\* (.+)$/u)?.[1])

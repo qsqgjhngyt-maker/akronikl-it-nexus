@@ -15,7 +15,7 @@ import {createLearningResume,continuationNote,recentProjectsMarkup} from '../cor
 import {bindNexusOrbit} from '../effects/nexus-solar-system.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {academyCatalogMarkup,bindAcademyCatalog} from '../core/academy-catalog.js';
-import {ENGINEERING_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSES,engineeringPreviewHref,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
 import {bindLanguageJourneys} from '../core/nexus-language-journey.js';
 import {bindLearningDiscovery,discoveryPageMarkup,focusLearningSection} from '../core/nexus-learning-discovery.js';
@@ -243,7 +243,7 @@ async function render(){
  }
  clarityController?.dispose();clarityController=null;
  const route=new URLSearchParams(location.hash.slice(1));
- if(isEngineeringPreview()&&route.get('course')===ENGINEERING_PREVIEW_COURSE&&route.has('locale')){
+ if(isEngineeringPreview()&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))&&route.has('locale')){
   route.delete('locale');history.replaceState(history.state,'',engineeringPreviewHref(route));
  }
  const renderHash=location.hash,seq=++renderSequence;delete root.dataset.akroniklRoute;assistantBridge.invalidate();
@@ -269,13 +269,14 @@ async function renderCurrent(seq){
  }
  if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){
   const hash=location.hash;
-  const previewModules=preview?await loadEngineeringPreviewCurriculum().then(result=>result.modules,()=>undefined):undefined;
+  const previewModules=preview?new Map((await Promise.all(ENGINEERING_PREVIEW_COURSES.map(id=>
+   loadEngineeringPreviewCurriculum(id).then(result=>[id,result.modules],()=>null)))).filter(Boolean)):undefined;
   if(seq!==renderSequence||hash!==location.hash)return;
   const academyViewFilter={category:'all',availability:'all',query:''};
   root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModules});
   bindAcademyCatalog({prefs,t,academyViewFilter});return;
  }
- if(route.get('course')===ENGINEERING_PREVIEW_COURSE&&preview){
+ if(preview&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))){
   const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
   const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
   if(!active())return;

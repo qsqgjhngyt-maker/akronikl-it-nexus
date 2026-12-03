@@ -4,12 +4,13 @@ import {execFileSync} from 'node:child_process';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules} from '../core/engineering-preview-access.mjs';
 
-const [workArgument, playwrightArgument, chrome, python] = process.argv.slice(2);
-assert(workArgument && playwrightArgument && chrome && python,
-  'Usage: build-engineering-documents.mjs WORK_DIR PLAYWRIGHT_MODULE CHROME PYTHON');
+const [workArgument, playwrightArgument, chrome, python, courseId = ENGINEERING_PREVIEW_COURSE] = process.argv.slice(2);
+assert(workArgument && playwrightArgument && chrome && python && engineeringPreviewModules(courseId),
+  'Usage: build-engineering-documents.mjs WORK_DIR PLAYWRIGHT_MODULE CHROME PYTHON [COURSE]');
 const work = path.resolve(workArgument);
-const root = fileURLToPath(new URL('../courses/is-architecture/', import.meta.url));
+const root = fileURLToPath(new URL('../courses/' + courseId + '/', import.meta.url));
 const out = path.join(root, 'preview', 'documents');
 const parse = async file => JSON.parse(await readFile(file, 'utf8'));
 const hash = content => createHash('sha256').update(content).digest('hex');

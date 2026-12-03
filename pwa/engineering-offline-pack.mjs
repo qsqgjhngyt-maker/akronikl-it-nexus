@@ -1,9 +1,8 @@
 import {createAssetStore} from './durable-store.js';
+import {ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_COURSES} from '../core/engineering-preview-access.mjs';
 
-const manifestURL = new URL('../courses/is-architecture/preview/offline-pack.json', import.meta.url);
-const releaseURL = new URL('../../../', manifestURL);
-const permittedFile = /^courses\/(?:academy-library\/is-architecture\.json|is-architecture\/(?:README\.md|(?:[a-z0-9][a-z0-9.-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:json|md|mjs|sql|svg)))$/;
-const permittedDocument = /^courses\/is-architecture\/preview\/documents\/m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/;
+const permittedFile = /^(?:README\.md|(?:[a-z0-9][a-z0-9.-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:json|md|mjs|sql|svg))$/;
+const permittedDocument = /^preview\/documents\/m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/;
 const verifiedHash = /^[a-f0-9]{64}$/;
 
 async function getBytes(url, signal) {
@@ -12,13 +11,23 @@ async function getBytes(url, signal) {
   return response.arrayBuffer();
 }
 
-export async function prepareEngineeringOfflinePack({signal, onProgress = () => {}} = {}) {
+export async function prepareEngineeringOfflinePack({courseId = ENGINEERING_PREVIEW_COURSE, signal, onProgress = () => {}} = {}) {
   if (!navigator.serviceWorker?.controller) throw Error('ENGINEERING_OFFLINE_CONTROLLER_REQUIRED');
+  if (!ENGINEERING_PREVIEW_COURSES.includes(courseId)) throw Error('ENGINEERING_OFFLINE_MANIFEST_INVALID');
+  const courseRoot = 'courses/' + courseId + '/';
+  const releaseURL = new URL('../', import.meta.url);
+  const manifestURL = new URL(courseRoot + 'preview/offline-pack.json', releaseURL);
+  const allowed = file => {
+    if (file === 'courses/academy-library/' + courseId + '.json') return true;
+    if (typeof file !== 'string' || !file.startsWith(courseRoot)) return false;
+    const relative = file.slice(courseRoot.length);
+    return permittedFile.test(relative) || permittedDocument.test(relative);
+  };
   const bytes = await getBytes(manifestURL, signal);
   const manifest = JSON.parse(new TextDecoder().decode(bytes));
-  if (manifest.schemaVersion !== 1 || manifest.courseId !== 'is-architecture' ||
+  if (manifest.schemaVersion !== 1 || manifest.courseId !== courseId ||
     !Array.isArray(manifest.files) || !manifest.files.length || manifest.files.length > 500 ||
-    !manifest.files.every(item => (permittedFile.test(item.file) || permittedDocument.test(item.file)) && verifiedHash.test(item.sha256) &&
+    !manifest.files.every(item => allowed(item?.file) && verifiedHash.test(item.sha256) &&
       Number.isSafeInteger(item.bytes) && item.bytes > 0)) throw Error('ENGINEERING_OFFLINE_MANIFEST_INVALID');
   const records = manifest.files;
   let complete = 0;
