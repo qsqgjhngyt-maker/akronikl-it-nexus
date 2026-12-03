@@ -1,9 +1,9 @@
 import {courseBackMarkup, courseContinueMarkup, courseHeroMarkup, courseTabsMarkup} from './academy-course-header.mjs';
 import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
-import {escapeMaterial as esc, engineeringDocumentLinks, engineeringDocumentPack, engineeringOpenApiMarkup,
+import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules,
+import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 
 const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
@@ -11,7 +11,6 @@ const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css'
 const styleRequests = new Map();
 const validAsset = id => /^(?:m[2-6]-)?(?:brief|template|example)$/.test(id ?? '');
 const validSource = file => /^artifacts\/[a-z0-9][a-z0-9.-]*\.(?:json|mjs|sql)$/.test(file ?? '');
-const isDocument = file => /^m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/.test(file ?? '');
 const stages = [['explanation', 'Объяснение', 'Explanation'], ['selfcheck', 'Самопроверка', 'Self-check'], ['practice', 'Практика', 'Practice']];
 const protectTableTokens = value => esc(value).replace(/\b(?:[A-Z]{1,4}-?\d{1,6}(?:[–-][A-Z]{1,4}-?\d{1,6})?|(?:ID|PK|FK)(?:\/(?:ID|PK|FK))+)\b/g,
   '<span class="engineering-table-token">$&</span>');
@@ -236,11 +235,11 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         const documentIndex = await loadMaterial('documents/index.json');
         if (!isCurrent()) return result;
         if (documentIndex.schemaVersion !== 1 || !Array.isArray(documentIndex.files)) throw Error('ENGINEERING_DOCUMENT_INDEX_INVALID');
-        const files = new Set(documentIndex.files.map(record => record.file).filter(isDocument));
+        const files = new Set(documentIndex.files.map(record => record.file).filter(isEngineeringDocument));
         sectionContent = '<section data-engineering-document-catalog><h2>' + documentTitle + '</h2><div class="engineering-work-grid">' +
           modules.map((item, number) => '<article class="engineering-material" data-engineering-document-module="' + esc(item.id) + '"><h3>' +
             t('Модуль ', 'Module ') + (number + 1) + ' · ' + esc(item.title[locale]) + '</h3>' +
-            engineeringDocumentPack(engineeringDocumentLinks(item.id, locale, base, t, files), t) + '</article>').join('') + '</div></section>';
+            engineeringModuleDocuments(item.id, locale, base, t, files) + '</article>').join('') + '</div></section>';
       }
       root.innerHTML = layout(hero + tools + tabs + sectionContent);
       const prepare = root.querySelector('[data-engineering-offline]');
@@ -281,8 +280,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       link(courseHref(),t('Вернуться к программе курса →','Return to the course outline →'),'btn primary');
     const stageTitle = stage === 'selfcheck' ? t('Самопроверка', 'Self-check') : stage === 'practice' ?
       material.practiceTitle || (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice')) : '';
-    const labDocuments = stage === 'practice' && material.lab ? '<section class="engineering-lab-documents" data-engineering-document-module="' +
-      esc(module.id) + '"><h3>' + documentTitle + '</h3>' + engineeringDocumentPack(engineeringDocumentLinks(module.id, locale, base, t), t) + '</section>' : '';
+    const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
+      '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
+      engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
       '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
       '<header class="academy-lesson-context engineering-lesson-header"><div><span>' + t('Тема','Lesson') + ' ' + (index + 1) + '/' + topics.length +
@@ -321,16 +321,17 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       if (trigger.hasAttribute('data-engineering-diagram')) {
         const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
         if (!diagram) return;
+        const overviewFirst = module.id === 'is-design-methods.m3';
         const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
           '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
-          '<select id="engineering-diagram-scale"><option value="fit">' + t('Целиком','Fit') + '</option>' +
-          '<option value="detail" selected>' + t('Детали','Detail') + '</option><option value="large">' + t('Крупно','Large') + '</option></select>' +
+          '<select id="engineering-diagram-scale"><option value="fit"' + (overviewFirst ? ' selected' : '') + '>' + t('Целиком','Fit') + '</option>' +
+          '<option value="detail"' + (overviewFirst ? '' : ' selected') + '>' + t('Детали','Detail') + '</option><option value="large">' + t('Крупно','Large') + '</option></select>' +
           '<a class="btn" data-engineering-diagram-svg="' + esc(diagram.id) + '" href="' + esc(diagramURL(diagram.id)) + '" download>' +
           t('Скачать SVG','Download SVG') + '</a>' + (diagram.source ? '<button type="button" class="btn" data-engineering-diagram-source>' +
           (diagram.sourceFormat === 'bpmn' ? t('Скачать исходник BPMN','Download BPMN source') :
             t('Скачать исходник Mermaid','Download Mermaid source')) + '</button>' : '') + '</div>' +
           '<div class="engineering-diagram-scroll" tabindex="0" role="region" aria-label="' +
-          t('Прокручиваемая область схемы','Scrollable diagram area') + '" data-scale="detail">' + diagramImage(diagram) + '</div>', trigger);
+          t('Прокручиваемая область схемы','Scrollable diagram area') + '" data-scale="' + (overviewFirst ? 'fit' : 'detail') + '">' + diagramImage(diagram) + '</div>', trigger);
         opened.classList.add('engineering-diagram-dialog');
         const viewport = opened.querySelector('.engineering-diagram-scroll');
         opened.querySelector('select').onchange = event => {viewport.dataset.scale = event.target.value;};

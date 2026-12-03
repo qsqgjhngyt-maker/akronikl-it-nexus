@@ -1,8 +1,8 @@
 import {createAssetStore} from './durable-store.js';
-import {ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_COURSES} from '../core/engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_COURSES, isEngineeringDocument} from '../core/engineering-preview-access.mjs';
 
 const permittedFile = /^(?:README\.md|(?:[a-z0-9][a-z0-9.-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:json|md|mjs|sql|svg))$/;
-const permittedDocument = /^preview\/documents\/m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/;
+const documentsPrefix = 'preview/documents/';
 const verifiedHash = /^[a-f0-9]{64}$/;
 
 async function getBytes(url, signal) {
@@ -21,7 +21,8 @@ export async function prepareEngineeringOfflinePack({courseId = ENGINEERING_PREV
     if (file === 'courses/academy-library/' + courseId + '.json') return true;
     if (typeof file !== 'string' || !file.startsWith(courseRoot)) return false;
     const relative = file.slice(courseRoot.length);
-    return permittedFile.test(relative) || permittedDocument.test(relative);
+    return permittedFile.test(relative) ||
+      (relative.startsWith(documentsPrefix) && isEngineeringDocument(relative.slice(documentsPrefix.length)));
   };
   const bytes = await getBytes(manifestURL, signal);
   const manifest = JSON.parse(new TextDecoder().decode(bytes));

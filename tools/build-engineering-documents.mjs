@@ -84,6 +84,21 @@ await pages.route(/^https?:/, route => route.abort());
 const print = await pages.newPage();
 const raster = await pages.newPage();
 const rendered = new Map();
+const formats = ['template.docx', 'example.docx', 'example.pdf'];
+const archiveFormats = ['starter.zip', 'sources.zip'];
+const matrixNames = ['register', 'traceability', 'acceptance'];
+const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128};
+
+function documentEditions(module, locale) {
+  const id = module.id.split('.').at(-1);
+  const specification = courseId === 'is-design-methods' && id === 'm3';
+  const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats],
+    matrices:specification ? matrixNames : []};
+  return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
+    .concat(main) : [main];
+}
+
+const csvCell = value => '"' + (/^[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"';
 
 async function prepare(document, locale) {
   assert(document.title && document.subtitle && document.pages?.length, 'Missing document fields');
@@ -105,7 +120,7 @@ async function prepare(document, locale) {
         const file = 'preview/diagrams/' + id + '.day.svg';
         const svg = await read(file);
         assert.equal(hash(svg.toString().replace(/\r\n/g, '\n')), diagramIndex[id].day, 'Diagram drift: ' + id);
-        block.heightMm = block.topic === 'data-relationships' ? 134 : 83;
+        block.heightMm = figureHeightMm[block.topic] ?? 83;
         block.dataURI = 'data:image/svg+xml;base64,' + svg.toString('base64');
         if (!rendered.has(id)) {
           const png = path.join(work, id + '.png');
@@ -128,14 +143,19 @@ async function prepare(document, locale) {
 }
 
 try {
-  for (const locale of ['ru', 'en']) for (const module of selected) {
-    const name = module.id.split('.').at(-1) + '.' + locale;
+  for (const locale of ['ru', 'en']) for (const {name, matrices} of selected.flatMap(module => documentEditions(module, locale))) {
     const source = 'documentation/' + name + '.json';
     const canonical = await read(source);
     const raw = JSON.parse(canonical);
     const {template, ...example} = raw;
     const figures = await prepare(example, locale);
     await prepare(template, locale);
+    for (const [index, matrix] of matrices.entries()) {
+      const block = example.pages[index]?.blocks[1];
+      assert(block?.type === 'table', 'Matrix source missing: ' + matrix);
+      const content = [block.headers, ...block.rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+      await writeFile(path.join(out, name + '-' + matrix + '.csv'), '\ufeff' + content + '\r\n');
+    }
     const records = [];
     for (const [kind, document] of [['template', template], ['example', example]]) {
       const stem = name + '-' + kind;
@@ -149,7 +169,7 @@ try {
       records.push({kind, badge, document});
     }
     const record = path.join(work, name + '.json');
-    await writeFile(record, JSON.stringify({locale, name, source, sourceSha256:hash(canonical), figures, records}));
+    await writeFile(record, JSON.stringify({locale, name, source, sourceSha256:hash(canonical), figures, records, matrices}));
     execFileSync(python, [fileURLToPath(new URL('./build-engineering-word.py', import.meta.url)), record, root, out], {stdio:'inherit'});
   }
 } finally {
@@ -157,10 +177,9 @@ try {
 }
 
 const files = [];
-for (const locale of ['ru', 'en']) for (const module of modules) {
-  const edition = module.id.split('.').at(-1) + '.' + locale;
+for (const locale of ['ru', 'en']) for (const {name:edition, formats, matrices} of modules.flatMap(module => documentEditions(module, locale))) {
   const sourceSha256 = hash(await read('documentation/' + edition + '.json'));
-  for (const format of ['template.docx', 'example.docx', 'example.pdf', 'starter.zip', 'sources.zip']) {
+  for (const format of [...formats, ...matrices.map(name => name + '.csv')]) {
     const file = edition + '-' + format;
     const bytes = await readFile(path.join(out, file));
     files.push({file, sourceSha256, bytes:bytes.length, sha256:hash(bytes)});

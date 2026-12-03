@@ -170,27 +170,52 @@ def main(record_path, root, out):
     module_index = int(name[1]) - 1
     for record in meta["records"]:
         build_word(record["document"], record["badge"], locale, out / f"{name}-{record['kind']}.docx")
+    if name.startswith(("m3-tz.", "m3-srs.")):
+        return
+    design_methods = root.name == "is-design-methods"
+    specification_module = design_methods and module_index == 2
     artifact_dir = root / "artifacts"
-    process_module = root.name == "is-design-methods" and module_index == 1
-    brief_stem = "workshop-process-case" if process_module else BRIEFS[module_index]
+    process_module = design_methods and module_index == 1
+    brief_stem, stem, diagram_stem = {
+        1: ("workshop-process-case", "process-lab", "m2-diagram-template"),
+        2: ("workshop-specification-case", "specification-lab", "m3-diagram-template"),
+    }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
+        BRIEFS[module_index], STEMS[module_index], "diagram-template"
+    )
     brief = f"{brief_stem}.{locale}.md"
-    stem = "process-lab" if process_module else STEMS[module_index]
-    diagram_stem = "m2-diagram-template" if process_module else "diagram-template"
     diagram_template = root / "documentation" / f"{diagram_stem}.{locale}.mmd"
     diagram = diagram_template.read_bytes() if diagram_template.is_file() else STARTER_DIAGRAMS[module_index].encode()
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
                "diagram-template.mmd": diagram}
-    if module_index == 2:
+    if specification_module:
+        template_file = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template_file}"] = starter.pop(template_file)
+        for case_stem in ("workshop-case", "workshop-process-case"):
+            file = f"{case_stem}.{locale}.md"
+            starter[file] = (root / file).read_bytes()
+        for part in ("tz", "srs"):
+            file = f"m3-{part}.{locale}-template.docx"
+            starter[f"templates/{file}"] = (out / file).read_bytes()
+    elif module_index == 2:
         starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
     canonical = Path(meta["source"])
     sources[canonical.name] = (root / canonical).read_bytes()
-    sources[f"{stem}-example.{locale}.md"] = (artifact_dir / f"{stem}-example.{locale}.md").read_bytes()
-    for file in CONTRACTS[module_index]:
-        sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
+    example = f"{stem}-example.{locale}.md"
+    sources[f"artifacts/{example}" if specification_module else example] = (artifact_dir / example).read_bytes()
+    if specification_module:
+        for part in ("tz", "srs"):
+            file = f"m3-{part}.{locale}.json"
+            sources[f"documentation/{file}"] = (root / "documentation" / file).read_bytes()
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}.csv"
+            sources[f"tables/{file}"] = (out / file).read_bytes()
+    else:
+        for file in CONTRACTS[module_index]:
+            sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
     if process_module:
         diagrams = root / "documentation" / "bpmn"
         for diagram in sorted(diagrams.glob(f"*.{locale}.bpmn")):

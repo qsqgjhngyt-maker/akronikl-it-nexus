@@ -13,7 +13,9 @@ export function engineeringTableMarkup(headers, rows, t) {
 }
 
 export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles) {
-  const prefix = moduleId.split('.').at(-1) + '.' + locale + '-';
+  const edition = moduleId.split('.').at(-1);
+  const prefix = edition + '.' + locale + '-';
+  const archives = /^m[1-6]$/.test(edition);
   const link = (format, label, view = false) => {
     const file = prefix + format;
     if (indexedFiles && !indexedFiles.has(file)) return '';
@@ -24,12 +26,38 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   const actions = links => '<div class="engineering-lesson-actions engineering-document-actions">' + links + '</div>';
   return {
     starter: actions(link('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
-      link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs'))),
+      (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '')),
     example: actions(link('example.pdf', t('Просмотреть PDF', 'View PDF'), true) +
       link('example.pdf', t('Скачать PDF', 'Download PDF')) +
       link('example.docx', t('Скачать эталон Word', 'Download Word example')) +
-      link('sources.zip', t('Скачать инженерные исходники', 'Download engineering sources'))),
+      (archives ? link('sources.zip', t('Скачать инженерные исходники', 'Download engineering sources')) : '')),
   };
+}
+
+export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
+  const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId !== 'is-design-methods.m3') return engineeringDocumentPack(links, t);
+  const sections = [
+    ['technical-assignment', 'm3-tz', t('Техническое задание', 'Technical assignment')],
+    ['requirements-specification', 'm3-srs', t('Спецификация требований (SRS)', 'Requirements specification (SRS)')],
+  ];
+  const packs = sections.filter(([id]) => !topic || topic === id).map(([, edition, title]) =>
+    '<section><h4>' + title + '</h4>' +
+    engineeringDocumentPack(engineeringDocumentLinks(edition, locale, base, t, indexedFiles), t) + '</section>').join('');
+  if (topic && topic !== 'quality-acceptance') return packs;
+  const matrices = [
+    ['register', t('Реестр требований', 'Requirements register')],
+    ['traceability', t('Матрица трассировки', 'Traceability matrix')],
+    ['acceptance', t('Матрица приёмки', 'Acceptance matrix')],
+  ].map(([kind, title]) => {
+    const file = 'm3.' + locale + '-' + kind + '.csv';
+    if (indexedFiles && !indexedFiles.has(file)) return '';
+    return '<a class="btn" data-engineering-document="' + kind + '.csv" data-engineering-document-action="download" href="' +
+      esc(new URL('documents/' + file, base).href) + '" download>' + title + ' (CSV)</a>';
+  }).join('');
+  return packs + '<section><h4>' + t('Реестры, матрицы и согласование', 'Registers, matrices and approval') + '</h4>' +
+    engineeringDocumentPack({...links, example:links.example +
+      '<div class="engineering-lesson-actions engineering-document-actions">' + matrices + '</div>'}, t) + '</section>';
 }
 
 export function engineeringDocumentPack(links, t) {

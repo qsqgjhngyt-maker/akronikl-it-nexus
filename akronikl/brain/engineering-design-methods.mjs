@@ -49,4 +49,32 @@ export default {
     },
     lines: {explain:[9], diagnose:[38], hint:102, hintStage:'practice', transfer:[120]},
   },
+  'technical-assignment': {
+    sha256: {
+      ru: '3de9e9e053467a64045fbde743201aa103efa8519e9996b647b38c3424ae4c36',
+      en: '9bea8f28df95b6326d3648f35358fee0309fc734f01e7a27c8d27c9b88f50687',
+    },
+    lines: {explain:[9], diagnose:[49], hint:62, hintStage:'selfcheck', transfer:[115]},
+  },
+  'requirements-specification': {
+    sha256: {
+      ru: '51f1bd1ef292736792e8b0a04f66f00ea1bc518937264a0b6c9e0d1f649a8014',
+      en: '029fc5ef1fd4b8fa13c6a66e127b49c849a65f14022880e6389967e745e29a7e',
+    },
+    lines: {explain:[9], diagnose:[44], hint:68, hintStage:'selfcheck', transfer:[121]},
+  },
+  'quality-acceptance': {
+    sha256: {
+      ru: '06bd735497bb15307d6615eb8636a109925343d4998f8bddcc4d67b5345b7f6c',
+      en: 'd5137ae408e17b40df09e6b31fddbb1c5e722c563b5d7a56eaf6aac850ef2187',
+    },
+    lines: {explain:[9], diagnose:[45], hint:100, hintStage:'practice', transfer:[118]},
+  },
+  'requirements-change-control': {
+    sha256: {
+      ru: 'cd47cf1f39183525918ff26313b64f82a4a07fe59e375ad6cf17f3c975860e01',
+      en: 'd2a35d010c6dcdcb00beb224115e34ad4cbb8e1ff0170be3fcb3ba55fd48def3',
+    },
+    lines: {explain:[9], diagnose:[36], hint:91, hintStage:'practice', transfer:[109]},
+  },
 };

@@ -1,5 +1,9 @@
 export const ENGINEERING_PREVIEW_COURSE = 'is-architecture';
 export const DESIGN_METHODS_PREVIEW_COURSE = 'is-design-methods';
+export const isEngineeringDocument = file =>
+  /^m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/.test(file ?? '') ||
+  /^m3-(?:tz|srs)\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf))$/.test(file ?? '') ||
+  /^m3\.(?:ru|en)-(?:register|traceability|acceptance)\.csv$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
 })));
@@ -16,7 +20,8 @@ const registry = new Map([
   [ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_MODULES],
   [DESIGN_METHODS_PREVIEW_COURSE, modulesFor(DESIGN_METHODS_PREVIEW_COURSE,
     [['domain-stakeholders', 'requirement-clarification', 'acceptance-traceability'],
-     ['as-is-workflow', 'to-be-process', 'data-flow-models', 'user-scenarios']])],
+     ['as-is-workflow', 'to-be-process', 'data-flow-models', 'user-scenarios'],
+     ['technical-assignment', 'requirements-specification', 'quality-acceptance', 'requirements-change-control']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
