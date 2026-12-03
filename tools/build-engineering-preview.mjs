@@ -7,6 +7,7 @@ import { renderC4Er } from './engineering-visual-c4-er.mjs';
 import { editorialDiagram } from './engineering-visual-editorial.mjs';
 import { renderQ1 } from './engineering-visual-q1.mjs';
 import { renderWorkshop, workshopIllustration } from './engineering-workshop-illustration.mjs';
+import { designBpmn } from './design-methods-bpmn.mjs';
 import { ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules }
   from '../core/engineering-preview-access.mjs';
 
@@ -28,7 +29,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-state-case', 'data-lab-template', 'data-lab-example'],
   ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
   ['workshop-defense-case', 'defense-lab-template', 'defense-lab-example'],
-] : [starterArtifacts];
+] : [starterArtifacts, ['workshop-process-case', 'process-lab-template', 'process-lab-example']];
 const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
   const prefix = index === 0 ? '' : 'm' + (index + 1) + '-';
   return [
@@ -50,6 +51,7 @@ const checking = args[0] === '--check';
 assert(!args.length || checking && args.length === 1 || rendering && args.length === 4,
   'Usage: build-engineering-preview.mjs [--course COURSE] [--check | --render MERMAID_BUNDLE PLAYWRIGHT_MODULE CHROME]');
 const diagrams = new Map();
+const nativeDiagrams = new Map();
 
 function link(text, href, source, locale) {
   if (href.startsWith('https://')) {
@@ -208,6 +210,20 @@ for (const module of curriculum.modules) for (const topic of module.topics) for 
     diagrams.set(id, { model: JSON.stringify(illustration), moduleId: module.id });
     explanation.splice(3, 0, { ...illustration, id });
   }
+  const native = courseId === 'is-design-methods' && designBpmn(topic.id.split('.').at(-1), locale);
+  if (native) {
+    const id = addDiagram(native.source);
+    nativeDiagrams.set(id, native);
+    explanation.splice(explanation.findIndex(block => block.type === 'diagram') + 1, 0, {
+      type:'diagram', id, title:native.title, description:native.description, source:native.source, sourceFormat:'bpmn',
+    });
+    const nativeFile = new URL('documentation/bpmn/' + id + '.bpmn', root);
+    if (checking) assert.equal(canonicalText(await readFile(nativeFile,'utf8')), native.source + '\n');
+    else {
+      await mkdir(new URL('./',nativeFile), {recursive:true});
+      await writeFile(nativeFile,native.source + '\n');
+    }
+  }
   const selfcheckBlocks = blocks(lines.slice(selfcheck + 1, practice));
   const practiceBlocks = blocks(lines.slice(practice + 1));
   assert(selfcheckBlocks.find(block => block.type === 'list' && block.ordered)?.items.length >= 3 &&
@@ -331,7 +347,7 @@ for (const id of diagrams.keys()) {
 }
 const authored = {};
 for (const [id, { model }] of diagrams) for (const theme of ['day', 'night']) {
-  const svg = renderC4Er(id, theme, model) ?? renderQ1(id, theme, model) ?? renderWorkshop(id, theme, model);
+  const svg = nativeDiagrams.get(id)?.svg(theme) ?? renderC4Er(id, theme, model) ?? renderQ1(id, theme, model) ?? renderWorkshop(id, theme, model);
   if (svg) authored[id + '.' + theme] = svg;
 }
 const rendered = rendering ? await renderDiagrams(args.slice(1), authored) : null;

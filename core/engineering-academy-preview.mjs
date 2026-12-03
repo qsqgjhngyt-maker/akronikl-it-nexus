@@ -77,7 +77,8 @@ function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lesson
         const title = typeof block.title === 'string' && block.title.trim() ? block.title : lessonTitle;
         const description = typeof block.description === 'string' ? block.description : '';
         const source = typeof block.source === 'string' ? block.source : '';
-        const diagram = {id:block.id, title, description, source};
+        const sourceFormat = block.sourceFormat === 'bpmn' ? 'bpmn' : 'mmd';
+        const diagram = {id:block.id, title, description, source, sourceFormat};
         diagrams.set(block.id, diagram);
         return '<figure class="engineering-figure">' + diagramImage(diagram, true) + '<figcaption>' +
           (description ? '<p>' + esc(description) + '</p>' : '') +
@@ -202,11 +203,13 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         id:item.id, title:item.title[locale], description:item.goals[locale].join(' '), criterion:item.completion[locale],
         topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(topic.id)})),
       }));
-      const labels = en ? ['lessons','modules','labs','capstone'] :
-        (architecture ? ['тем','модулей','лабораторных','итоговая работа'] : ['темы','модуль','лабораторная']);
       const labs = architecture ? modules.slice(0,-1) : modules;
       const counts = [topics.length, modules.length, labs.length];
       if (architecture) counts.push(1);
+      const labels = en ? ['lessons','modules','labs','capstone'] : [
+        topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
+        labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
+      ];
       const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:t('ИС','IS'), description:previewNotice, includeStyles:false,
         academyHref, facts:counts.map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
@@ -324,14 +327,16 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
           '<option value="detail" selected>' + t('Детали','Detail') + '</option><option value="large">' + t('Крупно','Large') + '</option></select>' +
           '<a class="btn" data-engineering-diagram-svg="' + esc(diagram.id) + '" href="' + esc(diagramURL(diagram.id)) + '" download>' +
           t('Скачать SVG','Download SVG') + '</a>' + (diagram.source ? '<button type="button" class="btn" data-engineering-diagram-source>' +
-          t('Скачать исходник Mermaid','Download Mermaid source') + '</button>' : '') + '</div>' +
+          (diagram.sourceFormat === 'bpmn' ? t('Скачать исходник BPMN','Download BPMN source') :
+            t('Скачать исходник Mermaid','Download Mermaid source')) + '</button>' : '') + '</div>' +
           '<div class="engineering-diagram-scroll" tabindex="0" role="region" aria-label="' +
           t('Прокручиваемая область схемы','Scrollable diagram area') + '" data-scale="detail">' + diagramImage(diagram) + '</div>', trigger);
         opened.classList.add('engineering-diagram-dialog');
         const viewport = opened.querySelector('.engineering-diagram-scroll');
         opened.querySelector('select').onchange = event => {viewport.dataset.scale = event.target.value;};
         const sourceDownload = opened.querySelector('[data-engineering-diagram-source]');
-        if (sourceDownload) sourceDownload.onclick = () => downloadText(diagram.source, diagram.id + '.mmd');
+        if (sourceDownload) sourceDownload.onclick = () => downloadText(diagram.source, diagram.id + '.' + diagram.sourceFormat,
+          diagram.sourceFormat === 'bpmn' ? 'application/xml;charset=utf-8' : undefined);
         return;
       }
       const asset = trigger.dataset.engineeringAsset;

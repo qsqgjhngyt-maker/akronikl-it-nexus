@@ -1,0 +1,690 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-design-methods",
+  "lessonId": "is-design-methods.user-scenarios",
+  "locale": "en",
+  "title": "User scenarios: main flow, alternatives and exceptions",
+  "sourceSha256": "be39930661f69c0ee81182763d17066be806e9dfe3d4b3c658b7d513a0f10fcd",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Write a Use Case and a User Story for workshop roles. Separate a main flow, a successful alternative and an exception. Trace acceptance criteria to observable outcomes and assemble a project portfolio. Start with the "
+          },
+          {
+            "kind": "link",
+            "text": "two data-flow views",
+            "lesson": "is-design-methods.data-flow-models"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Pick a form that answers your question"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An employee loses the reply after registration. They need to know which number identifies their request. The coordinator has another job. They look for the saved request while the provider has still not accepted the notification."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "Use Case"
+          },
+          {
+            "text": " describes interaction with the software to achieve a goal. Record the actor, preconditions, trigger, main flow, branches and observable end state. One use case usually contains several scenarios. A scenario selects one path with specific inputs and a known state."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "User Story"
+          },
+          {
+            "text": " briefly links an actor, a need and its value. It helps agree why the work matters. To verify it, add criteria with starting conditions and observable results. A story alone establishes no algorithm, API fields or dispatch retry decision."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "ID"
+            }
+          ],
+          [
+            {
+              "text": "Statement"
+            }
+          ],
+          [
+            {
+              "text": "Purpose"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "US-01"
+              }
+            ],
+            [
+              {
+                "text": "As an employee, I want a stable request number so that resubmitting the form can refer to the same record."
+              }
+            ],
+            [
+              {
+                "text": "Clarify the value of a stable number and verify R1 and R2."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "US-02"
+              }
+            ],
+            [
+              {
+                "text": "As a coordinator, I want to find saved requests during a dispatch outage so that I can continue handling repairs."
+              }
+            ],
+            [
+              {
+                "text": "Verify lookup under R1 and the availability of a saved record under R3."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "UC-01"
+              }
+            ],
+            [
+              {
+                "text": "An employee saves a request and receives the registration outcome."
+              }
+            ],
+            [
+              {
+                "text": "Walk through first submission, exact replay and a conflict."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "UC-02"
+              }
+            ],
+            [
+              {
+                "text": "A coordinator looks up a saved request by number after refreshing."
+              }
+            ],
+            [
+              {
+                "text": "Verify the same number and equipment independently of delivery acknowledgement."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Walk through the main flow and two branches"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For UC-01, assume the employee is known to the software, the equipment exists, the form contains its code and a description, and the client provides an operation key. The employee submits the form. The software validates it and looks up the employee and key pair. If the pair is new, the software saves one request and issues its number. Success means the record is saved. Provider acknowledgement belongs to dispatch and is established separately."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "user-scenarios.en",
+        "source": "flowchart TD\n    accTitle: Three outcomes of UC-01 after input validation\n    accDescr: For a new employee and key pair, a request is saved and numbered. For a known pair, the same fields return the same number. Changed fields yield a conflict and preserve the original record.\n    A[Valid form and key] --> B{Pair already exists?}\n    B -->|No| C[Save and issue number]\n    B -->|Yes| D{Do fields match?}\n    D -->|Yes| E[Return the same number]\n    D -->|No| F[Explicit conflict]\n    F --> G[Original record unchanged]",
+        "title": "Three outcomes of UC-01 after input validation",
+        "description": "For a new employee and key pair, a request is saved and numbered. For a known pair, the same fields return the same number. Changed fields yield a conflict and preserve the original record."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An exact replay is a successful alternative. In S2a, "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": " uses the same "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": " with the same code and description. The earlier number returns and the registry does not grow. In S2b the key matches but the employee is "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b"
+          },
+          {
+            "text": ". That operation is independent. Their first submission follows the main flow."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Changed input under the existing pair is an exception. In S3, "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": " submits "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": " using the key already recorded for their original request. The program reports a conflict, and the saved card still refers to "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ". Changing the description has the same effect. “Replay the request” is ambiguous. Put the starting fields, employee and key in the evidence row."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "UC-02 starts in another state. The coordinator has "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and the record already exists. They refresh, enter its number, open the saved card and check the equipment. The observation survives a provider outage. Notification acceptance is recorded separately in the dispatch log. This is why provider rejection does not make a successful registration fail."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Record criteria before running a scenario"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "“Given → when → then” makes a criterion testable. “Given” records actors and existing records, “when” specifies an action, and “then” tells the reviewer what to observe and where. First capture the criterion and prediction. Fill a separate observation field after the run. If the model differs from your prediction, keep both."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "ID"
+            }
+          ],
+          [
+            {
+              "text": "Requirement and scenario"
+            }
+          ],
+          [
+            {
+              "text": "Observable outcome"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "AC-01"
+              }
+            ],
+            [
+              {
+                "text": "R1 · S1 · UC-01 and UC-02"
+              }
+            ],
+            [
+              {
+                "text": "The program saves the request and issues a number. After refreshing, the coordinator reads the same record by that number."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "AC-02"
+              }
+            ],
+            [
+              {
+                "text": "R2 · S2a, S2b, S3 · UC-01"
+              }
+            ],
+            [
+              {
+                "text": "Exact replay returns the earlier number. The second employee's first use of the same key gets a distinct record. Changed input under the same employee and key conflicts."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "AC-03"
+              }
+            ],
+            [
+              {
+                "text": "R3 · S4 · UC-02 and dispatch log"
+              }
+            ],
+            [
+              {
+                "text": "The request stays available during provider unavailability. Dispatch remains pending and changes only after acceptance is acknowledged."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "AC-04"
+              }
+            ],
+            [
+              {
+                "text": "R4 · S5 · provider payload"
+              }
+            ],
+            [
+              {
+                "text": "The observed request field list sent to the provider contains only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": "."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For AC-03, given a readable "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " card, pending dispatch and an explicit report of provider unavailability, when the coordinator refreshes and looks up the card and the dispatcher checks status, then the same card appears while dispatch is "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". In the paper model the reviewer separately supplies evidence of acceptance after recovery and checks for "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". Original recording and later confirmation now have distinct events and evidence."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "When a reply is lost, leave the acceptance outcome unknown and record what else you need to see. The teaching model pauses automatic retries until reconciliation. This differs from an explicit rejection. Keep Q2 open for allowable waiting and the full rule for next actions. “Instantly” and “quickly” still need Q1. The paper run helps prepare a later measurement in an implemented program."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "For UC-01 distinguish first submission, replay of the original fields and a changed description under the same key. For each branch state the visible outcome and record state."
+            }
+          ],
+          [
+            {
+              "text": "A reviewer says “R3 passes because someone read the message”. Formulate the observation that AC-03 and S4 actually require."
+            }
+          ],
+          [
+            {
+              "text": "For US-02 write a “given → when → then” criterion with a request number, provider status and observer. Name one claim that the run cannot support."
+            }
+          ],
+          [
+            {
+              "text": "Trace AC-04. Which model shows the boundary rule and where should the scenario inspect the received fields?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "State the actor's goal. For each possible outcome record an input, an action and an observation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for the comparison"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Check the employee and key pair before comparing fields. When inspecting dispatch, look separately at the request card and the dispatch log."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A new pair saves a request. Exact replay returns the old number without a new record. A changed description for the same pair yields a conflict and leaves the original intact. AC-03 proves that the card stays available and ties status to provider evidence. It does not test a human reading the message. F7 shows the AC-04 boundary rule, while S5 observes the field list in the teaching run."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "process design brief",
+            "asset": "m2-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "editable M2 worksheet",
+            "asset": "m2-template"
+          },
+          {
+            "text": ". In the current workflow an employee requests a repair, the coordinator assigns its number manually, and the dispatcher sends only that number to the provider. For the target workflow use agreed R1–R4, teaching inputs "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": " and six verification rows S1, S2a, S2b, S3, S4, S5."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Model the current and target workflows with actor labels and acknowledgement events. Add DFD context and detail with the F1–F8 balance table. Record UC-01 with its main flow, successful alternative and conflict, UC-02 with lookup during provider unavailability, and two stories. Link every scenario to R1–R4 and AC-01–AC-04. Run the paper or spreadsheet model and record predictions separately from observations."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Ask a classmate to reproduce the branches from your document. The first submission and the second employee's operation have distinct numbers. Exact replay keeps the earlier number, and conflict keeps the original fields. During an outage the card stays readable while dispatch awaits evidence of acceptance. The provider message contains only the request number. The report lists Q1, Q2, the bounds of the paper run and where a later instrumented check would belong."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Begin with the employee action and the state before it. Match the result to one case and find its requirement."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare the F7 field set with S5. For S4 compare the registry and dispatch log before and after acknowledgement is observed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after your own attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "link",
+                "text": "Completed models, scenarios and observations",
+                "asset": "m2-example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In exploratory S6, a reply is lost after possible provider acceptance. Explain which evidence would establish the outcome and which decision about the next action remains open. Transfer the method to a rental service that sends receipts through an outside provider."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the transfer exercise after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "With a lost reply, the workshop observes only that acknowledgement has not arrived. A reliable provider receipt or another agreed source is needed to resolve the outcome. Record uncertainty and keep automatic retries paused until that evidence exists. Verify the rental order and receipt status separately. Agree who can decide to retry delivery."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

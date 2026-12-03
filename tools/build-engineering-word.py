@@ -171,9 +171,12 @@ def main(record_path, root, out):
     for record in meta["records"]:
         build_word(record["document"], record["badge"], locale, out / f"{name}-{record['kind']}.docx")
     artifact_dir = root / "artifacts"
-    brief = f"{BRIEFS[module_index]}.{locale}.md"
-    stem = STEMS[module_index]
-    diagram_template = root / "documentation" / f"diagram-template.{locale}.mmd"
+    process_module = root.name == "is-design-methods" and module_index == 1
+    brief_stem = "workshop-process-case" if process_module else BRIEFS[module_index]
+    brief = f"{brief_stem}.{locale}.md"
+    stem = "process-lab" if process_module else STEMS[module_index]
+    diagram_stem = "m2-diagram-template" if process_module else "diagram-template"
+    diagram_template = root / "documentation" / f"{diagram_stem}.{locale}.mmd"
     diagram = diagram_template.read_bytes() if diagram_template.is_file() else STARTER_DIAGRAMS[module_index].encode()
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
@@ -188,9 +191,13 @@ def main(record_path, root, out):
     sources[f"{stem}-example.{locale}.md"] = (artifact_dir / f"{stem}-example.{locale}.md").read_bytes()
     for file in CONTRACTS[module_index]:
         sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
+    if process_module:
+        diagrams = root / "documentation" / "bpmn"
+        for diagram in sorted(diagrams.glob(f"*.{locale}.bpmn")):
+            sources[f"diagrams/{diagram.name}"] = diagram.read_bytes()
     for diagram in meta["figures"]:
         key = "diagrams/" + diagram["id"]
-        sources[key + ".mmd"] = (diagram["model"].rstrip() + "\n").encode()
+        sources[key + "." + diagram["format"]] = (diagram["model"].rstrip() + "\n").encode()
         sources[key + ".svg"] = (root / diagram["file"]).read_bytes()
     make_zip(out / f"{name}-sources.zip", sources)
 

@@ -1,0 +1,408 @@
+{
+  "title": "Workshop process and scenario models",
+  "subtitle": "Module 2 · Nexus Service Desk · Teaching pack · Revision 1.0",
+  "pages": [
+    {
+      "title": "AS-IS. Working from the paper register",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The staff member tells the coordinator the equipment code A-17 and reports unusual noise. The coordinator enters the request in the paper register, assigns R-101 by hand and tells the staff member that number."
+        },
+        {
+          "type": "figure",
+          "topic": "as-is-workflow",
+          "caption": "BPMN for the current process from receiving a request to recording its dispatch outcome.",
+          "diagram": 2
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Participant",
+            "Step",
+            "Current evidence"
+          ],
+          "rows": [
+            [
+              "Staff member",
+              "Provides code and description",
+              "Original repair request"
+            ],
+            [
+              "Coordinator",
+              "Enters a row and issues a number",
+              "Register row with R-101"
+            ],
+            [
+              "Dispatcher",
+              "Sends the number alone",
+              "Provider response or handwritten outage note"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The paper entry remains when the provider is unavailable. Staff identify replays informally. The case leaves timing for issuing a number or waiting for an acknowledgement open."
+        }
+      ]
+    },
+    {
+      "title": "TO-BE. Save the request and track dispatch separately",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The exercise carries forward R1–R4 from module 1. The number depends on saving the request. Dispatch status reflects the provider acknowledgement."
+        },
+        {
+          "type": "figure",
+          "topic": "to-be-process",
+          "caption": "BPMN for the target process, including registration and dispatch branches.",
+          "diagram": 2
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Condition",
+            "Rule in the model"
+          ],
+          "rows": [
+            [
+              "New request",
+              "Save the row, issue a number and prepare dispatch."
+            ],
+            [
+              "Same employee, key and fields",
+              "Return the earlier number. Another employee has an independent result."
+            ],
+            [
+              "Same pair with changed fields",
+              "Report a conflict and retain the original request."
+            ],
+            [
+              "Known outage or missing reply",
+              "The saved request remains available. Dispatch stays PENDING. Reconcile an uncertain outcome."
+            ],
+            [
+              "Provider confirms acceptance",
+              "Dispatch becomes ACCEPTED. Reading by the recipient requires separate evidence."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Reconciliation after a lost acknowledgement is a separate scenario. Retry timing and policy remain open under Q2."
+        }
+      ]
+    },
+    {
+      "title": "DFD. Flows and stores",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The context includes the employee, coordinator, dispatcher and independent provider. Decomposition preserves eight external flows. The request register and dispatch store show the internal reads and writes."
+        },
+        {
+          "type": "figure",
+          "topic": "data-flow-models",
+          "caption": "Logical DFD detail with request register and dispatch store. The number flows to the provider.",
+          "diagram": 2
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Flow pair",
+            "External party",
+            "Data exchanged"
+          ],
+          "rows": [
+            [
+              "F1, F2",
+              "Employee",
+              "Request fields and key. The reply is a number or conflict."
+            ],
+            [
+              "F3, F4",
+              "Coordinator",
+              "Lookup number. The reply is the saved record."
+            ],
+            [
+              "F5, F6",
+              "Dispatcher",
+              "Status query by number. The reply is dispatch status."
+            ],
+            [
+              "F7, F8",
+              "Provider",
+              "requestNumber. The reply is acknowledgement or explicit refusal."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use the DFD to check the scope of exchanged data. Check order and branching separately against the process model and scenario log."
+        }
+      ]
+    },
+    {
+      "title": "User scenarios and acceptance criteria",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "user-scenarios",
+          "caption": "UC-01 outcomes for a new request, exact replay and conflict."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Scenario",
+            "Role and observable outcome",
+            "Trace"
+          ],
+          "rows": [
+            [
+              "UC-01",
+              "An employee saves a request and receives a stable number. Replay is scoped to that employee, and changed fields cause explicit conflict.",
+              "US-01 · R1, R2"
+            ],
+            [
+              "UC-02",
+              "The coordinator looks up a saved request after refreshing. Dispatch status is observed independently of record availability.",
+              "US-02 · R1, R3"
+            ]
+          ]
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Criterion",
+            "How to verify"
+          ],
+          "rows": [
+            [
+              "AC-01",
+              "The issued number opens the same saved record after refresh. R1 → S1."
+            ],
+            [
+              "AC-02",
+              "Check exact replay, the other employee and conflict separately. R2 → S2a, S2b, S3."
+            ],
+            [
+              "AC-03",
+              "The record opens during the outage. Acknowledgement changes PENDING to ACCEPTED. R3 → S4."
+            ],
+            [
+              "AC-04",
+              "The provider receives only the number from the request fields. R4 → S5."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Demonstration verification log",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The states below come from a paper-model walkthrough. Start with an empty register. Key K-7 is used under both staff-a and staff-b."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Case",
+            "Action",
+            "Expectation",
+            "Model observation"
+          ],
+          "rows": [
+            [
+              "S1",
+              "Save A-17 and open it after refresh.",
+              "The saved request stays available.",
+              "R-101 opens the A-17 record."
+            ],
+            [
+              "S2a",
+              "Replay staff-a with exact fields.",
+              "Return the earlier number.",
+              "R-101 returned. One record."
+            ],
+            [
+              "S2b",
+              "Another employee submits with the same key.",
+              "This employee receives a distinct number.",
+              "R-102 recorded for staff-b."
+            ],
+            [
+              "S3",
+              "Change staff-a from A-17 to A-18 with the same key.",
+              "Conflict, original record retained.",
+              "Conflict recorded. R-101 still shows A-17."
+            ],
+            [
+              "S4",
+              "Simulate an explicit outage and later acknowledgement.",
+              "Record readable. Acceptance follows a reply.",
+              "R-101 found. Dispatch PENDING, then ACCEPTED."
+            ],
+            [
+              "S5",
+              "Inspect the acknowledged message.",
+              "Number is the only request field.",
+              "Sole request field is requestNumber with value R-101."
+            ],
+            [
+              "S6",
+              "Provider accepts the message, but the reply is lost.",
+              "Reconcile the acceptance outcome.",
+              "Service sees PENDING. Acceptance is known in the provider model."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "S6 explores an uncertain outcome. Q1 for time to issue a number and Q2 for waiting and retries remain open. The table records model consistency. Actual delays need a separate measurement."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Process and scenario models · template",
+    "subtitle": "Module 2 · Independent work · Revision 1.0",
+    "pages": [
+      {
+        "title": "Current and target process",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Author and date [enter]. Scope boundary [describe]. Main outcome for the participant [formulate]. Source of the observation [identify]. Conditions of application [specify]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Participant",
+              "Current step",
+              "Evidence"
+            ],
+            "rows": [
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ],
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ],
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ],
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Target-process decision",
+              "Condition",
+              "Outcome and ID"
+            ],
+            "rows": [
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ],
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ],
+              [
+                "[identify]",
+                "[describe]",
+                "[record]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Insert AS-IS and TO-BE or attach the drawings and their source. For the DFD, list incoming and outgoing context flows. Check that decomposition preserves the same external flows. Record any open questions."
+          }
+        ]
+      },
+      {
+        "title": "Scenarios, criteria and observations",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "For UC-01 and UC-02, specify the role, goal, initial state and main steps. Record the user story and acceptance criterion number next to each."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Case",
+              "Requirement, criterion and input",
+              "Expectation",
+              "Observation"
+            ],
+            "rows": [
+              [
+                "S1",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S2a",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S2b",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S3",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S4",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S5",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ],
+              [
+                "S6",
+                "[identify]",
+                "[before run]",
+                "[after run]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the reviewer and the inputs used. Observation needing clarification [record]. Decision, open questions and owner [specify]."
+          }
+        ]
+      }
+    ]
+  }
+}

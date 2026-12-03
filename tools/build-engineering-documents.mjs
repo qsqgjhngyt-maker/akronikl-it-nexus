@@ -6,9 +6,9 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules} from '../core/engineering-preview-access.mjs';
 
-const [workArgument, playwrightArgument, chrome, python, courseId = ENGINEERING_PREVIEW_COURSE] = process.argv.slice(2);
+const [workArgument, playwrightArgument, chrome, python, courseId = ENGINEERING_PREVIEW_COURSE, selectedModule] = process.argv.slice(2);
 assert(workArgument && playwrightArgument && chrome && python && engineeringPreviewModules(courseId),
-  'Usage: build-engineering-documents.mjs WORK_DIR PLAYWRIGHT_MODULE CHROME PYTHON [COURSE]');
+  'Usage: build-engineering-documents.mjs WORK_DIR PLAYWRIGHT_MODULE CHROME PYTHON [COURSE [MODULE]]');
 const work = path.resolve(workArgument);
 const root = fileURLToPath(new URL('../courses/' + courseId + '/', import.meta.url));
 const out = path.join(root, 'preview', 'documents');
@@ -17,6 +17,8 @@ const hash = content => createHash('sha256').update(content).digest('hex');
 const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const read = file => readFile(path.join(root, file));
 const {modules} = await parse(path.join(root, 'curriculum.json'));
+const selected = selectedModule ? modules.filter(module => module.id === courseId + '.' + selectedModule) : modules;
+assert(selected.length, 'Unknown module: ' + selectedModule);
 const diagramIndex = await parse(path.join(root, 'preview', 'diagrams.json'));
 const topics = new Set(modules.flatMap(module => module.topics.map(topic => topic.id.split('.').at(-1))));
 const {chromium} = await import(pathToFileURL(path.resolve(playwrightArgument)));
@@ -118,7 +120,7 @@ async function prepare(document, locale) {
         const diagram = Object.values(lesson.stages).flat().find(item => item.type === 'diagram' && item.id === id);
         assert.equal(typeof diagram?.source, 'string', id);
         assert.equal(hash(diagram.source), diagramIndex[id].sourceSha256, 'Diagram source drift: ' + id);
-        figures.push({id, file, model:diagram.source});
+        figures.push({id, file, model:diagram.source, format:diagram.sourceFormat === 'bpmn' ? 'bpmn' : 'mmd'});
       }
     }
   }
@@ -126,7 +128,7 @@ async function prepare(document, locale) {
 }
 
 try {
-  for (const locale of ['ru', 'en']) for (const module of modules) {
+  for (const locale of ['ru', 'en']) for (const module of selected) {
     const name = module.id.split('.').at(-1) + '.' + locale;
     const source = 'documentation/' + name + '.json';
     const canonical = await read(source);

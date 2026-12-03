@@ -15,7 +15,8 @@ export const ENGINEERING_PREVIEW_TOPICS = Object.freeze(ENGINEERING_PREVIEW_MODU
 const registry = new Map([
   [ENGINEERING_PREVIEW_COURSE, ENGINEERING_PREVIEW_MODULES],
   [DESIGN_METHODS_PREVIEW_COURSE, modulesFor(DESIGN_METHODS_PREVIEW_COURSE,
-    [['domain-stakeholders', 'requirement-clarification', 'acceptance-traceability']])],
+    [['domain-stakeholders', 'requirement-clarification', 'acceptance-traceability'],
+     ['as-is-workflow', 'to-be-process', 'data-flow-models', 'user-scenarios']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
