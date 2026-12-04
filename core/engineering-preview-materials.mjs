@@ -51,6 +51,17 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, t
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === 'se-foundations.m3') {
+    const matrices = [
+      ['traceability', t('Матрица требований и кода', 'Requirements and code matrix')],
+      ['checks', t('Матрица проверок', 'Verification matrix')],
+    ];
+    const blanks = matrices.map(([kind, label]) => [kind, t('Шаблон', 'Template') + ' · ' + label]);
+    return engineeringDocumentPack({
+      starter:links.starter + engineeringMatrixLinks('m3', blanks, locale, base, indexedFiles, true),
+      example:links.example + engineeringMatrixLinks('m3', matrices, locale, base, indexedFiles),
+    }, t);
+  }
   if (moduleId === 'se-foundations.m2') {
     const matrices = [
       ['backlog', t('Бэклог', 'Backlog')],

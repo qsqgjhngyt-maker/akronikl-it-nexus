@@ -158,5 +158,85 @@ export default {
         108
       ]
     }
+  },
+  "srs-to-code": {
+    "sha256": {
+      "ru": "257cd27a5b5f6c277c66b815ed3732cee08acc60e5c77d153818c16d42329fb3",
+      "en": "d306320216ae3a74be8dbc5167874041f8c78e4fdd19d2685032c6d1d58a5689"
+    },
+    "lines": {
+      "explain": [
+        7,
+        13
+      ],
+      "diagnose": [
+        49
+      ],
+      "hint": 95,
+      "hintStage": "practice",
+      "transfer": [
+        115
+      ]
+    }
+  },
+  "file-storage-transactions": {
+    "sha256": {
+      "ru": "111df470231a037ec60c573a7daaf7d1c5d963cb867a107911a8bc5349e93ef2",
+      "en": "96f78f6ef1e11543acd666ca0379e3d9a0d734cc63a591df799d71d834a249af"
+    },
+    "lines": {
+      "explain": [
+        7,
+        13
+      ],
+      "diagnose": [
+        27
+      ],
+      "hint": 107,
+      "hintStage": "practice",
+      "transfer": [
+        127
+      ]
+    }
+  },
+  "replay-and-errors": {
+    "sha256": {
+      "ru": "9251e6f7fe4bcf16d58edbd96f5953d3d0e327e41bc437a44b506f9bdbe09339",
+      "en": "b83691bb3cdd769427c9bdb481548b6ade4a2c4f91e42bb7009e759ea5f73e94"
+    },
+    "lines": {
+      "explain": [
+        11,
+        13
+      ],
+      "diagnose": [
+        37
+      ],
+      "hint": 101,
+      "hintStage": "practice",
+      "transfer": [
+        118
+      ]
+    }
+  },
+  "first-working-increment": {
+    "sha256": {
+      "ru": "5a308d1a30348c857cbc5ae09c4864c799708bc62293a710795a1ca309b86f75",
+      "en": "8055967b6bceda927e6acf0ed4dc2bde65c5e620a8943779c68441629e18d47e"
+    },
+    "lines": {
+      "explain": [
+        5,
+        42
+      ],
+      "diagnose": [
+        44
+      ],
+      "hint": 140,
+      "hintStage": "practice",
+      "transfer": [
+        157
+      ]
+    }
   }
 };

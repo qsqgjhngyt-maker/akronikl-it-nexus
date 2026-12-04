@@ -7,7 +7,7 @@ export const isEngineeringDocument = file =>
   /^m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/.test(file ?? '') ||
   /^m3-(?:tz|srs)\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf))$/.test(file ?? '') ||
   /^m2\.(?:ru|en)-(?:backlog|iteration|risks|traceability|changes)(?:-template)?\.csv$/.test(file ?? '') ||
-  /^m3\.(?:ru|en)-(?:register|traceability|acceptance)\.csv$/.test(file ?? '') ||
+  /^m3\.(?:ru|en)-(?:register|traceability|acceptance|checks|traceability-template|checks-template)\.csv$/.test(file ?? '') ||
   /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '') ||
   /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
@@ -35,7 +35,8 @@ const registry = new Map([
      ['project-assembly', 'project-consistency', 'project-change', 'project-defense']])],
   [FOUNDATIONS_PREVIEW_COURSE, modulesFor(FOUNDATIONS_PREVIEW_COURSE,
     [['engineering-responsibility', 'product-lifecycle', 'development-models', 'choose-development-approach'],
-     ['requirements-decomposition', 'estimates-priorities-risks', 'engineering-iteration', 'change-and-results']])],
+     ['requirements-decomposition', 'estimates-priorities-risks', 'engineering-iteration', 'change-and-results'],
+     ['srs-to-code', 'file-storage-transactions', 'replay-and-errors', 'first-working-increment']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

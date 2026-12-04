@@ -195,6 +195,7 @@ def main(record_path, root, out):
     design_methods = root.name == "is-design-methods"
     foundations = root.name == "se-foundations"
     delivery_module = foundations and module_index == 1
+    implementation_module = foundations and module_index == 2
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
     prototype_module = design_methods and module_index == 4
@@ -208,6 +209,7 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
+        ("workshop-implementation-case", "implementation-lab", "m3-diagram-template") if implementation_module else
         ("workshop-delivery-case", "delivery-lab", "m2-diagram-template") if delivery_module else
         ("workshop-lifecycle-case", "lifecycle-lab", "diagram-template") if foundations else
         (BRIEFS[module_index], STEMS[module_index], "diagram-template")
@@ -238,7 +240,7 @@ def main(record_path, root, out):
     elif modeling_module:
         file = "workshop-flat-model.sql"
         starter[f"sql/{file}"] = (artifact_dir / file).read_bytes()
-    elif module_index == 2:
+    elif module_index == 2 and not implementation_module:
         starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
     if capstone_module:
         variants = f"capstone-variants.{locale}.md"
@@ -266,9 +268,51 @@ def main(record_path, root, out):
         for matrix in meta["matrices"]:
             file = f"{name}-{matrix}-template.csv"
             starter[f"tables/{file}"] = (out / file).read_bytes()
+    if implementation_module:
+        template_file = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template_file}"] = starter.pop(template_file)
+        service = "artifacts/service_desk/"
+        service_files = (
+            "README.md", "__main__.py", "store.py", "examples/valid.json", "tests/test_file_storage.py",
+            "data/workshop-data-model.sql", "data/workshop-data-fixture.sql",
+        )
+        archive_sources = {service + file: (root / (service + file)).read_bytes() for file in service_files}
+        design = root.parent / "is-design-methods"
+        for file in ("workshop-data-model.sql", "workshop-data-fixture.sql"):
+            assert archive_sources[service + "data/" + file] == (design / "artifacts" / file).read_bytes()
+        contract = "artifacts/service-desk-contract.openapi.json"
+        authoritative = root.parent / "is-architecture" / "artifacts" / "workshop-interface.openapi.json"
+        starter[contract] = (root / contract).read_bytes()
+        assert starter[contract] == authoritative.read_bytes()
+        for part in ("tz", "srs"):
+            file = f"m3-{part}.{locale}-example.pdf"
+            starter[f"contracts/{file}"] = (design / "preview" / "documents" / file).read_bytes()
+        for suffix in (".day.svg", ".2.day.svg"):
+            file = f"logical-data-model.{locale}{suffix}"
+            starter[f"contracts/{file}"] = (design / "preview" / "diagrams" / file).read_bytes()
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}-template.csv"
+            starter[f"tables/{file}"] = (out / file).read_bytes()
+        starter.update(archive_sources)
+        full_store = archive_sources[service + "store.py"].decode()
+        start = full_store.index("def register(")
+        end = full_store.index("\n\ndef lookup(", start)
+        scaffold = (root / "documentation" / "m3-register-starter.py").read_text(encoding="utf-8").rstrip()
+        starter[service + "store.py"] = (full_store[:start] + scaffold + full_store[end:]).encode()
+        starter["README.md"] = (
+            "# Учебная заготовка / Teaching starter\n\n"
+            "Откройте условие М3 и заполните register в artifacts/service_desk/store.py. "
+            "Проверки до реализации покажут отсутствие результата регистрации.\n\n"
+            "Read the M3 brief, then implement register in artifacts/service_desk/store.py. "
+            "Some checks fail until registration is implemented.\n\n"
+            "From artifacts: python -B -m unittest discover -s service_desk/tests -v\n"
+        ).encode()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
+    if implementation_module:
+        sources.pop("README.md")
+        sources.update(archive_sources)
     canonical = Path(meta["source"])
     sources[canonical.name] = (root / canonical).read_bytes()
     example = f"{stem}-example.{locale}.md"
@@ -276,7 +320,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -322,7 +366,7 @@ def main(record_path, root, out):
         for extension in ("pptx", "pdf"):
             sources[f"defense/project-defense.{locale}.{extension}"] = (
                 out / f"{name}-defense.{extension}").read_bytes()
-    else:
+    elif not implementation_module:
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
     for matrix in meta["matrices"]:

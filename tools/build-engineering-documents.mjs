@@ -93,7 +93,10 @@ const matrixNames = ['register', 'traceability', 'acceptance'];
 const modelMatrices = ['data-dictionary', 'constraints', 'crud', 'traceability'];
 const prototypeMatrices = ['traceability', 'tool-matrix', 'verification'];
 const capstoneMatrices = ['traceability', 'verification', 'changes'];
-const deliveryMatrixPages = {backlog:1, iteration:3, risks:4, traceability:5, changes:6};
+const foundationsMatrixPages = {
+  m2:{backlog:1, iteration:3, risks:4, traceability:5, changes:6},
+  m3:{traceability:5, checks:6},
+};
 const defenseFormats = ['defense.pptx', 'defense.pdf', 'defense-template.pptx'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
   'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
@@ -105,10 +108,10 @@ function documentEditions(module, locale) {
   const modeling = courseId === 'is-design-methods' && id === 'm4';
   const prototype = courseId === 'is-design-methods' && id === 'm5';
   const capstone = courseId === 'is-design-methods' && id === 'm6';
-  const delivery = courseId === 'se-foundations' && id === 'm2';
+  const matrixPages = courseId === 'se-foundations' ? foundationsMatrixPages[id] : undefined;
   const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats, ...(capstone ? defenseFormats : [])],
-    matrices:delivery ? Object.keys(deliveryMatrixPages) : specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
-    matrixPages:delivery ? deliveryMatrixPages : null,
+    matrices:matrixPages ? Object.keys(matrixPages) : specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
+    matrixPages,
     matrixPageOffset:modeling ? 4 : prototype || capstone ? 6 : 0};
   return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
     .concat(main) : [main];

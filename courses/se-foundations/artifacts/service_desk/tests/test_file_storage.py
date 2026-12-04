@@ -96,6 +96,42 @@ class FileStorageTests(unittest.TestCase):
             connection.execute("DROP TRIGGER reject_dispatch")
         self.assertEqual(self.register(), (0, {"status": "registered", "number": "R-101"}))
 
+    def test_database_constraints_reject_duplicate_key_and_orphan_job(self):
+        self.assertEqual(self.register(), (0, {"status": "registered", "number": "R-101"}))
+        from service_desk.store import connect
+
+        with closing(connect(self.db)) as connection:
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "UNIQUE constraint"):
+                with connection:
+                    connection.execute(
+                        "INSERT INTO request VALUES (?, ?, ?, ?, ?)",
+                        ("R-200", "staff-a", "K-7", "A-18", "Duplicate"),
+                    )
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "FOREIGN KEY constraint"):
+                with connection:
+                    connection.execute("INSERT INTO dispatch_job VALUES ('R-999', 'PENDING', NULL)")
+        self.assertEqual(self.counts(), (1, 1))
+
+    def test_commit_rejected_by_live_reader_rolls_back_both_writes(self):
+        from service_desk.store import connect, register
+
+        trace = []
+        with closing(connect(self.db)) as reader, closing(connect(self.db)) as writer:
+            reader.execute("BEGIN")
+            reader.execute("SELECT count(*) FROM request").fetchone()
+            writer.execute("PRAGMA busy_timeout = 0")
+            writer.set_trace_callback(trace.append)
+            with self.assertRaisesRegex(sqlite3.OperationalError, "locked"):
+                register(writer, "staff-a", "K-7", "A-17", "Temporary write")
+            self.assertFalse(writer.in_transaction)
+            reader.rollback()
+        self.assertTrue(any(statement.startswith("INSERT INTO request") for statement in trace), trace)
+        self.assertTrue(any(statement.startswith("INSERT INTO dispatch_job") for statement in trace), trace)
+        self.assertIn("COMMIT", trace)
+        self.assertIn("ROLLBACK", trace)
+        self.assertEqual(self.counts(), (0, 0))
+        self.assertEqual(self.register(), (0, {"status": "registered", "number": "R-101"}))
+
     def test_simulated_refusal_after_commit_leaves_record_available(self):
         self.register()
         status, result = self.call("observe", "R-101", "REJECTED_BEFORE_ACCEPTANCE")

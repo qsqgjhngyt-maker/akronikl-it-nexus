@@ -1,0 +1,895 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.first-working-increment",
+  "locale": "en",
+  "title": "Assembling and checking a working increment",
+  "sourceSha256": "8055967b6bceda927e6acf0ed4dc2bde65c5e620a8943779c68441629e18d47e",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will complete registration in the Service Desk starter, perform a lookup in a new process, and collect reproducible evidence for requirements R1–R4."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The workshop is ready to check the journey from request input to lookup after closing the program. To accept the increment, demonstrate the usual path, a failed write, and a replay after a lost response. Before starting, name the command that can distinguish a saved request from a number printed on screen."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "From a requirement to evidence"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Find the agreed scope and tasks P02–P07 in the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": ". You need to read JSON, distinguish "
+          },
+          {
+            "kind": "code",
+            "text": "COMMIT"
+          },
+          {
+            "text": " from rollback, and explain why an operation key is scoped to an employee. For the lab, prepare a local terminal, Python 3.10 or later, and its SQLite module at version 3.37 or later. Check the environment with the commands below."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python --version\npython -B -c \"import sqlite3; print(sqlite3.sqlite_version)\"",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A working increment is a small part of the system that can be run and checked end to end. Here the path begins with synthetic JSON and finishes by reading a saved record from a file. Three parts contribute. "
+          },
+          {
+            "kind": "code",
+            "text": "__main__.py"
+          },
+          {
+            "text": " parses input and emits a JSON result. "
+          },
+          {
+            "kind": "code",
+            "text": "store.py"
+          },
+          {
+            "text": " handles registration, lookup and observations. The SQL schema stores related rows, enforces constraints, and defines the "
+          },
+          {
+            "kind": "code",
+            "text": "provider_request"
+          },
+          {
+            "text": " projection at the external boundary."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "first-working-increment.en",
+        "source": "flowchart TD\n    accTitle: Checking registration across two processes\n    accDescr: The first process commits a request and job, then a second process reads the same SQLite file\n    A[\"Process A: register\"] --> B[\"Validate JSON\"]\n    B --> C[\"Transaction: request and job\"]\n    C -->|COMMIT| F[\"SQLite file\"]\n    C -->|failure| E[\"Rollback, number absent\"]\n    F --> D[\"Print number\"]\n    G[\"Process B: find\"] --> F\n    F --> H[\"Original number and fields\"]",
+        "title": "Checking registration across two processes",
+        "description": "The first process commits a request and job, then a second process reads the same SQLite file"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The table maps each requirement to its tasks, module and an observable result. In your report, add the exact test names and identify the manual and automated runs."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Requirement"
+            }
+          ],
+          [
+            {
+              "text": "Tasks"
+            }
+          ],
+          [
+            {
+              "text": "Where to inspect"
+            }
+          ],
+          [
+            {
+              "text": "Evidence to show"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "R1. Register and find"
+              }
+            ],
+            [
+              {
+                "text": "P02, P03, P04"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "register"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "lookup"
+              },
+              {
+                "text": " in "
+              },
+              {
+                "kind": "code",
+                "text": "store.py"
+              }
+            ],
+            [
+              {
+                "text": "Successful write, number and lookup in another process. A second-write or commit failure leaves no partial data and produces no success number"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R2. Replay and conflict"
+              }
+            ],
+            [
+              {
+                "text": "P05, P06"
+              }
+            ],
+            [
+              {
+                "text": "Lookup by employee and key, then exact input comparison"
+              }
+            ],
+            [
+              {
+                "text": "An exact replay returns the same number, changed input is rejected, and a different employee gets another record"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R3. Persistence after dispatch failure"
+              }
+            ],
+            [
+              {
+                "text": "P06"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "record_dispatch_observation"
+              },
+              {
+                "text": " and the observation table"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " returns the original record after a simulated refusal. "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " is recorded separately with the outcome still open"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R4. Minimal projection"
+              }
+            ],
+            [
+              {
+                "text": "P07"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "provider_payload"
+              },
+              {
+                "text": " and the "
+              },
+              {
+                "kind": "code",
+                "text": "provider_request"
+              },
+              {
+                "text": " view"
+              }
+            ],
+            [
+              {
+                "text": "Inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": ", only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " is present. "
+              },
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": " belongs to the local command response wrapper"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check the outcome at each level"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The goal of the check is to observe persisted state. A "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": " result in one run is supported by a lookup in another process. If "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " returns "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": " after "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": ", compare the absolute file paths first. If both processes open the same file, inspect the transaction boundary and whether the commit succeeded."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A negative check is useful when it reproduces a specific violation. In the second-write failure test, the first insert begins and the job insert is interrupted. Inspect both tables after the process exits. A clean test database should have zero rows in each table. Once the failure is removed, retrying should create a complete pair. Keep manual fault injection away from any working database."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The commands use synthetic inputs and perform real operations on a teaching file. "
+          },
+          {
+            "kind": "code",
+            "text": "observe"
+          },
+          {
+            "text": " simulates a known refusal or an unknown dispatch outcome. Its result supports storage and observation rules. External delivery, response times and user permissions require separate verification. Q1 and Q2 and requests CR-01 and CR-02 remain open."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What three pieces of evidence should you show to demonstrate persistence across processes?"
+            }
+          ],
+          [
+            {
+              "text": "Why is a lookup after "
+            },
+            {
+              "kind": "code",
+              "text": "register"
+            },
+            {
+              "text": " more informative than reading the same command result again?"
+            }
+          ],
+          [
+            {
+              "text": "What should a test show if the request insert succeeds and the job insert fails?"
+            }
+          ],
+          [
+            {
+              "text": "A "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": " result has a top-level "
+            },
+            {
+              "kind": "code",
+              "text": "status"
+            },
+            {
+              "text": " and a "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": " object containing "
+            },
+            {
+              "kind": "code",
+              "text": "requestNumber"
+            },
+            {
+              "text": ". Which keys inside that object would demonstrate R4?"
+            }
+          ],
+          [
+            {
+              "text": "A new test returns "
+            },
+            {
+              "kind": "code",
+              "text": "replay"
+            },
+            {
+              "text": " when two employees use "
+            },
+            {
+              "kind": "code",
+              "text": "K-7"
+            },
+            {
+              "text": ". What part of the program should you inspect and what result do you expect?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The number refers to committed data. A separate command reads the same database path. Uniqueness of the employee and key pair and exact comparison of the two fields govern replay."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Separate what the command prints from what the file contains"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each check, record input, exit status, the relevant part of the JSON, and file state after the process exits. For the projection question, inspect the keys inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "A successful registration with a number, the explicit path to the same file, and an independent lookup returning that number and its fields."
+                }
+              ],
+              [
+                {
+                  "text": "The new process reopens the file. A separate lookup distinguishes a committed record from state held by the first process."
+                }
+              ],
+              [
+                {
+                  "text": "An error, no success number, and neither row in a clean test database."
+                }
+              ],
+              [
+                {
+                  "text": "Exactly one key, "
+                },
+                {
+                  "kind": "code",
+                  "text": "requestNumber"
+                },
+                {
+                  "text": ", inside "
+                },
+                {
+                  "kind": "code",
+                  "text": "payload"
+                },
+                {
+                  "text": ". "
+                },
+                {
+                  "kind": "code",
+                  "text": "status"
+                },
+                {
+                  "text": " describes the local command outcome."
+                }
+              ],
+              [
+                {
+                  "text": "Check that lookup and the uniqueness constraint include the employee. The second pair should get a new number."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Implement the first working increment of an information system"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop case",
+            "asset": "m3-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "report worksheet",
+            "asset": "m3-template"
+          },
+          {
+            "text": ". Download the M3 starters and inputs, extract them to a separate teaching folder, and change into "
+          },
+          {
+            "kind": "code",
+            "text": "artifacts"
+          },
+          {
+            "text": ". Use a new "
+          },
+          {
+            "kind": "code",
+            "text": "./workshop.db"
+          },
+          {
+            "text": " file for the manual check. Choose a new path to repeat from an empty database. Tests create their own temporary files."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the checks before editing. In the starter, checks that depend on the unfinished "
+          },
+          {
+            "kind": "code",
+            "text": "register"
+          },
+          {
+            "text": " should fail. Record one such scenario. Repeat it later to see whether your implementation changed the observable result."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m unittest discover -s service_desk/tests -v",
+        "language": "sh"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Complete registration against the agreed schema"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Trace input from "
+            },
+            {
+              "kind": "code",
+              "text": "__main__.py"
+            },
+            {
+              "text": " to "
+            },
+            {
+              "kind": "code",
+              "text": "register"
+            },
+            {
+              "text": " in "
+            },
+            {
+              "kind": "code",
+              "text": "store.py"
+            },
+            {
+              "text": ". Record the JSON fields, where the employee and key come from, and where the number goes."
+            }
+          ],
+          [
+            {
+              "text": "Implement the branches for an existing pair. Compare the equipment and description. An exact match should return the old number. A mismatch should report a conflict and preserve the original data."
+            }
+          ],
+          [
+            {
+              "text": "In the new-request branch, link the request to a "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": " job with a shared number and a single transaction. Return success after the commit completes. Use SQL parameters for input values and retain the schema constraints."
+            }
+          ],
+          [
+            {
+              "text": "Rerun the checks. Diagnose one negative result by tracing its input, cause and file state. Keep your source files and attach the command and actual output."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Run a manual check across separate processes"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Create a synthetic database file. Run the commands from "
+          },
+          {
+            "kind": "code",
+            "text": "artifacts"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m service_desk --db ./workshop.db init",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In PowerShell, pipe the input this way."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -Raw -Encoding UTF8 service_desk/examples/valid.json |\n  python -X utf8 -B -m service_desk --db ./workshop.db register --employee staff-a --key K-7",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In Bash or the Windows command prompt, use input redirection."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -X utf8 -B -m service_desk --db ./workshop.db register --employee staff-a --key K-7 < service_desk/examples/valid.json",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Wait for registration to finish. Use the returned number in the next command. On a new database, the expected first number is "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m service_desk --db ./workshop.db find R-101\npython -B -m service_desk --db ./workshop.db payload R-101\npython -B -m service_desk --db ./workshop.db observe R-101 UNKNOWN\npython -B -m service_desk --db ./workshop.db find R-101",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Repeat registration with the same input and key. Then check conflict using a copy of the input JSON with a changed description. Record each result with its command. Explain what survived restart, which observation remained uncertain, and what crossed the projection boundary."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prepare the evidence"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "Show the manual path from input JSON and a number returned after storage to lookup in a new process."
+            }
+          ],
+          [
+            {
+              "text": "For invalid input, conflict and a failed second write, attach the actual output and check that the data state matches expectations."
+            }
+          ],
+          [
+            {
+              "text": "To model a lost response, show a replay with the same number and no duplicate. Show the independent result for a different employee."
+            }
+          ],
+          [
+            {
+              "text": "Relate simulated dispatch refusal and "
+            },
+            {
+              "kind": "code",
+              "text": "UNKNOWN"
+            },
+            {
+              "text": " to "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": ", a retained request, and one key in the external projection."
+            }
+          ],
+          [
+            {
+              "text": "Connect R1–R4, tasks P02–P07, code changes and observations in your report. Record the test environment and the scope of your evidence."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Follow the number from the row to the result"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the schema and find the identifier shared by a request and its job. Trace where the program looks up the existing pair, where the two new rows appear, and when the command receives a number to print."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Compare two processes using the same path"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "If lookup is empty after successful registration, first compare the database paths. For a second-write error, inspect both tables through the relevant test and check that the result has no number."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the worked solution after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the "
+              },
+              {
+                "kind": "link",
+                "text": "worked report and analysis",
+                "asset": "m3-example"
+              },
+              {
+                "text": " and the M3 engineering sources. Compare your branches, transaction and observations with the worked solution. Record one discrepancy you found. Explain which part of the implementation or check you changed because of it."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Apply the principle to tool booking. An employee gets a booking number after the booking and reservation are both recorded. Design a synthetic input, two related records and a scope for the operation key. Give expected outcomes for a successful write, a reservation failure, an exact replay, and a lookup in a new process. Name the one field you would expose in a projection. Use a separate teaching file or describe a reproducible run that checks both rows."
+          }
+        ]
+      }
+    ]
+  }
+}
