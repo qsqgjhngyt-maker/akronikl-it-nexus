@@ -1,4 +1,62 @@
 import {escapeMaterial as escape} from './engineering-preview-materials.mjs';
+import {TOOLS_PREVIEW_COURSE} from './engineering-preview-access.mjs';
+
+const setupLesson = 'local-workspace-and-versions';
+
+function toolsSetupReadyOffline(locale) {
+  const controller = navigator.serviceWorker?.controller;
+  if (!controller) return Promise.resolve(false);
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const finish = value => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(value);
+    };
+    const timeout = setTimeout(() => finish(false), 3000);
+    channel.port1.onmessage = event => finish(event.data?.ready === true);
+    try {
+      controller.postMessage({type:'nexus-engineering-tools-setup-ready',locale},[channel.port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+export function bindBeginnerToolsLink(root, {locale, signal, isCurrent}) {
+  const link = root.querySelector('[data-engineering-tools-setup]');
+  const status = root.querySelector('[data-engineering-tools-status]');
+  const href = link.getAttribute('href');
+  const explain = (ru, en) => locale === 'en' ? en : ru;
+  let request = 0;
+  async function refresh() {
+    const serial = ++request;
+    const enable = () => {
+      link.setAttribute('href', href);
+      link.removeAttribute('aria-disabled');
+      status.textContent = '';
+    };
+    if (navigator.onLine) {
+      enable();
+      return;
+    }
+    link.removeAttribute('href');
+    link.setAttribute('aria-disabled','true');
+    status.textContent = explain('Проверяем доступность инструкции без сети…', 'Checking whether the setup lesson is available offline…');
+    const ready = await toolsSetupReadyOffline(locale);
+    if (serial !== request || signal.aborted || !isCurrent()) return;
+    if (ready) {
+      enable();
+      return;
+    }
+    status.textContent = explain(
+      'Инструкция по установке ещё не сохранена на этом устройстве. Подключитесь к интернету, чтобы открыть её и подготовить курс инструментов для офлайна.',
+      'The installation lesson is unavailable offline on this device. Go online to open it and prepare Developer tools for offline use.');
+  }
+  addEventListener('online',refresh,{signal});
+  addEventListener('offline',refresh,{signal});
+  void refresh();
+}
 
 export function beginnerGuideMarkup({locale, base, courseHref, lessonHref}) {
   const t = (ru, en) => locale === 'en' ? en : ru;
@@ -17,6 +75,8 @@ export function beginnerGuideMarkup({locale, base, courseHref, lessonHref}) {
   const find = '& $NexusPython -B -m service_desk --db first-run.db find R-101';
   const terminal = 'Terminal → New Terminal';
   const workspace = asset('beginner/vscode-workspace.png');
+  const toolsLesson = location.pathname +
+    courseHref({course:TOOLS_PREVIEW_COURSE,lesson:TOOLS_PREVIEW_COURSE + '.' + setupLesson,stage:'explanation'});
   const firstLesson = lessonHref('se-foundations.engineering-responsibility');
   const goTo = link(firstLesson, t('Начать первый урок →', 'Start the first lesson →'), ' class="btn primary"');
   return `<article class="engineering-beginner" data-engineering-beginner>
@@ -31,6 +91,12 @@ export function beginnerGuideMarkup({locale, base, courseHref, lessonHref}) {
     <p>${t('Для полного Service Desk используйте внешний маршрут. Ниже проверены Windows, PowerShell и локальный Python. Для первого запуска не нужны Git, сервер, пакеты pip или отдельная установка SQLite.',
       'Use the external route for the full Service Desk. The steps below were checked on Windows with PowerShell and local Python. Your first run requires no Git, server, pip packages, or separate SQLite installation.')}</p></header>
   ${step(t('1. Подготовьте редактор и Python', '1. Get an editor and Python'), `
+    <p>${link(toolsLesson,t('Если Python и VS Code ещё не установлены — подготовьте рабочую среду',
+      'If Python and VS Code are missing, prepare your workspace'),
+      ' class="btn" target="_blank" rel="noopener noreferrer" role="link" tabindex="0" data-engineering-tools-setup aria-describedby="engineering-tools-setup-status"')}</p>
+    <p>${t('Инструкция откроется в новой вкладке. Вернитесь сюда после проверки установки.',
+      'The instructions open in a new tab. Return to this tab after checking your installation.')}</p>
+    <p id="engineering-tools-setup-status" data-engineering-tools-status role="status"></p>
     <p>${t('Если программы уже есть, сразу переходите к распаковке. Иначе установите', 'If both are already installed, go straight to extracting the archive. Otherwise get')}
       ${source('https://code.visualstudio.com/Download', 'Visual Studio Code')} ${t('и', 'and')}
       ${source('https://www.python.org/downloads/', 'Python')}.</p>

@@ -60,7 +60,23 @@ self.addEventListener('fetch',event=>{
  if(url.origin===origin)event.respondWith(networkOnly(request));
 });
 self.addEventListener('message',event=>{
- const port=event.ports?.[0];if(!port||!['nexus-pwa-status','nexus-runtime-prepare','nexus-python-runtime-ready'].includes(event.data?.type))return;
+ const port=event.ports?.[0];if(!port)return;
+ if(event.data?.type==='nexus-engineering-tools-setup-ready'){
+  const locale=event.data.locale;
+  if(!config.generation.startsWith('ui1a-engineering-preview-')||
+     !['127.0.0.1','localhost','[::1]'].includes(self.location.hostname)||!['ru','en'].includes(locale)){
+   port.postMessage({ready:false});return;
+  }
+  const coursePath=base+'releases/'+config.generation+'/courses/se-tools/';
+  const urls=[coursePath+'curriculum.json',coursePath+'preview/lessons/local-workspace-and-versions.'+locale+'.json'];
+  const required=records.filter(record=>urls.includes(record.url));
+  event.waitUntil((async()=>{
+   const ready=required.length===urls.length&&await store.runtimeReady(required).catch(()=>false);
+   port.postMessage({ready});
+  })());
+  return;
+ }
+ if(!['nexus-pwa-status','nexus-runtime-prepare','nexus-python-runtime-ready'].includes(event.data?.type))return;
  event.waitUntil((async()=>{
   try{
    if(event.data.type==='nexus-python-runtime-ready'){

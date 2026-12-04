@@ -268,10 +268,11 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         sectionContent = (selected ? '' : start) + navigation;
       }
       if (section === 'prepare') {
-        const {beginnerGuideMarkup} = await import('./engineering-beginner-guide.mjs');
+        const {beginnerGuideMarkup,bindBeginnerToolsLink} = await import('./engineering-beginner-guide.mjs');
         if (!isCurrent()) return result;
         root.innerHTML = layout(courseBackMarkup(locale,courseHref()) + tabs +
           beginnerGuideMarkup({locale,base,courseHref,lessonHref}));
+        bindBeginnerToolsLink(root,{locale,signal,isCurrent});
         return result;
       }
       if (section === 'documents') {
