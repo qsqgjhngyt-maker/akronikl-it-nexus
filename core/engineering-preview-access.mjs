@@ -13,6 +13,7 @@ export const isEngineeringDocument = file =>
   /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '') ||
   /^m5\.(?:ru|en)-(?:plan|acceptance|releases|compatibility|incident|limits|checks)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
+  /^m6\.(?:ru|en)-(?:plan|traceability|verification|defects|changes|variants|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-defense(?:-template\.pptx|\.pptx|\.pdf)$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
@@ -40,7 +41,8 @@ const registry = new Map([
      ['requirements-decomposition', 'estimates-priorities-risks', 'engineering-iteration', 'change-and-results'],
      ['srs-to-code', 'file-storage-transactions', 'replay-and-errors', 'first-working-increment'],
      ['quality-code-review', 'testing-strategy', 'defects-diagnosis-regression', 'technical-debt-readiness'],
-     ['release-preparation', 'deployment-and-update', 'operations-and-diagnosis', 'recovery-and-rollback']])],
+     ['release-preparation', 'deployment-and-update', 'operations-and-diagnosis', 'recovery-and-rollback'],
+     ['capstone-planning', 'capstone-implementation', 'capstone-quality-release', 'capstone-defense']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

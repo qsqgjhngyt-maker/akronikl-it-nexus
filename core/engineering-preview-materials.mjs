@@ -20,6 +20,7 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   const edition = moduleId.split('.').at(-1);
   const prefix = edition + '.' + locale + '-';
   const archives = /^m[1-6]$/.test(edition);
+  const defense = ['is-design-methods.m6', 'se-foundations.m6'].includes(moduleId);
   const link = (format, label, view = false) => {
     const file = prefix + format;
     if (indexedFiles && !indexedFiles.has(file)) return '';
@@ -31,12 +32,12 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   return {
     starter: actions(link('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
       (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '') +
-      (moduleId === 'is-design-methods.m6' ? link('defense-template.pptx', t('Скачать шаблон защиты (PPTX)', 'Download defense template (PPTX)')) : '')),
+      (defense ? link('defense-template.pptx', t('Скачать шаблон защиты (PPTX)', 'Download defense template (PPTX)')) : '')),
     example: actions(link('example.pdf', t('Просмотреть PDF', 'View PDF'), true) +
       link('example.pdf', t('Скачать PDF', 'Download PDF')) +
       link('example.docx', t('Скачать эталон Word', 'Download Word example')) +
       (archives ? link('sources.zip', t('Скачать инженерные исходники', 'Download engineering sources')) : '') +
-      (moduleId === 'is-design-methods.m6' ? link('defense.pptx', t('Скачать пример защиты (PPTX)', 'Download defense example (PPTX)')) +
+      (defense ? link('defense.pptx', t('Скачать пример защиты (PPTX)', 'Download defense example (PPTX)')) +
         link('defense.pdf', t('Посмотреть пример защиты (PDF)', 'View defense example (PDF)'), true) : '')),
   };
 }
@@ -83,6 +84,15 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
       ['incident', t('Отчёт об инциденте', 'Incident report')],
       ['limits', t('Известные ограничения', 'Known limitations')],
       ['checks', t('Протокол проверок', 'Verification record')],
+    ],
+    m6:[
+      ['plan', t('План проекта', 'Project plan')],
+      ['traceability', t('Матрица трассировки', 'Traceability matrix')],
+      ['verification', t('Протокол проверок', 'Verification record')],
+      ['defects', t('Реестр дефектов', 'Defect register')],
+      ['changes', t('Журнал изменений', 'Change log')],
+      ['variants', t('Варианты проекта', 'Project variants')],
+      ['acceptance', t('Критерии защиты', 'Defense criteria')],
     ],
   };
   const [courseId, edition] = moduleId.split('.');

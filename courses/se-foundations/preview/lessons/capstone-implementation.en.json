@@ -1,0 +1,735 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.capstone-implementation",
+  "locale": "en",
+  "title": "Implementing and integrating a software product",
+  "sourceSha256": "7e1410c23b01d73988528f2632f55bd8d0e89010cc220e970ec3c6d0209a4e61",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will implement a working slice, confirm its behavior across separate processes, and document evidence for acceptance and release preparation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "This morning a dispatcher registered a request for A-17. An operator now needs to open the A-17 summary followed by the A-18 summary. Check two assumptions before looking at the worked solution. The report should use the same teaching SQLite file that received the request. The request count and pending job count depend on the selected equipment and the status of its jobs."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "M6 plan",
+            "lesson": "se-foundations.capstone-planning"
+          },
+          {
+            "text": ", the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop case",
+            "asset": "m6-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "capstone option cards",
+            "asset": "m6-variants"
+          },
+          {
+            "text": ". You will use the earlier lessons on "
+          },
+          {
+            "kind": "link",
+            "text": "replay rules",
+            "lesson": "se-foundations.replay-and-errors"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "file-based transactions",
+            "lesson": "se-foundations.file-storage-transactions"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "verifying a teaching release",
+            "lesson": "se-foundations.deployment-and-update"
+          },
+          {
+            "text": ". Options B and E need Python 3.12+ and SQLite from its standard library. The unpacked starter supplies the resources you can run."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Separate input, decisions and storage"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Integration"
+          },
+          {
+            "text": " checks how the parts of a program work together on a real scenario. The command reads and validates its input. A business rule determines the result. The storage layer reads or updates the file. The command reports the outcome. Use that sequence to locate problems when a run returns the wrong status or an expected result disappears between processes."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "capstone-implementation.en",
+        "source": "flowchart TD\n    accTitle: From an input command to the result of a second process\n    accDescr: The first process validates input, applies the rule and accesses SQLite, then another process checks the stored data\n    A[\"Input and validation\"] --> B[\"Rule for the chosen project\"]\n    B --> C[\"SQLite read or transaction\"]\n    C --> D[\"Command returns an outcome\"]\n    C --> E[\"Another process reads the same file\"]\n    D --> F[\"Compare response and stored state\"]\n    E --> F",
+        "title": "From an input command to the result of a second process",
+        "description": "The first process validates input, applies the rule and accesses SQLite, then another process checks the stored data"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Layer"
+            }
+          ],
+          [
+            {
+              "text": "Service Desk, option S"
+            }
+          ],
+          [
+            {
+              "text": "Booking and education enrollment"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Input"
+              }
+            ],
+            [
+              {
+                "text": "Validate the equipment identifier and select the teaching database"
+              }
+            ],
+            [
+              {
+                "text": "Read the JSON and validate its shape before touching the file"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Rule"
+              }
+            ],
+            [
+              {
+                "text": "Distinguish an unknown code from known equipment with zero requests"
+              }
+            ],
+            [
+              {
+                "text": "Check replays and intervals in B, enrollment and available seats in E"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Storage"
+              }
+            ],
+            [
+              {
+                "text": "Read requests for the selected equipment and their associated jobs"
+              }
+            ],
+            [
+              {
+                "text": "Check stored state and commit when the action succeeds"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Response"
+              }
+            ],
+            [
+              {
+                "text": "Return a summary or a distinct error that a test can verify"
+              }
+            ],
+            [
+              {
+                "text": "Report the accepted action or expected refusal, then verify it with a separate read"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the starter and find the places that already check the input format and choose the file. Implement one rule in a narrow part of the program. After a refusal, verify that the previously confirmed state is still present. For a successful action, check whether a separate process sees the new record after the original command has exited."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Walk through the expected contract of the worked example"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "REF-01 introduces a separate local summary command. In the worked case the active database already contains one A-17 request and a job with status PENDING. A-18 exists in the equipment register and has zero requests. Predict the result for A-17, A-18 and an unknown code. Use this teaching command to check your implementation and later compare it with the worked kit."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python capstone_report.py --db lab/data.sqlite3 --equipment A-17",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "With these starting conditions REF-01 expects the following response."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "{\"status\":\"reported\",\"equipment\":\"A-17\",\"requests\":1,\"pending\":1}",
+        "language": "json"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The path selects one SQLite file. Verify that the original registration used this file."
+            }
+          ],
+          [
+            {
+              "text": "The "
+            },
+            {
+              "kind": "code",
+              "text": "equipment"
+            },
+            {
+              "text": " field in the response links the output to the argument. The "
+            },
+            {
+              "kind": "code",
+              "text": "requests"
+            },
+            {
+              "text": " value counts only requests for the selected item."
+            }
+          ],
+          [
+            {
+              "text": "The "
+            },
+            {
+              "kind": "code",
+              "text": "pending"
+            },
+            {
+              "text": " field counts only that item's pending jobs. The two equal counts in this example come from different conditions."
+            }
+          ],
+          [
+            {
+              "text": "For A-18 expect two zero counts and success status "
+            },
+            {
+              "kind": "code",
+              "text": "reported"
+            },
+            {
+              "text": ". An unknown code should return "
+            },
+            {
+              "kind": "code",
+              "text": "unknown_equipment"
+            },
+            {
+              "text": " and exit code 2."
+            }
+          ],
+          [
+            {
+              "text": "To verify the read-only claim, record the database state right before running the report, then compare it independently afterward. Earlier operations and the single "
+            },
+            {
+              "kind": "code",
+              "text": "requestNumber"
+            },
+            {
+              "text": " field in the provider projection still follow R1–R4."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A successful response with one request can come from a global count or a correctly filtered count. Use data with two requests for A-17 and one for A-18. When all three jobs are pending, the A-17 summary reports 2 and the A-18 summary reports 1. An unknown identifier tests another rule and should be a separate case."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Work with the boundaries of your option"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In B, express intervals as whole minutes using the form "
+          },
+          {
+            "kind": "code",
+            "text": "[start,end)"
+          },
+          {
+            "text": ". The end minute is excluded from the first booking and can be the start of the next. A scope-a booking for "
+          },
+          {
+            "kind": "code",
+            "text": "[480,540)"
+          },
+          {
+            "text": " can be followed by "
+          },
+          {
+            "kind": "code",
+            "text": "[540,600)"
+          },
+          {
+            "text": " for scope-a. An attempt to add "
+          },
+          {
+            "kind": "code",
+            "text": "[539,541)"
+          },
+          {
+            "text": " for the same resource overlaps both bookings. Try the same range for another resource separately. The "
+          },
+          {
+            "kind": "code",
+            "text": "operation"
+          },
+          {
+            "text": " field is the request key in this teaching exercise. Record the result of an exact replay, then verify "
+          },
+          {
+            "kind": "code",
+            "text": "operation_conflict"
+          },
+          {
+            "text": " when the same key has a different interval."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In E, the class-a session has two seats. Enroll learner-a and learner-b, then try learner-c. A list from a fresh process should still contain two enrollments. Check the response for an already enrolled participant, cancellation followed by a new enrollment, a newly available seat, and an error for an unknown session. The separate observations distinguish a change of state from a refusal that preserves the stored state."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For B and E use your "
+          },
+          {
+            "kind": "code",
+            "text": "variants/booking"
+          },
+          {
+            "text": " or "
+          },
+          {
+            "kind": "code",
+            "text": "variants/education"
+          },
+          {
+            "text": " directory. The "
+          },
+          {
+            "kind": "code",
+            "text": "apply"
+          },
+          {
+            "text": " command accepts one JSON object on standard input. Run "
+          },
+          {
+            "kind": "code",
+            "text": "init"
+          },
+          {
+            "text": ", then run just the "
+          },
+          {
+            "kind": "code",
+            "text": "echo"
+          },
+          {
+            "text": " line for the option you chose. The examples work in Bash and PowerShell. Take the next inputs from "
+          },
+          {
+            "kind": "code",
+            "text": "fixtures/cases.json"
+          },
+          {
+            "text": ". Use a new database filename to repeat the exercise."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python app.py --db demo.sqlite3 init\necho '{\"operation\":\"B-001\",\"resource\":\"scope-a\",\"start\":480,\"end\":540}' | python app.py --db demo.sqlite3 apply\necho '{\"action\":\"enroll\",\"session\":\"class-a\",\"student\":\"learner-a\"}' | python app.py --db demo.sqlite3 apply\npython app.py --db demo.sqlite3 list\npython -m unittest -v",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For an automated check, have the test supply the same input. The starter gives an expected initial RED with status "
+          },
+          {
+            "kind": "code",
+            "text": "todo"
+          },
+          {
+            "text": ". Record it as evidence of the starter's state. After implementing the rule, repeat that check. If results differ, record the exit code, JSON and a file read by a new process. A useful diagnostic question for valid input is whether the failure arose in choosing a rule, committing to SQLite or producing the response."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The database has two A-17 requests and one A-18 request. The A-17 summary shows 3. What suggests the program counted the wrong rows, and what separate run would confirm the hypothesis?"
+            }
+          ],
+          [
+            {
+              "text": "How can you distinguish known equipment A-18 with zero requests from an unknown code when both have an empty request selection?"
+            }
+          ],
+          [
+            {
+              "text": "Scope-a has a booking for [480,540). What should happen for [540,600) and [539,541) on scope-a, and for [539,541) on scope-b?"
+            }
+          ],
+          [
+            {
+              "text": "After two enrollments in class-a, the command receives learner-a again. Which two independent observations can establish that a duplicate was avoided?"
+            }
+          ],
+          [
+            {
+              "text": "The first command returned success. A second process reports the row missing. Which sequence of checks distinguishes a different SQLite file from an uncommitted write?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Verify the contract in three places — input, response and persisted data. For a write, verify it in a second process. For a read, verify which state was read and whether the stored state was preserved after the operation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Compare the prediction with two surfaces"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Reduce the input to a case in which two explanations predict different counts or statuses. Record the response and make a separate observation in the same teaching database."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "The response matches the overall count even though the argument is correct. Run the report for A-18 and confirm the stored requests for both codes. Record the difference between total and filtered counts."
+                }
+              ],
+              [
+                {
+                  "text": "Check for the equipment in the register first. A zero count for known equipment is a successful report. An unknown code gives a distinct error."
+                }
+              ],
+              [
+                {
+                  "text": "An adjacent interval can be booked, an overlap on the same resource is refused, and [539,541) can be reserved on the free second resource. The list after refusal should preserve earlier records."
+                }
+              ],
+              [
+                {
+                  "text": "Compare the replay response with the contract and read the database using a separate command. The same two unique enrollments should remain."
+                }
+              ],
+              [
+                {
+                  "text": "Record the absolute SQLite path in each run, then examine whether the first command committed before reporting success. Match the confirmed identifier and the result of the second run."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Implement one end-to-end path"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose an ordinary input from your "
+          },
+          {
+            "kind": "link",
+            "text": "capstone option",
+            "asset": "m6-variants"
+          },
+          {
+            "text": ". Run the scenario from the "
+          },
+          {
+            "kind": "link",
+            "text": "case",
+            "asset": "m6-brief"
+          },
+          {
+            "text": ". Record the command, initial state and outcome. Then run an independent read and identify the fields that were persisted."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Add a boundary check"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Change exactly one condition that matters. In S change the equipment code, in B shift the start into a booked interval, and in E attempt to enroll after reaching capacity. Predict the response and stored state before you run the command. If they differ from the prediction, identify which layer needs to change."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Document integration in your portfolio"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the "
+          },
+          {
+            "kind": "link",
+            "text": "portfolio template",
+            "asset": "m6-template"
+          },
+          {
+            "text": " record the version, teaching database path, two runs and the result from a separate process. For this lesson, readiness means the ordinary path works, the refusal is reproducible, and reading the saved fields gives the expected values. Use the same observations when building a release and verifying a rollback."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Reproduce one boundary"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Begin with known valid input. Make the smallest change that should affect the answer. Keep the same data for a repeat check after your fix."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Check what changed on disk"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In S read the report and verify that the data stayed the same. In B and E, read the original records from the same file after a refused action. For an accepted action, find the new record by its identifier or its original key."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Consult the "
+              },
+              {
+                "kind": "link",
+                "text": "worked portfolio",
+                "asset": "m6-example"
+              },
+              {
+                "text": ". For the report compare a known code with a positive count, a known code with zero and an unknown code. For your own option, identify a refusal that provides equally clear evidence about a business rule boundary."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In an appointment register, two rooms can be occupied at the same time, while one room cannot host overlapping appointments. Describe two scenarios that distinguish global time from a restriction on one room. Identify the evidence you would record so a colleague can rerun them after switching versions."
+          }
+        ]
+      }
+    ]
+  }
+}

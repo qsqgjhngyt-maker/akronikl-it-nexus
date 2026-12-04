@@ -510,5 +510,141 @@ export default {
         ]
       }
     }
+  },
+  "capstone-planning": {
+    "sha256": {
+      "ru": "30e80c37e9cfdbca787902050d0fef497ae0bbc53d19aa216e0726f75cb969b7",
+      "en": "514efdf541c7e020dfd19a291f4dc3ae68e17860abb22ac7f88e08cfc310171f"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          56
+        ],
+        "hint": 101,
+        "hintStage": "practice",
+        "transfer": [
+          118
+        ]
+      },
+      "en": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          56
+        ],
+        "hint": 101,
+        "hintStage": "practice",
+        "transfer": [
+          118
+        ]
+      }
+    }
+  },
+  "capstone-implementation": {
+    "sha256": {
+      "ru": "189e8881e1e905791f7e7d4393e77afe050407310131dc7a42e52fae7489cade",
+      "en": "7e1410c23b01d73988528f2632f55bd8d0e89010cc220e970ec3c6d0209a4e61"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          76
+        ],
+        "hint": 121,
+        "hintStage": "practice",
+        "transfer": [
+          138
+        ]
+      },
+      "en": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          76
+        ],
+        "hint": 121,
+        "hintStage": "practice",
+        "transfer": [
+          138
+        ]
+      }
+    }
+  },
+  "capstone-quality-release": {
+    "sha256": {
+      "ru": "2dfcd32fa46f779663b2580bf440d1844163199a75d5661de9c0217070b5f967",
+      "en": "571a3c3acdaa47035b0f177a41e2fbaf26d4b6a2b0407c589cf4059331d6880c"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          46
+        ],
+        "hint": 93,
+        "hintStage": "practice",
+        "transfer": [
+          110
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          46
+        ],
+        "hint": 93,
+        "hintStage": "practice",
+        "transfer": [
+          110
+        ]
+      }
+    }
+  },
+  "capstone-defense": {
+    "sha256": {
+      "ru": "def4b56d29526134196a2da50e9adb4faa058f6f95f19210e18f695ee36f33c3",
+      "en": "8a80aa06461812e2de82b6e42bdd9334fbac0f56b8c481f224a5c6059da64e89"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          42
+        ],
+        "hint": 89,
+        "hintStage": "practice",
+        "transfer": [
+          106
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          42
+        ],
+        "hint": 89,
+        "hintStage": "practice",
+        "transfer": [
+          106
+        ]
+      }
+    }
   }
 };

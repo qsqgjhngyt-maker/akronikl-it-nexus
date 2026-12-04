@@ -226,6 +226,68 @@ def release_lab_files(root):
     }
 
 
+def capstone_appendices(root, locale, *, worked):
+    """Copy existing course artifacts and retain a path to their source."""
+    architecture = (
+        "artifacts/workshop-interface.openapi.json", "artifacts/workshop-traceability.json",
+        f"preview/documents/m1.{locale}-example.pdf", f"preview/documents/m3.{locale}-example.pdf",
+    )
+    design = (
+        "artifacts/workshop-data-model.sql", "artifacts/workshop-data-fixture.sql",
+        f"documentation/bpmn/as-is-workflow.{locale}.2.bpmn",
+        f"documentation/bpmn/to-be-process.{locale}.2.bpmn",
+        f"preview/documents/m3-tz.{locale}-example.pdf", f"preview/documents/m3-srs.{locale}-example.pdf",
+        f"preview/prototype/service-desk.{locale}.html",
+    )
+    foundations = (
+        f"artifacts/delivery-board.{locale}.json",
+        "artifacts/delivery-tools/check_board.py", "artifacts/delivery-tools/test_board.py",
+    )
+    if locale == "ru":
+        foundations += ("artifacts/delivery-board.en.json",)
+    if worked:
+        foundations += (
+            f"preview/documents/m3.{locale}-example.pdf", f"preview/documents/m4.{locale}-example.pdf",
+            f"preview/documents/m4.{locale}-starter.zip", f"preview/documents/m5.{locale}-example.pdf",
+        )
+    files = {}
+    origins = {}
+    for course, paths in (("is-architecture", architecture), ("is-design-methods", design), ("se-foundations", foundations)):
+        for name in paths:
+            target = f"appendices/{course}/{name}"
+            files[target] = (root.parent / course / name).read_bytes()
+            origins[target] = f"courses/{course}/{name}"
+    files["appendices/INDEX.json"] = (json.dumps(origins, sort_keys=True, indent=2) + "\n").encode()
+    return files
+
+
+def capstone_lab_starter(root):
+    kit = root / "documentation" / "m6-kit"
+    files = release_lab_files(root)
+    for entry in ("pack_project.py", "PACKAGING.md"):
+        files[f"variants/{entry}"] = (kit / "shared" / entry).read_bytes()
+    for name in ("service-desk", "booking", "education"):
+        variant = kit / "variants" / name
+        paths = ("capstone_report.py", "test_contract.py") if name == "service-desk" else ("app.py",)
+        for path in (*paths, "fixtures/cases.json"):
+            files[f"variants/{name}/{path}"] = (variant / path).read_bytes()
+        if name != "service-desk":
+            for shared in ("starter_app.py", "test_contract.py"):
+                files[f"variants/{name}/{shared}"] = (kit / "shared" / shared).read_bytes()
+    return files
+
+
+def capstone_lab_example(root):
+    source = root / "documentation" / "m6-kit" / "reference"
+    project = "examples/nexus-service-desk/"
+    return {
+        project + "capstone_report.py": (source / "capstone_report.py").read_bytes(),
+        project + "capstone_checks/test_capstone_report.py": (source / "test_capstone_report.py").read_bytes(),
+        project + "capture_demo.py": (source / "capture_demo.py").read_bytes(),
+        "evidence/demo.json": (source / "demo.json").read_bytes(),
+    }
+
+
 def correct_release_pdf_outline(file, document, locale):
     """Keep Chromium's tagged pages and destinations while fixing their labels."""
     from io import BytesIO
@@ -268,7 +330,8 @@ def main(record_path, root, out):
     implementation_module = foundations and module_index == 2
     quality_module = foundations and module_index == 3
     release_module = foundations and module_index == 4
-    if release_module:
+    foundation_capstone = foundations and module_index == 5
+    if release_module or foundation_capstone:
         example_pdf = next(record["document"] for record in meta["records"] if record["kind"] == "example")
         correct_release_pdf_outline(out / f"{name}-example.pdf", example_pdf, locale)
     specification_module = design_methods and module_index == 2
@@ -284,6 +347,7 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
+        ("workshop-capstone-case", "capstone-lab", "m6-diagram-template") if foundation_capstone else
         ("workshop-release-case", "release-lab", "m5-diagram-template") if release_module else
         ("workshop-quality-case", "quality-lab", "m4-diagram-template") if quality_module else
         ("workshop-implementation-case", "implementation-lab", "m3-diagram-template") if implementation_module else
@@ -424,6 +488,17 @@ def main(record_path, root, out):
         for matrix in meta["matrices"]:
             file = f"{name}-{matrix}-template.csv"
             starter[f"tables/{file}"] = (out / file).read_bytes()
+    if foundation_capstone:
+        template = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template}"] = starter.pop(template)
+        variants = f"capstone-variants.{locale}.md"
+        starter[f"artifacts/{variants}"] = (artifact_dir / variants).read_bytes()
+        starter.update(capstone_lab_starter(root))
+        starter.update(capstone_appendices(root, locale, worked=False))
+        starter[f"defense/project-defense.{locale}-template.pptx"] = (out / f"{name}-defense-template.pptx").read_bytes()
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}-template.csv"
+            starter[f"tables/{file}"] = (out / file).read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
@@ -433,6 +508,14 @@ def main(record_path, root, out):
     if quality_module:
         sources.update(quality_sources)
         sources["README.md"] = (repaired_note + commands).encode()
+    if foundation_capstone:
+        sources.update(capstone_lab_example(root))
+        sources.update(capstone_appendices(root, locale, worked=True))
+        sources[f"defense/capstone-defense.{locale}.json"] = (
+            root / "documentation" / f"capstone-defense.{locale}.json").read_bytes()
+        for extension in ("pptx", "pdf"):
+            sources[f"defense/project-defense.{locale}.{extension}"] = (
+                out / f"{name}-defense.{extension}").read_bytes()
     canonical = Path(meta["source"])
     sources[canonical.name] = (root / canonical).read_bytes()
     example = f"{stem}-example.{locale}.md"
@@ -440,7 +523,10 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module or quality_module or release_module else example] = example_bytes
+    if (specification_module or modeling_module or prototype_module or capstone_module
+            or delivery_module or implementation_module or quality_module or release_module or foundation_capstone):
+        example = f"artifacts/{example}"
+    sources[example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -486,7 +572,7 @@ def main(record_path, root, out):
         for extension in ("pptx", "pdf"):
             sources[f"defense/project-defense.{locale}.{extension}"] = (
                 out / f"{name}-defense.{extension}").read_bytes()
-    elif not (implementation_module or quality_module or release_module):
+    elif not (implementation_module or quality_module or release_module or foundation_capstone):
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
     for matrix in meta["matrices"]:

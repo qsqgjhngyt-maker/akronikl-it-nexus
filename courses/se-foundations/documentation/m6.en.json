@@ -1,0 +1,722 @@
+{
+  "title": "Nexus Service Desk. Capstone engineering dossier",
+  "subtitle": "Software Engineering Foundations · M6 · capstone and defence",
+  "pages": [
+    {
+      "title": "Project goal and reference package",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An employee needs a number for a registered request. A coordinator needs the same record after restarting the application, and the engineer must show that installation, update and version rollback preserve data."
+        },
+        {
+          "type": "figure",
+          "topic": "capstone-planning",
+          "caption": "Project goals link to engineering artifacts, execution and defence evidence."
+        },
+        {
+          "type": "p",
+          "text": "The appendices bring together accepted materials from three disciplines: requirements, architectural decisions, specification and SRS, models, prototype, SQL/OpenAPI, delivery plan, Python/SQLite product, tests and the M5 lifecycle. Use the original files and their provenance record."
+        },
+        {
+          "type": "p",
+          "text": "M6 adds the local REF-01 report and a capstone verification exercise. Record results from the exact package submitted for review."
+        }
+      ]
+    },
+    {
+      "title": "Delivery plan and checkpoints",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Each task has an observable output and a condition for proceeding."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Task",
+            "Output",
+            "Check"
+          ],
+          "rows": [
+            [
+              "Establish baseline",
+              "Document revisions and agreed R1–R4 decisions.",
+              "Trace one chain from requirement to test and back."
+            ],
+            [
+              "Implement REF-01",
+              "Separate read-only command for the file database.",
+              "Verify JSON, filtering, zero-count boundary and database retention."
+            ],
+            [
+              "Package and verify",
+              "Self-contained archive with M5 and a facts log.",
+              "Install in a clean folder and verify both data generations."
+            ],
+            [
+              "Prepare defence",
+              "Report, slides and demonstration.",
+              "An independent reviewer can repeat the chosen check."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use the accepted M2 plan as the baseline artifact. Track REF-01 and integration work in the capstone change log."
+        }
+      ]
+    },
+    {
+      "title": "Architecture and information model",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The working increment contains a local CLI, SQLite storage and simulated dispatch observations. The prototype and OpenAPI describe design surfaces. Actual execution uses the CLI."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Component",
+            "Responsibility",
+            "Invariant"
+          ],
+          "rows": [
+            [
+              "request",
+              "Number, employee, equipment and description.",
+              "Exact replay returns the existing number. Changed input yields a conflict."
+            ],
+            [
+              "dispatch_job",
+              "Separate dispatch state.",
+              "Created in the same transaction as the request. An unknown observation leaves it PENDING."
+            ],
+            [
+              "dispatch_observation",
+              "History of synthetic observations.",
+              "The history supports comparison with the command response."
+            ],
+            [
+              "Provider projection",
+              "Minimal message.",
+              "The only field is requestNumber."
+            ],
+            [
+              "REF-01",
+              "Equipment-specific lab report.",
+              "Read-only query scoped to one equipment code."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A separate local report preserves interface boundaries. Extending the provider projection would require an R4 change decision. Q1/Q2 stay open; CR-01/CR-02 remain outside the working increment."
+        }
+      ]
+    },
+    {
+      "title": "Traceability matrix",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Link every defence claim to an agreed requirement, an implementation location and a test result."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement",
+            "Design and implementation trace",
+            "Check"
+          ],
+          "rows": [
+            [
+              "R1 · Number and lookup",
+              "SRS, request model, register/find CLI.",
+              "Lookup in a new process; number returned after storage."
+            ],
+            [
+              "R2 · Replay",
+              "Employee/key pair and exact input comparison.",
+              "Exact replay, conflict on changed fields, independent scope for a second employee."
+            ],
+            [
+              "R3 · Dispatch",
+              "dispatch_job and dispatch_observation, observe CLI.",
+              "Rejection and UNKNOWN leave the request accessible and the job PENDING."
+            ],
+            [
+              "R4 · Projection",
+              "SRS/OpenAPI and payload CLI.",
+              "Exactly {requestNumber} in the payload."
+            ],
+            [
+              "REF-01 · Local report",
+              "capstone_report.py reads the database with an equipment filter.",
+              "requests, pending and equipment match the database; its state stays unchanged."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For reverse traceability, start with one output field, find the relevant code and identify the requirement that permits it."
+        }
+      ]
+    },
+    {
+      "title": "Implementation and integration",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The bundle retains the original M5 package bytes. REF-01 runs alongside them as a separate command."
+        },
+        {
+          "type": "figure",
+          "topic": "capstone-implementation",
+          "caption": "Existing contracts and implementation provide a boundary for the new read-only command."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "File or resource",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "service_desk/__main__.py and store.py",
+              "Registration, lookup, replay and simulated observations."
+            ],
+            [
+              "SQL and OpenAPI in appendices",
+              "Data model and designed interface contract."
+            ],
+            [
+              "release_lab.py and packages/",
+              "Separate M5 installations, runtime events and verifiable rollback."
+            ],
+            [
+              "capstone_report.py",
+              "Local SQLite reads and JSON counts scoped to selected equipment."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reproducible run",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Extract the self-contained bundle and enter examples/nexus-service-desk/ as described in the README."
+        },
+        {
+          "type": "p",
+          "text": "1. Check and install packages/service-desk-1.0.0.zip with python release_lab.py --lab lab verify <archive> and python release_lab.py --lab lab install <archive>. Activate 1.0.0 and run python release_lab.py --lab lab run init."
+        },
+        {
+          "type": "p",
+          "text": "2. Pass a synthetic request with equipmentCode=A-17 and a description to stdin of python release_lab.py --lab lab run register --employee staff-a --key capstone-first. Record its number and find it with a separate run find call."
+        },
+        {
+          "type": "p",
+          "text": "3. Run python capstone_report.py --db lab/data.sqlite3 --equipment A-17. With one new request, expect JSON with status=reported, equipment=A-17, requests=1 and pending=1."
+        },
+        {
+          "type": "p",
+          "text": "4. Try a different known equipment code with no requests. Check invalid input and a missing path. Record exit codes and compare the database before and after reading."
+        }
+      ]
+    },
+    {
+      "title": "Test record and regression",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Record inherited results separately from new checks. Compare expected M6 outcomes with the facts log for the exact package."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Group",
+            "Scope",
+            "Evidence"
+          ],
+          "rows": [
+            [
+              "M1–M4",
+              "25 accepted unique methods.",
+              "File-based execution, seeded and corrected copies, RED → GREEN → REGRESSION."
+            ],
+            [
+              "M5",
+              "7 additional methods. 32 total.",
+              "Install, update, rejection, rollback and separate restoration."
+            ],
+            [
+              "M2 delivery plan",
+              "Separate engineering-plan checks.",
+              "Plan, backlog, criteria and artifact state checks."
+            ],
+            [
+              "M6 · REF-01 and transfer",
+              "Record actual results separately.",
+              "Filtering, boundaries and preservation. An independent run in another domain."
+            ],
+            [
+              "Repeated executions",
+              "RU and EN archive runs.",
+              "Record revision, hash, command, actual observation and exit code."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "From examples/nexus-service-desk/, run python -m unittest discover -s checks -v and python -m unittest discover -s capstone_checks -v. The first suite includes the M5 checks and a wrapper for previous tests. Count the three REF-01 methods separately."
+        }
+      ]
+    },
+    {
+      "title": "Defect register and engineering decision",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Show one earlier discrepancy at the defence and reproduce the boundary that verifies its correction."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Case",
+            "Control",
+            "Criterion"
+          ],
+          "rows": [
+            [
+              "M4-D01",
+              "Stored R-110 and genuinely missing R-111.",
+              "R-110 is found; R-111 gives not_found."
+            ],
+            [
+              "M4-D02",
+              "Exact replay and description with a trailing space.",
+              "Changed input conflicts and the original record remains."
+            ],
+            [
+              "M4-D03",
+              "Earlier rejection followed by UNKNOWN.",
+              "The new result matches the SQLite observation."
+            ],
+            [
+              "INC-M5-01",
+              "Diagnostic build with one PENDING job.",
+              "The lab build gives false and 1.1.2 gives attention=true."
+            ],
+            [
+              "M6 observation",
+              "[ID, candidate, severity and conditions].",
+              "[actual observation, correction and check]."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Explain which observations demonstrate the symptom and distinguish a setup failure. If the reason remains open, identify the next diagnostic check."
+        }
+      ]
+    },
+    {
+      "title": "Changes and release",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Release Notes, CHANGELOG, release records and the incident report are part of the accepted M5 documentation. This log connects those versions to the capstone bundle."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Artifact",
+            "Role in the bundle"
+          ],
+          "rows": [
+            [
+              "1.0.0, 1.1.0, 1.1.2",
+              "Baseline, compatible inspect addition and corrective release."
+            ],
+            [
+              "1.1.1-lab.1",
+              "Separate, deliberately defective diagnostic archive."
+            ],
+            [
+              "REF-01",
+              "Separate local report added without rebuilding M5."
+            ],
+            [
+              "Capstone bundle",
+              "Inventory, SHA-256 hashes, two languages and verification facts log."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "capstone-quality-release",
+          "caption": "Verification results support the release decision."
+        },
+        {
+          "type": "p",
+          "text": "Compare the packaged archives with the accepted M5 hashes. Rebuild results apply to the exact inputs and environment used."
+        }
+      ]
+    },
+    {
+      "title": "Operations, update and recovery",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The operating procedures and actual logs belong to the accepted M5 materials. At the defence, perform one short sequence in the self-contained lab."
+        },
+        {
+          "type": "p",
+          "text": "Create A in 1.0.0. Activate 1.1.0, create B and look up both original records. For the diagnostic demonstration, prepare a separate database with exactly one PENDING job."
+        },
+        {
+          "type": "p",
+          "text": "After switching back to the compatible version, find A and B from a separate process. Check exact replay and row count. Use a separate lab to verify that an incompatible schema is rejected and the active pointer is preserved."
+        },
+        {
+          "type": "p",
+          "text": "Verify backup and restoration separately. Make a backup after A, add B, open the restored copy read-only and confirm that the active database still contains both records."
+        }
+      ]
+    },
+    {
+      "title": "Independent project and transfer",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Choose a domain. Implement validation, file-based storage, business rules, errors, executable checks, a repeatable teaching release, update and recovery."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Option",
+            "Domain rule",
+            "Minimum proof"
+          ],
+          "rows": [
+            [
+              "S · Service requests",
+              "Equipment-specific report while retaining previous request rules.",
+              "Use two equipment codes; show the selected code and correct counts."
+            ],
+            [
+              "B · Resource booking",
+              "Intervals [start,end) for one resource must not overlap.",
+              "Adjacent intervals are accepted. Overlap is rejected. A second resource is independent."
+            ],
+            [
+              "E · Class enrolment",
+              "Respect capacity and allow one enrolment per participant and class.",
+              "The last seat is allocated. Duplicate and over-capacity attempts remain distinguishable."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Show persistent state from a separate process. Define your own inputs and expectations before opening any model solution."
+        }
+      ]
+    },
+    {
+      "title": "Defence and conclusion",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Tie the outcome to an observation, a version and evidence. Confirmed local execution concerns the CLI, SQLite and synthetic data."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Criterion",
+            "What to show"
+          ],
+          "rows": [
+            [
+              "Consistency",
+              "Requirement, decision and working behaviour."
+            ],
+            [
+              "Demonstration",
+              "Typical and negative cases with clear input and prediction."
+            ],
+            [
+              "Operations",
+              "Two data generations before and after; a separate backup copy."
+            ],
+            [
+              "Repeatability",
+              "Archive edition, hash, exact commands and exit codes."
+            ],
+            [
+              "Scope",
+              "Limits around HTTP, IAM, actual delivery, PostgreSQL and learning outcomes."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "capstone-defense",
+          "caption": "Each engineering claim is supported by a working product and linked evidence."
+        },
+        {
+          "type": "p",
+          "text": "Record the readiness decision after independent checks. Course owner acceptance remains a separate step."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Software engineering capstone workbook",
+    "subtitle": "M6 · editable template for the engineering dossier",
+    "pages": [
+      {
+        "title": "Goal, requirements and inputs",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "User and action",
+                "[who needs which result]"
+              ],
+              [
+                "Contract and scope",
+                "[requirement IDs, domain rules and open questions]"
+              ],
+              [
+                "Data",
+                "[distinct synthetic cases and their provenance]"
+              ],
+              [
+                "Success criterion",
+                "[observable outcome and rejection condition]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Explain the rules of the domain you selected."
+          }
+        ]
+      },
+      {
+        "title": "Architecture and data model",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Components",
+                "[input, logic, file storage and boundaries]"
+              ],
+              [
+                "Invariant",
+                "[entities, relations and failure state]"
+              ],
+              [
+                "Alternative",
+                "[option, trade-off and decision]"
+              ],
+              [
+                "Agreement",
+                "[schema version, interface and changed contracts]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Link the model to a specific observable result."
+          }
+        ]
+      },
+      {
+        "title": "Plan and traceability",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Requirement",
+              "Decision or file",
+              "Check",
+              "Actual result"
+            ],
+            "rows": [
+              [
+                "[ID and rule]",
+                "[model or location]",
+                "[ID, input and expectation]",
+                "[observation]"
+              ],
+              [
+                "[ID and rule]",
+                "[model or location]",
+                "[ID, input and expectation]",
+                "[observation]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Assign a checkpoint to each key rule and trace one output field back to its requirement."
+          }
+        ]
+      },
+      {
+        "title": "Implementation, defects and verification",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Run",
+                "[clean folder, runtime version, command and input]"
+              ],
+              [
+                "Storage",
+                "[write and read in separate processes]"
+              ],
+              [
+                "Defect record",
+                "[symptom, cause, check and minimal fix]"
+              ],
+              [
+                "Regression",
+                "[IDs, unique methods and repeated executions]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Attach observed values and exit codes."
+          }
+        ]
+      },
+      {
+        "title": "Release and maintenance",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Release",
+                "[version, package contents, SHA-256 and verification]"
+              ],
+              [
+                "Release Notes / CHANGELOG",
+                "[change and required user action]"
+              ],
+              [
+                "Update and rollback",
+                "[two data generations, comparison and duplicate check]"
+              ],
+              [
+                "Backup",
+                "[separate restoration, read and cutoff]"
+              ],
+              [
+                "Incident",
+                "[condition, events, diagnosis, decision and check]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Preserve links to commands, logs and actual results."
+          }
+        ]
+      },
+      {
+        "title": "Independent transfer",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "New domain",
+                "[option S, B, E or an agreed domain]"
+              ],
+              [
+                "Invariant and input",
+                "[rule and new synthetic dataset]"
+              ],
+              [
+                "Evidence",
+                "[positive, negative and boundary evidence]"
+              ],
+              [
+                "Lifecycle",
+                "[file storage, release, update and recovery]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Describe how another participant repeats your run. Use the model answers to compare after the attempt."
+          }
+        ]
+      },
+      {
+        "title": "Conclusion and defence",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Demonstration",
+                "[scenario, prediction and observation]"
+              ],
+              [
+                "Objection",
+                "[alternative, testable consequence and response]"
+              ],
+              [
+                "Limits",
+                "[verified properties and open questions]"
+              ],
+              [
+                "Decision",
+                "[local readiness, evidence and open checks]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Give accurate references to versions, logs and evidence."
+          }
+        ]
+      }
+    ]
+  }
+}

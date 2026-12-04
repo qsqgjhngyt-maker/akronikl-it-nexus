@@ -98,13 +98,15 @@ const foundationsMatrixPages = {
   m3:{traceability:5, checks:6},
   m4:{plan:1, traceability:2, defects:3, review:4, checks:5, changes:6, debt:7, acceptance:8},
   m5:{plan:1, acceptance:2, releases:4, compatibility:6, incident:9, limits:13, checks:14},
+  m6:{plan:1, traceability:3, verification:6, defects:7, changes:8, variants:10, acceptance:11},
 };
 const defenseFormats = ['defense.pptx', 'defense.pdf', 'defense-template.pptx'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
   'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
   'requirements-ui':115, 'prototype-fidelity':115, 'design-toolkit':125, 'prototype-validation':133,
   'testing-strategy':70, 'release-preparation':75, 'deployment-and-update':75,
-  'operations-and-diagnosis':75, 'recovery-and-rollback':75};
+    'operations-and-diagnosis':75, 'recovery-and-rollback':75,
+    'capstone-planning':75, 'capstone-implementation':75, 'capstone-quality-release':75, 'capstone-defense':75};
 
 function documentEditions(module, locale) {
   const id = module.id.split('.').at(-1);
@@ -112,8 +114,9 @@ function documentEditions(module, locale) {
   const modeling = courseId === 'is-design-methods' && id === 'm4';
   const prototype = courseId === 'is-design-methods' && id === 'm5';
   const capstone = courseId === 'is-design-methods' && id === 'm6';
+  const defense = id === 'm6' && ['is-design-methods', 'se-foundations'].includes(courseId);
   const matrixPages = courseId === 'se-foundations' ? foundationsMatrixPages[id] : undefined;
-  const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats, ...(capstone ? defenseFormats : [])],
+  const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats, ...(defense ? defenseFormats : [])],
     matrices:matrixPages ? Object.keys(matrixPages) : specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
     matrixPages,
     matrixPageOffset:modeling ? 4 : prototype || capstone ? 6 : 0};

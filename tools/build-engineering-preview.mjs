@@ -36,6 +36,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-implementation-case', 'implementation-lab-template', 'implementation-lab-example'],
   ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
   ['workshop-release-case', 'release-lab-template', 'release-lab-example'],
+  ['workshop-capstone-case', 'capstone-lab-template', 'capstone-lab-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
@@ -55,6 +56,9 @@ const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
 if (courseId === DESIGN_METHODS_PREVIEW_COURSE) artifacts.push(
   { id: 'm6-variants', stem: 'artifacts/capstone-variants' },
   { id: 'm6-variants-review', stem: 'artifacts/capstone-variants-review' },
+);
+if (courseId === FOUNDATIONS_PREVIEW_COURSE) artifacts.push(
+  { id: 'm6-variants', stem: 'artifacts/capstone-variants' },
 );
 const lessonStem = id => 'lessons/' + id.split('.').at(-1);
 const lessonSources = new Map(topics.flatMap(id =>

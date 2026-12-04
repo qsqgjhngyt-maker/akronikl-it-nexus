@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "id": "m6-example",
+  "locale": "ru",
+  "title": "Эталонное досье Service Desk для сверки после попытки",
+  "sourceSha256": "98dde60aa2c1d06e755879772ad3cb37c01312350428f94e28070683dab777cd",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Сопоставьте свою работу с порядком доказательств. Эталон показывает локальную сводку Service Desk на принятых учебных данных. Ваш проект использует решения и входы выбранной предметной области."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Цель и границы"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Оператору нужен отдельный итог по выбранному оборудованию. REF-01 задаёт локальное чтение количества заявок и ожидающих задач для одного кода. При известном оборудовании без заявок ожидаются нули. Для неизвестного кода возвращается "
+        },
+        {
+          "kind": "code",
+          "text": "unknown_equipment"
+        },
+        {
+          "text": " и код завершения 2. Принятые команда регистрации, точный повтор и внешний "
+        },
+        {
+          "kind": "code",
+          "text": "ProviderPayload"
+        },
+        {
+          "text": " сохраняются."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Сводка работает отдельной командой поверх того же файла. Это сохраняет привычный путь регистрации и позволяет проверять показания независимо. Артефакты в "
+        },
+        {
+          "kind": "code",
+          "text": "appendices/"
+        },
+        {
+          "text": " связывают требования, модели процессов, проектирование данных, прототип и прежние решения. Протоколы в "
+        },
+        {
+          "kind": "code",
+          "text": "evidence/"
+        },
+        {
+          "text": " относятся к конкретным локальным запускам."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Чистый запуск и проверка REF-01"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Распакуйте эталонный комплект в новый каталог. Из "
+        },
+        {
+          "kind": "code",
+          "text": "examples/nexus-service-desk/"
+        },
+        {
+          "text": " запустите команды. Нужен Python 3.12 или новее с SQLite 3.37 или новее. Пример создаёт независимую базу "
+        },
+        {
+          "kind": "code",
+          "text": "lab/data.sqlite3"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab verify packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"Capstone A\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-a\npython capstone_report.py --db lab/data.sqlite3 --equipment A-18\npython release_lab.py --lab lab backup before-capstone-update\npython release_lab.py --lab lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab activate 1.1.0\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Capstone B\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-b\npython capstone_report.py --db lab/data.sqlite3 --equipment A-17\npython capstone_report.py --db lab/data.sqlite3 --equipment A-99",
+      "language": "sh"
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Контроль"
+          }
+        ],
+        [
+          {
+            "text": "Что ожидать в чистой базе"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Известный "
+            },
+            {
+              "kind": "code",
+              "text": "A-18"
+            },
+            {
+              "text": " до второй заявки"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=reported"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "requests=0"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "pending=0"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Выбранный "
+            },
+            {
+              "kind": "code",
+              "text": "A-17"
+            },
+            {
+              "text": " при двух заявках на разные единицы"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=reported"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "requests=1"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "pending=1"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Неизвестный "
+            },
+            {
+              "kind": "code",
+              "text": "A-99"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=unknown_equipment"
+            },
+            {
+              "text": ", код завершения 2"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Уточните фактические значения по своим выводам и сохраните версию, файл и коды завершения. Проверяйте сводку повторным чтением заявок и неизменностью файла. Сценарий со второй единицей оборудования выявляет правдоподобное отклонение, при котором в итог попадает общий счётчик."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Откат и независимое восстановление"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab run find R-102\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Capstone B\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-b\npython release_lab.py --lab lab restore before-capstone-update\npython capstone_report.py --db lab/restored/before-capstone-update.sqlite3 --equipment A-18\npython capstone_report.py --db lab/data.sqlite3 --equipment A-18\npython -m unittest discover -s checks -v\npython -m unittest discover -s capstone_checks -v",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "В активной базе ожидаются "
+        },
+        {
+          "kind": "code",
+          "text": "R-101"
+        },
+        {
+          "text": " и "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": ". Точный повтор "
+        },
+        {
+          "kind": "code",
+          "text": "capstone-b"
+        },
+        {
+          "text": " возвращает "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": ". В отдельно восстановленной копии "
+        },
+        {
+          "kind": "code",
+          "text": "A-18"
+        },
+        {
+          "text": " даёт нули, потому что снимок создан до второй заявки. Активный файл при том же запросе продолжает показывать одну заявку и одну ожидающую задачу."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Другие доказательства для допуска"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Возьмите принятые протоколы М5 для изменения README и несовместимой схемы, подтвердите их применимость по версии и составу пакетов. В отдельном учебном инциденте на М5 ошибка сводки проявляется после одной регистрации. Переход "
+        },
+        {
+          "kind": "code",
+          "text": "1.1.0 → 1.1.1-lab.1 → 1.1.0 → 1.1.2"
+        },
+        {
+          "text": " отражается в журнале. При одинаковой базе значения "
+        },
+        {
+          "kind": "code",
+          "text": "attention"
+        },
+        {
+          "text": " идут "
+        },
+        {
+          "kind": "code",
+          "text": "true → false → true → true"
+        },
+        {
+          "text": ". Для REF-01 собственные проверки повторно измеряют ноль, раздельный учёт двух кодов и отсутствие записи при чтении."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Что защищаем"
+          }
+        ],
+        [
+          {
+            "text": "Что предъявляем"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Целостность и воспроизводимость"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "SHA256SUMS.txt"
+            },
+            {
+              "text": ", два результата сборки, отдельный протокол изменения копии"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Качество исполнения"
+            }
+          ],
+          [
+            {
+              "text": "Протокол М5 с 32 принятыми методами, новые проверки REF-01 и отдельный счёт повторов"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Сохранность"
+            }
+          ],
+          [
+            {
+              "text": "Чтение обеих записей после возврата, результат повтора и чтение двух отдельных файлов"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Границы"
+            }
+          ],
+          [
+            {
+              "text": "Локальная CLI, синтетическая SQLite, имитация отправки, договорённость R1–R4"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "На защите покажите запуск для "
+        },
+        {
+          "kind": "code",
+          "text": "A-17"
+        },
+        {
+          "text": " и укажите, как обнаружился бы счётчик всех устройств. Подтвердите содержание обеих баз после возврата программы. Назовите ограничения эксперимента и приложите заключение по той редакции архива, которую проверили."
+        }
+      ]
+    }
+  ]
+}

@@ -4,13 +4,15 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const [packages, chrome, evidence] = process.argv.slice(2);
-assert(packages && chrome && evidence, 'Usage: build-engineering-defense.mjs NODE_MODULES CHROME EVIDENCE_DIR');
+const [packages, chrome, evidence, courseId = 'is-design-methods'] = process.argv.slice(2);
+assert(packages && chrome && evidence && ['is-design-methods', 'se-foundations'].includes(courseId),
+  'Usage: build-engineering-defense.mjs NODE_MODULES CHROME EVIDENCE_DIR [COURSE]');
 const moduleDirectory = path.resolve(packages);
 const require = createRequire(path.join(moduleDirectory, 'nexus-defense.cjs'));
 const { Presentation, PresentationFile } = await import(pathToFileURL(require.resolve('@oai/artifact-tool')).href);
 const { chromium } = require('playwright');
-const course = fileURLToPath(new URL('../courses/is-design-methods/', import.meta.url));
+const course = fileURLToPath(new URL('../courses/' + courseId + '/', import.meta.url));
+const foundations = courseId === 'se-foundations';
 const out = path.join(course, 'preview', 'documents');
 const evidenceDirectory = path.resolve(evidence);
 const slideSize = { width: 1280, height: 720 };
@@ -21,7 +23,15 @@ const staticPages = new WeakMap();
 const escapeHtml = value => String(value).replace(/[&<>"']/gu, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-const sources = [
+const sources = foundations ? [
+  'appendices/INDEX.json',
+  'appendices/is-architecture/artifacts/workshop-traceability.json; M6 REF-01',
+  'examples/nexus-service-desk/capstone_report.py; M6 ADR',
+  'examples/nexus-service-desk/capture_demo.py; evidence/demo.json',
+  'examples/nexus-service-desk/packages/SHA256SUMS.txt; evidence/demo.json',
+  'examples/nexus-service-desk/capstone_checks/; tables/m6.{locale}-verification.csv',
+  'tables/m6.{locale}-acceptance.csv; appendices/INDEX.json',
+] : [
   'M1 U1–U4, M2 AS-IS / TO-BE',
   'M3 R1–R4, F1–F8, AC-01–AC-04; M6 traceability',
   'M4 ER, DDL and workshop-data-checks.py',
@@ -95,7 +105,10 @@ function heading(slide, title, subtitle, isCover = false) {
 }
 
 function trace(slide, locale) {
-  const labels = locale === 'ru'
+  const labels = foundations ? (locale === 'ru'
+    ? [['R1', 'Требование'], ['SQLite', 'Хранение'], ['find', 'Команда'], ['Сценарий', 'Проверка'], ['SHA-256', 'Выпуск']]
+    : [['R1', 'Requirement'], ['SQLite', 'Storage'], ['find', 'Command'], ['Scenario', 'Check'], ['SHA-256', 'Release']])
+    : locale === 'ru'
     ? [['U1/U2', 'Интервью'], ['R1', 'ТЗ и SRS'], ['UC-01/02', 'Сценарии'], ['S-01–03', 'Интерфейс'], ['AC-01', 'Проверка']]
     : [['U1/U2', 'Interviews'], ['R1', 'Specification'], ['UC-01/02', 'Use cases'], ['S-01–03', 'Interface'], ['AC-01', 'Check']];
   const start = 72;
@@ -109,8 +122,12 @@ function trace(slide, locale) {
       text(slide, 'Trace arrow ' + (index + 1), '→', bounds(left + 204, 260, 25, 31), textStyle(16, colors.teal, true, 'center'));
     }
   }
-  text(slide, 'Reverse trace', locale === 'ru' ? 'Обратная сверка · от поля requestNumber через F7 к R4'
-    : 'Reverse trace from requestNumber through F7 to R4', bounds(72, 348, 1100, 40), textStyle(16, colors.body));
+  const reverse = foundations
+    ? (locale === 'ru' ? 'Обратная сверка. Наблюдение find связано с сохранённой строкой и R1'
+      : 'Reverse trace from the find response to a stored row and R1')
+    : (locale === 'ru' ? 'Обратная сверка · от поля requestNumber через F7 к R4'
+      : 'Reverse trace from requestNumber through F7 to R4');
+  text(slide, 'Reverse trace', reverse, bounds(72, 348, 1100, 40), textStyle(16, colors.body));
 }
 
 function list(slide, entries, kind) {
@@ -168,7 +185,8 @@ function compose(edition, locale, template, photo) {
     } else {
       slide.background.fill = colors.paper;
       heading(slide, slideData.title, slideData.subtitle);
-      if (slideData.image === 'flow') trace(slide, locale);
+      const figure = slideData.image ?? (foundations && index === 1 && !template ? 'flow' : undefined);
+      if (figure === 'flow') trace(slide, locale);
       if (slideData.image === 'prototype') {
         const position = bounds(492, 207, 716, 390);
         const alt = locale === 'ru' ? 'Прототип М5. R-101 ожидает подтверждения после потери ответа'
@@ -180,7 +198,7 @@ function compose(edition, locale, template, photo) {
         text(slide, 'Prototype observation caption', locale === 'ru' ? 'Учебный прототип М5 · неизвестный исход для R-101'
           : 'M5 teaching prototype showing the unknown outcome for R-101', bounds(492, 603, 716, 29), textStyle(12, colors.body, false, 'center'));
       }
-      list(slide, slideData.items, slideData.image);
+      list(slide, slideData.items, figure);
     }
     const notes = [slideData.notes];
     if (index === 0) notes.push(...slideData.items.map(item => item.label + '. ' + item.text));
@@ -211,7 +229,8 @@ try {
   const printPage = await browser.newPage();
   for (const locale of ['ru', 'en']) {
     const source = JSON.parse(await readFile(path.join(course, 'documentation', 'capstone-defense.' + locale + '.json'), 'utf8'));
-    const photo = await snapshot(browser, locale);
+    const photo = [source, source.template].some(edition => edition.slides.some(slide => slide.image === 'prototype'))
+      ? await snapshot(browser, locale) : undefined;
     for (const [template, edition] of [[false, source], [true, source.template]]) {
       const stem = 'm6.' + locale + '-defense' + (template ? '-template' : '');
       const presentation = compose(edition, locale, template, photo);
