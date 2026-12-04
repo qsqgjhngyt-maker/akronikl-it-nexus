@@ -1,10 +1,13 @@
 export const ENGINEERING_PREVIEW_COURSE = 'is-architecture';
 export const DESIGN_METHODS_PREVIEW_COURSE = 'is-design-methods';
+export const engineeringPrototypeFile = locale => 'prototype/service-desk.' + locale + '.html';
+export const isEngineeringPrototype = file => /^prototype\/service-desk\.(?:ru|en)\.html$/.test(file ?? '');
 export const isEngineeringDocument = file =>
   /^m[1-6]\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf)|(?:starter|sources)\.zip)$/.test(file ?? '') ||
   /^m3-(?:tz|srs)\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf))$/.test(file ?? '') ||
   /^m3\.(?:ru|en)-(?:register|traceability|acceptance)\.csv$/.test(file ?? '') ||
-  /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '');
+  /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '') ||
+  /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
 })));
@@ -23,7 +26,8 @@ const registry = new Map([
     [['domain-stakeholders', 'requirement-clarification', 'acceptance-traceability'],
      ['as-is-workflow', 'to-be-process', 'data-flow-models', 'user-scenarios'],
      ['technical-assignment', 'requirements-specification', 'quality-acceptance', 'requirements-change-control'],
-     ['conceptual-data-model', 'logical-data-model', 'physical-data-model', 'data-model-verification']])],
+     ['conceptual-data-model', 'logical-data-model', 'physical-data-model', 'data-model-verification'],
+     ['requirements-ui', 'prototype-fidelity', 'design-toolkit', 'prototype-validation']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

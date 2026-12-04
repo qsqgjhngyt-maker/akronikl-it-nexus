@@ -3,8 +3,9 @@ import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument,
+import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
 
 const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
   .map(name => new URL('../styles/' + name, import.meta.url).href);
@@ -36,13 +37,15 @@ function loadStyles() {
   }));
 }
 
-function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lessonHref, diagramImage}) {
+function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable}) {
   const inline = (tokens, format = esc) => tokens.map(token => {
     const value = format(token.text);
     if (token.kind === 'code') return '<code>' + value + '</code>';
     if (token.kind === 'strong') return '<strong>' + value + '</strong>';
     if (token.kind !== 'link') return value;
     if (validAsset(token.asset)) return '<button type="button" class="engineering-inline-link" data-engineering-asset="' + esc(token.asset) + '" aria-haspopup="dialog">' + value + '</button>';
+    if (prototypeAvailable && token.prototype === true)
+      return '<button type="button" class="btn" data-engineering-prototype aria-haspopup="dialog">' + value + '</button>';
     if (validSource(token.file)) return '<button type="button" class="engineering-inline-link" data-engineering-source="' + esc(token.file) + '" aria-haspopup="dialog">' + value + '</button>';
     if (token.external) {
       const url = new URL(token.external);
@@ -75,7 +78,7 @@ function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lesson
           !(block.id.startsWith(edition + '.') && /^(?:[2-9]|[1-9][0-9]+)$/.test(block.id.slice(edition.length + 1))))) return '';
         const title = typeof block.title === 'string' && block.title.trim() ? block.title : lessonTitle;
         const description = typeof block.description === 'string' ? block.description : '';
-        const source = typeof block.source === 'string' ? block.source : '';
+        const source = typeof block.source === 'string' && block.sourceFormat !== 'svg' ? block.source : '';
         const sourceFormat = block.sourceFormat === 'bpmn' ? 'bpmn' : 'mmd';
         const diagram = {id:block.id, title, description, source, sourceFormat};
         diagrams.set(block.id, diagram);
@@ -266,7 +269,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage]) ||
       !material.stages[stage].length) throw Error('ENGINEERING_PREVIEW_INVALID');
     const diagrams = new Map();
-    const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage});
+    const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && module.id.endsWith('.m5');
+    const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
     const topicLink = (position, prefix, css) => link(lessonHref(flattened[position].id), prefix + flattened[position].title[locale], css);
     const neighbours = '<nav class="academy-lesson-neighbours" aria-label="' + t('Соседние темы', 'Adjacent lessons') + '">' +
@@ -316,12 +320,42 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
           return;
         }
       }
-      const trigger = event.target.closest('[data-engineering-asset],[data-engineering-source],[data-engineering-diagram]');
+      const trigger = event.target.closest('[data-engineering-asset],[data-engineering-source],[data-engineering-diagram],[data-engineering-prototype]');
       if (!trigger || trigger.disabled || !isCurrent()) return;
+      if (prototypeAvailable && trigger.hasAttribute('data-engineering-prototype')) {
+        const title = t('Учебный прототип Nexus Service Desk', 'Nexus Service Desk teaching prototype');
+        const href = new URL(engineeringPrototypeFile(locale), base);
+        trigger.disabled = true;
+        try {
+          const response = await fetch(href,{credentials:'omit',redirect:'error',signal});
+          await response.body?.cancel();
+          if (!response.ok || response.headers.get('content-security-policy') !== ENGINEERING_PROTOTYPE_SANDBOX) {
+            throw Error('ENGINEERING_PROTOTYPE_UNAVAILABLE');
+          }
+        } catch {
+          if (isCurrent() && !signal.aborted) showError(t('Не удалось открыть учебный прототип.', 'The teaching prototype could not be opened.'));
+          return;
+        } finally { trigger.disabled = false; }
+        if (!isCurrent() || signal.aborted) return;
+        const url = esc(href.href);
+        const opened = showDialog(title, '<div class="engineering-lesson-actions"><a class="btn" href="' + url + '" download>' +
+          t('Скачать прототип (HTML)', 'Download prototype (HTML)') + '</a></div>' +
+          '<iframe data-engineering-prototype-frame referrerpolicy="no-referrer" title="' +
+          esc(title) + '" src="' + url + '"></iframe>', trigger);
+        opened.classList.add('engineering-prototype-dialog');
+        const frame = opened.querySelector('iframe');
+        const closeFromPreview = message => {
+          if (message.source === frame.contentWindow && message.origin === 'null' &&
+              message.data === 'nexus-service-desk:escape' && opened.open) opened.close();
+        };
+        window.addEventListener('message', closeFromPreview, {signal});
+        opened.addEventListener('close', () => window.removeEventListener('message', closeFromPreview), {once:true});
+        return;
+      }
       if (trigger.hasAttribute('data-engineering-diagram')) {
         const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
         if (!diagram) return;
-        const overviewFirst = ['is-design-methods.m3', 'is-design-methods.m4'].includes(module.id);
+        const overviewFirst = courseId === DESIGN_METHODS_PREVIEW_COURSE && /\.m[3-5]$/.test(module.id);
         const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
           '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
           '<select id="engineering-diagram-scale"><option value="fit"' + (overviewFirst ? ' selected' : '') + '>' + t('Целиком','Fit') + '</option>' +

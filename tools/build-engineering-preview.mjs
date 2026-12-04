@@ -8,7 +8,8 @@ import { editorialDiagram } from './engineering-visual-editorial.mjs';
 import { renderQ1 } from './engineering-visual-q1.mjs';
 import { renderWorkshop, workshopIllustration } from './engineering-workshop-illustration.mjs';
 import { designBpmn } from './design-methods-bpmn.mjs';
-import { ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules }
+import { prototypeWireframe } from './prototype-wireframe.mjs';
+import { ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, engineeringPreviewModules, engineeringPrototypeFile }
   from '../core/engineering-preview-access.mjs';
 
 const args = process.argv.slice(2);
@@ -34,6 +35,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
   ['workshop-specification-case', 'specification-lab-template', 'specification-lab-example'],
   ['workshop-data-model-case', 'model-lab-template', 'model-lab-example'],
+  ['workshop-prototype-case', 'prototype-lab-template', 'prototype-lab-example'],
 ];
 const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
   const prefix = index === 0 ? '' : 'm' + (index + 1) + '-';
@@ -73,6 +75,8 @@ function link(text, href, source, locale) {
   if (lesson?.locale === locale) return { kind: 'link', text, lesson: lesson.lesson };
   if (artifact?.locale === locale) return { kind: 'link', text, asset: artifact.asset };
   if (artifactFiles.has(target)) return { kind: 'link', text, file: target };
+  if (courseId === DESIGN_METHODS_PREVIEW_COURSE && target === engineeringPrototypeFile(locale))
+    return {kind:'link', text, prototype:true};
   assert.equal(target, 'README.md', 'Unrecognized lesson link in ' + source + ': ' + target);
   return { kind: 'link', text, outline: true };
 }
@@ -228,6 +232,15 @@ for (const module of curriculum.modules) for (const topic of module.topics) for 
       await mkdir(new URL('./',nativeFile), {recursive:true});
       await writeFile(nativeFile,native.source + '\n');
     }
+  }
+  if (topic.id === DESIGN_METHODS_PREVIEW_COURSE + '.prototype-fidelity') {
+    const wireframe = prototypeWireframe(locale);
+    const id = addDiagram(wireframe.source);
+    nativeDiagrams.set(id, wireframe);
+    explanation.splice(explanation.findIndex(block => block.type === 'diagram') + 1, 0, {
+      type:'diagram', id, title:wireframe.title, description:wireframe.description,
+      source:wireframe.source, sourceFormat:'svg',
+    });
   }
   const selfcheckBlocks = blocks(lines.slice(selfcheck + 1, practice));
   const practiceBlocks = blocks(lines.slice(practice + 1));

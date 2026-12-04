@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,7 +37,25 @@ def style(doc, name, size, color, *, before=0, after=0, bold=False):
     return entry
 
 
-def add_table(doc, headers, rows, ratios):
+ENGINEERING_ID = re.compile(r"\b((?:UX|S|AC|CR)-\d{2}(?:[–/]\d{2})?)")
+
+
+def add_cell_text(paragraph, value, preserve_ids):
+    if not preserve_ids:
+        return paragraph.add_run(value)
+    run = paragraph.add_run()
+    for index, part in enumerate(ENGINEERING_ID.split(value)):
+        if index % 2 == 0:
+            run.add_text(part)
+        else:
+            head, tail = part.split("-", 1)
+            run.add_text(head)
+            run._r.append(xml("noBreakHyphen"))
+            run.add_text(tail)
+    return run
+
+
+def add_table(doc, headers, rows, ratios, preserve_ids):
     table = doc.add_table(rows=0, cols=len(headers))
     table.autofit = False
     widths = [Mm(168 * ratio / 100) for ratio in ratios]
@@ -62,7 +81,7 @@ def add_table(doc, headers, rows, ratios):
             paragraph = cell.paragraphs[0]
             paragraph.style = "Nexus Table"
             paragraph.paragraph_format.keep_with_next = index == 0
-            run = paragraph.add_run(value)
+            run = add_cell_text(paragraph, value, preserve_ids)
             if index == 0:
                 run.bold = True
                 run.font.color.rgb = RGBColor.from_string("FFFFFF")
@@ -136,7 +155,7 @@ def build_word(value, badge, locale, target):
             if block["type"] == "p":
                 doc.add_paragraph(block["text"])
             elif block["type"] == "table":
-                add_table(doc, block["headers"], block["rows"], block["widths"])
+                add_table(doc, block["headers"], block["rows"], block["widths"], value.get("preserveIds", False))
             else:
                 figure_number += 1
                 add_picture(doc, block, "Рисунок" if locale == "ru" else "Figure", figure_number)
@@ -175,12 +194,14 @@ def main(record_path, root, out):
     design_methods = root.name == "is-design-methods"
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
+    prototype_module = design_methods and module_index == 4
     artifact_dir = root / "artifacts"
     process_module = design_methods and module_index == 1
     brief_stem, stem, diagram_stem = {
         1: ("workshop-process-case", "process-lab", "m2-diagram-template"),
         2: ("workshop-specification-case", "specification-lab", "m3-diagram-template"),
         3: ("workshop-data-model-case", "model-lab", "m4-diagram-template"),
+        4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
         BRIEFS[module_index], STEMS[module_index], "diagram-template"
     )
@@ -190,12 +211,14 @@ def main(record_path, root, out):
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
                "diagram-template.mmd": diagram}
-    if specification_module or modeling_module:
+    if specification_module or modeling_module or prototype_module:
         template_file = f"{stem}-template.{locale}.md"
         starter[f"artifacts/{template_file}"] = starter.pop(template_file)
         case_stems = ["workshop-case", "workshop-process-case"]
-        if modeling_module:
+        if modeling_module or prototype_module:
             case_stems.append("workshop-specification-case")
+        if prototype_module:
+            case_stems.append("workshop-data-model-case")
         for case_stem in case_stems:
             file = f"{case_stem}.{locale}.md"
             starter[file] = (root / file).read_bytes()
@@ -218,7 +241,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -228,6 +251,16 @@ def main(record_path, root, out):
             sources[f"sql/{file}"] = (artifact_dir / file).read_bytes()
         file = "workshop-data-checks.py"
         sources[f"sql/{file}"] = (root / "documentation" / file).read_bytes()
+    elif prototype_module:
+        standalone = f"service-desk.{locale}.html"
+        sources[f"prototype/{standalone}"] = (root / "preview" / "prototype" / standalone).read_bytes()
+        prototype_sources = root / "documentation" / "m5-prototype"
+        for file in ("screen.html", "screen.css", "screen.js", f"copy.{locale}.json"):
+            sources[f"prototype/source/{file}"] = (prototype_sources / file).read_bytes()
+        sources["prototype/source/build.mjs"] = Path(__file__).with_name("build-engineering-prototype.mjs").read_bytes()
+        usage = ("Откройте автономный HTML в браузере. Для пересборки из исходников в папке source выполните"
+                 if locale == "ru" else "Open the standalone HTML in a browser. To rebuild from the sources, run this command in the source folder")
+        sources["prototype/README.md"] = f"# Nexus Service Desk\n\n{usage} `node build.mjs --standalone {locale}`.\n".encode()
     else:
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
@@ -240,7 +273,8 @@ def main(record_path, root, out):
             sources[f"diagrams/{diagram.name}"] = diagram.read_bytes()
     for diagram in meta["figures"]:
         key = "diagrams/" + diagram["id"]
-        sources[key + "." + diagram["format"]] = (diagram["model"].rstrip() + "\n").encode()
+        if diagram["format"] != "svg":
+            sources[key + "." + diagram["format"]] = (diagram["model"].rstrip() + "\n").encode()
         sources[key + ".svg"] = (root / diagram["file"]).read_bytes()
     make_zip(out / f"{name}-sources.zip", sources)
 

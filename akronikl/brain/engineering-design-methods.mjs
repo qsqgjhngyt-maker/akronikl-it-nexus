@@ -105,4 +105,32 @@ export default {
     },
     lines: {explain:[7,31], diagnose:[63], hint:123, hintStage:'practice', transfer:[141]},
   },
+  'requirements-ui': {
+    sha256: {
+      ru: 'f128a2424dbbb829086fd0ac5781852a2827f140d034e98dfd58c85dbf42a7cb',
+      en: '9dc72367101a5d0794cd44a723c7cd416b63dadc990cba587fdab099df1efbf2',
+    },
+    lines: {explain:[9], diagnose:[52], hint:115, hintStage:'practice', transfer:[135]},
+  },
+  'prototype-fidelity': {
+    sha256: {
+      ru: '64f5d8e94e3797172652c26fbcf1ef7bbf5e28dab79519855aabd765dc791674',
+      en: '15474240608b49c75c300e63a8653810e0d4013b8c2eb17c4dc2523fe67d4bc7',
+    },
+    lines: {explain:[9], diagnose:[57], hint:113, hintStage:'practice', transfer:[133]},
+  },
+  'design-toolkit': {
+    sha256: {
+      ru: 'f14c580776cd84f727c8db17e088e194ab0810cea0bf69b3b3fee7ce9ae2f9f9',
+      en: 'fdf693c07f00f6899e4d42216fe35dbaa23ef622cad90c7cc52c537f1759d8b7',
+    },
+    lines: {explain:[7,9], diagnose:[53], hint:102, hintStage:'practice', transfer:[120]},
+  },
+  'prototype-validation': {
+    sha256: {
+      ru: '238d9a3ac864ad6273b23dd10f320335836aaee069f1041bd131da2976c75f3f',
+      en: '8cb2d845aff2e817ba4318e58989d05499def7178dafc4e3a62e9c937c5d44c2',
+    },
+    lines: {explain:[7,9], diagnose:[33], hint:112, hintStage:'practice', transfer:[130]},
+  },
 };

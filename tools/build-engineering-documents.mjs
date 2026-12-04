@@ -47,6 +47,7 @@ figcaption { text-align: center; color: #435a6c; font-size: 9pt; margin-top: 1.8
 .cover ol { margin: 0; padding: 0; list-style: none; }
 .cover li { display: flex; justify-content: space-between; gap: 6mm; padding: 2.3mm 0; border-bottom: .2mm solid #dce6ee; }
 .cover a { color: #1d475e; text-decoration: none; }
+.identifier { white-space: nowrap; }
 `;
 
 function tableWidths(block) {
@@ -66,11 +67,13 @@ function html(document, locale, badge) {
   const header = cover ? `<section class="cover">${title}<h2>${contents}</h2><ol>${document.pages.map((item, index) =>
     `<li><a href="#section-${index + 1}">${index + 1}. ${esc(item.title)}</a><span>${index + 2}</span></li>`).join('')}</ol></section>` : '';
   let figureNumber = 0;
+  const cell = value => document.preserveIds ? esc(value).replace(/\b(?:UX|S|AC|CR)-\d{2}(?:[–/]\d{2})?/gu,
+    '<span class="identifier">$&</span>') : esc(value);
   const body = document.pages.map((item, index) => `<section id="section-${index + 1}">${!cover && index === 0 ? title : ''}` +
     `<h2>${index + 1}. ${esc(item.title)}</h2>` + item.blocks.map(block => {
       if (block.type === 'p') return `<p>${esc(block.text)}</p>`;
       if (block.type === 'table') return `<table><colgroup>${block.widths.map(width => `<col style="width:${width}%">`).join('')}</colgroup><thead><tr>${block.headers.map(value => `<th scope="col">${esc(value)}</th>`).join('')}</tr></thead>` +
-        `<tbody>${block.rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        `<tbody>${block.rows.map(row => `<tr>${row.map(value => `<td>${cell(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
       return `<figure><img src="${block.dataURI}" style="max-height:${block.heightMm}mm" alt="${esc(block.caption)}"><figcaption>${locale === 'ru' ? 'Рисунок' : 'Figure'} ${++figureNumber}. ${esc(block.caption)}</figcaption></figure>`;
     }).join('') + '</section>').join('');
   return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${esc(document.title)}</title>` +
@@ -88,20 +91,53 @@ const formats = ['template.docx', 'example.docx', 'example.pdf'];
 const archiveFormats = ['starter.zip', 'sources.zip'];
 const matrixNames = ['register', 'traceability', 'acceptance'];
 const modelMatrices = ['data-dictionary', 'constraints', 'crud', 'traceability'];
+const prototypeMatrices = ['traceability', 'tool-matrix', 'verification'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
-  'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120};
+  'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
+  'requirements-ui':115, 'prototype-fidelity':115, 'design-toolkit':125, 'prototype-validation':133};
 
 function documentEditions(module, locale) {
   const id = module.id.split('.').at(-1);
   const specification = courseId === 'is-design-methods' && id === 'm3';
   const modeling = courseId === 'is-design-methods' && id === 'm4';
+  const prototype = courseId === 'is-design-methods' && id === 'm5';
   const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats],
-    matrices:specification ? matrixNames : modeling ? modelMatrices : [], matrixPageOffset:modeling ? 4 : 0};
+    matrices:specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : [],
+    matrixPageOffset:modeling ? 4 : prototype ? 6 : 0};
   return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
     .concat(main) : [main];
 }
 
 const csvCell = value => '"' + (/^[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"';
+
+async function capturePrototype(block, locale) {
+  assert(courseId === 'is-design-methods' && ['desktop','mobile'].includes(block.view) && block.caption);
+  const mobile = block.view === 'mobile';
+  const prototype = await read('preview/prototype/service-desk.' + locale + '.html');
+  const page = await pages.newPage();
+  try {
+    await page.setViewportSize(mobile ? {width:390,height:780} : {width:1040,height:730});
+    await page.setContent(prototype.toString('utf8'));
+    await page.locator('#registration button[type=submit]').click();
+    await page.locator('#registered-number').waitFor({timeout:5000});
+    assert.equal(await page.locator('#registered-number').textContent(), 'R-101');
+    if (mobile) {
+      await page.locator('#go-to-record').click();
+      await page.locator('#request-card').waitFor();
+      assert.equal(await page.locator('#record-notification').textContent(), 'PENDING');
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+        window.scrollTo(0,0);
+      });
+    }
+    block.png = path.join(work, 'prototype-' + block.view + '.' + locale + '.png');
+    const image = await page.locator('main').screenshot({path:block.png,animations:'disabled'});
+    block.dataURI = 'data:image/png;base64,' + image.toString('base64');
+    block.heightMm = mobile ? 170 : 144;
+  } finally {
+    await page.close();
+  }
+}
 
 async function prepare(document, locale) {
   assert(document.title && document.subtitle && document.pages?.length, 'Missing document fields');
@@ -115,6 +151,7 @@ async function prepare(document, locale) {
           Array.isArray(row) && row.length === block.headers.length && row.every(cell => typeof cell === 'string')), document.title);
         block.widths = tableWidths(block);
       }
+      else if (block.type === 'prototype') await capturePrototype(block, locale);
       else {
         assert(block.type === 'figure' && topics.has(block.topic) && block.caption, document.title);
         assert(block.diagram === undefined || Number.isInteger(block.diagram) && block.diagram >= 2, document.title);
@@ -138,7 +175,7 @@ async function prepare(document, locale) {
         const diagram = Object.values(lesson.stages).flat().find(item => item.type === 'diagram' && item.id === id);
         assert.equal(typeof diagram?.source, 'string', id);
         assert.equal(hash(diagram.source), diagramIndex[id].sourceSha256, 'Diagram source drift: ' + id);
-        figures.push({id, file, model:diagram.source, format:diagram.sourceFormat === 'bpmn' ? 'bpmn' : 'mmd'});
+        figures.push({id, file, model:diagram.source, format:diagram.sourceFormat ?? 'mmd'});
       }
     }
   }
@@ -151,6 +188,10 @@ try {
     const canonical = await read(source);
     const raw = JSON.parse(canonical);
     const {template, ...example} = raw;
+    if (courseId === 'is-design-methods' && name.startsWith('m5.')) {
+      example.preserveIds = true;
+      template.preserveIds = true;
+    }
     const figures = await prepare(example, locale);
     await prepare(template, locale);
     for (const [index, matrix] of matrices.entries()) {

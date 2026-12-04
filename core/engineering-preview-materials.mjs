@@ -1,3 +1,5 @@
+import {engineeringPrototypeFile} from './engineering-preview-access.mjs';
+
 export const escapeMaterial = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
 
@@ -45,6 +47,18 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles) {
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === 'is-design-methods.m5') {
+    const matrices = [
+      ['traceability', t('Матрица трассировки', 'Traceability matrix')],
+      ['tool-matrix', t('Сравнение инструментов', 'Tool comparison')],
+      ['verification', t('План проверки', 'Verification plan')],
+    ];
+    return engineeringDocumentPack({...links, example:links.example +
+      engineeringMatrixLinks('m5', matrices, locale, base, indexedFiles) +
+      '<div class="engineering-lesson-actions engineering-document-actions"><a class="btn" data-engineering-prototype-download href="' +
+      esc(new URL(engineeringPrototypeFile(locale), base).href) + '" download>' +
+      t('Скачать прототип (HTML)', 'Download prototype (HTML)') + '</a></div>'}, t);
+  }
   if (moduleId === 'is-design-methods.m4') {
     const matrices = [
       ['data-dictionary', t('Словарь данных', 'Data dictionary')],

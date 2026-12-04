@@ -3,6 +3,7 @@ import {readFile,realpath} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {staticMime} from '../pwa/static-mime.js';
+import {ENGINEERING_PROTOTYPE_SANDBOX, isEngineeringPrototypeFrame} from '../pwa/engineering-prototype-frame.mjs';
 
 const [buildDirectory,portArgument='47791',listenAddress='127.0.0.1',publicPort=portArgument]=process.argv.slice(2);
 const port=Number(portArgument);
@@ -53,6 +54,8 @@ async function serve(request,response) {
     'content-type':staticMime(file),
     'cache-control':file==='service-worker.js'?'no-store':'public, max-age=0',
     'x-content-type-options':'nosniff',
+    ...(engineeringPreview && isEngineeringPrototypeFrame(pathname) ?
+      {'content-security-policy':ENGINEERING_PROTOTYPE_SANDBOX} : {}),
   });
   if(request.method==='HEAD') return response.end();
   const stream=createReadStream(diskPath);

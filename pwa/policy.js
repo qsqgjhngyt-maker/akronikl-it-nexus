@@ -1,5 +1,6 @@
 // Only exact, producer-hashed public bytes have offline authority. No legacy cache lookup.
 import {isGenerationFile} from './public-generation.js';
+import {ENGINEERING_PROTOTYPE_SANDBOX, isEngineeringPrototypeFrame} from './engineering-prototype-frame.mjs';
 export const failure=code=>Object.assign(new Error(code),{code});
 export const sha256=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 export function privateTarget(url){
@@ -53,5 +54,6 @@ export function assetResponse(record,bytes){
  const headers={'content-type':record.mime,'cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*','x-nexus-verified-sha256':record.sha256};
  // Sandbox задаётся HTTP policy: навигация остаётся SW-eligible, результат opaque.
  if(isGenerationFile(record.url,'pwa/graphics-frame.html')&&record.mime==='text/html')headers['content-security-policy']=GRAPHICS_FRAME_CSP;
+ if(record.mime==='text/html'&&isEngineeringPrototypeFrame(record.url))headers['content-security-policy']=ENGINEERING_PROTOTYPE_SANDBOX;
  return new Response(bytes,{headers});
 }
