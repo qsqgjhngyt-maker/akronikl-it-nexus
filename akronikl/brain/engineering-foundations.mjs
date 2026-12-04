@@ -238,5 +238,141 @@ export default {
         157
       ]
     }
+  },
+  "quality-code-review": {
+    "sha256": {
+      "ru": "423cd46cc3e6685f13b22bbd50b984cdde37ccd1effdf63af6e1399af11f106a",
+      "en": "6a74bba9e2e582e5f775f738586918409d97a03d5542a12a459049d89074248f"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          60
+        ],
+        "hint": 105,
+        "hintStage": "practice",
+        "transfer": [
+          122
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          60
+        ],
+        "hint": 105,
+        "hintStage": "practice",
+        "transfer": [
+          122
+        ]
+      }
+    }
+  },
+  "testing-strategy": {
+    "sha256": {
+      "ru": "8e17f86bda1e70c13595b31564556b8f1277f46f311e6ed8f3f0294d2f393441",
+      "en": "c7679748910d23d22191eb8f20dd849d46a2303dda13b4f55ef2ef7e12d94ef9"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          63
+        ],
+        "hint": 108,
+        "hintStage": "practice",
+        "transfer": [
+          125
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          63
+        ],
+        "hint": 108,
+        "hintStage": "practice",
+        "transfer": [
+          125
+        ]
+      }
+    }
+  },
+  "defects-diagnosis-regression": {
+    "sha256": {
+      "ru": "4c8a9452a4bcbaf5449c21ffe5f4f045be8e2a17c004ed90c2d3213f127dbbca",
+      "en": "74c0f1c49a40fb9435adfb43763dfbeee1665e0b3342db143555dc5316ef9a07"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          55
+        ],
+        "hint": 98,
+        "hintStage": "practice",
+        "transfer": [
+          115
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          55
+        ],
+        "hint": 98,
+        "hintStage": "practice",
+        "transfer": [
+          115
+        ]
+      }
+    }
+  },
+  "technical-debt-readiness": {
+    "sha256": {
+      "ru": "9b10166ad20a93109ad5eacc7f90d6fce3d76868926901387f40df16a969f0b1",
+      "en": "7231e89904bcbb48768e5a5f3bd488155d1baa1008c41624e25bc65529e7b9db"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          51
+        ],
+        "hint": 113,
+        "hintStage": "practice",
+        "transfer": [
+          130
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          51
+        ],
+        "hint": 113,
+        "hintStage": "practice",
+        "transfer": [
+          130
+        ]
+      }
+    }
   }
 };

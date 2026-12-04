@@ -134,9 +134,21 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const loadMaterial = relative => load(new URL(relative, base), signal);
   const pendingDrafts = new Map();
   const dialogs = new Set();
+  const resizeTables = new ResizeObserver(entries => {
+    for (const {target} of entries) {
+      const scroller = target.closest('.engineering-table');
+      scroller.previousElementSibling.hidden = scroller.scrollWidth <= scroller.clientWidth + 1;
+    }
+  });
+  const observeTables = (container, action = 'observe') => {
+    for (const element of container.querySelectorAll('.engineering-table, .engineering-table > table')) {
+      resizeTables[action](element);
+    }
+  };
   let dialogCount = 0;
   const dispose = () => {
     controller.abort();
+    resizeTables.disconnect();
     for (const popup of dialogs) {popup.close(); popup.remove();}
   };
   const heading = route.get('lesson');
@@ -178,6 +190,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       closeButton(t('Закрыть', 'Close')) + '</header><div class="engineering-material">' + markup +
       '<p role="status" data-engineering-status></p></div>';
     current.addEventListener('close', () => {
+      observeTables(current, 'unobserve');
       dialogs.delete(current);
       current.remove();
       if (isCurrent() && !signal.aborted) {
@@ -188,6 +201,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     dialogs.add(current);
     root.append(current);
     current.showModal();
+    observeTables(current);
     return current;
   };
 
@@ -301,6 +315,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + labDocuments + content(material.stages[stage]) + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');
+    observeTables(root);
     onLesson({courseId,lessonId:heading,sectionId:stage,taskId:null,code:null,stdin:null,stdout:null,stderr:null,attempts:[]});
     bindAcademyLessonMenu(root, {locale,courseId,topicId:heading,title:material.title,offline:true,signal,isCurrent,openAssistant,showError});
     document.addEventListener('nexus-appearance-change', () => {

@@ -1,0 +1,691 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.technical-debt-readiness",
+  "locale": "en",
+  "title": "Technical debt and readiness criteria",
+  "sourceSha256": "7231e89904bcbb48768e5a5f3bd488155d1baa1008c41624e25bc65529e7b9db",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will distinguish defects from technical debt, plan a safe change and assemble evidence that another engineer can use to confirm the readiness of a training increment."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two versions of Service Desk show a green result in the earlier suite. One gives an operator the wrong answer after a series of registrations. How would you decide which version to accept, and what should you leave for the person who will maintain it?"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "How debt accumulates"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Technical debt is the cost of future work created by a current engineering compromise. The compromise may be deliberate. In a teaching increment, two files may repeat database setup to make it clear to a beginner. When a fixture changes, editing multiple places costs time and increases the chance that they drift. A debt entry ties the compromise to its consequence, defines when to revisit it and assigns an owner."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A defect violates a current requirement. If a saved request cannot be retrieved by its issued number, R1 is broken. Recording the problem as technical debt would conceal a known risk. A new request also has its own status. Automated external delivery would require agreement on new behaviour and evidence beyond the training increment."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Observation"
+            }
+          ],
+          [
+            {
+              "text": "How to record it"
+            }
+          ],
+          [
+            {
+              "text": "Decision"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " returns "
+              },
+              {
+                "kind": "code",
+                "text": "not_found"
+              },
+              {
+                "text": " for saved "
+              },
+              {
+                "kind": "code",
+                "text": "R-110"
+              }
+            ],
+            [
+              {
+                "text": "R1 defect with reproduction steps"
+              }
+            ],
+            [
+              {
+                "text": "Fix it, then rerun the targeted and regression tests"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Multiple test modules repeat SQLite file setup"
+              }
+            ],
+            [
+              {
+                "text": "Debt with an estimated cost and a review trigger"
+              }
+            ],
+            [
+              {
+                "text": "Reassess at the next fixture change. Until then, use the agreed setup sequence consistently"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "External delivery must be confirmed"
+              }
+            ],
+            [
+              {
+                "text": "Change request for the scope of the solution"
+              }
+            ],
+            [
+              {
+                "text": "Seek separate agreement. "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " continues to mean an unknown outcome"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Fixes and refactoring"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A fix changes an observed result so the program meets its requirement again. Refactoring improves internal structure while preserving agreed behaviour. In M4, handle them separately if doing so clarifies the cause of a failure. Verify the minimal fix first. Extracting shared test setup can be a separate change with the same results before and after."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The value of shared setup depends on its cost. When two tests deliberately reproduce different starting states, a single general setup can hide the meaningful difference. Compare repeated effort, risk and readability. In the debt register, state which future signal would justify a change, such as a third copy of setup or the first fixture mismatch."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Define readiness"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A readiness criterion is a condition you can check against evidence. A useful criterion identifies the requirement, input or state, observable result and scope. “All tests passed” gives less detail than “A changed description with the same employee and key yielded "
+          },
+          {
+            "kind": "code",
+            "text": "key_conflict"
+          },
+          {
+            "text": "; the original row remained unchanged.” The detailed form tells another engineer what to look for in the log."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A matrix connects behaviour with checks. One row may point to several independent cases. R1 needs at least successful persistence, a read from a new process and evidence that a transaction failure leaves no partial record. For R4, compare the keys inside "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " with the contract. High line coverage does not reveal whether a test reused the same key with different descriptions or compared the nested keys. A successful run supports the listed scenarios in the recorded environment. Other inputs and environments need their own evidence."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Decisions another engineer can reproduce"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "technical-debt-readiness.en",
+        "source": "flowchart TD\n    accTitle: Decide whether the training increment is ready\n    accDescr: Check target behaviour and regression, evaluate any remaining blocking defects and record a scoped decision\n    A[\"R1–R4 and scope of checks\"] --> B{\"Target and regression checks pass?\"}\n    B -->|no| C[\"Find the cause and repeat the checks\"]\n    B -->|yes| D{\"Any blocking defect or gap?\"}\n    D -->|yes| E[\"Defer approval and state the next action\"]\n    D -->|no| F[\"Record approval within the training scope\"]\n    F --> G[\"Attach versions, results and open risks\"]",
+        "title": "Decide whether the training increment is ready",
+        "description": "Check target behaviour and regression, evaluate any remaining blocking defects and record a scoped decision"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The increment is ready for "
+          },
+          {
+            "kind": "strong",
+            "text": "local training acceptance"
+          },
+          {
+            "text": " when all three new cases expose the intended failures, then pass in the corrected edition with the same assertions. The accepted M3 suite passes after the changes. Report each defect's resolution and evidence, and record debt and open questions with an explicit scope. If another person cannot repeat the result with the same command in a clean teaching copy, record acceptance as awaiting confirmation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Set out the scope of the evidence in your decision: local CLI, file-based SQLite, simulated dispatch observations and a provider projection with "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": " only. Actual delivery, live permissions, load and operational readiness need separate checks. Q1/Q2 remain open and CR-01/CR-02 remain change requests."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Duplicate database setup currently yields the same result. What makes it technical debt, and what review trigger would you record?"
+            }
+          ],
+          [
+            {
+              "text": "Searching for a saved "
+            },
+            {
+              "kind": "code",
+              "text": "R-110"
+            },
+            {
+              "text": " returns an error. How would you distinguish a fix for this behaviour from later refactoring?"
+            }
+          ],
+          [
+            {
+              "text": "A tool reports 100% line coverage. What separate evidence would prove the R2 replay and conflict rules?"
+            }
+          ],
+          [
+            {
+              "text": "Three new tests pass, but the existing rollback-on-COMMIT-failure case fails. What decision can you make and what must be checked next?"
+            }
+          ],
+          [
+            {
+              "text": "All the local criteria pass. What can you conclude about "
+            },
+            {
+              "kind": "code",
+              "text": "UNKNOWN"
+            },
+            {
+              "text": " and real notification delivery?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A defect breaks a current contract. Debt increases the cost of future change. An acceptance decision links specific conditions with the evidence available."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Identify evidence for each conclusion"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Imagine handing your decision to the next shift. For each question, identify a file, test run or observable result that another engineer can use to repeat your conclusion."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare answers after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Record the cost of updating several copies and the chance of fixture drift. Revisit the decision when another copy is needed or the fixtures first disagree."
+                }
+              ],
+              [
+                {
+                  "text": "The fix yields "
+                },
+                {
+                  "kind": "code",
+                  "text": "found"
+                },
+                {
+                  "text": " as required by R1. A refactor can reorganise the code while preserving search outcomes and the control cases."
+                }
+              ],
+              [
+                {
+                  "text": "Run two separate cases with the same employee and key. Identical input returns the earlier number. A changed description returns "
+                },
+                {
+                  "kind": "code",
+                  "text": "key_conflict"
+                },
+                {
+                  "text": " and preserves the original row."
+                }
+              ],
+              [
+                {
+                  "text": "Defer local acceptance. Reproduce and fix the transaction regression, then rerun the original and new suites on the corrected edition."
+                }
+              ],
+              [
+                {
+                  "text": "You can confirm that "
+                },
+                {
+                  "kind": "code",
+                  "text": "UNKNOWN"
+                },
+                {
+                  "text": " persisted and was reported correctly, and the dispatch task remained "
+                },
+                {
+                  "kind": "code",
+                  "text": "PENDING"
+                },
+                {
+                  "text": ". Real delivery needs independent evidence from the external system."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Take three training defects through RED → GREEN → REGRESSION. Record the initial state, requirement, expected result and actual result for each. Prepare enough evidence for another engineer to make a local acceptance decision."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Improve the quality of the first Nexus Service Desk increment"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop case",
+            "asset": "m4-brief"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "evidence template",
+            "asset": "m4-template"
+          },
+          {
+            "text": ". Under “Documents and templates,” download the M4 starter archive. Extract it into a separate folder and open "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk/"
+          },
+          {
+            "text": " in a terminal. Use Python 3.10 or later with SQLite 3.37 or later. For manual scenarios, create separate training database files. The tests create their own temporary files."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python --version\npython -B -c \"import sqlite3; print(sqlite3.sqlite_version)\"\npython -B -m unittest discover -s service_desk/tests -v\npython -B -m unittest discover -s quality_checks -v",
+        "language": "sh"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Capture initial behaviour"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Record the Python, SQLite and archive versions. Explain which requirements the M3 cases covered. For each suite, save the command, result and relevant lines of output."
+            }
+          ],
+          [
+            {
+              "text": "For each of the three new scenarios, state which assertion should fail. If execution stopped during setup, fix the environment. Count the defect as reproduced when the test fails for the observed reason."
+            }
+          ],
+          [
+            {
+              "text": "Choose one defect and write a short "
+            },
+            {
+              "kind": "code",
+              "text": "unittest"
+            },
+            {
+              "text": " check in your own "
+            },
+            {
+              "kind": "code",
+              "text": "test_student_quality.py"
+            },
+            {
+              "text": " file. Prepare a temporary file, call the command and check the exact expected value with "
+            },
+            {
+              "kind": "code",
+              "text": "assertEqual"
+            },
+            {
+              "text": ". For M4-D01, compare the stored row with the response of a new "
+            },
+            {
+              "kind": "code",
+              "text": "find"
+            },
+            {
+              "text": " process. For M4-D02, check the status and display the old and new descriptions in a form that shows the exact characters. For M4-D03, compare the "
+            },
+            {
+              "kind": "code",
+              "text": "observe"
+            },
+            {
+              "text": " response, history and dispatch task state. Preserve a separate red run of your own test and its rerun after the fix."
+            }
+          ],
+          [
+            {
+              "text": "Use the same expected behaviour for both the red and the upcoming green run. If you need different initial data, define it before editing and repeat the starting run."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Place your test alongside the "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "quality_checks"
+          },
+          {
+            "text": " directories. Run it with "
+          },
+          {
+            "kind": "code",
+            "text": "python -B -m unittest test_student_quality -v"
+          },
+          {
+            "text": " on both editions."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Fix and verify"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Find the cause of each mismatch in the lookup argument, exact comparison or reporting of a new observation. Make the smallest correction in your own copy. Record what changed and why for each defect."
+            }
+          ],
+          [
+            {
+              "text": "Get a GREEN result from the same check. Preserve the test and its expectation. Use a new SQLite file and the same operation sequence for any additional manual run."
+            }
+          ],
+          [
+            {
+              "text": "On the corrected edition, rerun all 15 M3 checks and the three targeted M4 scenarios. A scenario executed on several versions is still one distinct scenario. Record repeat executions separately."
+            }
+          ],
+          [
+            {
+              "text": "Submit the R1–R4 matrix, plan, defect and change records, actual test report, debt register and decision. Explain how each gap affects readiness. Use the templates in the documents panel."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Start with the assertion and the observation"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose one failing M4 test. Write the exact expectation from the contract, then compare the command response and the contents of the same SQLite file. Change the code after identifying the first mismatch."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Preserve neighbouring working behaviour"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Keep one working example beside each red test: a found and an absent number, exact replay and conflict, or standalone "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " and the sequence after rejection. These pairs help catch a fix that changes too much."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with a worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare your defect entry, fix and logs with the "
+              },
+              {
+                "kind": "link",
+                "text": "worked evidence report",
+                "asset": "m4-example"
+              },
+              {
+                "text": ", then run the same command on the worked source archive from the documents panel. Find one difference in the evidence and explain whether it affects the conclusion for R1–R4."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use a separate local equipment lending scenario for a teaching lab. Specify how a saved loan is retrieved. Add a boundary between the ninth and tenth records or an input with a trailing space, if that distinction matters to your rule. Write a red test, make a minimal correction and submit the green run with an independent control for an earlier loan or a read from a new process. Use synthetic data and a different SQLite file."
+          }
+        ]
+      }
+    ]
+  }
+}

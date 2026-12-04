@@ -1,0 +1,720 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.quality-code-review",
+  "locale": "en",
+  "title": "Software quality and engineering code review",
+  "sourceSha256": "6a74bba9e2e582e5f775f738586918409d97a03d5542a12a459049d89074248f",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will review a small Service Desk change, trace a substantive finding to a requirement, and propose a check that shows how the program actually behaves."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The workshop is checking a request about a noisy panel. Submitting exactly the same description again should return the existing number. The author of a change proposes stripping trailing whitespace before comparing descriptions. Most of the workshop's requests have no such whitespace. Would you approve the change on that basis? Decide, then compare your reasoning with the current replay rule."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What software quality means here"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Software quality concerns how well a product does the agreed work under expected conditions. For a workshop employee, that includes finding a request again using the number they received. The team also needs to understand how that result was obtained and how it can be verified. To begin, "
+          },
+          {
+            "kind": "link",
+            "text": "recall how the working increment is assembled",
+            "lesson": "se-foundations.first-working-increment"
+          },
+          {
+            "text": " and read requirements R1–R4 in the "
+          },
+          {
+            "kind": "link",
+            "text": "M4 workshop brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": ". You can follow the review before learning how to write automated tests."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "There are several related objects of review. A "
+          },
+          {
+            "kind": "strong",
+            "text": "requirement"
+          },
+          {
+            "text": " needs enough detail to determine whether the result for a particular input is correct. The "
+          },
+          {
+            "kind": "strong",
+            "text": "code"
+          },
+          {
+            "text": " must apply the agreed rule, with a path to the result that developers can follow. Check "
+          },
+          {
+            "kind": "strong",
+            "text": "behavior"
+          },
+          {
+            "text": " against what actually happens under the chosen conditions, including the data that remains after the command runs."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "What to check"
+            }
+          ],
+          [
+            {
+              "text": "A reviewer's question"
+            }
+          ],
+          [
+            {
+              "text": "Service Desk evidence"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Requirement R2"
+              }
+            ],
+            [
+              {
+                "text": "How can we tell the employee repeated the same request?"
+              }
+            ],
+            [
+              {
+                "text": "Employee, key, equipment and description match. A change to either field under the existing pair produces a conflict"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Code"
+              }
+            ],
+            [
+              {
+                "text": "How do the values reach the decision?"
+              }
+            ],
+            [
+              {
+                "text": "The input is read in "
+              },
+              {
+                "kind": "code",
+                "text": "__main__.py"
+              },
+              {
+                "text": ". In "
+              },
+              {
+                "kind": "code",
+                "text": "store.py"
+              },
+              {
+                "text": ", the program finds the pair and then compares two fields"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Result"
+              }
+            ],
+            [
+              {
+                "text": "What does the employee see and what remains on disk?"
+              }
+            ],
+            [
+              {
+                "text": "Exit code, JSON status and a separate lookup using the original number"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "“The application handles duplicates well” captures an intention. For acceptance, state what counts as a replay, what a person should see, and what data should stay the same. R2 does not specify normalizing descriptions for comparison. The team can consider that separately as a behavior change with new acceptance examples."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "quality-code-review.en",
+        "source": "flowchart TB\n    accTitle: Engineering quality checks from requirement to result\n    accDescr: Review traces an example to the changed branch, execution checks the outcome and stored data, and the team uses that evidence to make a decision\n    A[\"Requirement and example\"] --> B[\"Review the change\"]\n    B --> C[\"Run a selected scenario\"]\n    C --> D[\"Output and file contents\"]\n    D --> E[\"Compare with expectations\"]\n    E -->|Difference| B\n    E -->|Match| F[\"Decide within verified scope\"]",
+        "title": "Engineering quality checks from requirement to result",
+        "description": "Review traces an example to the changed branch, execution checks the outcome and stored data, and the team uses that evidence to make a decision"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Static and dynamic checks"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "static check"
+          },
+          {
+            "text": " examines requirements, code or a schema without executing the scenario under investigation. A reviewer can follow conditional branches, and a static analysis tool can flag a reference to an undefined name in Python. Reading R2 alongside the comparison lets you predict what stripping trailing whitespace would do. The behavior of a particular execution still needs evidence."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "dynamic check"
+          },
+          {
+            "text": " runs the program and compares observations with expectations. For R2, run it again with the same synthetic employee, key and equipment, changing only the description. Record the exit code, JSON status and lookup result. Execution shows what happened with that input. Reading the changed branch helps explain the cause and identify related risks."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Review a finding about the change"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Engineering code review examines a small change for its effect on behavior. Consider one branch in the teaching copy. This comparison concerns R2, and the lab links its check to M4-D02."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Existing record: A-17, \"Panel noise\"\nNew input:       A-17, \"Panel noise \"\nThe employee and key are identical.",
+        "language": "text"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Follow input preparation. The "
+            },
+            {
+              "kind": "code",
+              "text": "description"
+            },
+            {
+              "text": " check can reject a string made solely of whitespace. Both descriptions here are nonempty and reach the store as entered."
+            }
+          ],
+          [
+            {
+              "text": "Follow record selection. The store looks up the employee and key pair. Equipment and description then determine whether the input is an exact replay."
+            }
+          ],
+          [
+            {
+              "text": "Compare the branches. With exact comparison, the final character makes the descriptions differ, so "
+            },
+            {
+              "kind": "code",
+              "text": "key_conflict"
+            },
+            {
+              "text": " is expected. Removing that final space before comparison makes the values match, and the program may return "
+            },
+            {
+              "kind": "code",
+              "text": "replay"
+            },
+            {
+              "text": "."
+            }
+          ],
+          [
+            {
+              "text": "Define an observable check. After the conflict, a separate "
+            },
+            {
+              "kind": "code",
+              "text": "find"
+            },
+            {
+              "text": " returns the original description and number. To complete the evidence, compare request and dispatch-job counts before and after."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "“Fix the comparison” leaves too much for the author to infer. A useful finding names the location, a reproducible example, the governing rule and the next step. For example, “In the existing-pair branch in "
+          },
+          {
+            "kind": "code",
+            "text": "store.py"
+          },
+          {
+            "text": ", adding a single trailing space should yield "
+          },
+          {
+            "kind": "code",
+            "text": "key_conflict"
+          },
+          {
+            "text": " under R2. If the check produces "
+          },
+          {
+            "kind": "code",
+            "text": "replay"
+          },
+          {
+            "text": ", restore exact comparison and add a case that also checks the stored description.”"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Handle changes that violate agreed behavior or threaten data first. Record uncertainties and identify the cheapest way to investigate them. Suggestions about readability that leave behavior intact can follow. A reviewer can ask for evidence about a risk. Changing R2 requires agreement from whoever owns the requirement."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "A developer says “lookup works.” Rewrite this as a verifiable R1 result across two processes."
+            }
+          ],
+          [
+            {
+              "text": "A reviewer sees "
+            },
+            {
+              "kind": "code",
+              "text": "rstrip"
+            },
+            {
+              "text": " before the comparison but has yet to run the program. What kind of check is this, and what remains a prediction?"
+            }
+          ],
+          [
+            {
+              "text": "Two descriptions differ by one final space. What two results will reveal an incorrect replay and confirm that the record was preserved?"
+            }
+          ],
+          [
+            {
+              "text": "One change has a poorly named variable and prints "
+            },
+            {
+              "kind": "code",
+              "text": "registered"
+            },
+            {
+              "text": " before the write is successfully committed. Which finding should the team investigate first, and why?"
+            }
+          ],
+          [
+            {
+              "text": "A "
+            },
+            {
+              "kind": "code",
+              "text": "lookup"
+            },
+            {
+              "text": " call found R-101. What additional case would check transition across a number ending in zero? What data does it require?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A requirement describes expected behavior. Review and static analysis help identify risk before execution. Dynamic checking compares expected behavior with program output and stored data. A finding's priority depends on which part of the system's work it affects."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Name the input and the observation"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each claim, write down what the contract already establishes and what you need to see after running the program. For lookup, specify how the request was created and which file the next process reads."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "After successful registration, another process opens the same file and locates the request by its assigned number. The number and fields match the saved input."
+                }
+              ],
+              [
+                {
+                  "text": "It is a static code check. Getting "
+                },
+                {
+                  "kind": "code",
+                  "text": "replay"
+                },
+                {
+                  "text": " instead of "
+                },
+                {
+                  "kind": "code",
+                  "text": "key_conflict"
+                },
+                {
+                  "text": " remains a prediction until you run a particular scenario."
+                }
+              ],
+              [
+                {
+                  "text": "The second input produces "
+                },
+                {
+                  "kind": "code",
+                  "text": "key_conflict"
+                },
+                {
+                  "text": ". A separate lookup returns the original description and number. Counting requests and jobs also checks that no new records appeared."
+                }
+              ],
+              [
+                {
+                  "text": "Investigate early confirmation first. The employee may act on a request number before the request has been saved."
+                }
+              ],
+              [
+                {
+                  "text": "Create requests up through R-110 in a separate teaching database. Look up R-109 and R-110 by their assigned numbers in a new process and compare the fields with the registered values. One familiar number does not exercise this transition."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Separate facts from hypotheses in a review"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Consider this result from the teaching copy. After a confirmed refusal, a second response again reports a refusal, although the command received "
+          },
+          {
+            "kind": "code",
+            "text": "UNKNOWN"
+          },
+          {
+            "text": ". Decide which part of the code you would read first. Identify which data could remain correct even if the response were wrong. Use synthetic data from the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Write a professional review finding"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the "
+          },
+          {
+            "kind": "link",
+            "text": "report template",
+            "asset": "m4-template"
+          },
+          {
+            "text": ", record R3, the point to inspect between saving an observation and displaying the response, the two commands in order, and the fields you will compare. Write one behavior finding and one readability suggestion. Indicate which requires evidence before acceptance."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Show how to verify the finding"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "List what you expect in the second command's response, the observation history, and the job state. State a condition under which your finding would no longer hold. Save your work as one review finding and one scenario to run later."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Follow three surfaces"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down the second command's input, its returned "
+              },
+              {
+                "kind": "code",
+                "text": "observation"
+              },
+              {
+                "text": " field, and the two history entries separately. Then add the "
+              },
+              {
+                "kind": "code",
+                "text": "dispatchStatus"
+              },
+              {
+                "text": " check. A mismatch in one surface does not establish a mismatch in the other two."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Make your finding verifiable"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use the observations "
+              },
+              {
+                "kind": "code",
+                "text": "REJECTED_BEFORE_ACCEPTANCE"
+              },
+              {
+                "text": ", then "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": ". Compare the new "
+              },
+              {
+                "kind": "code",
+                "text": "observation"
+              },
+              {
+                "text": " field with the argument passed to the second command. Check "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " separately and trace both expectations to R3."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For M4-D03 the second command should display "
+              },
+              {
+                "kind": "code",
+                "text": "observation: UNKNOWN"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "dispatchStatus: PENDING"
+              },
+              {
+                "text": ". History retains both original observations in order. If history already contains "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " but the second response displays the previous refusal, inspect which value was selected for output first. Check that the request is still available. Compare your findings with the "
+              },
+              {
+                "kind": "link",
+                "text": "sample report",
+                "asset": "m4-example"
+              },
+              {
+                "text": " and mark conclusions that require a separate run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Imagine a calibration log for thermometers. After a record is accepted, the operator resubmits it using the same key with a changed unit of measurement. Describe a replay rule for this case, one risk you could spot statically, and a scenario that would confirm the original record was preserved. Your review is ready when a colleague can reproduce the check using your data. In the next lesson, these observations feed into the test plan."
+          }
+        ]
+      }
+    ]
+  }
+}

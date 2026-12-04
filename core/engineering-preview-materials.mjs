@@ -7,11 +7,13 @@ const esc = escapeMaterial;
 
 export function engineeringTableMarkup(headers, rows, t) {
   const width = headers.map(value => /^(?:ID|PK|FK|Код|Status)$/.test(value) ? ' class="engineering-table-key"' : '');
-  return '<div class="engineering-table" tabindex="0" role="region" aria-label="' +
+  return '<div class="engineering-table-frame"><p class="engineering-table-cue" hidden>' +
+    t('Прокрутите таблицу по горизонтали, чтобы увидеть остальные столбцы.', 'Scroll the table horizontally to see the remaining columns.') +
+    '</p><div class="engineering-table" tabindex="0" role="region" aria-label="' +
     t('Таблица с прокруткой', 'Scrollable table') + '"><table><thead><tr>' +
     headers.map((value, index) => '<th scope="col"' + width[index] + '>' + value + '</th>').join('') +
     '</tr></thead><tbody>' + rows.map(row => '<tr>' +
-      row.map((value, index) => '<td' + width[index] + '>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      row.map((value, index) => '<td' + width[index] + '>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>';
 }
 
 export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles) {
@@ -51,15 +53,25 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, t
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
-  if (moduleId === 'se-foundations.m3') {
-    const matrices = [
+  if (moduleId === 'se-foundations.m3' || moduleId === 'se-foundations.m4') {
+    const edition = moduleId.split('.').at(-1);
+    const matrices = edition === 'm4' ? [
+      ['plan', t('План тестирования', 'Test plan')],
+      ['traceability', t('Матрица требований и тестов', 'Requirements and tests matrix')],
+      ['defects', t('Реестр дефектов', 'Defect register')],
+      ['review', t('Замечания к коду', 'Code review findings')],
+      ['checks', t('Отчёт о тестировании', 'Test report')],
+      ['changes', t('Журнал исправлений', 'Fix log')],
+      ['debt', t('Реестр технического долга', 'Technical debt register')],
+      ['acceptance', t('Критерии готовности', 'Readiness criteria')],
+    ] : [
       ['traceability', t('Матрица требований и кода', 'Requirements and code matrix')],
       ['checks', t('Матрица проверок', 'Verification matrix')],
     ];
     const blanks = matrices.map(([kind, label]) => [kind, t('Шаблон', 'Template') + ' · ' + label]);
     return engineeringDocumentPack({
-      starter:links.starter + engineeringMatrixLinks('m3', blanks, locale, base, indexedFiles, true),
-      example:links.example + engineeringMatrixLinks('m3', matrices, locale, base, indexedFiles),
+      starter:links.starter + engineeringMatrixLinks(edition, blanks, locale, base, indexedFiles, true),
+      example:links.example + engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles),
     }, t);
   }
   if (moduleId === 'se-foundations.m2') {

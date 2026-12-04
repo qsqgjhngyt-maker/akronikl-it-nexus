@@ -34,6 +34,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-lifecycle-case', 'lifecycle-lab-template', 'lifecycle-lab-example'],
   ['workshop-delivery-case', 'delivery-lab-template', 'delivery-lab-example'],
   ['workshop-implementation-case', 'implementation-lab-template', 'implementation-lab-example'],
+  ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],

@@ -184,6 +184,29 @@ def make_zip(file, entries):
             archive.writestr(ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)), data, compress_type=ZIP_DEFLATED)
 
 
+def quality_lab_starter(store):
+    # Only the downloadable M4 starter receives these synthetic behavior changes.
+    replacements = (
+        ("def lookup(connection, number):\n",
+         'def lookup(connection, number):\n    number = number.rstrip("0")\n'),
+        ('existing["description"]) != (equipment, description)',
+         'existing["description"].rstrip()) != (equipment, description.rstrip())'),
+        ('    return {"observation": outcome, "dispatchStatus": job["status"]}',
+         '    previous_refusal = connection.execute(\n'
+         '        "SELECT 1 FROM dispatch_observation WHERE request_id = ? AND outcome = ?",\n'
+         '        (number, "REJECTED_BEFORE_ACCEPTANCE"),\n'
+         '    ).fetchone()\n'
+         '    reported = "REJECTED_BEFORE_ACCEPTANCE" if outcome == "UNKNOWN" and previous_refusal else outcome\n'
+         '    return {"observation": reported, "dispatchStatus": job["status"]}'),
+    )
+    text = store.decode()
+    for original, changed in replacements:
+        if text.count(original) != 1:
+            raise ValueError("The accepted M3 source no longer matches the M4 starter")
+        text = text.replace(original, changed)
+    return text.encode()
+
+
 def main(record_path, root, out):
     meta = json.loads(record_path.read_text(encoding="utf-8"))
     locale, name = meta["locale"], meta["name"]
@@ -196,6 +219,7 @@ def main(record_path, root, out):
     foundations = root.name == "se-foundations"
     delivery_module = foundations and module_index == 1
     implementation_module = foundations and module_index == 2
+    quality_module = foundations and module_index == 3
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
     prototype_module = design_methods and module_index == 4
@@ -209,6 +233,7 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
+        ("workshop-quality-case", "quality-lab", "m4-diagram-template") if quality_module else
         ("workshop-implementation-case", "implementation-lab", "m3-diagram-template") if implementation_module else
         ("workshop-delivery-case", "delivery-lab", "m2-diagram-template") if delivery_module else
         ("workshop-lifecycle-case", "lifecycle-lab", "diagram-template") if foundations else
@@ -268,15 +293,16 @@ def main(record_path, root, out):
         for matrix in meta["matrices"]:
             file = f"{name}-{matrix}-template.csv"
             starter[f"tables/{file}"] = (out / file).read_bytes()
-    if implementation_module:
-        template_file = f"{stem}-template.{locale}.md"
-        starter[f"artifacts/{template_file}"] = starter.pop(template_file)
+    if implementation_module or quality_module:
         service = "artifacts/service_desk/"
         service_files = (
             "README.md", "__main__.py", "store.py", "examples/valid.json", "tests/test_file_storage.py",
             "data/workshop-data-model.sql", "data/workshop-data-fixture.sql",
         )
         archive_sources = {service + file: (root / (service + file)).read_bytes() for file in service_files}
+    if implementation_module:
+        template_file = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template_file}"] = starter.pop(template_file)
         design = root.parent / "is-design-methods"
         for file in ("workshop-data-model.sql", "workshop-data-fixture.sql"):
             assert archive_sources[service + "data/" + file] == (design / "artifacts" / file).read_bytes()
@@ -307,12 +333,47 @@ def main(record_path, root, out):
             "Some checks fail until registration is implemented.\n\n"
             "From artifacts: python -B -m unittest discover -s service_desk/tests -v\n"
         ).encode()
+    if quality_module:
+        project = "examples/nexus-service-desk/"
+        quality_sources = {project + "service_desk/" + file: archive_sources[service + file] for file in service_files}
+        for file, data in starter.items():
+            if file.startswith("artifacts/intake/"):
+                quality_sources[project + file.removeprefix("artifacts/")] = data
+        store_key = project + "service_desk/store.py"
+        starter.update(quality_sources)
+        starter[store_key] = quality_lab_starter(quality_sources[store_key])
+        check = "quality_checks/test_quality.py"
+        starter[project + check] = (artifact_dir / check).read_bytes()
+        template = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template}"] = starter.pop(template)
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}-template.csv"
+            starter[f"tables/{file}"] = (out / file).read_bytes()
+        commands = ("\n\n`python -m unittest discover -s quality_checks -v`\n\n"
+                    "`python -m unittest discover -s service_desk/tests -v`\n")
+        folder = "`examples/nexus-service-desk/`"
+        starter_note = (
+            f"# Заготовка М4\n\nОткройте условие лабораторной работы. Из папки {folder} выполните команды проверок. "
+            "Три проверки М4 сначала обнаружат учебные дефекты."
+            if locale == "ru" else
+            f"# M4 starter\n\nRead the lab brief. Run the checks from {folder}. "
+            "The three M4 checks initially detect the teaching defects."
+        )
+        repaired_note = (
+            f"# Исправленная редакция М4\n\nИз папки {folder} выполните те же команды проверок."
+            if locale == "ru" else
+            f"# Repaired M4 edition\n\nRun the same checks from {folder}."
+        )
+        starter["README.md"] = (starter_note + commands).encode()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
     if implementation_module:
         sources.pop("README.md")
         sources.update(archive_sources)
+    if quality_module:
+        sources.update(quality_sources)
+        sources["README.md"] = (repaired_note + commands).encode()
     canonical = Path(meta["source"])
     sources[canonical.name] = (root / canonical).read_bytes()
     example = f"{stem}-example.{locale}.md"
@@ -320,7 +381,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module or quality_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -366,7 +427,7 @@ def main(record_path, root, out):
         for extension in ("pptx", "pdf"):
             sources[f"defense/project-defense.{locale}.{extension}"] = (
                 out / f"{name}-defense.{extension}").read_bytes()
-    elif not implementation_module:
+    elif not (implementation_module or quality_module):
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
     for matrix in meta["matrices"]:

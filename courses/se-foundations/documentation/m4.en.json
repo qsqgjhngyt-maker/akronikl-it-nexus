@@ -1,0 +1,658 @@
+{
+  "title": "Engineering quality verification for Nexus Service Desk",
+  "subtitle": "Worked plan and report · Software Engineering Foundations · M4 · version 1.0",
+  "pages": [
+    {
+      "title": "Goal, baseline and scope",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The team needs to show that the corrected program reports lookups accurately, distinguishes conflicts from exact replays and communicates dispatch outcomes correctly. The quality evaluation connects each requirement to a property of the implementation and a reproducible observation."
+        },
+        {
+          "type": "figure",
+          "topic": "quality-code-review",
+          "caption": "Engineering quality control connects a requirement to review, execution and a readiness decision."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Edition",
+            "Material",
+            "Expectation"
+          ],
+          "rows": [
+            [
+              "Accepted M3",
+              "Verified file-backed SQLite baseline, commit abefd10e.",
+              "The 15 accepted file-backed scenarios retain their results."
+            ],
+            [
+              "M4 · teaching copy",
+              "Separate source files and a temporary synthetic database.",
+              "Three new checks reproduce three controlled discrepancies."
+            ],
+            [
+              "M4 · corrected copy",
+              "Same assignment and checks after three small changes.",
+              "The three targeted cases and the regression suite pass."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "R1–R4 stay in scope. Q1/Q2 remain open, and CR-01/CR-02 remain unimplemented. The CLI runs locally. Simulated dispatch events need no network, and the payload contains requestNumber only. Each role works on a separate source copy. The regular course and accepted M3 archive stay outside the experiment."
+        }
+      ]
+    },
+    {
+      "title": "Test plan",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Static review identifies a risk and suggests a hypothesis. A dynamic test observes behavior for a concrete input. Use both methods where applicable. Runs involving SQLite use a new temporary file created by the test."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Level or method",
+            "Input and action",
+            "Criterion and evidence"
+          ],
+          "rows": [
+            [
+              "Review",
+              "Compare three functions with R1–R3. Trace lookup, field comparison and the returned observation.",
+              "Source location, question for the author, testable prediction and test."
+            ],
+            [
+              "Unit check",
+              "Choose an exact comparison rule. Compare a description with the same text plus one trailing space.",
+              "The changed field is distinguishable. Other required fields remain identical."
+            ],
+            [
+              "Integration check",
+              "After individual operations, inspect request, dispatch_job and dispatch_observation rows.",
+              "The record stays consistent. The persisted event and command response can be compared separately."
+            ],
+            [
+              "CLI system check",
+              "Register and look up from different processes. Check status, process exit and JSON.",
+              "The same input and command reproduce the correct result on the corrected copy."
+            ],
+            [
+              "Regression",
+              "Run accepted M1–M3 checks and new M4 checks. Repeat from unpacked archives.",
+              "Count distinct scenarios and repeated executions separately."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "testing-strategy",
+          "caption": "From a rule and module interactions to a complete process run."
+        },
+        {
+          "type": "p",
+          "text": "Use positive, negative and boundary inputs. For example, R-109 and R-110 must be retrievable in a database with ten requests, while R-111 is absent in that same database. A matrix shows whether checks address a requirement. Coverage counts executed lines. Inputs, state assertions and documented limits also inform the quality decision."
+        }
+      ]
+    },
+    {
+      "title": "Requirements and tests matrix",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "New check IDs match the defect cards. Their direct criteria apply to the corrected copy. Earlier accepted file-backed SQLite checks provide an independent regression layer."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement",
+            "Module and function",
+            "Scenario and boundary",
+            "Expected result"
+          ],
+          "rows": [
+            [
+              "R1 · Storage, number and lookup",
+              "store.py · lookup, __main__.py · find",
+              "M4-D01. Register ten requests in a fresh file. Look up R-110 separately, then the genuinely missing R-111.",
+              "R-110 gives found and the original fields. R-111 gives not_found."
+            ],
+            [
+              "R2 · Exact replay and conflict",
+              "store.py · register",
+              "M4-D02. Same employee and key, with one trailing space added to the description.",
+              "key_conflict. Original text and row count stay the same. Exact repetition gives replay."
+            ],
+            [
+              "R3 · Observation and request availability",
+              "store.py · record_dispatch_observation, __main__.py · observe",
+              "M4-D03. Record a rejection and then UNKNOWN for the registered request.",
+              "The final recorded response has observation = UNKNOWN. SQLite retains both events, the request remains available and dispatch_job stays PENDING."
+            ],
+            [
+              "R4 · Minimum projection",
+              "store.py · provider_payload",
+              "Existing M3 payload check for a registered number.",
+              "The nested payload has exactly one field, requestNumber."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A RED test targets one property. Successful setup, the original row before a conflict and raw observation history are separate preconditions. Verify those so the failure points to the intended cause."
+        }
+      ]
+    },
+    {
+      "title": "Controlled defect register",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Severity reflects the impact on a user outcome. Priority determines the order of work for the teaching gate. All three cards require a fix in this increment. The symptoms below describe the exercise. Record actual outcomes after execution."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID and requirement",
+            "Severity and priority",
+            "Reproduction",
+            "Defective result",
+            "Expected result"
+          ],
+          "rows": [
+            [
+              "M4-D01 · R1",
+              "High · P1",
+              "Register ten requests in a new database. Look up R-110.",
+              "An existing request is reported as not_found.",
+              "The CLI returns found and the same number."
+            ],
+            [
+              "M4-D02 · R2",
+              "High · P1",
+              "For the same employee and key, add one trailing space to the description.",
+              "The command returns replay. The original row is preserved.",
+              "The command returns key_conflict. Original fields and row counts stay the same."
+            ],
+            [
+              "M4-D03 · R3",
+              "Medium · P1",
+              "After registration, record REJECTED_BEFORE_ACCEPTANCE and then UNKNOWN.",
+              "The response repeats the previous outcome even though the new UNKNOWN is stored.",
+              "The response reports UNKNOWN. Both events and PENDING remain stored."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "defects-diagnosis-regression",
+          "caption": "From reproduction through a root-cause check to regression."
+        },
+        {
+          "type": "p",
+          "text": "Record commands, exact inputs, the edition hash and a path to the log in each card. If setting up a test fails, reproduce that step separately. A general execution failure does not establish which contract was broken."
+        }
+      ]
+    },
+    {
+      "title": "Code review example",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A reviewer finds the boundary where the observable behavior diverges from the contract. A review comment provides a location, a user impact and a way to verify the fix. Check each hypothesis against the controlled copy."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Location and hypothesis",
+            "Review comment",
+            "How to resolve the comment"
+          ],
+          "rows": [
+            [
+              "Lookup · path for R-110",
+              "Check whether a branch rejects a valid number before reading it. Availability should depend on the stored row.",
+              "Show R-110 in a separate SQLite read and in find. Test absent R-111."
+            ],
+            [
+              "Registration · field comparison on replay",
+              "Treat a changed description, including a trailing space, as a conflict. Compare the exact field values.",
+              "Run the original and changed input with the same key. Check original text and row counts."
+            ],
+            [
+              "Dispatch · value returned to the CLI",
+              "After writing the second event, report that event in the current response. Inspect storage and JSON generation separately.",
+              "Compare UNKNOWN in the last row with the response body. Verify the request and job state."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Keep each review hypothesis testable. If SQLite finds R-110, trace the reported result. If stored R3 history is correct but JSON is wrong, preserve the schema. After the run, record the exact location and minimum change."
+        }
+      ]
+    },
+    {
+      "title": "RED → GREEN → REGRESSION report",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "This worked report gives criteria and expected observations. Attach the result, diagnostics and exact archive log after testing. Capture stdout, exit code and a separate database read for each scenario."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Run",
+            "Edition and checks",
+            "Expectation",
+            "Observation in log"
+          ],
+          "rows": [
+            [
+              "Baseline",
+              "Accepted M3, 15 file-backed cases.",
+              "Previously accepted checks pass.",
+              "[version, count and log path]"
+            ],
+            [
+              "RED",
+              "Controlled M4, three new targeted scenarios.",
+              "Three mismatches: not_found, replay and a stale observation.",
+              "[three diagnostics]"
+            ],
+            [
+              "GREEN",
+              "Corrected M4, same tests and inputs.",
+              "The three checks pass with the original assertions.",
+              "[observed result and edition]"
+            ],
+            [
+              "REGRESSION",
+              "Corrected M4, accepted suites plus the new cases.",
+              "Previously verified properties survive and new tests pass.",
+              "[distinct scenarios and repeated runs separately]"
+            ],
+            [
+              "Archive",
+              "Separate extractions of both language editions.",
+              "README commands reproduce the same pattern.",
+              "[hash, environment, command and process exit]"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "RED uses requirement-based tests. Keep the same expected outcomes for GREEN. A passing suite supplies evidence for the selected cases. Independent review seeks additional confirmation without changing the original checks."
+        },
+        {
+          "type": "p",
+          "text": "After extraction, enter examples/nexus-service-desk/. Run python -m unittest discover -s quality_checks -v for the M4 checks and python -m unittest discover -s service_desk/tests -v for the M3 suite. Record the revision and language archive in the report."
+        }
+      ]
+    },
+    {
+      "title": "Fix log",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A change is minimal when it restores the contract at its closest boundary while keeping neighboring functions usable. This log records the reasoning for the corrected teaching copy. Add the observed location and evidence ID."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Card",
+            "Intended change",
+            "Required neighboring check"
+          ],
+          "rows": [
+            [
+              "M4-D01",
+              "Restore lookup of existing R-110 by its agreed number.",
+              "R-109 stays available. R-111 is absent in the same data."
+            ],
+            [
+              "M4-D02",
+              "Compare the complete description within the same employee and key scope.",
+              "Exact replay remains replay. Another employee with the same key gets an independent request."
+            ],
+            [
+              "M4-D03",
+              "Return the newly recorded observation in the same response.",
+              "The two outcomes stay distinct. The request remains available and dispatch_job stays PENDING."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Read the log with the matrix of causes and expected results. Refactoring changes structure while preserving observable behavior. Here R1–R3 need functional corrections. Evaluate any later structural change after a green control run so its effects can be verified separately."
+        }
+      ]
+    },
+    {
+      "title": "Technical debt and testable transfer",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Record technical debt where a current compromise raises the cost of later changes. An open card identifies the risk, owner and a trigger for revisiting it. Actual delivery and approved change requests remain separate from the technical-debt list."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Entry",
+            "Effect",
+            "When to revisit"
+          ],
+          "rows": [
+            [
+              "DT-01 · Repeated file setup",
+              "New runs repeat setup steps and invite mistakes.",
+              "Automate when a further input set requires the same setup. Test owner."
+            ],
+            [
+              "DT-02 · Output and state may become entangled",
+              "As CLI presentation evolves, it may get harder to distinguish an observed event from display text.",
+              "Consider a named mapping when a new presentation is added and retain the R3 regression. CLI owner."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Independent transfer. An equipment reservation is assigned to a user and the operation key is scoped to that user. Define a lookup boundary with ten records, a conflict with one changed field, and two different notification observations. Choose one case, test it in a separate file-backed database, and record your commands and observations. The example sets an assignment. An actual run supplies the evidence."
+        }
+      ]
+    },
+    {
+      "title": "Increment readiness",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Base your decision on evidence from the exact build and attached logs. Teaching readiness covers the local copy, synthetic data and recorded scenarios."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Readiness criterion",
+            "Evidence to attach"
+          ],
+          "rows": [
+            [
+              "Baseline and isolation",
+              "Hashes for M3 and M4 archives. Separate folders and new temporary SQLite files."
+            ],
+            [
+              "Tests detect defects",
+              "Three precise RED mismatches with valid preconditions."
+            ],
+            [
+              "Fix and regression",
+              "The same checks pass. Preserve the accepted regression suite and actual outputs."
+            ],
+            [
+              "Reproducibility",
+              "Commands work after extraction. Environment versions and observed results are recorded."
+            ],
+            [
+              "Known limits",
+              "Local CLI, simulated notifications, open Q1/Q2 and CR-01/CR-02 outside implementation."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "technical-debt-readiness",
+          "caption": "A readiness conclusion follows a review of evidence, limits and open questions."
+        },
+        {
+          "type": "p",
+          "text": "Record the date, reviewer and decision in the final copy. Leave the gate open while a criterion awaits evidence. HTTP, server permissions, real delivery, concurrent PostgreSQL and learning effects need separate verification."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Quality workbook. Module 4",
+    "subtitle": "An editable template for checking your increment",
+    "pages": [
+      {
+        "title": "Baseline and verification goal",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Verification baseline",
+                "[source package and requirement revisions]"
+              ],
+              [
+                "Working copy",
+                "[separate folder, run command and runtime version]"
+              ],
+              [
+                "Target result",
+                "[observation another participant should obtain]"
+              ],
+              [
+                "Scope",
+                "[synthetic inputs and boundaries of the conclusion]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Identify the seeded and fixed variants. Record the original artifact kept for comparison."
+          }
+        ]
+      },
+      {
+        "title": "Test plan",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "ID and level",
+              "Input and setup",
+              "Action",
+              "Expected result"
+            ],
+            "rows": [
+              [
+                "[scenario ID and level]",
+                "[fresh database and synthetic input]",
+                "[command and target]",
+                "[code, state, row count or order]"
+              ],
+              [
+                "[control ID]",
+                "[independent setup]",
+                "[command and target]",
+                "[control observation]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Choose a focused check and at least one related scenario for each change. Decide where a separate process is needed."
+          }
+        ]
+      },
+      {
+        "title": "Requirements and tests matrix",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Requirement and rule",
+              "Module",
+              "Test",
+              "Criterion"
+            ],
+            "rows": [
+              [
+                "[R, Q or CR and meaning]",
+                "[file or function]",
+                "[check ID]",
+                "[unambiguous observation]"
+              ],
+              [
+                "[R, Q or CR and meaning]",
+                "[file or function]",
+                "[check ID]",
+                "[unambiguous observation]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record at least one check for each affected rule. If a change touches several rules, record each link."
+          }
+        ]
+      },
+      {
+        "title": "Defect and code review",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "ID and environment",
+                "[ID, revision and runtime version]"
+              ],
+              [
+                "Reproduction",
+                "[data setup, command and actual result]"
+              ],
+              [
+                "Expectation and impact",
+                "[contract and impact on the user]"
+              ],
+              [
+                "Hypothesis and distinguishing observation",
+                "[likely cause and a check that distinguishes an alternative]"
+              ],
+              [
+                "Review note",
+                "[location and risk, suggested check and decision]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the observed result separately from the hypothesis. Explain what supports your conclusion."
+          }
+        ]
+      },
+      {
+        "title": "RED → GREEN → REGRESSION evidence",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Stage",
+              "Revision and command",
+              "Actual result",
+              "Evidence file"
+            ],
+            "rows": [
+              [
+                "RED",
+                "[seeded copy and command]",
+                "[failed assertion and its reason]",
+                "[path or link]"
+              ],
+              [
+                "GREEN",
+                "[fixed copy and same command]",
+                "[what changed in the result]",
+                "[path or link]"
+              ],
+              [
+                "REGRESSION",
+                "[revision and suite commands]",
+                "[test counts, outcomes and exceptions]",
+                "[path or link]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Fill in this record after execution. Capture the exit code and distinguish a setup failure from a reproduced defect."
+          }
+        ]
+      },
+      {
+        "title": "Changes and technical debt",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Change or debt",
+              "Decision",
+              "Check or follow-up criterion"
+            ],
+            "rows": [
+              [
+                "[defect ID and scope of fix]",
+                "[what changed and why]",
+                "[focused and related check IDs]"
+              ],
+              [
+                "[limitation or risk]",
+                "[owner and reason for deferral]",
+                "[reason to revisit and evidence needed]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Provide the details another developer can locate in the code and verify from a clean copy."
+          }
+        ]
+      },
+      {
+        "title": "Readiness and independent transfer",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Decision",
+                "[ready for learning review / further work required, and why]"
+              ],
+              [
+                "Evidence and limits",
+                "[runs, review record and limitations]"
+              ],
+              [
+                "New domain",
+                "[scenario, entity names and invariant]"
+              ],
+              [
+                "Transfer reproducibility",
+                "[synthetic inputs, expected observation and steps for the control]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Explain what you transferred and how the new control distinguishes a correct result from the defect."
+          }
+        ]
+      }
+    ]
+  }
+}

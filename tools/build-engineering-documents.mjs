@@ -96,11 +96,13 @@ const capstoneMatrices = ['traceability', 'verification', 'changes'];
 const foundationsMatrixPages = {
   m2:{backlog:1, iteration:3, risks:4, traceability:5, changes:6},
   m3:{traceability:5, checks:6},
+  m4:{plan:1, traceability:2, defects:3, review:4, checks:5, changes:6, debt:7, acceptance:8},
 };
 const defenseFormats = ['defense.pptx', 'defense.pdf', 'defense-template.pptx'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
   'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
-  'requirements-ui':115, 'prototype-fidelity':115, 'design-toolkit':125, 'prototype-validation':133};
+  'requirements-ui':115, 'prototype-fidelity':115, 'design-toolkit':125, 'prototype-validation':133,
+  'testing-strategy':70};
 
 function documentEditions(module, locale) {
   const id = module.id.split('.').at(-1);

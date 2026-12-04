@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.testing-strategy",
+  "locale": "en",
+  "title": "A testing strategy for a software product",
+  "sourceSha256": "c7679748910d23d22191eb8f20dd849d46a2303dda13b4f55ef2ef7e12d94ef9",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will plan checks for Service Desk, select test levels according to risk, and add a case to a requirements matrix that distinguishes a defect from a correct refusal."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The teaching workshop has already registered and found its first request. An employee received the next assigned number and later saw "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": ". That could indicate a lookup defect, the wrong file path, or a genuinely missing record. How can the team check those possibilities when time is limited?"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Start with risk, then choose checks"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A testing strategy answers four questions. What requirements need evidence? What would happen if they were violated? At what level can we most easily see a problem? Where will we record the limits of the checks? Before starting, "
+          },
+          {
+            "kind": "link",
+            "text": "recall static and dynamic checks",
+            "lesson": "se-foundations.quality-code-review"
+          },
+          {
+            "text": " and open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": ". To run the commands, unpack the teaching copy of the Python/SQLite program from the M4 materials and open a local terminal. You can design cases before running them."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In Service Desk, losing a request after confirming it disrupts someone's work, and mistaking changed input for a replay can conceal the change. Check these risks ahead of polishing the response format. Specify an input, a "
+          },
+          {
+            "kind": "strong",
+            "text": "test oracle"
+          },
+          {
+            "text": ", and a way to observe the behavior. An oracle is the rule for comparing the actual result with the expected one. For an exact replay under R2, for example, we expect the original number and one pair of linked rows. That expectation comes from the requirement and its agreed example. The output of the program under test cannot establish the expected result."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Three test levels and what they show"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Level"
+            }
+          ],
+          [
+            {
+              "text": "What it checks"
+            }
+          ],
+          [
+            {
+              "text": "Example and limit"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Unit"
+              }
+            ],
+            [
+              {
+                "text": "A single rule or function with controlled input"
+              }
+            ],
+            [
+              {
+                "text": "Calling "
+              },
+              {
+                "kind": "code",
+                "text": "review_request"
+              },
+              {
+                "text": " with a blank description checks validation. It does not touch the database file or go through the command's JSON parsing"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Integration"
+              }
+            ],
+            [
+              {
+                "text": "Components working together"
+              }
+            ],
+            [
+              {
+                "text": "Calling "
+              },
+              {
+                "kind": "code",
+                "text": "register"
+              },
+              {
+                "text": " against file-backed SQLite exercises the transaction. After a failed second insert, check for remaining rows. This bypasses formatting the result for CLI output"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "System"
+              }
+            ],
+            [
+              {
+                "text": "A single user workflow across the teaching product's boundaries"
+              }
+            ],
+            [
+              {
+                "text": "One process runs "
+              },
+              {
+                "kind": "code",
+                "text": "register"
+              },
+              {
+                "text": ", another runs "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " on the same file. This covers input parsing, storage and the JSON response. Capabilities outside the local program need separate trials"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Classify the check according to what actually runs. A check that reads and writes to a real SQLite file is an integration test even when "
+          },
+          {
+            "kind": "code",
+            "text": "unittest"
+          },
+          {
+            "text": " calls the function directly. Use an external CLI test when you need to see the result that an employee receives or verify that the record survives process exit. Pair it with a narrower check when you need to locate a failure."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "testing-strategy.en",
+        "source": "flowchart TD\n    accTitle: A map of Service Desk test levels\n    accDescr: A unit test checks input validation, an integration test checks the SQLite transaction, and a system test checks the employee's workflow across two processes\n    A[\"Choose a risk\"] --> B{\"Where will it show?\"}\n    B -->|An input rule| C[\"Unit test\"]\n    B -->|Code and SQLite file| D[\"Integration test\"]\n    B -->|Employee commands| E[\"System test\"]\n    C --> F[\"Compare result with requirement\"]\n    D --> F\n    E --> F",
+        "title": "A map of Service Desk test levels",
+        "description": "A unit test checks input validation, an integration test checks the SQLite transaction, and a system test checks the employee's workflow across two processes"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "The expected path, refusal and a boundary"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "positive"
+          },
+          {
+            "text": " case checks an allowed action, such as finding an existing request. A "
+          },
+          {
+            "kind": "strong",
+            "text": "negative"
+          },
+          {
+            "text": " case checks an expected refusal, such as searching for a missing number. A negative test passes when the program refuses in the expected way and preserves the data."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "boundary value"
+          },
+          {
+            "text": " exercises a transition relevant to a rule or a data representation. In the teaching database the first request receives R-101. In a fresh file, the ninth and tenth registrations receive R-109 and R-110. Both numbers are valid, and crossing into the next set of ten helps test for a handling error related to the digits in the identifier. First predict both lookup results. Follow the workshop steps to register ten requests using distinct keys. From the extracted directory that contains "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": ", run the commands. Use the path to the teaching database you created."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m service_desk --db ./quality-lab.db find R-109\npython -B -m service_desk --db ./quality-lab.db find R-110\npython -B -m service_desk --db ./quality-lab.db find R-999",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Observe three outcomes. The first two lookups should return "
+          },
+          {
+            "kind": "code",
+            "text": "found"
+          },
+          {
+            "text": " with the correct fields and exit code 0. The third gives "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": " and exit code 2. If R-110 gets the same refusal, confirm that registration created that number in the same file. A "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": " result for an existing record violates R1. This scenario exposes M4-D01 in the separate teaching copy. In the corrected edition it verifies the expected behavior."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Reading requirements coverage"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Requirement"
+            }
+          ],
+          [
+            {
+              "text": "Example check"
+            }
+          ],
+          [
+            {
+              "text": "Beyond this example"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "R1. Write and look up"
+              }
+            ],
+            [
+              {
+                "text": "Look up R-109 and R-110 from a new process"
+              }
+            ],
+            [
+              {
+                "text": "A failed commit and the absence of a partial pair need a separate check"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R2. Replay and conflict"
+              }
+            ],
+            [
+              {
+                "text": "Exact replay, followed by a conflict when the description changes"
+              }
+            ],
+            [
+              {
+                "text": "Replay after a lost response and reuse of the same key by another employee need separate checks"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R3. State after a dispatch issue"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " after a confirmed refusal. Compare the response, history and job status"
+              }
+            ],
+            [
+              {
+                "text": "The teaching simulation records an observation. It does not exercise actual delivery"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R4. Supplier projection"
+              }
+            ],
+            [
+              {
+                "text": "Check the keys inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              }
+            ],
+            [
+              {
+                "text": "The command's outer response has other fields. The object itself allows only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Requirements coverage shows which rules have concrete checks and evidence. Code coverage shows which parts of the implementation ran. Even if the comparison function executed, the test suite may never have presented two descriptions differing only by a trailing space. A passing run speaks to the inputs, build and conditions tested. For a readiness decision, consider interactions, missing negative cases, and how clearly the assertions establish the required behavior."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "How could a file-backed SQLite test prove that a failed second insert left no request without a dispatch job? Name the test level and two observations."
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "find R-999"
+            },
+            {
+              "text": " returned "
+            },
+            {
+              "kind": "code",
+              "text": "not_found"
+            },
+            {
+              "text": " and exit code 2. Under what condition does this count as a successful check?"
+            }
+          ],
+          [
+            {
+              "text": "The existing test only looks up R-101. How would you prepare a minimal reproducible scenario that compares R-109 and R-110?"
+            }
+          ],
+          [
+            {
+              "text": "A report shows that both "
+            },
+            {
+              "kind": "code",
+              "text": "replay"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "kind": "code",
+              "text": "key_conflict"
+            },
+            {
+              "text": " branches ran. What gap could still conceal M4-D02?"
+            }
+          ],
+          [
+            {
+              "text": "The current suite covers an ordinary write and a simple lookup. After fixing M4-D01, would you first rerun one of those cases or run the same new case that failed before the repair? Justify your answer and describe the remaining regression checks."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A test has input, expected behavior and an observation. Its level depends on the components involved. A negative case checks an expected refusal. A passing test confirms particular behavior under the conditions of that trial."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Include state after the command"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For writing, compare both linked tables. For lookup, establish whether the record exists before execution. When checking description comparison, change one value at a time."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "This is a storage integration test. The call must report an error and both tables must be empty in the fresh file after rollback. Successful retry after removing the cause confirms the ordinary path."
+                }
+              ],
+              [
+                {
+                  "text": "R-999 must be known to be absent from that file, with this precise status and code expected. For an existing request the same output indicates a failure."
+                }
+              ],
+              [
+                {
+                  "text": "Prepare a fresh teaching file, register ten requests with distinct keys, and retain the inputs for registrations nine and ten. Look up both numbers in the same file from a new process and compare the fields."
+                }
+              ],
+              [
+                {
+                  "text": "The tests may have compared identical descriptions and descriptions that were obviously different. Add a single final space under the same pair and check refusal, preservation of the original record and row counts."
+                }
+              ],
+              [
+                {
+                  "text": "Run the same case that exposed the defect and hold its expectations fixed. Then rerun the existing write, lookup and other R1–R4 checks to test related behavior."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Build a short test plan"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the "
+          },
+          {
+            "kind": "link",
+            "text": "plan template",
+            "asset": "m4-template"
+          },
+          {
+            "text": ", add five rows. Link at least one check to each of R1–R4. For R2, plan exact replay and a conflict with one changed field as separate cases. Record the risk, test level, precondition, input, expected response and state to observe. For R3, use the two sequential observations from the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Predict and check a selected case"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a fresh teaching file, plan an exact replay of a request and then submit it again with a trailing space in the description under the same key. Before running, write down where you expect exit code 0 and where you expect exit code 2. If you have extracted the archive, run both variants in the teaching copy and save each result. Check the original number and description from a separate process. If you cannot run the case, mark its observation as “not run” and attach reproducible steps."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Rank the checks and state the limits of the evidence"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Suppose there is time for three runs. Pick them from your plan and explain their order. Identify the run that exercises the R2 risk, the one that checks file-backed persistence, and the one that checks another critical rule. Record the consequence of skipping each remaining test and when it must be run. Count distinct scenarios separately from repeated executions."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Compare exact replay with changed input"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Check that the first command created a record. Keep the employee, key, equipment and original description. In the third request, append only a single final space to the description. This separates a comparison problem from a problem selecting the existing record."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Derive the expected results from the rule"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For an exact replay expect "
+              },
+              {
+                "kind": "code",
+                "text": "replay"
+              },
+              {
+                "text": " and the original number. For changed input under R2 expect "
+              },
+              {
+                "kind": "code",
+                "text": "key_conflict"
+              },
+              {
+                "text": ". Compare the actual response and check the original description separately. Leave the actual result empty for any scenario you did not run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "See the "
+              },
+              {
+                "kind": "link",
+                "text": "worked plan and report",
+                "asset": "m4-example"
+              },
+              {
+                "text": ". One reasoned order for this risk is the trailing-space conflict, lookup after commit in a new process, then two observations under R3 with the second still shown as "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": ". This set gives three pieces of evidence. Full acceptance still requires the other cases, including exact replay, commit failure and the shape of the projection."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For a lab equipment booking system, design three checks around a duration limit. Use the fictional rule “bookings may last up to 60 minutes inclusive” and check 59, 60 and 61 minutes. Explain which level is sufficient for the duration rule, and which separate observation would confirm that the 61-minute refusal leaves no booking. In the next lesson, you will use this plan to turn a discrepancy into a reproducible defect report."
+          }
+        ]
+      }
+    ]
+  }
+}
