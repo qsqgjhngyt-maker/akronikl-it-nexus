@@ -28,11 +28,14 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   const actions = links => '<div class="engineering-lesson-actions engineering-document-actions">' + links + '</div>';
   return {
     starter: actions(link('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
-      (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '')),
+      (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '') +
+      (moduleId === 'is-design-methods.m6' ? link('defense-template.pptx', t('Скачать шаблон защиты (PPTX)', 'Download defense template (PPTX)')) : '')),
     example: actions(link('example.pdf', t('Просмотреть PDF', 'View PDF'), true) +
       link('example.pdf', t('Скачать PDF', 'Download PDF')) +
       link('example.docx', t('Скачать эталон Word', 'Download Word example')) +
-      (archives ? link('sources.zip', t('Скачать инженерные исходники', 'Download engineering sources')) : '')),
+      (archives ? link('sources.zip', t('Скачать инженерные исходники', 'Download engineering sources')) : '') +
+      (moduleId === 'is-design-methods.m6' ? link('defense.pptx', t('Скачать пример защиты (PPTX)', 'Download defense example (PPTX)')) +
+        link('defense.pdf', t('Посмотреть пример защиты (PDF)', 'View defense example (PDF)'), true) : '')),
   };
 }
 
@@ -47,6 +50,15 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles) {
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === 'is-design-methods.m6') {
+    const matrices = [
+      ['traceability', t('Матрица трассировки', 'Traceability matrix')],
+      ['verification', t('Журнал проверок', 'Verification log')],
+      ['changes', t('Журнал изменений', 'Change log')],
+    ];
+    return engineeringDocumentPack({...links, example:links.example +
+      engineeringMatrixLinks('m6', matrices, locale, base, indexedFiles)}, t);
+  }
   if (moduleId === 'is-design-methods.m5') {
     const matrices = [
       ['traceability', t('Матрица трассировки', 'Traceability matrix')],

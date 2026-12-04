@@ -10,7 +10,7 @@ import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.
 const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
   .map(name => new URL('../styles/' + name, import.meta.url).href);
 const styleRequests = new Map();
-const validAsset = id => /^(?:m[2-6]-)?(?:brief|template|example)$/.test(id ?? '');
+const validAsset = id => /^(?:(?:m[2-6]-)?(?:brief|template|example)|m6-variants(?:-review)?)$/.test(id ?? '');
 const validSource = file => /^artifacts\/[a-z0-9][a-z0-9.-]*\.(?:json|mjs|sql)$/.test(file ?? '');
 const stages = [['explanation', 'Объяснение', 'Explanation'], ['selfcheck', 'Самопроверка', 'Self-check'], ['practice', 'Практика', 'Practice']];
 const protectTableTokens = value => esc(value).replace(/\b(?:[A-Z]{1,4}-?\d{1,6}(?:[–-][A-Z]{1,4}-?\d{1,6})?|(?:ID|PK|FK)(?:\/(?:ID|PK|FK))+)\b/g,
@@ -198,16 +198,15 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (!isCurrent()) return result;
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
-      const sections = architecture ? ['practice','final','documents'] : ['practice','documents'];
+      const sections = ['practice','final','documents'];
       const section = sections.includes(route.get('tab')) ? route.get('tab') : 'outline';
       const moduleHref = id => courseHref({module:id});
       const mapped = modules.map(item => ({
         id:item.id, title:item.title[locale], description:item.goals[locale].join(' '), criterion:item.completion[locale],
         topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(topic.id)})),
       }));
-      const labs = architecture ? modules.slice(0,-1) : modules;
-      const counts = [topics.length, modules.length, labs.length];
-      if (architecture) counts.push(1);
+      const labs = modules.slice(0,-1);
+      const counts = [topics.length, modules.length, labs.length, 1];
       const labels = en ? ['lessons','modules','labs','capstone'] : [
         topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
@@ -217,7 +216,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
         {href:courseHref({tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
-        ...architecture ? [{href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'}] : [],
+        {href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'},
         {href:courseHref({tab:'documents'}),title:documentTitle,active:section==='documents'},
       ]);
       const navigation = courseNavigationMarkup({locale, selectedModule:selected, overviewHref:courseHref(), moduleHref, includeStyles:false,
@@ -269,7 +268,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       material.locale !== locale || material.title !== topic.title[locale] || !Array.isArray(material.stages?.[stage]) ||
       !material.stages[stage].length) throw Error('ENGINEERING_PREVIEW_INVALID');
     const diagrams = new Map();
-    const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && module.id.endsWith('.m5');
+    const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && ['is-design-methods.m5', 'is-design-methods.m6'].includes(module.id);
     const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
     const topicLink = (position, prefix, css) => link(lessonHref(flattened[position].id), prefix + flattened[position].title[locale], css);
@@ -355,7 +354,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       if (trigger.hasAttribute('data-engineering-diagram')) {
         const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
         if (!diagram) return;
-        const overviewFirst = courseId === DESIGN_METHODS_PREVIEW_COURSE && /\.m[3-5]$/.test(module.id);
+        const overviewFirst = courseId === DESIGN_METHODS_PREVIEW_COURSE && /\.m[3-6]$/.test(module.id);
         const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
           '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
           '<select id="engineering-diagram-scale"><option value="fit"' + (overviewFirst ? ' selected' : '') + '>' + t('Целиком','Fit') + '</option>' +

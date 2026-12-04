@@ -133,4 +133,32 @@ export default {
     },
     lines: {explain:[7,9], diagnose:[33], hint:112, hintStage:'practice', transfer:[130]},
   },
+  'project-assembly': {
+    sha256: {
+      ru: 'f547ea71af4c81f186ccdb56b603cfb7f6e9ce7c0ca8c4ad41300b76af559327',
+      en: '13503847f689b70d2927c11238daa4507c3cc30669db6100e48b4bf1544a079e',
+    },
+    lines: {explain:[7,9], diagnose:[38], hint:86, hintStage:'practice', transfer:[106]},
+  },
+  'project-consistency': {
+    sha256: {
+      ru: '1426ade563aa1c4b0e9ee5c1c1bf76efd35154129eb9f6fe079aac76b94b3a2b',
+      en: 'ad8ff95b9d455af025f30bb51a7973fec1ab0d8d7cbfe7b899ea743b121c0d7f',
+    },
+    lines: {explain:[7,9], diagnose:[20], hint:84, hintStage:'practice', transfer:[104]},
+  },
+  'project-change': {
+    sha256: {
+      ru: '992026626977c3b3cd2a3e866b1e125fd1458a18dd8e1d0b3cf3bc517c60153c',
+      en: 'e6d2fb4a3618b97a2ef67eec244a4a2fc9cba8ebdf83d151259fe89c94b0a966',
+    },
+    lines: {explain:[7,9], diagnose:[33], hint:81, hintStage:'practice', transfer:[101]},
+  },
+  'project-defense': {
+    sha256: {
+      ru: 'a1adbe113646b285ec757730df8ffaecff55e4aa9211ad8dfd3abea292b3728b',
+      en: 'f57c371877b7db659330f8240188b2d5c64b7e59c657296d08ed59272024624e',
+    },
+    lines: {explain:[7,9], diagnose:[31], hint:79, hintStage:'practice', transfer:[103]},
+  },
 };

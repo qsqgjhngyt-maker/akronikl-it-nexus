@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -195,6 +196,7 @@ def main(record_path, root, out):
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
     prototype_module = design_methods and module_index == 4
+    capstone_module = design_methods and module_index == 5
     artifact_dir = root / "artifacts"
     process_module = design_methods and module_index == 1
     brief_stem, stem, diagram_stem = {
@@ -202,6 +204,7 @@ def main(record_path, root, out):
         2: ("workshop-specification-case", "specification-lab", "m3-diagram-template"),
         3: ("workshop-data-model-case", "model-lab", "m4-diagram-template"),
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
+        5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
         BRIEFS[module_index], STEMS[module_index], "diagram-template"
     )
@@ -211,14 +214,16 @@ def main(record_path, root, out):
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
                "diagram-template.mmd": diagram}
-    if specification_module or modeling_module or prototype_module:
+    if specification_module or modeling_module or prototype_module or capstone_module:
         template_file = f"{stem}-template.{locale}.md"
         starter[f"artifacts/{template_file}"] = starter.pop(template_file)
         case_stems = ["workshop-case", "workshop-process-case"]
-        if modeling_module or prototype_module:
+        if modeling_module or prototype_module or capstone_module:
             case_stems.append("workshop-specification-case")
-        if prototype_module:
+        if prototype_module or capstone_module:
             case_stems.append("workshop-data-model-case")
+        if capstone_module:
+            case_stems.append("workshop-prototype-case")
         for case_stem in case_stems:
             file = f"{case_stem}.{locale}.md"
             starter[file] = (root / file).read_bytes()
@@ -231,6 +236,16 @@ def main(record_path, root, out):
         starter[f"sql/{file}"] = (artifact_dir / file).read_bytes()
     elif module_index == 2:
         starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
+    if capstone_module:
+        variants = f"capstone-variants.{locale}.md"
+        variant_text = (artifact_dir / variants).read_text(encoding="utf-8")
+        variant_text = re.sub(r"\[([^\]]+)\]\(capstone-variants-review\.[a-z]{2}\.md\)",
+                              r"\1", variant_text)
+        note = ("Материал для сверки доступен в Академии и отдельном архиве инженерных исходников."
+                if locale == "ru" else "The review guide is available in the Academy and in the engineering sources archive.")
+        starter[f"artifacts/{variants}"] = (variant_text + "\n" + note + "\n").encode()
+        starter[f"templates/{name}-template.docx"] = (out / f"{name}-template.docx").read_bytes()
+        starter[f"defense/project-defense.{locale}-template.pptx"] = (out / f"{name}-defense-template.pptx").read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
@@ -241,7 +256,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -261,6 +276,32 @@ def main(record_path, root, out):
         usage = ("Откройте автономный HTML в браузере. Для пересборки из исходников в папке source выполните"
                  if locale == "ru" else "Open the standalone HTML in a browser. To rebuild from the sources, run this command in the source folder")
         sources["prototype/README.md"] = f"# Nexus Service Desk\n\n{usage} `node build.mjs --standalone {locale}`.\n".encode()
+    elif capstone_module:
+        sources[f"artifacts/{variants}"] = (artifact_dir / variants).read_bytes()
+        review = f"capstone-variants-review.{locale}.md"
+        sources[f"artifacts/{review}"] = (artifact_dir / review).read_bytes()
+        for number in range(1, 6):
+            edition = f"m{number}.{locale}"
+            for kind in ("example.docx", "example.pdf", "sources.zip"):
+                file = f"{edition}-{kind}"
+                sources[f"appendices/m{number}/{file}"] = (out / file).read_bytes()
+        for part in ("tz", "srs"):
+            for kind in ("example.docx", "example.pdf"):
+                file = f"m3-{part}.{locale}-{kind}"
+                sources[f"appendices/m3/{file}"] = (out / file).read_bytes()
+        for previous in ("specification", "model", "prototype"):
+            previous_example = f"{previous}-lab-example.{locale}.md"
+            sources[f"artifacts/{previous_example}"] = (artifact_dir / previous_example).read_bytes()
+        for file in ("workshop-data-model.sql", "workshop-data-fixture.sql", "workshop-flat-model.sql"):
+            sources[f"artifacts/{file}"] = (artifact_dir / file).read_bytes()
+        sources["scripts/workshop-data-checks.py"] = (root / "documentation" / "workshop-data-checks.py").read_bytes()
+        sources[f"prototype/service-desk.{locale}.html"] = (
+            root / "preview" / "prototype" / f"service-desk.{locale}.html").read_bytes()
+        sources[f"defense/capstone-defense.{locale}.json"] = (
+            root / "documentation" / f"capstone-defense.{locale}.json").read_bytes()
+        for extension in ("pptx", "pdf"):
+            sources[f"defense/project-defense.{locale}.{extension}"] = (
+                out / f"{name}-defense.{extension}").read_bytes()
     else:
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()

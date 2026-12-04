@@ -1,0 +1,671 @@
+{
+  "title": "Nexus Service Desk capstone project",
+  "subtitle": "Completed teaching exemplar · Information Systems Design Methods · M6 · revision 1.0",
+  "pages": [
+    {
+      "title": "Purpose and project scope",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An employee needs the number of a saved equipment request. The coordinator must be able to retrieve the same request even while the outcome of dispatch to the provider is unresolved. Separating registration from dispatch preserves the number on notification failure and allows reconciliation of the individual request."
+        },
+        {
+          "type": "figure",
+          "topic": "project-assembly",
+          "caption": "From a validated need to evidence presented at the defense."
+        },
+        {
+          "type": "p",
+          "text": "The M1–M5 materials define the baseline requirements and source artifacts. This document connects them, sets educational acceptance criteria, and shows what to do when artifacts disagree. The data are synthetic. The interface roles are for teaching."
+        }
+      ]
+    },
+    {
+      "title": "Domain and use cases",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Interviews U1–U4 identify the need to save and find requests, repeat registration safely, observe dispatch, and limit provider data. In AS-IS, the coordinator keeps a paper log and issues the number manually, checking repeated requests case by case. In TO-BE, registration returns a stable number, lookup reads the saved record, and dispatch has its own state."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Use case",
+            "Input and actor",
+            "Outcome and branches"
+          ],
+          "rows": [
+            [
+              "UC-01 · Register",
+              "Employee, operation key, equipment code, and description.",
+              "A number after saving. An exact repeat returns the same number. A key conflict preserves the original record."
+            ],
+            [
+              "UC-02 · Look up",
+              "The coordinator searches by number.",
+              "The retrieved record matches the saved one. An unknown number clears the previous result."
+            ],
+            [
+              "Dispatch and reconciliation",
+              "The dispatcher observes dispatch. The provider receives a separate message.",
+              "Known rejection, unknown outcome, and confirmed acceptance refer to an individual dispatch job."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "BPMN compares AS-IS and TO-BE. The DFD defines flows F1–F8. To inspect the boundary, open F7 and identify who receives the data and which fields actually cross it."
+        }
+      ]
+    },
+    {
+      "title": "Technical specification and SRS",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The technical specification records customer outcomes, scope, and acceptance. The SRS describes observable behavior and alternate outcomes. The table points to the approved M3 sources. The architecture course supplies approved contracts. This capstone assembles and checks the design documentation."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Baseline rule"
+          ],
+          "rows": [
+            [
+              "R1",
+              "The employee receives a number once a request is saved. The coordinator finds the same record by number after refreshing the view of persistent data."
+            ],
+            [
+              "R2",
+              "Repeating a request with the same employee and key and an exact match on code and description returns the original number. Changed input causes a conflict and preserves the record. A different employee has an independent key space."
+            ],
+            [
+              "R3",
+              "A known rejection before acceptance leaves the request saved and dispatch PENDING. An unknown outcome also leaves it PENDING, stops automatic retries, and requires reconciliation. Confirmation for the same dispatch gives ACCEPTED."
+            ],
+            [
+              "R4",
+              "The external ProviderPayload contains exactly requestNumber. Equipment code and description stay inside the system."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Q1 remains open. Agree on how to measure and what to allow from form submission to number issuance. Q2 remains open. Agree on the wait duration and retry policy. Prototype timings establish no operational guarantee."
+        }
+      ]
+    },
+    {
+      "title": "Information model and data dictionary",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Registration commits the request and dispatch job together. Observing an outcome updates the corresponding dispatch job and appends a history entry. Database uniqueness of the pair complements comparison of the registration inputs in the service."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Object or field",
+            "Meaning",
+            "Constraint"
+          ],
+          "rows": [
+            [
+              "request",
+              "Saved request.",
+              "Unique number. Code and description stay internal."
+            ],
+            [
+              "reporter_id + operation_key",
+              "Scope of a registration repeat.",
+              "Unique pair. The service compares the exact code and description."
+            ],
+            [
+              "dispatch_job",
+              "Dispatch job for a request.",
+              "References the request. PENDING or ACCEPTED within the exemplar."
+            ],
+            [
+              "dispatch_observation",
+              "History of dispatch observations.",
+              "Reconciliation refers to the same job and records unknown outcomes."
+            ],
+            [
+              "provider_request",
+              "Projection for the external message.",
+              "Only requestNumber is present in the delivered shape of ProviderPayload."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use the M4 ER model, DDL, synthetic rows, and checks together. The diagram shows the relationship. Execution shows whether the constraints hold and the data stay consistent."
+        }
+      ]
+    },
+    {
+      "title": "Interface and teaching prototype",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The M5 interface design separates employee, coordinator, and dispatcher actions. It makes the registration result, retrieval result, and dispatch state independently observable."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Area",
+            "What it shows",
+            "What to observe"
+          ],
+          "rows": [
+            [
+              "S-01 · Register",
+              "Input fields and the saved request number.",
+              "A repeat yields the original number. On a conflict, the input remains available for review."
+            ],
+            [
+              "S-02/03 · Lookup and record",
+              "Number, code, description, and dispatch state inside the system.",
+              "An unknown number clears the previous record."
+            ],
+            [
+              "S-04 · Dispatch",
+              "Known rejection, unknown outcome, and reconciliation.",
+              "PENDING until confirmed. Confirmation affects only the selected dispatch."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "In the accepted prototype, roles are switched locally and records remain available within a single session. A normal F5 resets that session by design. The lab draft is saved separately. S1 defines retrieval of the saved record after a refresh. Real provider delivery and server-side authorization are outside the demonstration."
+        }
+      ]
+    },
+    {
+      "title": "Consistency review",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Start with one requirement. Locate its wording in the technical specification and SRS, the flow and data model, the screen or contract, and the check. To inspect the reverse direction, take a message field or a displayed state and find its originating requirement."
+        },
+        {
+          "type": "figure",
+          "topic": "project-consistency",
+          "caption": "Review sequence and actions to take when artifacts disagree."
+        },
+        {
+          "type": "p",
+          "text": "In a teaching copy, identify the inconsistency introduced by adding equipmentCode to ProviderPayload. R4 and flow F7 allow one field. Fix the changed message and its related reference in the copy, then record the expected shape and compare the D6-02 result. Keep CR-01 as a separate log entry."
+        }
+      ]
+    },
+    {
+      "title": "Traceability matrix",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Open the relevant row before running a check and return to it after the run. Verify that the evidence captures the observation specified by the acceptance criterion and that the artifact matches the recorded revision."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Source and requirement",
+            "Scenario and flow",
+            "Model or screen",
+            "Criterion and check"
+          ],
+          "rows": [
+            [
+              "U1/U2 → R1",
+              "UC-01/02 · F1–F4",
+              "request · S-01–03",
+              "AC-01 · S1, UX-01/07, D6-01. Same record by number."
+            ],
+            [
+              "U1 → R2",
+              "UC-01 · F1/F2",
+              "Unique pair · S-01",
+              "AC-02 · S2a/S2b/S3, UX-04–06, D6-03. Repeat, conflict, and independence."
+            ],
+            [
+              "U3 → R3",
+              "UC-02 · F3–F6/F8",
+              "Dispatch job and history · S-03/04",
+              "AC-03 · S4/S6, UX-08–10, D6-04. Record available and confirmation linked."
+            ],
+            [
+              "U4 → R4",
+              "Message · F7",
+              "provider_request · S-04",
+              "AC-04 · S5, UX-11, D6-02. Exactly requestNumber."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For the change decision and defense, record references to D6-05 and D6-06 in the evidence log. Q1 and Q2 stay open pending agreement and measurements."
+        }
+      ]
+    },
+    {
+      "title": "Verification cases and outcomes",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The matrix defines the expected evidence for M6 work. The person running each check records the observed result, revision, and evidence reference."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "What to check",
+            "Acceptance criterion"
+          ],
+          "rows": [
+            [
+              "D6-01",
+              "Open the package and follow R1–R4 in both directions.",
+              "All four rows reach the current artifacts and criteria."
+            ],
+            [
+              "D6-02",
+              "Find the extra equipmentCode field in the teaching copy.",
+              "Record the R4/F7 violation. The baseline shape contains only requestNumber."
+            ],
+            [
+              "D6-03",
+              "Repeat staff-a/K-7 with changed input.",
+              "Conflict. R-101, original A-17, and the description are preserved. staff-b uses the same key independently."
+            ],
+            [
+              "D6-04",
+              "Show an unknown outcome, then reconcile that dispatch.",
+              "Record available, PENDING, automatic retry stopped. After confirmation the selected dispatch is ACCEPTED."
+            ],
+            [
+              "D6-05",
+              "Assess CR-02 across documents, access, and data.",
+              "Separate internal request entry. Approved rights and external contract are retained."
+            ],
+            [
+              "D6-06",
+              "Defend the work using the artifacts and respond to an objection.",
+              "Linked evidence, rationale for the decision, and explicit limitations."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Accepted M4 results · MD-01–MD-09 passed from each RU/EN archive using Python 3.12.16 and in-memory SQLite 3.53.1. Relationships, constraints, rollback, history, and projection were confirmed. M5 · .2 ran 326 Academy checks and .3 ran 88 targeted prototype checks. Twelve runtime files and the prototype files in both ZIPs matched byte for byte. Prepared offline access, separate draft storage, and the intended F5 session reset were confirmed."
+        }
+      ]
+    },
+    {
+      "title": "Questions and change log",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Q1 and Q2 remain open. Their resolution needs a criterion owner and agreed conditions. Assess each change separately and record its rationale, affected artifacts, and checks to repeat."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Request",
+            "Proposal",
+            "Decision and next step"
+          ],
+          "rows": [
+            [
+              "CR-01",
+              "Add the equipment code to the provider message.",
+              "Returned for clarification. Establish the purpose and secure approval for F7 fields. R4 and ProviderPayload still apply."
+            ],
+            [
+              "CR-02",
+              "The coordinator requests an internal export of saved requests with equipment code and description for cross-checking.",
+              "Draft for review. Clarify request scope, access, format, and retention. No functions or permissions have been approved."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "project-change",
+          "caption": "How to assess impact and where approval precedes any revision."
+        },
+        {
+          "type": "p",
+          "text": "For CR-02, record impacts on the SRS, coordinator scenarios, the data source, access rules, interface, and checks. A new internal flow would require approval. The provider message keeps its one field, requestNumber."
+        }
+      ]
+    },
+    {
+      "title": "Defense and handling objections",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "project-defense",
+          "caption": "Build the defense from a claim to observable evidence."
+        },
+        {
+          "type": "p",
+          "text": "Sample statement. “Once we save a request, the employee receives a number and the coordinator retrieves the same record. In case S6, provider confirmation is lost. The record is still available and dispatch stays PENDING. We stop automatic retries pending reconciliation. After confirming the same dispatch in the teaching scenario, we show ACCEPTED. The provider message includes only requestNumber. The data and roles are for teaching.”"
+        },
+        {
+          "type": "p",
+          "text": "If asked to resend immediately after an unknown outcome, show the risk of a duplicate action at the provider and the reason for reconciliation. To address adding the equipment code, open R4/F7 and CR-01. For the export, show CR-02 and its open questions about access."
+        },
+        {
+          "type": "p",
+          "text": "Assessment covers consistency across artifacts, comparison of alternatives, proof of an observable outcome, and a clear account of limitations. Record an objection and identify the artifact needed to test it."
+        }
+      ]
+    },
+    {
+      "title": "Conclusion and package index",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The teaching project connects registration, lookup, and a separate dispatch state. The exact revision and attached runs back up the results. Production use would require server-side authorization, operational checks, transport verification, and decisions on Q1 and Q2."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Path in the package",
+            "Contents"
+          ],
+          "rows": [
+            [
+              "appendices/m1/",
+              "Interviews, needs, and domain constraints."
+            ],
+            [
+              "appendices/m2/",
+              "AS-IS, TO-BE, DFD, and use cases."
+            ],
+            [
+              "appendices/m3/",
+              "Approved technical specification and SRS with verification criteria."
+            ],
+            [
+              "appendices/m4/",
+              "ER, DDL, dictionary, synthetic data, and reproducible checks."
+            ],
+            [
+              "appendices/m5/",
+              "Interface design, interactive prototype, and its description."
+            ],
+            [
+            "defense/project-defense.en.pptx\ndefense/project-defense.en.pdf",
+              "Sample defense in editable presentation and PDF formats."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The package includes separate independent project briefs and review materials for use after an attempt. Start with the brief and editable template. M4 evidence uses baseline 52f8b188161f81cfe1a7b88f6b740837eb1d52b9. Exact M5 .3 evidence uses 8fa901b86d5c1a723ad07f8d69b65a4fbc574a36."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Information systems design capstone",
+    "subtitle": "Editable template · M6 · [project name, author, revision, and date]",
+    "pages": [
+      {
+        "title": "Purpose and scope",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Project name, author, revision, date, and package location [enter]. Synthetic input data [describe]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Item",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Problem and source",
+                "[observation and where it comes from]"
+              ],
+              [
+                "Actors and goal",
+                "[who needs which outcome]"
+              ],
+              [
+                "In scope",
+                "[actions, data, and outputs]"
+              ],
+              [
+                "Limits",
+                "[teaching constraints and operational needs]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Attach the source brief and artifact index with revisions."
+          }
+        ]
+      },
+      {
+        "title": "Analysis, requirements, and models",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Attach interview notes or input cards, AS-IS/TO-BE, BPMN/DFD or equivalent models. Link to the technical specification and SRS."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "ID",
+              "Actor and need",
+              "Observable criterion",
+              "Scenario or model"
+            ],
+            "rows": [
+              [
+                "[ID]",
+                "[source]",
+                "[outcome]",
+                "[reference]"
+              ],
+              [
+                "[ID]",
+                "[source]",
+                "[outcome]",
+                "[reference]"
+              ],
+              [
+                "[ID]",
+                "[source]",
+                "[outcome]",
+                "[reference]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record open questions with an owner and closing condition. Check that terms have the same meaning across the technical specification, SRS, and scenarios."
+          }
+        ]
+      },
+      {
+        "title": "Data, interface, and prototype",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Object, field, or screen",
+              "Required rules",
+              "Artifact reference"
+            ],
+            "rows": [
+              [
+                "[entity]",
+                "[relationship and constraint]",
+                "[model, dictionary, DDL]"
+              ],
+              [
+                "[boundary]",
+                "[fields and recipient]",
+                "[flow and contract]"
+              ],
+              [
+                "[screen]",
+                "[role, action, outcome]",
+                "[interface design]"
+              ],
+              [
+                "[prototype]",
+                "[scenario and limit]",
+                "[runnable file]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "What is preserved between steps [describe]. How to reset the teaching state and repeat the demonstration [describe]."
+          }
+        ]
+      },
+      {
+        "title": "Traceability and runs",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Requirement",
+              "Model and interface",
+              "Criterion",
+              "Check and evidence"
+            ],
+            "rows": [
+              [
+                "[ID]",
+                "[links]",
+                "[ID and condition]",
+                "[ID, file, and revision]"
+              ],
+              [
+                "[ID]",
+                "[links]",
+                "[ID and condition]",
+                "[ID, file, and revision]"
+              ],
+              [
+                "[ID]",
+                "[links]",
+                "[ID and condition]",
+                "[ID, file, and revision]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Check",
+              "Expected",
+              "Observed and status"
+            ],
+            "rows": [
+              [
+                "[scenario and input]",
+                "[before running]",
+                "[observation, revision, reference]"
+              ],
+              [
+                "[failure or boundary]",
+                "[before running]",
+                "[observation, revision, reference]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "If you find a discrepancy, record it and show where you checked the correction."
+          }
+        ]
+      },
+      {
+        "title": "Questions, changes, and risks",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "ID and status",
+              "Request or question",
+              "Impact and decision",
+              "Review"
+            ],
+            "rows": [
+              [
+                "[Q… open]",
+                "[what must be answered]",
+                "[owner and closing condition]",
+                "[reference]"
+              ],
+              [
+                "[CR…]",
+                "[request and purpose]",
+                "[affected items and approver]",
+                "[repeat run]"
+              ],
+              [
+                "[CR…]",
+                "[request and purpose]",
+                "[affected items and approver]",
+                "[repeat run]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Identify the document that defines the current baseline. Record alternatives, risks, and open operational questions."
+          }
+        ]
+      },
+      {
+        "title": "Defense and submission",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Presentation section",
+              "Link or opening command",
+              "What viewers should see"
+            ],
+            "rows": [
+              [
+                "[problem and scope]",
+                "[artifact]",
+                "[observation]"
+              ],
+              [
+                "[design choice and alternative]",
+                "[model or screen]",
+                "[rationale]"
+              ],
+              [
+                "[criterion and check]",
+                "[evidence]",
+                "[observed result]"
+              ],
+              [
+                "[limit and next step]",
+                "[log or open question]",
+                "[decision still needed]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Reviewer, date, revision, and comments [enter]. Open every attachment to check its version, and export only synthetic teaching materials."
+          }
+        ]
+      }
+    ]
+  }
+}

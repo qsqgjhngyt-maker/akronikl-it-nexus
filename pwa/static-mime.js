@@ -1,6 +1,7 @@
 export function staticMime(file){
  const extension=file.slice(file.lastIndexOf('.')+1).toLowerCase();
  if(extension==='pdf')return 'application/pdf';
+ if(extension==='pptx')return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
  if(extension==='docx')return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
  if(extension==='zip')return 'application/zip';
  if(extension==='csv')return 'text/csv';

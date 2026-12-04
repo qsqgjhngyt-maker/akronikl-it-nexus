@@ -92,6 +92,8 @@ const archiveFormats = ['starter.zip', 'sources.zip'];
 const matrixNames = ['register', 'traceability', 'acceptance'];
 const modelMatrices = ['data-dictionary', 'constraints', 'crud', 'traceability'];
 const prototypeMatrices = ['traceability', 'tool-matrix', 'verification'];
+const capstoneMatrices = ['traceability', 'verification', 'changes'];
+const defenseFormats = ['defense.pptx', 'defense.pdf', 'defense-template.pptx'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
   'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
   'requirements-ui':115, 'prototype-fidelity':115, 'design-toolkit':125, 'prototype-validation':133};
@@ -101,9 +103,10 @@ function documentEditions(module, locale) {
   const specification = courseId === 'is-design-methods' && id === 'm3';
   const modeling = courseId === 'is-design-methods' && id === 'm4';
   const prototype = courseId === 'is-design-methods' && id === 'm5';
-  const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats],
-    matrices:specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : [],
-    matrixPageOffset:modeling ? 4 : prototype ? 6 : 0};
+  const capstone = courseId === 'is-design-methods' && id === 'm6';
+  const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats, ...(capstone ? defenseFormats : [])],
+    matrices:specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
+    matrixPageOffset:modeling ? 4 : prototype || capstone ? 6 : 0};
   return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
     .concat(main) : [main];
 }
@@ -188,7 +191,7 @@ try {
     const canonical = await read(source);
     const raw = JSON.parse(canonical);
     const {template, ...example} = raw;
-    if (courseId === 'is-design-methods' && name.startsWith('m5.')) {
+    if (courseId === 'is-design-methods' && /^m[56]\./.test(name)) {
       example.preserveIds = true;
       template.preserveIds = true;
     }
@@ -226,7 +229,9 @@ for (const locale of ['ru', 'en']) for (const {name:edition, formats, matrices} 
   for (const format of [...formats, ...matrices.map(name => name + '.csv')]) {
     const file = edition + '-' + format;
     const bytes = await readFile(path.join(out, file));
-    files.push({file, sourceSha256, bytes:bytes.length, sha256:hash(bytes)});
+    const authoredSha = defenseFormats.includes(format) ?
+      hash(await read('documentation/capstone-defense.' + locale + '.json')) : sourceSha256;
+    files.push({file, sourceSha256:authoredSha, bytes:bytes.length, sha256:hash(bytes)});
   }
 }
 await writeFile(path.join(out, 'index.json'), JSON.stringify({schemaVersion:1, files}, null, 2) + '\n');

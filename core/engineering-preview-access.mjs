@@ -7,7 +7,9 @@ export const isEngineeringDocument = file =>
   /^m3-(?:tz|srs)\.(?:ru|en)-(?:template\.docx|example\.(?:docx|pdf))$/.test(file ?? '') ||
   /^m3\.(?:ru|en)-(?:register|traceability|acceptance)\.csv$/.test(file ?? '') ||
   /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '') ||
-  /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '');
+  /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '') ||
+  /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
+  /^m6\.(?:ru|en)-defense(?:-template\.pptx|\.pptx|\.pdf)$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
 })));
@@ -27,7 +29,8 @@ const registry = new Map([
      ['as-is-workflow', 'to-be-process', 'data-flow-models', 'user-scenarios'],
      ['technical-assignment', 'requirements-specification', 'quality-acceptance', 'requirements-change-control'],
      ['conceptual-data-model', 'logical-data-model', 'physical-data-model', 'data-model-verification'],
-     ['requirements-ui', 'prototype-fidelity', 'design-toolkit', 'prototype-validation']])],
+     ['requirements-ui', 'prototype-fidelity', 'design-toolkit', 'prototype-validation'],
+     ['project-assembly', 'project-consistency', 'project-change', 'project-defense']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
