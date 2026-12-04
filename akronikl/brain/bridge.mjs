@@ -1,6 +1,6 @@
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 import {referenceRouteFor} from '../../core/reference-course-routes.mjs';
-import {engineeringPreviewHref,isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
+import {FOUNDATIONS_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview,isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const COURSES=new Set(['cpp','c','onec','1c-enterprise','python']);
 const STAGES=new Set(['explanation','selfcheck','practice']);
@@ -16,6 +16,10 @@ export function brainRoute(route,courseLocale) {
     copy:!isEngineeringPreviewLesson(lesson.course,lesson.lesson)&&copyId(route.copy)?route.copy:null};
   const course=route?.courseId??route?.course;
   const topic=route?.lessonId??route?.lesson;
+  if (course===FOUNDATIONS_PREVIEW_COURSE&&route?.tab==='prepare'&&!topic&&
+      ['ru','en'].includes(courseLocale)&&isEngineeringPreview()) {
+    return {course,lesson:null,locale:courseLocale,stage:'practice',preparation:true};
+  }
   return COURSES.has(course)&&!topic&&['ru','en'].includes(courseLocale)
     ? {course,lesson:null,locale:courseLocale,stage:'explanation'} : null;
 }
@@ -55,6 +59,13 @@ export function createBrainSession({readRoute,readCourseLocale,readIdentity,read
   async function answer(intent,{locale,allowProgress,signal}) {
     const contentLocale=readCourseLocale(),route=brainRoute(readRoute(),contentLocale),identity=readIdentity();
     if(!route||!isCurrent()) return null;
+    if(route.preparation) {
+      const {beginnerSetupHelp} = await import('./engineering-beginner-help.mjs');
+      signal?.throwIfAborted();
+      const current = brainRoute(readRoute(),readCourseLocale());
+      if(!isCurrent()||readIdentity()!==identity||!current?.preparation||current.locale!==route.locale) return null;
+      return beginnerSetupHelp(intent,locale);
+    }
     const engineering=isEngineeringPreviewLesson(route.course,route.lesson);
     const first=engineering?null:memory?.snapshot();
     const consent=first?.available===true&&first.enabled===true;

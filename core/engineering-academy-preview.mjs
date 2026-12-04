@@ -211,11 +211,14 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const module = modules.find(item => item.topics.some(topic => topic.id === heading));
     const previewNotice = t('Локальный просмотр курса. Черновики лабораторных хранятся в этом браузере.', 'Local course preview. Lab drafts are stored in this browser.');
     const documentTitle = t('Документы и шаблоны', 'Documents and templates');
+    const preparationTitle = t('Подготовка к первой разработке', 'Prepare for your first project');
+    const preparationHref = courseHref({tab:'prepare'});
     if (!isCurrent()) return result;
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
       const hasCapstone = modules.at(-1).id.endsWith('.m6');
       const sections = hasCapstone ? ['practice','final','documents'] : ['practice','documents'];
+      if (foundations) sections.push('prepare');
       const section = sections.includes(route.get('tab')) ? route.get('tab') : 'outline';
       const moduleHref = id => courseHref({module:id});
       const mapped = modules.map(item => ({
@@ -233,6 +236,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         academyHref, facts:counts.map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
+        ...(foundations ? [{href:preparationHref,title:preparationTitle,active:section==='prepare'}] : []),
         {href:courseHref({tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
         ...(hasCapstone ? [{href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'}] : []),
         {href:courseHref({tab:'documents'}),title:documentTitle,active:section==='documents'},
@@ -250,7 +254,24 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         t('Подготовить курс для офлайна','Prepare course for offline use') + '</button></div>';
       const first = mapped[0].topics[0];
       let sectionContent = workMarkup;
-      if (section === 'outline') sectionContent = (selected ? '' : courseContinueMarkup({locale,title:first.title,href:first.href,visited:false})) + navigation;
+      if (section === 'outline') {
+        const start = foundations ? '<section class="academy-course-continue" data-engineering-preparation-card>' +
+          '<div><strong>' + preparationTitle + '</strong><p>' +
+          t('Откройте учебный архив и запустите Service Desk на своём компьютере.',
+            'Open the teaching archive and run Service Desk on your computer.') + '</p></div>' +
+          '<div class="engineering-lesson-actions"><a class="btn primary" href="' + esc(preparationHref) + '">' +
+          t('Подготовить рабочую среду →', 'Set up my workspace →') + '</a><a class="btn" href="' + esc(first.href) + '">' +
+          t('Перейти к первому уроку', 'Go to the first lesson') + '</a></div></section>' :
+          courseContinueMarkup({locale,title:first.title,href:first.href,visited:false});
+        sectionContent = (selected ? '' : start) + navigation;
+      }
+      if (section === 'prepare') {
+        const {beginnerGuideMarkup} = await import('./engineering-beginner-guide.mjs');
+        if (!isCurrent()) return result;
+        root.innerHTML = layout(courseBackMarkup(locale,courseHref()) + tabs +
+          beginnerGuideMarkup({locale,base,courseHref,lessonHref}));
+        return result;
+      }
       if (section === 'documents') {
         const documentIndex = await loadMaterial('documents/index.json');
         if (!isCurrent()) return result;
@@ -304,6 +325,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
       '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
       engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
+    const practiceEnvironment = foundations && stage === 'practice' ? '<p class="engineering-lesson-actions">' +
+      link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' : '';
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
       '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
       '<header class="academy-lesson-context engineering-lesson-header"><div><span>' + t('Тема','Lesson') + ' ' + (index + 1) + '/' + topics.length +
@@ -312,7 +335,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       neighbours + '<div class="engineering-lesson-actions"><button type="button" class="btn" data-akronikl-open>' +
       t('Разобрать с Akronikl','Discuss with Akronikl') + '</button></div>' +
       '<article class="engineering-material" data-engineering-lesson="' + esc(heading) + '" data-stage="' + stage + '"><h1>' + esc(material.title) +
-      '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + labDocuments + content(material.stages[stage]) + '</article>' +
+      '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + practiceEnvironment + labDocuments +
+      content(material.stages[stage]) + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');
     observeTables(root);

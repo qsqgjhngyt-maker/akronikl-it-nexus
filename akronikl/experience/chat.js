@@ -251,11 +251,13 @@ export function openExperience(options) {
       button(hints,key,()=>{input.value=t(key);void submit(input.value,key==='simple'?
         (study?{kind:'brain',intent:'simplify'}:resolveMessage(input.value)):undefined);},'ak-chip');
     }
-    if(lessonAllowed&&brainRoute(route,options.readCourseLocale())){
+    const brain=brainRoute(route,options.readCourseLocale());
+    if(lessonAllowed&&brain){
       const menu=el('details',hints,'ak-brain-actions');menu.dataset.akBrainActions='';
       el('summary',menu,'ak-chip',chatText('Учебный наставник','Study tutor'));
       const choices=el('div',menu,'ak-message-actions');
-      const intents=study?['diagnostic','similar','practiceHint','repeat','next']:['next'];
+      const intents=brain.preparation?['practiceHint','diagnostic','next']:
+        study?['diagnostic','similar','practiceHint','repeat','next']:['next'];
       if(study?.course==='is-architecture')intents.push('reading');
       for(const intent of intents){
         const phrase=chatText(...brainActions[intent]),action=el('button',choices,'ak-chip',phrase);
