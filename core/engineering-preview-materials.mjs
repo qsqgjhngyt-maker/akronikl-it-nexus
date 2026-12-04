@@ -39,17 +39,32 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   };
 }
 
-function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles) {
+function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, template = false) {
+  const suffix = template ? '-template.csv' : '.csv';
   return '<div class="engineering-lesson-actions engineering-document-actions">' + matrices.map(([kind, title]) => {
-    const file = edition + '.' + locale + '-' + kind + '.csv';
+    const file = edition + '.' + locale + '-' + kind + suffix;
     if (indexedFiles && !indexedFiles.has(file)) return '';
-    return '<a class="btn" data-engineering-document="' + kind + '.csv" data-engineering-document-action="download" href="' +
+    return '<a class="btn" data-engineering-document="' + kind + suffix + '" data-engineering-document-action="download" href="' +
       esc(new URL('documents/' + file, base).href) + '" download>' + title + ' (CSV)</a>';
   }).join('') + '</div>';
 }
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === 'se-foundations.m2') {
+    const matrices = [
+      ['backlog', t('Бэклог', 'Backlog')],
+      ['iteration', t('План итерации', 'Iteration plan')],
+      ['risks', t('Реестр рисков', 'Risk register')],
+      ['traceability', t('Матрица требований и задач', 'Requirements and tasks matrix')],
+      ['changes', t('Журнал изменений', 'Change log')],
+    ];
+    const blanks = matrices.map(([kind, label]) => [kind, t('Шаблон', 'Template') + ' · ' + label]);
+    return engineeringDocumentPack({
+      starter:links.starter + engineeringMatrixLinks('m2', blanks, locale, base, indexedFiles, true),
+      example:links.example + engineeringMatrixLinks('m2', matrices, locale, base, indexedFiles),
+    }, t);
+  }
   if (moduleId === 'is-design-methods.m6') {
     const matrices = [
       ['traceability', t('Матрица трассировки', 'Traceability matrix')],

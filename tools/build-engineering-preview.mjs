@@ -32,6 +32,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-defense-case', 'defense-lab-template', 'defense-lab-example'],
 ] : courseId === FOUNDATIONS_PREVIEW_COURSE ? [
   ['workshop-lifecycle-case', 'lifecycle-lab-template', 'lifecycle-lab-example'],
+  ['workshop-delivery-case', 'delivery-lab-template', 'delivery-lab-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
@@ -208,6 +209,10 @@ for (const module of curriculum.modules) for (const topic of module.topics) for 
   const markdown = canonicalText(await readFile(new URL(file, root), 'utf8'));
   const lines = markdown.trim().split('\n');
   assert.equal(lines.shift(), '# ' + topic.title[locale], file);
+  const goalHeading = locale === 'ru' ? '**Результат.** ' : '**Outcome.** ';
+  const intro = lines.slice(0, lines.findIndex(line => line.startsWith('## ')));
+  assert(intro.some(line => line.startsWith(goalHeading) && line.slice(goalHeading.length).trim()),
+    'Lesson outcome required for Akronikl: ' + file);
   const { selfcheck, practice, practiceTitle, lab } = stageBounds(lines, locale, file);
   assert.equal(lab, topic.id === module.topics.at(-1).id, 'Module lab must close its module: ' + file);
   let diagramNumber = 0;

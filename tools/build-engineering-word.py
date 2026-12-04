@@ -193,6 +193,8 @@ def main(record_path, root, out):
     if name.startswith(("m3-tz.", "m3-srs.")):
         return
     design_methods = root.name == "is-design-methods"
+    foundations = root.name == "se-foundations"
+    delivery_module = foundations and module_index == 1
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
     prototype_module = design_methods and module_index == 4
@@ -206,8 +208,9 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
-        ("workshop-lifecycle-case", "lifecycle-lab", "diagram-template")
-        if root.name == "se-foundations" else (BRIEFS[module_index], STEMS[module_index], "diagram-template")
+        ("workshop-delivery-case", "delivery-lab", "m2-diagram-template") if delivery_module else
+        ("workshop-lifecycle-case", "lifecycle-lab", "diagram-template") if foundations else
+        (BRIEFS[module_index], STEMS[module_index], "diagram-template")
     )
     brief = f"{brief_stem}.{locale}.md"
     diagram_template = root / "documentation" / f"{diagram_stem}.{locale}.mmd"
@@ -247,11 +250,22 @@ def main(record_path, root, out):
         starter[f"artifacts/{variants}"] = (variant_text + "\n" + note + "\n").encode()
         starter[f"templates/{name}-template.docx"] = (out / f"{name}-template.docx").read_bytes()
         starter[f"defense/project-defense.{locale}-template.pptx"] = (out / f"{name}-defense-template.pptx").read_bytes()
-    if root.name == "se-foundations":
+    if foundations:
         intake = artifact_dir / "intake"
         for file in ("README.md", "main.py", "test_intake.py", "fixtures/valid.json", "fixtures/invalid-description.json"):
             starter[f"artifacts/intake/{file}"] = (intake / file).read_bytes()
         starter[f"templates/{name}-template.docx"] = (out / f"{name}-template.docx").read_bytes()
+    if delivery_module:
+        template_file = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template_file}"] = starter.pop(template_file)
+        for language in ("ru", "en"):
+            board = f"delivery-board.{language}.json"
+            starter[f"artifacts/{board}"] = (artifact_dir / board).read_bytes()
+        for file in ("README.md", "check_board.py", "test_board.py"):
+            starter[f"artifacts/delivery-tools/{file}"] = (artifact_dir / "delivery-tools" / file).read_bytes()
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}-template.csv"
+            starter[f"tables/{file}"] = (out / file).read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
@@ -262,7 +276,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"

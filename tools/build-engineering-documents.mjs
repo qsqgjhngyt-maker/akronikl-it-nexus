@@ -93,6 +93,7 @@ const matrixNames = ['register', 'traceability', 'acceptance'];
 const modelMatrices = ['data-dictionary', 'constraints', 'crud', 'traceability'];
 const prototypeMatrices = ['traceability', 'tool-matrix', 'verification'];
 const capstoneMatrices = ['traceability', 'verification', 'changes'];
+const deliveryMatrixPages = {backlog:1, iteration:3, risks:4, traceability:5, changes:6};
 const defenseFormats = ['defense.pptx', 'defense.pdf', 'defense-template.pptx'];
 const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
   'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120,
@@ -104,8 +105,10 @@ function documentEditions(module, locale) {
   const modeling = courseId === 'is-design-methods' && id === 'm4';
   const prototype = courseId === 'is-design-methods' && id === 'm5';
   const capstone = courseId === 'is-design-methods' && id === 'm6';
+  const delivery = courseId === 'se-foundations' && id === 'm2';
   const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats, ...(capstone ? defenseFormats : [])],
-    matrices:specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
+    matrices:delivery ? Object.keys(deliveryMatrixPages) : specification ? matrixNames : modeling ? modelMatrices : prototype ? prototypeMatrices : capstone ? capstoneMatrices : [],
+    matrixPages:delivery ? deliveryMatrixPages : null,
     matrixPageOffset:modeling ? 4 : prototype || capstone ? 6 : 0};
   return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
     .concat(main) : [main];
@@ -186,22 +189,26 @@ async function prepare(document, locale) {
 }
 
 try {
-  for (const locale of ['ru', 'en']) for (const {name, matrices, matrixPageOffset = 0} of selected.flatMap(module => documentEditions(module, locale))) {
+  for (const locale of ['ru', 'en']) for (const {name, matrices, matrixPageOffset = 0, matrixPages} of selected.flatMap(module => documentEditions(module, locale))) {
     const source = 'documentation/' + name + '.json';
     const canonical = await read(source);
     const raw = JSON.parse(canonical);
     const {template, ...example} = raw;
-    if (courseId === 'is-design-methods' && /^m[56]\./.test(name)) {
+    if (courseId === 'is-design-methods' && /^m[56]\./.test(name) || matrixPages) {
       example.preserveIds = true;
       template.preserveIds = true;
     }
     const figures = await prepare(example, locale);
     await prepare(template, locale);
     for (const [index, matrix] of matrices.entries()) {
-      const block = example.pages[matrixPageOffset + index]?.blocks[1];
+      const block = example.pages[matrixPages?.[matrix] ?? matrixPageOffset + index]?.blocks[1];
       assert(block?.type === 'table', 'Matrix source missing: ' + matrix);
       const content = [block.headers, ...block.rows].map(row => row.map(csvCell).join(',')).join('\r\n');
       await writeFile(path.join(out, name + '-' + matrix + '.csv'), '\ufeff' + content + '\r\n');
+      if (matrixPages) {
+        const empty = [block.headers, block.headers.map(() => '')].map(row => row.map(csvCell).join(',')).join('\r\n');
+        await writeFile(path.join(out, name + '-' + matrix + '-template.csv'), '\ufeff' + empty + '\r\n');
+      }
     }
     const records = [];
     for (const [kind, document] of [['template', template], ['example', example]]) {
@@ -224,9 +231,10 @@ try {
 }
 
 const files = [];
-for (const locale of ['ru', 'en']) for (const {name:edition, formats, matrices} of modules.flatMap(module => documentEditions(module, locale))) {
+for (const locale of ['ru', 'en']) for (const {name:edition, formats, matrices, matrixPages} of modules.flatMap(module => documentEditions(module, locale))) {
   const sourceSha256 = hash(await read('documentation/' + edition + '.json'));
-  for (const format of [...formats, ...matrices.map(name => name + '.csv')]) {
+  const blankTables = matrixPages ? matrices.map(name => name + '-template.csv') : [];
+  for (const format of [...formats, ...matrices.map(name => name + '.csv'), ...blankTables]) {
     const file = edition + '-' + format;
     const bytes = await readFile(path.join(out, file));
     const authoredSha = defenseFormats.includes(format) ?
