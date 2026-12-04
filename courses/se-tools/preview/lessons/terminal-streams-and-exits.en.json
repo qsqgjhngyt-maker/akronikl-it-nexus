@@ -1,0 +1,828 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.terminal-streams-and-exits",
+  "locale": "en",
+  "title": "Managing command execution",
+  "sourceSha256": "7a956d7703de995acdf941145172aba42616fae831b6f82c971d4842f00f6dce",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will send data to a program, save results and diagnostics separately, check the exit code, and verify a successful repeat run."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A program printed a useful line and exited with code 2. These observations are easy to conflate in a terminal. Imagine a colleague only receives the result file. What else would they need to tell whether the operation succeeded?"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Prepare the terminal and identify the signals"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell from Windows or in VS Code through Terminal → New Terminal. Check that the prompt begins with "
+          },
+          {
+            "kind": "code",
+            "text": "PS"
+          },
+          {
+            "text": ". A prompt such as "
+          },
+          {
+            "kind": "code",
+            "text": "PS C:\\Teaching folder>"
+          },
+          {
+            "text": " shows the shell and the current location. Type the command after the prompt and press Enter. Copy only the commands inside the blocks. Enter "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Location"
+          },
+          {
+            "text": " to confirm that you are in a separate teaching folder. Use the names "
+          },
+          {
+            "kind": "code",
+            "text": "m2-result.txt"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "m2-diagnostic.txt"
+          },
+          {
+            "text": " in a new practice folder. To repeat the exercise, use a new folder or choose fresh names for both files."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A program has "
+          },
+          {
+            "kind": "strong",
+            "text": "standard input"
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "stdin"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "strong",
+            "text": "standard output"
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "stdout"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "strong",
+            "text": "standard error"
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "stderr"
+          },
+          {
+            "text": ". Input can arrive from the keyboard or from an earlier command. Standard output provides data to the user or another program. Diagnostic messages travel in a separate stream. An "
+          },
+          {
+            "kind": "strong",
+            "text": "exit code"
+          },
+          {
+            "text": " is a number the program returns to the shell when it finishes. The program defines the number's meaning. For the programs in this lesson, a successful run means 0. Interpret other codes using the program's instructions and observed output."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "terminal-streams-and-exits.en",
+        "source": "flowchart TD\n    accTitle: Signals from one run\n    accDescr: Input reaches the program, result and diagnostic streams are saved separately, and the shell receives the exit code\n    IN[\"Input: text or file\"] --> APP[\"External program\"]\n    APP --> OUT[\"Result on stdout\"]\n    APP --> ERR[\"Diagnostics on stderr\"]\n    APP --> CODE[\"Exit code\"]\n    OUT --> LOG[\"Check the recorded results\"]\n    ERR --> LOG\n    CODE --> LOG",
+        "title": "Signals from one run",
+        "description": "Input reaches the program, result and diagnostic streams are saved separately, and the shell receives the exit code"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Signal in PowerShell"
+            }
+          ],
+          [
+            {
+              "text": "What it shows"
+            }
+          ],
+          [
+            {
+              "text": "What to do"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Text on the left of the pipeline"
+              }
+            ],
+            [
+              {
+                "text": "Data for the next command"
+              }
+            ],
+            [
+              {
+                "text": "Use synthetic JSON for the teaching CLI"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "> file"
+              }
+            ],
+            [
+              {
+                "text": "The command's redirected output"
+              }
+            ],
+            [
+              {
+                "text": "Read it separately"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "2> file"
+              }
+            ],
+            [
+              {
+                "text": "The redirected error stream"
+              }
+            ],
+            [
+              {
+                "text": "Find the diagnostic line"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "$LASTEXITCODE"
+              }
+            ],
+            [
+              {
+                "text": "Exit code from the last native program or invoked script"
+              }
+            ],
+            [
+              {
+                "text": "Save it immediately, before another run replaces it"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "PowerShell also distinguishes its own warning and information streams. These examples focus on the two output streams of an "
+          },
+          {
+            "kind": "strong",
+            "text": "external Python process"
+          },
+          {
+            "text": ". Use "
+          },
+          {
+            "kind": "code",
+            "text": "$LASTEXITCODE"
+          },
+          {
+            "text": " to record the native process's exit code. The variable "
+          },
+          {
+            "kind": "code",
+            "text": "$?"
+          },
+          {
+            "text": " describes execution status for the most recent command and serves a different purpose."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Save two files and read the exit code"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the verified "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " path from the earlier exercise. If it is missing in this tab, obtain it using the same method that selected Python in M1. The call operator "
+          },
+          {
+            "kind": "code",
+            "text": "&"
+          },
+          {
+            "text": " invokes that path. Option "
+          },
+          {
+            "kind": "code",
+            "text": "-B"
+          },
+          {
+            "text": " asks Python to skip writing bytecode files. Option "
+          },
+          {
+            "kind": "code",
+            "text": "-c"
+          },
+          {
+            "text": " runs the short code string. This example prints a line to each stream and deliberately exits with 2."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c \"import sys; print('result'); print('diagnostic', file=sys.stderr); sys.exit(2)\" > './m2-result.txt' 2> './m2-diagnostic.txt'\n$probeExit = $LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The first line runs the experiment. The second saves its exit code. Now read the two files separately. The parameter "
+          },
+          {
+            "kind": "code",
+            "text": "-LiteralPath"
+          },
+          {
+            "text": " uses the path as written."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -LiteralPath './m2-result.txt'\nGet-Content -LiteralPath './m2-diagnostic.txt'\n$probeExit",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the recorded Windows PowerShell 5.1 and PowerShell 7 teaching runs, the first file contained "
+          },
+          {
+            "kind": "code",
+            "text": "result"
+          },
+          {
+            "text": ", the second included "
+          },
+          {
+            "kind": "code",
+            "text": "diagnostic"
+          },
+          {
+            "text": ", and the exit code was 2. Compare all three with your run. Windows PowerShell 5.1 may wrap native diagnostics in additional error details. Starting in PowerShell 7.4, redirecting a native command's "
+          },
+          {
+            "kind": "code",
+            "text": "stdout"
+          },
+          {
+            "text": " preserves its byte stream. Compare the text and code here. For example, successful "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Content"
+          },
+          {
+            "text": " only shows that its own file read worked. That action is separate from the stored exit code of the earlier process. If the practice command hangs, try Ctrl+C in its tab, check for partial files, and repeat in a new folder. "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell redirection",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell automatic variables",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Send input and inspect a process setting"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The "
+          },
+          {
+            "kind": "code",
+            "text": "|"
+          },
+          {
+            "text": " operator passes a command's output onward. PowerShell commands can send objects, such as files with names and sizes. The next example uses plain text on the left and an external Python process receiving the line on "
+          },
+          {
+            "kind": "code",
+            "text": "stdin"
+          },
+          {
+            "text": " on the right."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "'A-17' | & $workspaceInterpreter -B -c \"import sys; print(sys.stdin.readline().strip())\"\n$inputExit = $LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect the word "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and exit code 0. The function "
+          },
+          {
+            "kind": "code",
+            "text": "readline()"
+          },
+          {
+            "text": " reads a line and "
+          },
+          {
+            "kind": "code",
+            "text": "strip()"
+          },
+          {
+            "text": " removes whitespace from its edges. This exercise checks transfer of input. Service Desk receives a synthetic JSON request through "
+          },
+          {
+            "kind": "code",
+            "text": "stdin"
+          },
+          {
+            "text": " in a similar way. You will return to registration and separate readback in the next lab."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "environment variable"
+          },
+          {
+            "text": " holds text that a child process can inherit from its shell. An ordinary PowerShell variable such as "
+          },
+          {
+            "kind": "code",
+            "text": "$probeExit"
+          },
+          {
+            "text": " belongs to the current script scope. The experiment changes a temporary teaching setting for this PowerShell process. To finish the experiment, close the separate practice tab or use the last assignment to restore its original value. The example uses its own variable name. Global environment paths and system settings play no part in this exercise."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$oldMode = $env:NEXUS_TRAINING_MODE\n$env:NEXUS_TRAINING_MODE = 'sandbox'\n& $workspaceInterpreter -B -c \"import os; print(os.environ.get('NEXUS_TRAINING_MODE', 'unset'))\"\n$modeExit = $LASTEXITCODE\n$env:NEXUS_TRAINING_MODE = $oldMode",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Python reads the value through "
+          },
+          {
+            "kind": "code",
+            "text": "os.environ"
+          },
+          {
+            "text": " and should print "
+          },
+          {
+            "kind": "code",
+            "text": "sandbox"
+          },
+          {
+            "text": ". Compare that with "
+          },
+          {
+            "kind": "code",
+            "text": "$modeExit"
+          },
+          {
+            "text": ". If it prints "
+          },
+          {
+            "kind": "code",
+            "text": "unset"
+          },
+          {
+            "text": ", verify that the assignment and the program ran in the same tab. Record only the teaching value in your log. "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell environment variables",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables"
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "A process prints "
+            },
+            {
+              "kind": "code",
+              "text": "result"
+            },
+            {
+              "text": " and exits with 2. What would you preserve to decide whether to use the result?"
+            }
+          ],
+          [
+            {
+              "text": "Which operator sends diagnostics to a separate file?"
+            }
+          ],
+          [
+            {
+              "text": "Why should you save the exit code immediately after running the program?"
+            }
+          ],
+          [
+            {
+              "text": "How does passing a line through a pipeline differ from an environment variable?"
+            }
+          ],
+          [
+            {
+              "text": "PowerShell reads a log successfully after Python failed. How do you distinguish the two events?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "An external program has input, two output streams, and an exit code. Save results and diagnostics to separate files. The code belongs to its own run and helps you interpret both files."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Tie each observation to the run"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Put three cells side by side for normal output, diagnostics and the stored code. Record which command created those observations and when you read them."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Preserve both output files, code 2, the command, and the selected program's success rules."
+                }
+              ],
+              [
+                {
+                  "text": "The operator "
+                },
+                {
+                  "kind": "code",
+                  "text": "2> file"
+                },
+                {
+                  "text": " redirects errors separately from normal output."
+                }
+              ],
+              [
+                {
+                  "text": "A later native process can replace "
+                },
+                {
+                  "kind": "code",
+                  "text": "$LASTEXITCODE"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "text": "The pipeline sends data into the program. The environment setting is inherited at launch and read by name."
+                }
+              ],
+              [
+                {
+                  "text": "Compare Python's stored code with the result of reading the log. Each observation describes its own action."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Show that you can identify a failure and preserve the signals from one run. Use a new teaching directory and record the PowerShell version. Keep your notes with the experiment files."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Predict standard output and diagnostics"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Write down which file should contain each line and predict exit code 2. Run the redirection example. Record the diagnostic message and the run that produced it."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Compare with a successful repeat run"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use a new folder. Change only "
+          },
+          {
+            "kind": "code",
+            "text": "sys.exit(2)"
+          },
+          {
+            "text": " to "
+          },
+          {
+            "kind": "code",
+            "text": "sys.exit(0)"
+          },
+          {
+            "text": " and repeat the experiment. Save the code and compare the two logs. Explain why a message on stderr alone does not determine the exit code."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Send a teaching value"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Repeat the pipeline example with a new synthetic code. Confirm that the line was read and the code matches your expectation. Change the temporary mode, start a new process, and restore the tab's original state. Record where the program got its input and where it read its setting."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Check one command"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open both files after saving "
+              },
+              {
+                "kind": "code",
+                "text": "$LASTEXITCODE"
+              },
+              {
+                "text": ". If an outcome differs, check the current folder and the selected Python path first."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Compare two codes with the same output"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "When you change only "
+              },
+              {
+                "kind": "code",
+                "text": "sys.exit"
+              },
+              {
+                "text": ", both files contain the same text. The stored code shows the difference. Record it as an observation from your run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The expected record contains two commands, separate result and diagnostic files, and codes 2 and 0. The pipeline output contains your new synthetic code. In the environment example the next process sees the temporary mode from the current tab."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Imagine a teaching CLI for library loans. Supply a synthetic number, define different signals for a found and missing record, and show how you would save the result, the reason for rejection, and the code from each run."
+          }
+        ]
+      }
+    ]
+  }
+}

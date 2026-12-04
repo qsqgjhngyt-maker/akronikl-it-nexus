@@ -75,5 +75,81 @@ export default {
       ],
       "hintStage": "practice"
     }
+  },
+  "terminal-first-commands": {
+    "sha256": {
+      "ru": "83d33dc2251c9517ef9304346a16f980ca01384c9a93e2f8dd61825a5cc37397",
+      "en": "a09f58f9a5d323ba5ee5a0528ac8bc11e18a6118275218412326b0c54e23a51c"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        94
+      ],
+      "hint": 139,
+      "transfer": [
+        156
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "terminal-files-and-paths": {
+    "sha256": {
+      "ru": "afa478519b3e99e8c4c94a63ae1e9ee835b1581d91689ab6f9b87be9cf57ab43",
+      "en": "4ff744b4913890833e425fd6706e0c1edbb18f9a53e7ca3d19cb451f3696e5b9"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        124
+      ],
+      "hint": 169,
+      "transfer": [
+        186
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "terminal-streams-and-exits": {
+    "sha256": {
+      "ru": "8cb2dc8ec31a47ac89094f9db1c93cd260e4c500baa7226739ce6a7a5c0d0e3d",
+      "en": "7a956d7703de995acdf941145172aba42616fae831b6f82c971d4842f00f6dce"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        79
+      ],
+      "hint": 126,
+      "transfer": [
+        143
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "terminal-automation": {
+    "sha256": {
+      "ru": "943824466629f8587c1bfe2ee1a1c00909420fd0a78194143acd2eaaebab3f4d",
+      "en": "7abc8fb58913992a62bf02f09a93c80713cd8a29f2710c34774f75c4031765e4"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        85
+      ],
+      "hint": 168,
+      "transfer": [
+        185
+      ],
+      "hintStage": "practice"
+    }
   }
 };

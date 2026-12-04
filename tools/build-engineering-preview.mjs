@@ -39,6 +39,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-capstone-case', 'capstone-lab-template', 'capstone-lab-example'],
 ] : courseId === TOOLS_PREVIEW_COURSE ? [
   ['workshop-environment-case', 'workspace-passport-template', 'workspace-passport-example'],
+  ['workshop-terminal-case', 'terminal-run-template', 'terminal-run-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
@@ -143,7 +144,7 @@ function parseBlocks(lines, source, locale, addDiagram) {
         blocks.push({ type: 'diagram', id: addDiagram(text), source: text,
           ...(title ? { title } : {}), ...(description ? { description } : {}) });
       } else {
-        assert(['sh', 'powershell', 'sql', 'json', 'text'].includes(language), 'Unsupported code fence in ' + source + ': ' + language);
+        assert(['sh', 'powershell', 'cmd', 'python', 'sql', 'json', 'text'].includes(language), 'Unsupported code fence in ' + source + ': ' + language);
         blocks.push({ type: 'code', text, language });
       }
     } else if (line.startsWith('|')) {

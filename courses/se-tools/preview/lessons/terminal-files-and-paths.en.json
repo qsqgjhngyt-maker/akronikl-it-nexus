@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.terminal-files-and-paths",
+  "locale": "en",
+  "title": "Working with files and directories",
+  "sourceSha256": "4ff744b4913890833e425fd6706e0c1edbb18f9a53e7ca3d19cb451f3696e5b9",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Find the exact training package, compare SHA-256 hashes of the original and its copy with the published value, extract the verified copy, and read its README."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " PowerShell is open in "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk"
+          },
+          {
+            "text": " from the previous lesson. For the Python route, use the interpreter you verified in Module 1. "
+          },
+          {
+            "kind": "link",
+            "text": "Getting started with the terminal",
+            "lesson": "se-tools.terminal-first-commands"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the path before running a command"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The relative path "
+          },
+          {
+            "kind": "code",
+            "text": "./packages/service-desk-1.1.2.zip"
+          },
+          {
+            "text": " starts in the working directory. An absolute path starts from the root of the drive, for example "
+          },
+          {
+            "kind": "code",
+            "text": "C:\\Nexus labs\\m2\\examples\\nexus-service-desk\\packages\\service-desk-1.1.2.zip"
+          },
+          {
+            "text": ". The "
+          },
+          {
+            "kind": "code",
+            "text": "."
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": ".."
+          },
+          {
+            "text": " segments refer to the current and parent directories. Put the entire path in quotes when it includes a space. In PowerShell, "
+          },
+          {
+            "kind": "code",
+            "text": "-LiteralPath"
+          },
+          {
+            "text": " tells the command to use the address as written, even if the name includes pattern characters such as square brackets."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\nGet-ChildItem -LiteralPath './packages' -File\nTest-Path -LiteralPath './packages/service-desk-1.1.2.zip' -PathType Leaf",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "-File"
+          },
+          {
+            "text": " limits the list to files. "
+          },
+          {
+            "kind": "code",
+            "text": "-PathType Leaf"
+          },
+          {
+            "text": " checks whether the given path is a file. If the last line returns "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ", compare the working directory with the expected one and check the names in the list. Continue once it returns "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell quoting",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_quoting_rules"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Listing files",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-childitem"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "terminal-files-and-paths.en",
+        "source": "flowchart TD\n    accTitle: From source archive to README\n    accDescr: The learner locates the file and trusted checksum, checks the original and its copy, stops on mismatch, and extracts the matching copy to a new directory.\n    A[\"Locate the directory and exact ZIP\"] --> B[\"Find SHA-256 in a trusted list\"]\n    B --> C[\"Copy to a separate folder\"]\n    C --> D{\"Do both SHA-256 values match the list?\"}\n    D -->|Yes| E[\"Extract the copy to a new directory\"]\n    D -->|No| F[\"Stop and check the file\"]\n    E --> G[\"Find and read the README\"]",
+        "title": "From source archive to README",
+        "description": "The learner locates the file and trusted checksum, checks the original and its copy, stops on mismatch, and extracts the matching copy to a new directory."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Find the required line and make a copy"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "First find the reference line in the checksum list from the trusted starter kit. The "
+          },
+          {
+            "kind": "code",
+            "text": "$"
+          },
+          {
+            "text": " prefix marks a variable. Assigning to "
+          },
+          {
+            "kind": "code",
+            "text": "$sumList"
+          },
+          {
+            "text": " keeps the path available for the next commands in this tab."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$sumList = './packages/SHA256SUMS.txt'\nGet-Content -LiteralPath $sumList\nSelect-String -LiteralPath $sumList -SimpleMatch 'service-desk-1.1.2.zip'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "Get-Content"
+          },
+          {
+            "text": " shows the file contents. "
+          },
+          {
+            "kind": "code",
+            "text": "Select-String"
+          },
+          {
+            "text": " prints the lines containing the requested text. "
+          },
+          {
+            "kind": "code",
+            "text": "-SimpleMatch"
+          },
+          {
+            "text": " looks for dots and other characters literally. After the long string of characters, check for the exact name "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk-1.1.2.zip"
+          },
+          {
+            "text": ". If several lines match, choose the exact name before comparing. "
+          },
+          {
+            "kind": "link",
+            "text": "Reading files",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-content"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Finding text",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/select-string"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Prepare a separate directory for the copy. Run the commands in order in the same tab. If the existence check stops you, repeat the entire block with a fresh name for "
+          },
+          {
+            "kind": "code",
+            "text": "$practiceDir"
+          },
+          {
+            "text": ", for example "
+          },
+          {
+            "kind": "code",
+            "text": "'./terminal evidence second'"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$practiceDir = './terminal evidence'\nif (Test-Path -LiteralPath $practiceDir) {\n    throw 'Choose a new practice directory.'\n}\nNew-Item -ItemType Directory -Path $practiceDir\n$sourceZip = './packages/service-desk-1.1.2.zip'\n$copyZip = Join-Path $practiceDir 'service desk copy.zip'\nCopy-Item -LiteralPath $sourceZip -Destination $copyZip",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "Join-Path"
+          },
+          {
+            "text": " combines the directory and filename. Quotes keep "
+          },
+          {
+            "kind": "code",
+            "text": "'service desk copy.zip'"
+          },
+          {
+            "text": " together. In "
+          },
+          {
+            "kind": "code",
+            "text": "Copy-Item"
+          },
+          {
+            "text": " the first path identifies the original ZIP, and "
+          },
+          {
+            "kind": "code",
+            "text": "-Destination"
+          },
+          {
+            "text": " gives the location and name of the copy. "
+          },
+          {
+            "kind": "link",
+            "text": "Copying files",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/copy-item"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Compare the original and copied file checksums"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "SHA-256 computes 64 hexadecimal characters from the file bytes. Matching filenames tell you nothing about file contents. A match against the trusted list allows you to continue with the approved training package. A hash on its own does not authenticate the publisher."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "PowerShell where Get-FileHash is available."
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "-Algorithm SHA256"
+          },
+          {
+            "text": " selects the algorithm. "
+          },
+          {
+            "kind": "code",
+            "text": ".Hash"
+          },
+          {
+            "text": " pulls out the checksum text. "
+          },
+          {
+            "kind": "link",
+            "text": "Get-FileHash",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$sourceHash = (Get-FileHash -LiteralPath $sourceZip -Algorithm SHA256).Hash\n$copyHash = (Get-FileHash -LiteralPath $copyZip -Algorithm SHA256).Hash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Windows PowerShell 5.1 if Get-FileHash is unavailable."
+          },
+          {
+            "text": " Use "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " with the full Python path you recorded in Module 1. If you opened a new tab, set the variable again using that path. Make sure "
+          },
+          {
+            "kind": "code",
+            "text": "--version"
+          },
+          {
+            "text": " reports Python before continuing. The short Python snippet reads the file bytes from the first path argument and prints the SHA-256 value. It is suitable for this small training ZIP. "
+          },
+          {
+            "kind": "link",
+            "text": "Python hashlib",
+            "external": "https://docs.python.org/3.12/library/hashlib.html"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter --version\n$hashFile = 'import hashlib, sys; from pathlib import Path; print(hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest())'\n$sourceHash = & $workspaceInterpreter -c $hashFile $sourceZip\n$copyHash = & $workspaceInterpreter -c $hashFile $copyZip",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After either route, compare both results. The value below matches the 1.1.2 ZIP entry in the approved list. PowerShell ignores letter case in this comparison."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$expectedHash = '3cb8a9eff05833a11f3aa45d4ce93b942e6b11888ab614013c68dbd155513b84'\n$sourceHash\n$copyHash\n$sourceHash -eq $expectedHash\n$copyHash -eq $expectedHash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Both comparisons should return "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": ". If either returns "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": " or a command reported an error, stop before extracting. Check the exact name and version, the download source, and the selected line. Repeat the comparison after correcting the problem."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Extract the verified copy and read the instructions"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "First make sure the new directory is absent. The check should return "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ". If it exists, choose a different name such as "
+          },
+          {
+            "kind": "code",
+            "text": "'unpacked package second'"
+          },
+          {
+            "text": " and recheck the path."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$extractDir = Join-Path $practiceDir 'unpacked package'\nTest-Path -LiteralPath $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "PowerShell where Expand-Archive is available."
+          },
+          {
+            "text": " This line extracts the ZIP to the directory given by "
+          },
+          {
+            "kind": "code",
+            "text": "-DestinationPath"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Expand-Archive",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.archive/expand-archive"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Expand-Archive -LiteralPath $copyZip -DestinationPath $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Windows PowerShell 5.1 if Expand-Archive is unavailable."
+          },
+          {
+            "text": " Use the same selected Python. Option "
+          },
+          {
+            "kind": "code",
+            "text": "-l"
+          },
+          {
+            "text": " lists the ZIP entries and "
+          },
+          {
+            "kind": "code",
+            "text": "-e"
+          },
+          {
+            "text": " extracts them. File Explorer also offers "
+          },
+          {
+            "kind": "strong",
+            "text": "Extract All…"
+          },
+          {
+            "text": " for the practice ZIP. Give it the path stored in "
+          },
+          {
+            "kind": "code",
+            "text": "$extractDir"
+          },
+          {
+            "text": ", which you can print in the terminal. "
+          },
+          {
+            "kind": "link",
+            "text": "Python zipfile commands",
+            "external": "https://docs.python.org/3.12/library/zipfile.html#command-line-interface"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m zipfile -l $copyZip\n& $workspaceInterpreter -m zipfile -e $copyZip $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After taking one extraction route, look for the README and read its first eight lines. "
+          },
+          {
+            "kind": "code",
+            "text": "-Filter"
+          },
+          {
+            "text": " uses a name pattern. "
+          },
+          {
+            "kind": "code",
+            "text": "-LiteralPath"
+          },
+          {
+            "text": " still takes the directory path literally. "
+          },
+          {
+            "kind": "code",
+            "text": "-Encoding UTF8"
+          },
+          {
+            "text": " reads the original Russian text correctly."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-ChildItem -LiteralPath $extractDir -Filter '*README*' -File\n$readme = Join-Path $extractDir 'README.md'\nGet-Content -LiteralPath $readme -Encoding UTF8 -TotalCount 8",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The README is at the root of the verified archive and names version 1.1.2. Before running anything from the archive, identify which file gives the installation or launch instructions. Reading is enough for this lesson."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why does a relative ZIP path work in one tab and return "
+            },
+            {
+              "kind": "code",
+              "text": "False"
+            },
+            {
+              "text": " in another?"
+            }
+          ],
+          [
+            {
+              "text": "What do the quotes in "
+            },
+            {
+              "kind": "code",
+              "text": "'service desk copy.zip'"
+            },
+            {
+              "text": " protect? What does "
+            },
+            {
+              "kind": "code",
+              "text": "-LiteralPath"
+            },
+            {
+              "text": " control?"
+            }
+          ],
+          [
+            {
+              "text": "Which part of the check uses "
+            },
+            {
+              "kind": "code",
+              "text": "Select-String"
+            },
+            {
+              "text": " and why use "
+            },
+            {
+              "kind": "code",
+              "text": "-SimpleMatch"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "The original and the copy have the same SHA-256, but it differs from the trusted list. What should you do?"
+            }
+          ],
+          [
+            {
+              "text": "The destination already exists. How can you extract and confirm the README came from the new result?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A relative path depends on the working directory. A separate folder preserves the original. A checksum comparison checks file bytes against the chosen trusted value."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Separate three checks"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The path confirms that you found the file. The hash checks the file contents. Reading the README confirms that extraction to the new folder produced the intended kit."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Shell tabs can have different working directories. Start with "
+                },
+                {
+                  "kind": "code",
+                  "text": "Get-Location"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "text": "Quotes pass the spaced name as one value. "
+                },
+                {
+                  "kind": "code",
+                  "text": "-LiteralPath"
+                },
+                {
+                  "text": " controls how the command interprets that value."
+                }
+              ],
+              [
+                {
+                  "text": "It finds the exact version text. "
+                },
+                {
+                  "kind": "code",
+                  "text": "-SimpleMatch"
+                },
+                {
+                  "text": " treats the dots in the version as literal dots."
+                }
+              ],
+              [
+                {
+                  "text": "Stop extraction, confirm the expected version, and consult the trusted source. Then repeat the check."
+                }
+              ],
+              [
+                {
+                  "text": "Pick a new destination, confirm it is absent, extract there, and read the README from that specific directory."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Locate the version and explain its path"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-service-desk"
+          },
+          {
+            "text": " find the exact ZIP and its line in the trusted checksum list. Record the working directory, relative path, and package name. Explain in your own words why the version name alone is insufficient."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Verify a copy in a directory containing spaces"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose your own new practice directory name containing a space. Make one copy of the ZIP. Before computing the hashes, predict both comparisons. Repeat one comparison with the training value "
+          },
+          {
+            "kind": "code",
+            "text": "'wrong-training-hash'"
+          },
+          {
+            "text": " and explain why it returns "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ". Then confirm the correct comparison still returns "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Extract the copy and prove the result"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Extract the copy to a new directory. Find the README and record its path and version line. Note which file should be read next. Confirm the original ZIP is still available and its hash matches the trusted list."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Use the exact filename"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose the line ending in "
+              },
+              {
+                "kind": "code",
+                "text": "service-desk-1.1.2.zip"
+              },
+              {
+                "text": ". For a second attempt, change the practice folder name and leave the earlier files in place."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Decide before extracting"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the value from the checksum list, the SHA-256 of the original, and the SHA-256 of the copy in the same log. Compare them before opening the archive."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A successful result includes two matches against the trusted hash and one failure when compared with the deliberately wrong value. The copy and the extracted README are in a separate folder. The original ZIP remains in place. The README identifies 1.1.2 and points to "
+              },
+              {
+                "kind": "code",
+                "text": "INSTALL.md"
+              },
+              {
+                "text": " for installation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Given a different training ZIP and a separate trusted checksum list, write the same procedure using your own filenames. Show where you would stop if a file were missing, its hash differed, or the destination were already occupied. Record one successful and one unsuccessful check."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -37,7 +37,7 @@ function loadStyles() {
   }));
 }
 
-function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable}) {
+function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable, terminalPractice}) {
   const inline = (tokens, format = esc) => tokens.map(token => {
     const value = format(token.text);
     if (token.kind === 'code') return '<code>' + value + '</code>';
@@ -58,7 +58,14 @@ function renderer({edition, lessonTitle, t, diagrams, topics, courseHref, lesson
   const blocks = items => items.map(block => {
     switch (block.type) {
       case 'paragraph': return '<p>' + inline(block.text) + '</p>';
-      case 'code': return '<pre><code>' + esc(block.text) + '</code></pre>';
+      case 'code': {
+        const markup = '<pre><code>' + esc(block.text) + '</code></pre>';
+        if (!terminalPractice || !/^(?:powershell|ps1|cmd|batch|bash|sh)$/.test(block.language)) return markup;
+        const multiple = block.text.trim().includes('\n');
+        return '<div class="engineering-command"><button type="button" class="btn" data-engineering-copy-command>' +
+          (multiple ? t('Скопировать блок команд', 'Copy command block') : t('Скопировать команду', 'Copy command')) +
+          '</button>' + markup + '<p role="status" data-engineering-copy-status></p></div>';
+      }
       case 'heading': {
         const tag = block.level === 3 ? 'h3' : 'h2';
         return '<' + tag + '>' + inline(block.text) + '</' + tag + '>';
@@ -311,7 +318,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       !material.stages[stage].length) throw Error('ENGINEERING_PREVIEW_INVALID');
     const diagrams = new Map();
     const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && ['is-design-methods.m5', 'is-design-methods.m6'].includes(module.id);
-    const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage, prototypeAvailable});
+    const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2';
+    const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage,
+      prototypeAvailable, terminalPractice});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
     const topicLink = (position, prefix, css) => link(lessonHref(flattened[position].id), prefix + flattened[position].title[locale], css);
     const neighbours = '<nav class="academy-lesson-neighbours" aria-label="' + t('Соседние темы', 'Adjacent lessons') + '">' +
@@ -332,7 +341,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' : '';
     const stageBlocks = material.stages[stage];
     let stageContent;
-    if (heading === TOOLS_PREVIEW_COURSE + '.local-workspace-and-versions' && stage === 'explanation') {
+    const workspaceSetup = heading === TOOLS_PREVIEW_COURSE + '.local-workspace-and-versions';
+    const terminalSetup = heading === TOOLS_PREVIEW_COURSE + '.terminal-first-commands';
+    if ((workspaceSetup || terminalSetup) && stage === 'explanation') {
       const screenshot = esc(new URL('beginner/vscode-workspace.png',base).href);
       const phase = stageBlocks.findIndex(block => block.type === 'heading');
       const studioExercise = '#' + new URLSearchParams({course:'python',lesson:'python.first-program',stage:'practice',locale});
@@ -340,10 +351,13 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         '<a class="engineering-beginner-screenshot" href="' + screenshot + '" target="_blank" rel="noopener noreferrer">' +
         '<img src="' + screenshot + '" loading="lazy" decoding="async" width="1442" height="901" alt="' +
         t('Верхнее меню VS Code с выделенными File и Terminal. Слева учебные папки.', 'VS Code menu with File and Terminal marked. Training folders on the left.') +
-        '"></a><figcaption>' + t('Фактическое окно VS Code после запуска примера. File открывает папку, Terminal открывает меню терминала.',
-          'A real VS Code window after running the example. Use File to open the folder and Terminal to open the terminal menu.') +
-        '</figcaption></figure><p>' + link(studioExercise,t('Попробовать первую программу в Code Studio',
-          'Try your first program in Code Studio')) + '</p>';
+        '"></a><figcaption>' + (terminalSetup ?
+          t('В реальном окне VS Code меню Terminal находится в верхней строке. Выберите Terminal → New Terminal.',
+            'In the real VS Code window, the menu bar contains Terminal. Choose Terminal → New Terminal.') :
+          t('Фактическое окно VS Code после запуска примера. File открывает папку, Terminal открывает меню терминала.',
+            'A real VS Code window after running the example. Use File to open the folder and Terminal to open the terminal menu.')) +
+        '</figcaption></figure>' + (workspaceSetup ? '<p>' + link(studioExercise,t('Попробовать первую программу в Code Studio',
+          'Try your first program in Code Studio')) + '</p>' : '');
       stageContent = content(stageBlocks.slice(0, phase + 1)) + guideImage + content(stageBlocks.slice(phase + 1));
     } else stageContent = content(stageBlocks);
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
@@ -369,6 +383,18 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       for (const svg of root.querySelectorAll('[data-engineering-diagram-svg]')) svg.href = diagramURL(svg.dataset.engineeringDiagramSvg);
     }, {signal});
     root.addEventListener('click', async event => {
+      const copy = event.target.closest('[data-engineering-copy-command]');
+      if (copy && terminalPractice && isCurrent()) {
+        const command = copy.closest('.engineering-command');
+        const status = command.querySelector('[data-engineering-copy-status]');
+        try {
+          await navigator.clipboard.writeText(command.querySelector('code').textContent);
+          if (isCurrent()) status.textContent = t('Скопировано.', 'Copied.');
+        } catch {
+          if (isCurrent()) status.textContent = t('Выделите и скопируйте текст вручную.', 'Select and copy the text directly.');
+        }
+        return;
+      }
       const routeLink = event.target.closest('dialog[open] a[href^="#"]');
       if (routeLink && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
         const destination = new URLSearchParams(routeLink.hash.slice(1));
