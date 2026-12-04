@@ -1,0 +1,1104 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.python-packages-and-dependencies",
+  "locale": "en",
+  "title": "Packages and dependency management",
+  "sourceSha256": "a4ca208332a3ebf76c4f0891280f0ff95c568e2c60958bce8ca9da3bb4ef856f",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Distinguish source code, an installable artifact, dependency declarations, and a pinned requirements set. Verify the SHA-256 of a local wheel, install the selected version in a fresh environment, and confirm it by running the project."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " PowerShell in the Module 4 kit root and the verified Python path in "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": ". The folder should contain "
+          },
+          {
+            "kind": "code",
+            "text": "project-a"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "project-b"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "source"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": ". The previous lesson covered checking the folder and creating a virtual environment."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace the origin of an import"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Project A imports "
+          },
+          {
+            "kind": "code",
+            "text": "nexus_lab_units"
+          },
+          {
+            "text": ". Its requirements file names the distribution "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units"
+          },
+          {
+            "text": ". A "
+          },
+          {
+            "kind": "strong",
+            "text": "distribution"
+          },
+          {
+            "text": " is a deliverable containing source or installation-ready files and version metadata. Installation tools use one name and Python's "
+          },
+          {
+            "kind": "code",
+            "text": "import"
+          },
+          {
+            "text": " uses the other. An import name alone is insufficient evidence for choosing an artifact."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A dependency is "
+          },
+          {
+            "kind": "strong",
+            "text": "direct"
+          },
+          {
+            "text": " when the project declares it itself. A "
+          },
+          {
+            "kind": "strong",
+            "text": "transitive"
+          },
+          {
+            "text": " dependency is required by a dependency of the project. In our kit, A directly requires "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units"
+          },
+          {
+            "text": " 1.0.0. This distribution has no third-party dependencies. The diagram also shows how a transitive branch could arise in a hypothetical project. These hypothetical names are illustrations."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-packages-and-dependencies.en",
+        "source": "flowchart TD\n    accTitle: Direct and transitive dependencies\n    accDescr: Project A directly requires the teaching distribution, which has no further dependencies. In a separate hypothetical example, a project directly requires a report builder. Its markup dependency is transitive for the project.\n    A[\"Teaching project A\"] --> U[\"Direct: nexus-lab-units\"]\n    T[\"Example project\"] --> G[\"Direct: report builder\"]\n    G --> F[\"Transitive for the project: markup\"]",
+        "title": "Direct and transitive dependencies",
+        "description": "Project A directly requires the teaching distribution, which has no further dependencies. In a separate hypothetical example, a project directly requires a report builder. Its markup dependency is transitive for the project."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A range such as "
+          },
+          {
+            "kind": "code",
+            "text": ">=1.0,<2.0"
+          },
+          {
+            "text": " describes several versions allowed by the metadata. An exact specifier such as "
+          },
+          {
+            "kind": "code",
+            "text": "==1.0.0"
+          },
+          {
+            "text": " selects a version. Application compatibility is established by running the program. In a real project, check constraints across all branches of the dependency graph. "
+          },
+          {
+            "kind": "link",
+            "text": "Version specifiers",
+            "external": "https://packaging.python.org/en/latest/specifications/version-specifiers/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the declaration, requirements, and environment snapshot"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the package declaration and the requirements files for both projects. Under "
+          },
+          {
+            "kind": "code",
+            "text": "[project]"
+          },
+          {
+            "text": ", find "
+          },
+          {
+            "kind": "code",
+            "text": "name"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "version"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "requires-python"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "license"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "dependencies"
+          },
+          {
+            "text": ". Compare the version and "
+          },
+          {
+            "kind": "code",
+            "text": "--hash=sha256:..."
+          },
+          {
+            "text": " in the two requirements files."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -LiteralPath './source/1.0.0/pyproject.toml'\nGet-Content -LiteralPath './project-a/requirements.txt'\nGet-Content -LiteralPath './project-b/requirements.txt'",
+        "language": "powershell"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Where to look"
+            }
+          ],
+          [
+            {
+              "text": "What it means"
+            }
+          ],
+          [
+            {
+              "text": "What to check separately"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "source/1.0.0/pyproject.toml"
+              }
+            ],
+            [
+              {
+                "text": "Release metadata. "
+              },
+              {
+                "kind": "code",
+                "text": "dependencies = []"
+              },
+              {
+                "text": " declares no external dependencies for this package"
+              }
+            ],
+            [
+              {
+                "text": "Supported Python version and origin of the sources"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "project-a/requirements.txt"
+              }
+            ],
+            [
+              {
+                "text": "Input to pip. Here it contains exact version 1.0.0 and the SHA-256 of the permitted artifact"
+              }
+            ],
+            [
+              {
+                "text": "A compatible environment and availability of the wheel"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A locked dependency set"
+              }
+            ],
+            [
+              {
+                "text": "Records selected versions, permitted artifacts, and applicable environments. "
+              },
+              {
+                "kind": "code",
+                "text": "pylock.toml"
+              },
+              {
+                "text": " is one such format"
+              }
+            ],
+            [
+              {
+                "text": "Transitive relationships and the target platform are represented"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "python -m pip freeze"
+              }
+            ],
+            [
+              {
+                "text": "A snapshot of distributions installed in the current environment"
+              }
+            ],
+            [
+              {
+                "text": "Which ones the project needs and which artifacts supplied them"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The filename "
+          },
+          {
+            "kind": "code",
+            "text": "requirements.txt"
+          },
+          {
+            "text": " alone does not guarantee locking. In this exercise it pins one dependency for the chosen route. The version and hash are known, and there are no transitive dependencies. A more complex project needs more than "
+          },
+          {
+            "kind": "code",
+            "text": "pip freeze"
+          },
+          {
+            "text": ". The listing describes the environment as installed. Original constraints, hashes, and target platforms come from other records. "
+          },
+          {
+            "kind": "link",
+            "text": "Pip requirements format",
+            "external": "https://pip.pypa.io/en/stable/reference/requirements-file-format/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "pyproject.toml specification",
+            "external": "https://packaging.python.org/en/latest/specifications/pyproject-toml/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "pylock.toml",
+            "external": "https://packaging.python.org/en/latest/specifications/pylock-toml/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "pip freeze",
+            "external": "https://pip.pypa.io/en/stable/cli/pip_freeze/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Distinguish a built wheel from a source distribution"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "wheel"
+          },
+          {
+            "text": " is an installation-ready Python format with the "
+          },
+          {
+            "kind": "code",
+            "text": ".whl"
+          },
+          {
+            "text": " extension. The name "
+          },
+          {
+            "kind": "code",
+            "text": "nexus_lab_units-1.0.0-py3-none-any.whl"
+          },
+          {
+            "text": " contains a version and compatibility tags. This package is written in Python. The tags "
+          },
+          {
+            "kind": "code",
+            "text": "py3-none-any"
+          },
+          {
+            "text": " indicate Python 3, no specific ABI requirement, and no platform restriction expressed by the tag. The metadata also requires Python 3.12 or newer. The tags alone do not express that minimum."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "source distribution"
+          },
+          {
+            "text": " (sdist) is a standard source archive for building a package. When installing an sdist, current pip typically builds a wheel first and may need additional build tools. "
+          },
+          {
+            "kind": "code",
+            "text": "source/1.0.0"
+          },
+          {
+            "text": " holds the source project. The supplied files in "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": " are already built. The offline exercise uses a ready wheel. "
+          },
+          {
+            "kind": "code",
+            "text": "build_wheels.py"
+          },
+          {
+            "text": " in the kit can rebuild the teaching sources. "
+          },
+          {
+            "kind": "link",
+            "text": "Python package formats",
+            "external": "https://packaging.python.org/en/latest/discussions/package-formats/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Wheel specification",
+            "external": "https://packaging.python.org/en/latest/specifications/binary-distribution-format/"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-packages-and-dependencies.en.2",
+        "source": "flowchart TD\n    accTitle: From a requirement to a verified import\n    accDescr: The requirements select a version and SHA-256. The installer selects a compatible wheel from the local directory, checks the hash, and installs it into the selected environment. A separate run checks the imported version and path.\n    R[\"requirements.txt: version and SHA-256\"] --> C[\"Select a compatible wheel\"]\n    W[\"Local wheelhouse directory\"] --> C\n    C --> H[\"Check SHA-256\"]\n    H --> V[\"Install into the chosen environment\"]\n    V --> S[\"Run: import version and path\"]",
+        "title": "From a requirement to a verified import",
+        "description": "The requirements select a version and SHA-256. The installer selects a compatible wheel from the local directory, checks the hash, and installs it into the selected environment. A separate run checks the imported version and path."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Verify the artifact and install it locally"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read the expected checksums and calculate the hashes of both wheels. Compare the full matching line. Uppercase and lowercase hexadecimal letters represent the same values. Obtain the expected checksum from the trusted kit. A checksum received alongside a file from an unknown source is insufficient evidence of origin."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -LiteralPath './wheelhouse/SHA256SUMS.txt'\nGet-FileHash -LiteralPath './wheelhouse/nexus_lab_units-1.0.0-py3-none-any.whl' -Algorithm SHA256\nGet-FileHash -LiteralPath './wheelhouse/nexus_lab_units-2.0.0-py3-none-any.whl' -Algorithm SHA256",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Create a new environment for this check. Choose a different folder if the name has been used and update both paths. First verify that the interpreter starts from the expected path and the teaching application reports "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " with exit code 2."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m venv './.venv-package-check'\n$LASTEXITCODE\n$packagePython = (Resolve-Path -LiteralPath './.venv-package-check/Scripts/python.exe').Path\n& $packagePython -B -c 'import sys; print(sys.executable); print(sys.prefix != sys.base_prefix)'\n& $packagePython -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The command runs pip with the selected Python. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-virtualenv"
+          },
+          {
+            "text": " requires a virtual environment. "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index"
+          },
+          {
+            "text": " excludes package indexes and "
+          },
+          {
+            "kind": "code",
+            "text": "--find-links"
+          },
+          {
+            "text": " passes in the local folder. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-hashes"
+          },
+          {
+            "text": " requires declared hashes. "
+          },
+          {
+            "kind": "code",
+            "text": "--isolated"
+          },
+          {
+            "text": " ignores pip environment variables and user configuration. "
+          },
+          {
+            "kind": "code",
+            "text": "--disable-pip-version-check"
+          },
+          {
+            "text": " turns off pip's update check. The kit already contains the files needed for the installation. "
+          },
+          {
+            "kind": "link",
+            "text": "Pip options",
+            "external": "https://pip.pypa.io/en/stable/cli/pip/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Local packages",
+            "external": "https://pip.pypa.io/en/stable/cli/pip_install/#install-from-local-packages"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Pip hash checking",
+            "external": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $packagePython -m pip --isolated --disable-pip-version-check --require-virtualenv install --no-index --find-links './wheelhouse' --require-hashes -r './project-a/requirements.txt'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If pip rejects the install, record the exact reason. If there is no candidate, check the folder, required version, and wheel compatibility with Python. If SHA-256 fails, stop and verify the expected checksum against the original teaching kit. Keep hash checking enabled."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After installation, take a package snapshot. "
+          },
+          {
+            "kind": "code",
+            "text": "pip check"
+          },
+          {
+            "text": " verifies dependency consistency among installed packages. Check the distribution version, import path, and correct application behavior with separate commands. "
+          },
+          {
+            "kind": "link",
+            "text": "pip check",
+            "external": "https://pip.pypa.io/en/stable/cli/pip_check/"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $packagePython -m pip freeze\n& $packagePython -m pip check\n$LASTEXITCODE\n& $packagePython -B -c 'import nexus_lab_units; from importlib.metadata import version; print(version(\"nexus-lab-units\")); print(nexus_lab_units.__file__)'\n& $packagePython -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A successful run uses 1.0.0 from "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-package-check"
+          },
+          {
+            "text": " and reports "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "cm"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": ", and code 0. The app and "
+          },
+          {
+            "kind": "code",
+            "text": "pip freeze"
+          },
+          {
+            "text": " answer different questions. The app shows observed behavior and the listing describes the installed version. For the teaching sources, inspect the MIT terms in "
+          },
+          {
+            "kind": "code",
+            "text": "LICENSE"
+          },
+          {
+            "text": " and the release metadata. For outside packages, verify origin and usage terms separately."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why does "
+            },
+            {
+              "kind": "code",
+              "text": "requirements.txt"
+            },
+            {
+              "text": " use "
+            },
+            {
+              "kind": "code",
+              "text": "nexus-lab-units"
+            },
+            {
+              "text": " where the code uses "
+            },
+            {
+              "kind": "code",
+              "text": "nexus_lab_units"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "Which arrow in the hypothetical graph leads to a transitive dependency for the project?"
+            }
+          ],
+          [
+            {
+              "text": "How can you tell that a "
+            },
+            {
+              "kind": "code",
+              "text": "py3-none-any"
+            },
+            {
+              "text": " wheel requires Python 3.12 or newer?"
+            }
+          ],
+          [
+            {
+              "text": "Which two options specify a local folder without searching indexes? Which option requires hashes?"
+            }
+          ],
+          [
+            {
+              "text": "Why do "
+            },
+            {
+              "kind": "code",
+              "text": "pip freeze"
+            },
+            {
+              "text": " and a successful "
+            },
+            {
+              "kind": "code",
+              "text": "pip check"
+            },
+            {
+              "text": " fail to establish that the program reports "
+            },
+            {
+              "kind": "code",
+              "text": "2500"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A declaration states requirements. A lock records selected versions and permitted artifacts. The installer result, the import path, and the application result are separate observations."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Find evidence for each property"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Read the distribution name in the requirements, the import name in the code, and the minimum Python version in the metadata. The conversion result calls for an application run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "The installer uses the distribution name. Python imports the module under the name used in the code."
+                }
+              ],
+              [
+                {
+                  "text": "The arrow from report builder to markup. The project receives it through its direct dependency."
+                }
+              ],
+              [
+                {
+                  "text": "Read "
+                },
+                {
+                  "kind": "code",
+                  "text": "requires-python"
+                },
+                {
+                  "text": " in "
+                },
+                {
+                  "kind": "code",
+                  "text": "pyproject.toml"
+                },
+                {
+                  "text": " or "
+                },
+                {
+                  "kind": "code",
+                  "text": "Requires-Python"
+                },
+                {
+                  "text": " in the built wheel metadata."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "--no-index"
+                },
+                {
+                  "text": " and "
+                },
+                {
+                  "kind": "code",
+                  "text": "--find-links './wheelhouse'"
+                },
+                {
+                  "text": ". "
+                },
+                {
+                  "kind": "code",
+                  "text": "--require-hashes"
+                },
+                {
+                  "text": " checks permitted artifacts against the declared hashes."
+                }
+              ],
+              [
+                {
+                  "text": "The listing shows what was installed and the check shows whether declared dependencies are consistent. Run A with its correct dependency to confirm conversion behavior."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Make a record for one package"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the provider of the teaching sources, license, import and distribution names, supported Python version, and any transitive dependencies. Compare project A's requirements with B's. Match both expected checksums to the corresponding artifacts and compare measured values."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Check the installation route"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the current directory and which Python runs each command. Before installation, obtain "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " and code 2. Install A's dependencies from the local files and record pip's exit code. Then check the installed version and import path."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Compare application behavior with the pinned set"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict A's status, unit, version, and result. Run the app, compare with your prediction, and fill separate rows for checksum, installation, import, and behavior. Explain how you would restore the environment from the same verified files."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Match the version, artifact, and environment"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start with one "
+              },
+              {
+                "kind": "code",
+                "text": "requirements.txt"
+              },
+              {
+                "text": " line. Find the required wheel and compare its full SHA-256. Then read "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " to connect the install to the chosen folder."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Keep pip output separate from application output"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "After "
+              },
+              {
+                "kind": "code",
+                "text": "pip check"
+              },
+              {
+                "text": ", open "
+              },
+              {
+                "kind": "code",
+                "text": "project-a/app.py"
+              },
+              {
+                "text": " and inspect its expected version. Running the application should show the actual version, input unit, and number of millimetres."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In a verified fresh environment, A first reports "
+              },
+              {
+                "kind": "code",
+                "text": "missing_dependency"
+              },
+              {
+                "text": " and code 2. Installing 1.0.0 from the local folder exits with 0. The distribution appears in "
+              },
+              {
+                "kind": "code",
+                "text": "pip freeze"
+              },
+              {
+                "text": ", and its module is imported from within the environment. A reports "
+              },
+              {
+                "kind": "code",
+                "text": "ready"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "cm"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "2500"
+              },
+              {
+                "text": ", and code 0. Restoring this on another computer requires compatible Python and the same verified input files."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a small project with a dependency declaration. Draw a direct relationship and a transitive relationship if one is actually declared. Record the version constraints, artifact origin, and how to confirm the import. Identify a separate observation that would prove the program works. If you only have an installed-package listing, record what remains unknown and ask for the original requirements."
+          }
+        ]
+      }
+    ]
+  }
+}

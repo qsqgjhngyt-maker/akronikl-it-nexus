@@ -319,7 +319,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const diagrams = new Map();
     const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && ['is-design-methods.m5', 'is-design-methods.m6'].includes(module.id);
     const ideLab = module.id === TOOLS_PREVIEW_COURSE + '.m3';
-    const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2' || ideLab;
+    const dependenciesLab = module.id === TOOLS_PREVIEW_COURSE + '.m4';
+    const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2' || ideLab || dependenciesLab;
     const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage,
       prototypeAvailable, terminalPractice});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
@@ -338,14 +339,19 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
       '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
       engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
-    const ideStarter = ideLab && !material.lab && stage !== 'selfcheck' ?
+    const toolsStarter = (ideLab || dependenciesLab) && !material.lab && stage !== 'selfcheck' ?
       engineeringDocumentLinks(module.id, locale, base, t).starter : '';
-    const studioExercise = '#' + new URLSearchParams({course:'python',lesson:'python.first-program',stage:'practice',locale});
+    const studioExercise = '#' + new URLSearchParams({course:'python',
+      lesson:dependenciesLab ? 'python.stdlib-imports' : 'python.first-program',stage:'practice',locale});
     const practiceEnvironment = stage !== 'practice' ? '' : foundations ? '<p class="engineering-lesson-actions">' +
       link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' :
       ideLab ? '<div class="engineering-lesson-actions"><p>' +
         t('Практику Service Desk выполняйте в VS Code и Python на своём компьютере. В Code Studio можно отдельно запустить короткий пример на Python.',
           'Use VS Code and Python on your computer for Service Desk. You can run a separate short Python exercise in Code Studio.') +
+        '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' :
+      dependenciesLab ? '<div class="engineering-lesson-actions"><p>' +
+        t('Окружения и пакеты подготовьте в PowerShell на своём компьютере. В Code Studio можно отдельно потренироваться с импортами стандартной библиотеки.',
+          'Prepare environments and packages in PowerShell on your computer. Use Code Studio for a separate standard-library import exercise.') +
         '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' : '';
     const stageBlocks = material.stages[stage];
     let stageContent;
@@ -353,6 +359,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const terminalSetup = heading === TOOLS_PREVIEW_COURSE + '.terminal-first-commands';
     const ideWorkspace = heading === TOOLS_PREVIEW_COURSE + '.ide-first-workspace';
     const ideSearch = heading === TOOLS_PREVIEW_COURSE + '.ide-code-navigation';
+    const dependencyOutput = heading === TOOLS_PREVIEW_COURSE + '.python-virtual-environments';
     if ((workspaceSetup || terminalSetup) && stage === 'explanation') {
       const screenshot = esc(new URL('beginner/vscode-workspace.png',base).href);
       const phase = stageBlocks.findIndex(block => block.type === 'heading');
@@ -368,17 +375,22 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         '</figcaption></figure>' + (workspaceSetup ? '<p>' + link(studioExercise,t('Попробовать первую программу в Code Studio',
           'Try your first program in Code Studio')) + '</p>' : '');
       stageContent = content(stageBlocks.slice(0, phase + 1)) + guideImage + content(stageBlocks.slice(phase + 1));
-    } else if ((ideWorkspace || ideSearch) && stage === 'explanation') {
-      const screenshot = esc(new URL(ideWorkspace ? 'ide/workspace.png' : 'ide/search.png', base).href);
+    } else if ((ideWorkspace || ideSearch || dependencyOutput) && stage === 'explanation') {
+      const screenshot = esc(new URL(dependencyOutput ? 'dependencies/local-run.' + locale + '.png' :
+        ideWorkspace ? 'ide/workspace.png' : 'ide/search.png', base).href);
       const caption = ideWorkspace ?
         t('Слева Explorer с папкой workspace и исходниками. Справа редактор с открытым __main__.py.',
           'Explorer on the left shows the workspace folder and sources. The editor on the right shows __main__.py.') :
-        t('Слева поиск store.register и единственный результат в __main__.py. Справа открыт найденный вызов в строке 63.',
-          'Search on the left shows one result for store.register in __main__.py. The editor shows the matching call at line 63.');
+        ideSearch ? t('Слева поиск store.register и единственный результат в __main__.py. Справа открыт найденный вызов в строке 63.',
+          'Search on the left shows one result for store.register in __main__.py. The editor shows the matching call at line 63.')
+          : t('Записанный вывод двух запусков. Проект A импортировал версию 1.0.0 и вернул 2500 мм. Проект B импортировал 2.0.0 и вернул 250 мм.',
+            'Recorded output from two runs. Project A imported 1.0.0 and returned 2500 mm. Project B imported 2.0.0 and returned 250 mm.');
       const phase = stageBlocks.findIndex(block => block.type === 'heading');
       stageContent = content(stageBlocks.slice(0, phase + 1)) +
-        '<figure class="engineering-figure" data-engineering-ide-photo><img src="' + screenshot +
-        '" loading="lazy" decoding="async" width="1202" height="801" alt="' + esc(caption) + '"><figcaption><p>' +
+        '<figure class="engineering-figure" ' + (dependencyOutput ? 'data-engineering-runtime-evidence' : 'data-engineering-ide-photo') +
+        '><img src="' + screenshot + '" loading="lazy" decoding="async"' +
+        (dependencyOutput ? ' width="1160" height="470"' : ' width="1202" height="801"') +
+        ' alt="' + esc(caption) + '"><figcaption><p>' +
         esc(caption) + '</p><a class="btn" href="' + screenshot + '" target="_blank" rel="noopener noreferrer">' +
         t('Открыть снимок в полном размере', 'Open the full-size screenshot') + '</a></figcaption></figure>' +
         content(stageBlocks.slice(phase + 1));
@@ -391,7 +403,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       neighbours + '<div class="engineering-lesson-actions"><button type="button" class="btn" data-akronikl-open>' +
       t('Разобрать с Akronikl','Discuss with Akronikl') + '</button></div>' +
       '<article class="engineering-material" data-engineering-lesson="' + esc(heading) + '" data-stage="' + stage + '"><h1>' + esc(material.title) +
-      '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + practiceEnvironment + labDocuments + ideStarter +
+      '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + practiceEnvironment + labDocuments + toolsStarter +
       stageContent + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');

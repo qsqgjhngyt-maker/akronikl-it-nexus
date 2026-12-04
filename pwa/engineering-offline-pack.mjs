@@ -25,6 +25,7 @@ export async function prepareEngineeringOfflinePack({courseId = ENGINEERING_PREV
     return permittedFile.test(relative) ||
       ([FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE].includes(courseId) && relative === 'preview/beginner/vscode-workspace.png') ||
       (courseId === TOOLS_PREVIEW_COURSE && /^preview\/ide\/(?:workspace|search)\.png$/.test(relative)) ||
+      (courseId === TOOLS_PREVIEW_COURSE && /^preview\/dependencies\/local-run\.(?:ru|en)\.png$/.test(relative)) ||
       (courseId === DESIGN_METHODS_PREVIEW_COURSE && relative.startsWith('preview/') &&
         isEngineeringPrototype(relative.slice('preview/'.length))) ||
       (relative.startsWith(documentsPrefix) && isEngineeringDocument(relative.slice(documentsPrefix.length)));

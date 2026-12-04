@@ -1,0 +1,1367 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.reproducible-dependency-environments",
+  "locale": "en",
+  "title": "Environment compatibility, safety, and reproducibility",
+  "sourceSha256": "05c9e1a604bd4ec3275301c59ceaab61136c4c52dfa69b61fb4e9e5dd0693432",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will run two projects with different releases of one package, then distinguish a missing dependency, an incorrect environment, a requirements conflict, and a rejected hash. You will recover the chosen configuration and record enough information for a colleague to repeat the check."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Prerequisites."
+          },
+          {
+            "text": " You need PowerShell, a verified Python 3.12 or later, and the M4 starter kit extracted into a new folder. The separate Service Desk check needs a Python build with the "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " module and SQLite 3.37 or later. VS Code helps you read the files. Install packages, run local processes, and check the SQLite file in the terminal of your training folder."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Distinguish the release, artifact, and result"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "reproducible environment"
+          },
+          {
+            "text": " can be rebuilt from known inputs and tested with the same scenario. Record the interpreter, requirements, installation artifact source, checksums, and observed result. The statement “package installed” leaves a colleague without the file, the location from which Python imported it, or the behavior that import produced."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Check"
+            }
+          ],
+          [
+            {
+              "text": "Question it answers"
+            }
+          ],
+          [
+            {
+              "text": "How to observe it in this lab"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Python path and version"
+              }
+            ],
+            [
+              {
+                "text": "Which program runs these commands?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "sys.version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Distribution version"
+              }
+            ],
+            [
+              {
+                "text": "Which release is installed in the selected environment?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "importlib.metadata.version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Imported module path"
+              }
+            ],
+            [
+              {
+                "text": "Where did Python actually load the code from?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "nexus_lab_units.__file__"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "File SHA-256"
+              }
+            ],
+            [
+              {
+                "text": "Does the retrieved file match the verified reference?"
+              }
+            ],
+            [
+              {
+                "text": "The "
+              },
+              {
+                "kind": "code",
+                "text": "Hash"
+              },
+              {
+                "text": " column from "
+              },
+              {
+                "kind": "code",
+                "text": "Get-FileHash"
+              },
+              {
+                "text": " and the entry in "
+              },
+              {
+                "kind": "code",
+                "text": "SHA256SUMS.txt"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Exit code and program output"
+              }
+            ],
+            [
+              {
+                "text": "Does the project meet its contract with this input?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "$LASTEXITCODE"
+              },
+              {
+                "text": " and the "
+              },
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "millimetres"
+              },
+              {
+                "text": " fields"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In M4, our "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units"
+          },
+          {
+            "text": " package accepts centimetres in release 1.0.0 and millimetres in 2.0.0. Each run uses input "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": ". Project A expects "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": " mm and project B expects "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": " mm. Both releases use the import name "
+          },
+          {
+            "kind": "code",
+            "text": "nexus_lab_units"
+          },
+          {
+            "text": ". A successful import and the expected output answer different questions."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "code",
+            "text": "=="
+          },
+          {
+            "text": " requirement pins a distribution release. "
+          },
+          {
+            "kind": "code",
+            "text": "--hash=sha256:…"
+          },
+          {
+            "text": " identifies a verified installation artifact. A "
+          },
+          {
+            "kind": "strong",
+            "text": "wheel"
+          },
+          {
+            "text": " is a built package that pip installs. "
+          },
+          {
+            "kind": "code",
+            "text": "py3-none-any"
+          },
+          {
+            "text": " in this wheel's name indicates that it has no binary parts tied to a particular platform or CPython interface. The "
+          },
+          {
+            "kind": "code",
+            "text": "Requires-Python"
+          },
+          {
+            "text": " metadata specifies eligible Python versions. Establish the artifact source separately by using the offline course kit or a verified copy from it. A hash match confirms integrity against the chosen reference. Trust in the publisher requires a trusted source for that reference. "
+          },
+          {
+            "kind": "link",
+            "text": "pip hash-checking documentation",
+            "external": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "wheel specification",
+            "external": "https://packaging.python.org/en/latest/specifications/binary-distribution-format/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Identify the failing step"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Begin with the first observed symptom. "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " with exit 2 calls for checking the interpreter and package availability. "
+          },
+          {
+            "kind": "code",
+            "text": "wrong_environment"
+          },
+          {
+            "text": " with exit 3 means the application found a package release outside its contract. "
+          },
+          {
+            "kind": "code",
+            "text": "ResolutionImpossible"
+          },
+          {
+            "text": " describes a decision by the installer. A hash mismatch describes the bytes of one wheel. Record the message and real exit code before switching folders or interpreters."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-dependency-environments.en",
+        "source": "flowchart TD\n    accTitle: Diagnosing execution and installation failures\n    accDescr: Application status distinguishes a missing package from the wrong environment. pip messages distinguish incompatible requirements from a damaged or substituted file.\n    START[\"Keep the command, code and output\"] --> SOURCE{\"Which tool failed?\"}\n    SOURCE -->|\"Application: exit 2\"| ABSENT[\"Check the interpreter and package availability\"]\n    SOURCE -->|\"Application: exit 3\"| VERSION[\"Compare the active version and import path\"]\n    SOURCE -->|\"pip: conflict\"| LOCK[\"Check which requirements were passed together\"]\n    SOURCE -->|\"pip: hash\"| HASH[\"Check the file against the trusted manifest\"]\n    ABSENT --> RETEST[\"Repeat the original check\"]\n    VERSION --> RETEST\n    LOCK --> RETEST\n    HASH --> RETEST",
+        "title": "Diagnosing execution and installation failures",
+        "description": "Application status distinguishes a missing package from the wrong environment. pip messages distinguish incompatible requirements from a damaged or substituted file."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "When a single command requests both "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units==1.0.0"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units==2.0.0"
+          },
+          {
+            "text": ", no release can satisfy both. The conflict applies to that one installation. A and B can each work in their own "
+          },
+          {
+            "kind": "code",
+            "text": ".venv"
+          },
+          {
+            "text": " with their respective package releases. "
+          },
+          {
+            "kind": "link",
+            "text": "pip dependency resolution documentation",
+            "external": "https://pip.pypa.io/en/stable/topics/dependency-resolution/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Plan the recovery"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Select the requirements for the project you are recovering. Locate the original archive and verify its source and checksums. Create a fresh environment, install from the local kit, and repeat the same run. Keep the old environment and the original evidence so you can explain the discrepancy."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-dependency-environments.en.2",
+        "source": "flowchart TD\n    accTitle: Recovering an environment from the dependency record\n    accDescr: The record ties together the interpreter, verified kit and expected behavior. After local installation, repeat the original check and retain both observations.\n    P[\"Record for project A or B\"] --> I[\"Verified Python and a fresh environment\"]\n    P --> W[\"Trusted wheel and exact requirements\"]\n    I --> LOAD[\"Local installation with SHA-256 checking\"]\n    W --> LOAD\n    LOAD --> OBS[\"Repeat the earlier command and compare the result\"]\n    OBS --> NOTE[\"Record the first failure and recovery result\"]",
+        "title": "Recovering an environment from the dependency record",
+        "description": "The record ties together the interpreter, verified kit and expected behavior. After local installation, repeat the original check and retain both observations."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In this lab, "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index"
+          },
+          {
+            "text": " disables package indexes and "
+          },
+          {
+            "kind": "code",
+            "text": "--find-links"
+          },
+          {
+            "text": " points at the local "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": ". The supplied requirements contain only package names, exact releases, and hashes. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-hashes"
+          },
+          {
+            "text": " checks the selected wheel against the requirement. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-virtualenv"
+          },
+          {
+            "text": " requires pip to run in a virtual environment. "
+          },
+          {
+            "kind": "code",
+            "text": "--isolated"
+          },
+          {
+            "text": " ignores pip's user configuration and environment variables. Python's "
+          },
+          {
+            "kind": "code",
+            "text": "-B"
+          },
+          {
+            "text": " flag prevents automatic bytecode file writes when source modules are imported. "
+          },
+          {
+            "kind": "link",
+            "text": "Installing from local packages",
+            "external": "https://pip.pypa.io/en/stable/cli/pip_install/#install-from-local-packages"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Python venv documentation",
+            "external": "https://docs.python.org/3.12/library/venv.html"
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The console shows "
+            },
+            {
+              "kind": "code",
+              "text": "missing_dependency"
+            },
+            {
+              "text": " and exit code 2. What should you check first if a colleague just installed the required wheel?"
+            }
+          ],
+          [
+            {
+              "text": "Predict the release, input unit, and output when project A runs with the B interpreter. Which exit code do you expect?"
+            }
+          ],
+          [
+            {
+              "text": "The installer received two requirements files and reported "
+            },
+            {
+              "kind": "code",
+              "text": "ResolutionImpossible"
+            },
+            {
+              "text": ". What does that mean if both wheels are available?"
+            }
+          ],
+          [
+            {
+              "text": "A separate training copy of the wheel keeps the same name and version, but its SHA-256 changes. Which decision should you record and where would you get a file for the retry?"
+            }
+          ],
+          [
+            {
+              "text": "A colleague reproduced "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": " and got another field inside "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": ". Does their result match the Service Desk contract? How would you check?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The application reports what it finds at runtime. The installer reports what can be resolved from the requirements. The version, import path, SHA-256, and final output provide four different kinds of evidence."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Identify the source of the message"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For the first two cases, check the Python command and "
+              },
+              {
+                "kind": "code",
+                "text": "__file__"
+              },
+              {
+                "text": ". For the next two, inspect version constraints and the wheel SHA-256. For the last question, compare the keys inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Compare "
+                },
+                {
+                  "kind": "code",
+                  "text": "sys.executable"
+                },
+                {
+                  "text": " for the install and run, then inspect the distribution in the selected environment."
+                }
+              ],
+              [
+                {
+                  "text": "Expect 2.0.0, "
+                },
+                {
+                  "kind": "code",
+                  "text": "mm"
+                },
+                {
+                  "text": ", "
+                },
+                {
+                  "kind": "code",
+                  "text": "250"
+                },
+                {
+                  "text": ", and "
+                },
+                {
+                  "kind": "code",
+                  "text": "wrong_environment"
+                },
+                {
+                  "text": " with exit 3."
+                }
+              ],
+              [
+                {
+                  "text": "A single installation cannot satisfy two exact releases of one distribution. Use each project's own requirements and interpreter."
+                }
+              ],
+              [
+                {
+                  "text": "Set aside the mismatched copy. Use the wheel from the verified kit and repeat installation with the original hash pin."
+                }
+              ],
+              [
+                {
+                  "text": "The contract requires "
+                },
+                {
+                  "kind": "code",
+                  "text": "requestNumber"
+                },
+                {
+                  "text": " as the only key inside "
+                },
+                {
+                  "kind": "code",
+                  "text": "payload"
+                },
+                {
+                  "text": ". Compare the set of keys, then show that the value matches the registered request number."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Prepare an isolated and reproducible environment for a software project. From the current directory, confirm that you can see "
+          },
+          {
+            "kind": "code",
+            "text": "project-a/app.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "project-b/app.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse/SHA256SUMS.txt"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk/DEPENDENCIES.md"
+          },
+          {
+            "text": ". Download the starter kit and read the task before opening the worked example."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Open the lab scenario",
+            "asset": "m4-brief"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Open the editable dependency record",
+            "asset": "m4-template"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Record the original RED"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " to the full path you checked in the first M4 lesson. Check its version and availability of "
+          },
+          {
+            "kind": "code",
+            "text": "venv"
+          },
+          {
+            "text": ". Create three environments in a new training copy. If the chosen folder already contains these environment names, extract the starter to a different folder before starting. Save absolute paths so they still work from inside "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\n& $workspaceInterpreter -B -c \"import sys; print(sys.executable); print(sys.version.split()[0])\"\n& $workspaceInterpreter -B -m venv './.venv-a'\n& $workspaceInterpreter -B -m venv './.venv-b'\n& $workspaceInterpreter -B -m venv './.venv-trial'\n$a = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe').Path\n$b = (Resolve-Path -LiteralPath './.venv-b/Scripts/python.exe').Path\n$trial = (Resolve-Path -LiteralPath './.venv-trial/Scripts/python.exe').Path\n& $a -B './project-a/app.py'\n$red = $LASTEXITCODE\n$red",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The clean A environment should report "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " and exit 2. Save that message and code. This expected RED is your baseline. If you get "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ", first determine which interpreter ran the command and whether the environment began empty."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Install the dependencies and demonstrate isolation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare both wheel hashes with "
+          },
+          {
+            "kind": "code",
+            "text": "SHA256SUMS.txt"
+          },
+          {
+            "text": ". Read the two requirements files and find which artifact each allows. "
+          },
+          {
+            "kind": "code",
+            "text": "$pipOptions"
+          },
+          {
+            "text": " contains the common installer arguments. "
+          },
+          {
+            "kind": "code",
+            "text": "@pipOptions"
+          },
+          {
+            "text": " passes each element as a separate argument. Read the exit code immediately after each install."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-ChildItem -LiteralPath './wheelhouse' -Filter '*.whl' | Get-FileHash -Algorithm SHA256\nGet-Content -LiteralPath './wheelhouse/SHA256SUMS.txt'\n$pipOptions = @('-m', 'pip', '--isolated', '--disable-pip-version-check', '--require-virtualenv', 'install', '--no-index', '--no-cache-dir', '--require-hashes')\n& $a -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt'\n$LASTEXITCODE\n& $b -B @pipOptions --find-links './wheelhouse' -r './project-b/requirements.txt'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Demonstrate which environments you used by observing "
+          },
+          {
+            "kind": "code",
+            "text": "sys.executable"
+          },
+          {
+            "text": ", the distribution release, and the imported module path. Compare "
+          },
+          {
+            "kind": "code",
+            "text": "status"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "defaultInputUnit"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "millimetres"
+          },
+          {
+            "text": " for the normal runs and for A with Python B. Predict which import path will contain "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-b"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$inspect = \"import sys, nexus_lab_units as u; from importlib.metadata import version; print(sys.executable, version('nexus-lab-units'), u.__file__, sep=' | ')\"\n& $a -B -c $inspect\n& $b -B -c $inspect\n& $a -B './project-a/app.py'\n$LASTEXITCODE\n& $b -B './project-b/app.py'\n$LASTEXITCODE\n& $b -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Each project should report "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": " and exit 0 in its own environment. A with Python B should report "
+          },
+          {
+            "kind": "code",
+            "text": "wrong_environment"
+          },
+          {
+            "text": " and exit 3. Record why a successful import did not resolve the configuration error."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Distinguish a conflict from an integrity failure"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Request both requirements files in a single command in the clean test environment. Record the installer exit code separately from the application exit code. After the rejection, run A in that environment. It should still report a missing package."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $trial -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt' -r './project-b/requirements.txt'\n$conflict = $LASTEXITCODE\n$conflict\n& $trial -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Make a "
+          },
+          {
+            "kind": "strong",
+            "text": "copy"
+          },
+          {
+            "text": " of the 1.0.0 wheel in a new "
+          },
+          {
+            "kind": "code",
+            "text": "hash-control"
+          },
+          {
+            "text": " directory. The next Python command appends bytes to that copy. Compare the two hashes and point the installer at "
+          },
+          {
+            "kind": "code",
+            "text": "hash-control"
+          },
+          {
+            "text": " while keeping A's original requirements. A hash rejection is expected. Keep the original wheel, "
+          },
+          {
+            "kind": "code",
+            "text": "SHA256SUMS.txt"
+          },
+          {
+            "text": ", and the requirements files intact."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "New-Item -ItemType Directory -Path './hash-control'\n$wheel = 'nexus_lab_units-1.0.0-py3-none-any.whl'\nCopy-Item -LiteralPath \"./wheelhouse/$wheel\" -Destination './hash-control/'\n$sample = \"./hash-control/$wheel\"\n& $trial -B -c \"from pathlib import Path; import sys; p = Path(sys.argv[1]); p.write_bytes(p.read_bytes() + b'controlled-check')\" $sample\nGet-FileHash -Algorithm SHA256 -LiteralPath \"./wheelhouse/$wheel\", $sample\n& $trial -B @pipOptions --find-links './hash-control' -r './project-a/requirements.txt'\n$badHash = $LASTEXITCODE\n$badHash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the two causes of failure. Then select only A's requirements and the original "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": ". Verify that the test environment now works for A. Repeat B's run in its own environment."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $trial -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt'\n$LASTEXITCODE\n& $trial -B './project-a/app.py'\n$LASTEXITCODE\n& $b -B './project-b/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Check Service Desk in a separate clean environment"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk/DEPENDENCIES.md"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "intake"
+          },
+          {
+            "text": " are first-party project modules. "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " is a standard-library module. The chosen interpreter reports the active SQLite version. Create the environment with "
+          },
+          {
+            "kind": "code",
+            "text": "--without-pip"
+          },
+          {
+            "text": ", record both versions, and confirm that there are no third-party distributions."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -Encoding UTF8 -LiteralPath './service-desk/DEPENDENCIES.md'\n& $workspaceInterpreter -B -m venv --without-pip './.venv-sd'\n$sd = (Resolve-Path -LiteralPath './.venv-sd/Scripts/python.exe').Path\n& $sd -B -c \"import sys, sqlite3, importlib.metadata as m; print(sys.version.split()[0], sqlite3.sqlite_version, sys.prefix != sys.base_prefix, sorted(d.metadata['Name'] for d in m.distributions()))\"\nPush-Location -LiteralPath './service-desk'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Confirm that the versions meet the requirements and the last printed list is empty. The next commands must run from the Service Desk root with an unused "
+          },
+          {
+            "kind": "code",
+            "text": "m4-teaching.sqlite3"
+          },
+          {
+            "text": " filename. If a database remains from an earlier run, use another copy of the starter. Pass "
+          },
+          {
+            "kind": "code",
+            "text": "--db"
+          },
+          {
+            "text": " before the subcommand. If your registration JSON returns a different number, substitute it for "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Test-Path -LiteralPath './m4-teaching.sqlite3'\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' init\n$LASTEXITCODE\n'{\"equipmentCode\":\"A-17\",\"description\":\"M4 environment check\"}' | & $sd -B -m service_desk --db './m4-teaching.sqlite3' register --employee staff-a --key M4-01\n$LASTEXITCODE\n$beforeRead = (Get-FileHash -Algorithm SHA256 -LiteralPath './m4-teaching.sqlite3').Hash\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' find R-101\n$LASTEXITCODE\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' payload R-101\n$LASTEXITCODE\n$afterRead = (Get-FileHash -Algorithm SHA256 -LiteralPath './m4-teaching.sqlite3').Hash\n$beforeRead -eq $afterRead\nPop-Location",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect "
+          },
+          {
+            "kind": "code",
+            "text": "initialized"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "found"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "projected"
+          },
+          {
+            "text": " with exit 0. The first record in the fresh database is "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". Inside "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": ", the only key is "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". A matching hash confirms that the SQLite file was unchanged in this before-and-after read comparison."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Record the environment and repeat from clean inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Fill in separate records for A, B, and Service Desk. For A and B, record the requirements file, wheel, SHA-256, import path, and result. For Service Desk, record release 1.1.2, Python, SQLite, and read results. Record the incompatible requirements and bad hash as separate causes of failure. For an extra check, rebuild the teaching wheels into a new directory and compare the manifests and actual file hashes. The packages under "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": " are the original reference."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './build_wheels.py' --out './rebuilt'\nCompare-Object (Get-Content -LiteralPath './wheelhouse/SHA256SUMS.txt') (Get-Content -LiteralPath './rebuilt/wheelhouse/SHA256SUMS.txt')\nGet-ChildItem -LiteralPath './rebuilt/wheelhouse' -Filter '*.whl' | Get-FileHash -Algorithm SHA256",
+        "language": "powershell"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Criterion"
+            }
+          ],
+          [
+            {
+              "text": "Evidence to include"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Releases and isolation"
+              }
+            ],
+            [
+              {
+                "text": "Each environment has its own Python, expected release, and own import path"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reproducible execution"
+              }
+            ],
+            [
+              {
+                "text": "A yields 2500 mm, B yields 250 mm, and the recovered test environment for A yields 2500 mm"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Controlled failures"
+              }
+            ],
+            [
+              {
+                "text": "Exit 2 before installation, exit 3 in the other environment, a separate resolver rejection and SHA-256 mismatch"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Evidence of compatibility"
+              }
+            ],
+            [
+              {
+                "text": "Service Desk with no third-party distributions preserves the request and emits only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dependency record"
+              }
+            ],
+            [
+              {
+                "text": "A colleague can repeat the commands, compare observations, and explain which part of the environment was recovered"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Compare the Python paths first"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Match "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " and the imported module path to the project you are running. The same "
+              },
+              {
+                "kind": "code",
+                "text": "app.py"
+              },
+              {
+                "text": " takes its package from the environment of the Python executable you passed it to."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Separate the installer's two failure causes"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare the requirement lines before you inspect the hashes. A + B conflicts even with valid artifacts. The hash check requests a single release, but the copied file differs from the reference."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the worked example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In fresh environments the baseline failure exits 2 and the wrong interpreter exits 3. The routine installations and recovery run exit 0. In the observed run, pip rejected both the conflict and the altered wheel with exit 1. SHA-256 checking demonstrates a match to the trusted reference. The application runs demonstrate compatibility for the given scenario."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "link",
+                "text": "Open the worked dependency record after trying",
+                "asset": "m4-example"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Take a separate small project that reads synthetic measurements and generates a report. Find its runtime requirement and dependency declaration. Pick one dependency you can verify, then record the version, artifact source, and one observable result. Predict a symptom in the wrong environment, reproduce it in a training copy, and recover that environment. Show the initial failure and recovered result from the same command."
+          }
+        ]
+      }
+    ]
+  }
+}

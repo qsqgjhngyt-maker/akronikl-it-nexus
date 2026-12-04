@@ -227,5 +227,81 @@ export default {
       ],
       "hintStage": "practice"
     }
+  },
+  "runtime-sdk-and-compatibility": {
+    "sha256": {
+      "ru": "64df4bcf06095c1810c22cdb4b3d7ea35e68b2f532b8ae194282367e5880fe2e",
+      "en": "26625c7e25c5146b9e82f4ff65ef47ebc753d6bedb305007e7e17e206e13194a"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        65
+      ],
+      "hint": 151,
+      "transfer": [
+        168
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "python-virtual-environments": {
+    "sha256": {
+      "ru": "b405db1794408db104472fd435f5db48549c2fc8a1bcf26da58f3da832e98555",
+      "en": "f61cfd739aa7e6c8691be56e7731ee103343afd6ea1986f6ffb7f9c7afb32bec"
+    },
+    "lines": {
+      "explain": [
+        11
+      ],
+      "diagnose": [
+        84
+      ],
+      "hint": 166,
+      "transfer": [
+        183
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "python-packages-and-dependencies": {
+    "sha256": {
+      "ru": "b7e64a7402e53e127ff8fd042032499c703632c3beb792a433bf1ab519ebf1f8",
+      "en": "a4ca208332a3ebf76c4f0891280f0ff95c568e2c60958bce8ca9da3bb4ef856f"
+    },
+    "lines": {
+      "explain": [
+        11
+      ],
+      "diagnose": [
+        88
+      ],
+      "hint": 150,
+      "transfer": [
+        167
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "reproducible-dependency-environments": {
+    "sha256": {
+      "ru": "04990c93d5f5f529f1e53b4573f2dfa5d3dcf214e3cbbf3c51755dbedc10788a",
+      "en": "05c9e1a604bd4ec3275301c59ceaab61136c4c52dfa69b61fb4e9e5dd0693432"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        25
+      ],
+      "hint": 240,
+      "transfer": [
+        259
+      ],
+      "hintStage": "practice"
+    }
   }
 };

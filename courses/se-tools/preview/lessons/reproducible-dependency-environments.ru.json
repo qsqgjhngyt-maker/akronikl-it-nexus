@@ -1,0 +1,1368 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.reproducible-dependency-environments",
+  "locale": "ru",
+  "title": "Совместимость, безопасность и воспроизводимость окружения",
+  "sourceSha256": "04990c93d5f5f529f1e53b4573f2dfa5d3dcf214e3cbbf3c51755dbedc10788a",
+  "lab": true,
+  "practiceTitle": "Лабораторная работа",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Результат."
+          },
+          {
+            "text": " Вы запустите два проекта с разными выпусками одного пакета, различите отсутствие зависимости, неверное окружение, конфликт и отклонённый хэш. Затем восстановите выбранную конфигурацию и соберёте паспорт, по которому коллега сможет повторить проверку."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Что пригодится."
+          },
+          {
+            "text": " PowerShell, проверенный Python 3.12 или новее и распакованная в новую папку заготовка М4. Для отдельной проверки Service Desk нужен Python с модулем "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " и библиотекой SQLite 3.37 или новее. VS Code удобен для чтения файлов. Установку пакетов, запуск локальных процессов и проверки файловой SQLite выполняйте в терминале своей учебной папки."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Разведите версию, файл и результат"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Воспроизводимое окружение"
+          },
+          {
+            "text": " можно собрать заново по известным исходным данным и проверить тем же сценарием. Для проекта укажите интерпретатор, список требований, источник файлов установки, их контрольные суммы и наблюдаемый результат. Если записать только «пакет установлен», коллега не узнает, какой файл использовался, где его загрузил Python и как с ним ведёт себя программа."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Проверка"
+            }
+          ],
+          [
+            {
+              "text": "Какой вопрос она решает"
+            }
+          ],
+          [
+            {
+              "text": "Как увидеть в лабораторной"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Путь и версия Python"
+              }
+            ],
+            [
+              {
+                "text": "Какая программа выполняет команды?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " и "
+              },
+              {
+                "kind": "code",
+                "text": "sys.version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Версия дистрибутива"
+              }
+            ],
+            [
+              {
+                "text": "Какой выпуск установлен в выбранной среде?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "importlib.metadata.version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Путь импортированного модуля"
+              }
+            ],
+            [
+              {
+                "text": "Из какой папки Python действительно взял код?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "nexus_lab_units.__file__"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "SHA-256 файла"
+              }
+            ],
+            [
+              {
+                "text": "Совпадает ли полученный файл с проверенным образцом?"
+              }
+            ],
+            [
+              {
+                "text": "Колонка "
+              },
+              {
+                "kind": "code",
+                "text": "Hash"
+              },
+              {
+                "text": " в "
+              },
+              {
+                "kind": "code",
+                "text": "Get-FileHash"
+              },
+              {
+                "text": " и значение из "
+              },
+              {
+                "kind": "code",
+                "text": "SHA256SUMS.txt"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Код и вывод запуска"
+              }
+            ],
+            [
+              {
+                "text": "Выполнен ли контракт проекта на заданном входе?"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "$LASTEXITCODE"
+              },
+              {
+                "text": ", поля "
+              },
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": " и "
+              },
+              {
+                "kind": "code",
+                "text": "millimetres"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "В М4 собственный пакет "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units"
+          },
+          {
+            "text": " в выпуске 1.0.0 принимает сантиметры, а в 2.0.0 принимает миллиметры. В обоих случаях на вход поступает "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": ". Для проекта A ожидаются "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": " мм, для проекта B — "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": " мм. Имя импорта "
+          },
+          {
+            "kind": "code",
+            "text": "nexus_lab_units"
+          },
+          {
+            "text": " одинаково. Проверка импорта и проверка ожидаемого результата отвечают на разные вопросы."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Требование с "
+          },
+          {
+            "kind": "code",
+            "text": "=="
+          },
+          {
+            "text": " закрепляет выпуск дистрибутива, а "
+          },
+          {
+            "kind": "code",
+            "text": "--hash=sha256:…"
+          },
+          {
+            "text": " закрепляет проверенный установочный файл. "
+          },
+          {
+            "kind": "strong",
+            "text": "Wheel"
+          },
+          {
+            "text": " — готовый пакет, из которого pip устанавливает файлы. "
+          },
+          {
+            "kind": "code",
+            "text": "py3-none-any"
+          },
+          {
+            "text": " в имени нашего wheel означает, что в нём нет двоичных компонентов под отдельную платформу или интерфейс CPython. Допустимые версии Python задают метаданные "
+          },
+          {
+            "kind": "code",
+            "text": "Requires-Python"
+          },
+          {
+            "text": ". Источник файлов устанавливают отдельно: берите автономный комплект курса или полученные из него проверенные копии. Совпадение хэша с эталоном подтверждает целостность файла. Доверие к издателю требует проверенного источника эталона. "
+          },
+          {
+            "kind": "link",
+            "text": "Документация pip о проверке хэшей",
+            "external": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "спецификация wheel",
+            "external": "https://packaging.python.org/en/latest/specifications/binary-distribution-format/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Определите, на каком шаге случился отказ"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Начинайте с первого наблюдаемого симптома. "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " с кодом 2 просит проверить окружение и наличие пакета. "
+          },
+          {
+            "kind": "code",
+            "text": "wrong_environment"
+          },
+          {
+            "text": " с кодом 3 означает, что программа нашла пакет, но обнаруженный выпуск не удовлетворяет её контракту. "
+          },
+          {
+            "kind": "code",
+            "text": "ResolutionImpossible"
+          },
+          {
+            "text": " относится к решению установщика, а сообщение о несовпадении хэша — к байтам конкретного wheel. Выпишите английское имя отказа и фактический код до смены папки или интерпретатора."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-dependency-environments.ru",
+        "source": "flowchart TD\n    accTitle: Диагностика запуска и установки\n    accDescr: Статус приложения позволяет различить отсутствующий пакет и неверную среду. Сообщения pip позволяют отличить несовместимые требования и повреждённый или подменённый файл.\n    START[\"Сохранить команду, код и вывод\"] --> SOURCE{\"Кто отказал?\"}\n    SOURCE -->|\"Приложение: код 2\"| ABSENT[\"Проверить интерпретатор и наличие пакета\"]\n    SOURCE -->|\"Приложение: код 3\"| VERSION[\"Сверить фактическую версию и путь импорта\"]\n    SOURCE -->|\"pip: конфликт\"| LOCK[\"Проверить, какие требования переданы вместе\"]\n    SOURCE -->|\"pip: хэш\"| HASH[\"Сверить файл с доверенным манифестом\"]\n    ABSENT --> RETEST[\"Повторить исходную проверку\"]\n    VERSION --> RETEST\n    LOCK --> RETEST\n    HASH --> RETEST",
+        "title": "Диагностика запуска и установки",
+        "description": "Статус приложения позволяет различить отсутствующий пакет и неверную среду. Сообщения pip позволяют отличить несовместимые требования и повреждённый или подменённый файл."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Если в одной команде дать условия "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units==1.0.0"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units==2.0.0"
+          },
+          {
+            "text": ", ни один выпуск не удовлетворит обоим. Это конфликт требований для "
+          },
+          {
+            "kind": "strong",
+            "text": "одной"
+          },
+          {
+            "text": " установки. У A и B могут быть разные "
+          },
+          {
+            "kind": "code",
+            "text": ".venv"
+          },
+          {
+            "text": " со своими версиями, и тогда оба проекта работают. "
+          },
+          {
+            "kind": "link",
+            "text": "Документация pip о разрешении зависимостей",
+            "external": "https://pip.pypa.io/en/stable/topics/dependency-resolution/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Спланируйте восстановление"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Для восстановления выберите требования конкретного проекта. Найдите исходный архив, сверив его происхождение и хэши, создайте чистое окружение, выполните локальную установку и повторите тот же запуск. Сохраните старое окружение и исходные доказательства, чтобы можно было объяснить расхождение."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-dependency-environments.ru.2",
+        "source": "flowchart TD\n    accTitle: Восстановление окружения по паспорту\n    accDescr: Паспорт связывает интерпретатор, проверенный комплект и ожидаемое поведение. После локальной установки повторяют исходный тест и сохраняют обе записи.\n    P[\"Паспорт проекта A или B\"] --> I[\"Проверенный Python и новое окружение\"]\n    P --> W[\"Доверенный wheel и точные требования\"]\n    I --> LOAD[\"Локальная установка с проверкой SHA-256\"]\n    W --> LOAD\n    LOAD --> OBS[\"Повтор прежней команды и сверка результата\"]\n    OBS --> NOTE[\"Запись исходного отказа и результата восстановления\"]",
+        "title": "Восстановление окружения по паспорту",
+        "description": "Паспорт связывает интерпретатор, проверенный комплект и ожидаемое поведение. После локальной установки повторяют исходный тест и сохраняют обе записи."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "В этой лабораторной "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index"
+          },
+          {
+            "text": " отключает индексы пакетов, а "
+          },
+          {
+            "kind": "code",
+            "text": "--find-links"
+          },
+          {
+            "text": " указывает локальную папку "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": ". Файлы требований здесь содержат имена, точные версии и хэши без сетевых адресов. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-hashes"
+          },
+          {
+            "text": " проверяет полученный wheel по записи в требованиях. "
+          },
+          {
+            "kind": "code",
+            "text": "--require-virtualenv"
+          },
+          {
+            "text": " требует запуск pip в виртуальной среде. "
+          },
+          {
+            "kind": "code",
+            "text": "--isolated"
+          },
+          {
+            "text": " игнорирует пользовательские настройки и переменные окружения pip. Ключ "
+          },
+          {
+            "kind": "code",
+            "text": "-B"
+          },
+          {
+            "text": ", переданный Python, отключает автоматическую запись файлов байткода при импорте исходных модулей. "
+          },
+          {
+            "kind": "link",
+            "text": "Локальная установка с pip",
+            "external": "https://pip.pypa.io/en/stable/cli/pip_install/#install-from-local-packages"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "документация Python о venv",
+            "external": "https://docs.python.org/3.12/library/venv.html"
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "В консоли видно "
+            },
+            {
+              "kind": "code",
+              "text": "missing_dependency"
+            },
+            {
+              "text": " и код 2. Что нужно проверить в первую очередь, если коллега только что установил нужный wheel?"
+            }
+          ],
+          [
+            {
+              "text": "Предскажите версию, единицу входа и результат, если проект A запустить интерпретатором B. Какой итоговый код ожидаете?"
+            }
+          ],
+          [
+            {
+              "text": "Установщик работал с двумя файлами требований и сообщил "
+            },
+            {
+              "kind": "code",
+              "text": "ResolutionImpossible"
+            },
+            {
+              "text": ". Что означает эта строка, если оба wheel уже есть в папке?"
+            }
+          ],
+          [
+            {
+              "text": "В отдельной учебной копии wheel имя и версия прежние, но SHA-256 изменился. Какое решение зафиксируете и откуда возьмёте файл для повторной попытки?"
+            }
+          ],
+          [
+            {
+              "text": "Коллега воспроизвёл "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": " и получил ещё одно поле внутри "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": ". Совпали ли данные с контрактом Service Desk? Чем это проверить?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Вспомнить теорию"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Приложение сообщает, что обнаружило при запуске. Установщик сообщает, что смог обработать по требованиям. Версия, путь импорта, SHA-256 и итоговый вывод дают четыре разных вида свидетельств."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка. Найдите источник сообщения"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "В первых двух случаях проверьте команду Python и "
+              },
+              {
+                "kind": "code",
+                "text": "__file__"
+              },
+              {
+                "text": ", дальше посмотрите на ограничения версий и SHA-256 wheel. В последнем вопросе сравните набор ключей внутри "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Сверить ответы после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Сравните "
+                },
+                {
+                  "kind": "code",
+                  "text": "sys.executable"
+                },
+                {
+                  "text": " команды установки и запуска, затем проверьте дистрибутив внутри выбранного окружения."
+                }
+              ],
+              [
+                {
+                  "text": "Ожидаются 2.0.0, "
+                },
+                {
+                  "kind": "code",
+                  "text": "mm"
+                },
+                {
+                  "text": ", "
+                },
+                {
+                  "kind": "code",
+                  "text": "250"
+                },
+                {
+                  "text": " и "
+                },
+                {
+                  "kind": "code",
+                  "text": "wrong_environment"
+                },
+                {
+                  "text": " с кодом 3."
+                }
+              ],
+              [
+                {
+                  "text": "Одна установка не может удовлетворить двум точным версиям одного дистрибутива. Для каждого проекта используйте свои требования и интерпретатор."
+                }
+              ],
+              [
+                {
+                  "text": "Отложите копию с несовпадением. Возьмите wheel из проверенного комплекта и повторите установку со штатным хэшем."
+                }
+              ],
+              [
+                {
+                  "text": "Контракт требует единственный ключ "
+                },
+                {
+                  "kind": "code",
+                  "text": "requestNumber"
+                },
+                {
+                  "text": " внутри "
+                },
+                {
+                  "kind": "code",
+                  "text": "payload"
+                },
+                {
+                  "text": ". Сравните именно ключи, а затем значение с номером зарегистрированной заявки."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Подготовка изолированного и воспроизводимого окружения программного проекта. Убедитесь, что из текущего каталога видны "
+          },
+          {
+            "kind": "code",
+            "text": "project-a/app.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "project-b/app.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse/SHA256SUMS.txt"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk/DEPENDENCIES.md"
+          },
+          {
+            "text": ". Скачайте ученический комплект и разберите условие до открытия эталона."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Открыть условие лабораторной",
+            "asset": "m4-brief"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Открыть редактируемый паспорт зависимостей",
+            "asset": "m4-template"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Запишите исходный RED"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Укажите в "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " полный путь, который проверили в первом уроке М4. Проверьте его версию и наличие "
+          },
+          {
+            "kind": "code",
+            "text": "venv"
+          },
+          {
+            "text": ". Создайте три среды в новой учебной копии. Если выбранный каталог уже содержит такие папки, распакуйте заготовку в другую папку и начните оттуда. Пути сохраняем абсолютными, чтобы их можно было использовать после перехода в "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\n& $workspaceInterpreter -B -c \"import sys; print(sys.executable); print(sys.version.split()[0])\"\n& $workspaceInterpreter -B -m venv './.venv-a'\n& $workspaceInterpreter -B -m venv './.venv-b'\n& $workspaceInterpreter -B -m venv './.venv-trial'\n$a = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe').Path\n$b = (Resolve-Path -LiteralPath './.venv-b/Scripts/python.exe').Path\n$trial = (Resolve-Path -LiteralPath './.venv-trial/Scripts/python.exe').Path\n& $a -B './project-a/app.py'\n$red = $LASTEXITCODE\n$red",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "На чистой A ожидаются "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " и 2. Сохраните сообщение вместе с кодом. Этот ожидаемый RED задаёт исходную точку. Если команда показывает "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ", перед установкой сначала выясните, какой интерпретатор использовался и была ли среда чистой."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Установите зависимости и докажите изоляцию"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Сравните хэши обоих wheel с "
+          },
+          {
+            "kind": "code",
+            "text": "SHA256SUMS.txt"
+          },
+          {
+            "text": ". Откройте оба файла требований и найдите, какой файл разрешён для A, а какой для B. В "
+          },
+          {
+            "kind": "code",
+            "text": "$pipOptions"
+          },
+          {
+            "text": " собраны общие параметры установки. Запись "
+          },
+          {
+            "kind": "code",
+            "text": "@pipOptions"
+          },
+          {
+            "text": " передаёт каждый элемент как отдельный аргумент. Сразу после каждой установки посмотрите код завершения."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-ChildItem -LiteralPath './wheelhouse' -Filter '*.whl' | Get-FileHash -Algorithm SHA256\nGet-Content -LiteralPath './wheelhouse/SHA256SUMS.txt'\n$pipOptions = @('-m', 'pip', '--isolated', '--disable-pip-version-check', '--require-virtualenv', 'install', '--no-index', '--no-cache-dir', '--require-hashes')\n& $a -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt'\n$LASTEXITCODE\n& $b -B @pipOptions --find-links './wheelhouse' -r './project-b/requirements.txt'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Подтвердите окружения путём "
+          },
+          {
+            "kind": "code",
+            "text": "sys.executable"
+          },
+          {
+            "text": ", версией дистрибутива и путём импортированного модуля. Сравните "
+          },
+          {
+            "kind": "code",
+            "text": "status"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "defaultInputUnit"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "millimetres"
+          },
+          {
+            "text": " для обычных запусков и подмены A → Python B. Заранее запишите, какой из путей должен содержать "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-b"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$inspect = \"import sys, nexus_lab_units as u; from importlib.metadata import version; print(sys.executable, version('nexus-lab-units'), u.__file__, sep=' | ')\"\n& $a -B -c $inspect\n& $b -B -c $inspect\n& $a -B './project-a/app.py'\n$LASTEXITCODE\n& $b -B './project-b/app.py'\n$LASTEXITCODE\n& $b -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "У двух запусков в своих средах ожидается "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": " и код 0. При подмене A → Python B ожидается "
+          },
+          {
+            "kind": "code",
+            "text": "wrong_environment"
+          },
+          {
+            "text": " и 3. Запишите, почему факт успешного импорта не снял ошибку конфигурации."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Различите конфликт и ошибку целостности"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Запросите для чистой пробной среды оба файла требований одной командой. Код установщика запишите отдельно от кода следующего запуска. После отказа выполните A в пробной среде. Ожидается, что этот чистый пробный запуск всё ещё сообщит об отсутствии пакета."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $trial -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt' -r './project-b/requirements.txt'\n$conflict = $LASTEXITCODE\n$conflict\n& $trial -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Сделайте "
+          },
+          {
+            "kind": "strong",
+            "text": "копию"
+          },
+          {
+            "text": " wheel 1.0.0 в новой папке "
+          },
+          {
+            "kind": "code",
+            "text": "hash-control"
+          },
+          {
+            "text": ". Следующий фрагмент Python добавит байты только в эту копию. Сверьте два хэша и попросите установщик использовать только папку "
+          },
+          {
+            "kind": "code",
+            "text": "hash-control"
+          },
+          {
+            "text": " с прежним файлом требований A. Ошибка проверки контрольной суммы ожидаема. Исходный wheel, "
+          },
+          {
+            "kind": "code",
+            "text": "SHA256SUMS.txt"
+          },
+          {
+            "text": " и файлы требований оставьте нетронутыми."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "New-Item -ItemType Directory -Path './hash-control'\n$wheel = 'nexus_lab_units-1.0.0-py3-none-any.whl'\nCopy-Item -LiteralPath \"./wheelhouse/$wheel\" -Destination './hash-control/'\n$sample = \"./hash-control/$wheel\"\n& $trial -B -c \"from pathlib import Path; import sys; p = Path(sys.argv[1]); p.write_bytes(p.read_bytes() + b'controlled-check')\" $sample\nGet-FileHash -Algorithm SHA256 -LiteralPath \"./wheelhouse/$wheel\", $sample\n& $trial -B @pipOptions --find-links './hash-control' -r './project-a/requirements.txt'\n$badHash = $LASTEXITCODE\n$badHash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Сохраните две разные причины отказа. После них выберите только требования A и исходный "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": ". Проверьте, что пробная среда стала пригодной для A, затем повторно запустите B в его собственной среде."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $trial -B @pipOptions --find-links './wheelhouse' -r './project-a/requirements.txt'\n$LASTEXITCODE\n& $trial -B './project-a/app.py'\n$LASTEXITCODE\n& $b -B './project-b/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Проверьте Service Desk в отдельной чистой среде"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Прочитайте "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk/DEPENDENCIES.md"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "intake"
+          },
+          {
+            "text": " — собственные модули проекта. "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " входит в стандартную библиотеку, фактическую версию SQLite выводит интерпретатор. Для проверки создайте среду с "
+          },
+          {
+            "kind": "code",
+            "text": "--without-pip"
+          },
+          {
+            "text": ", запишите версии и убедитесь, что нет сторонних дистрибутивов."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Content -Encoding UTF8 -LiteralPath './service-desk/DEPENDENCIES.md'\n& $workspaceInterpreter -B -m venv --without-pip './.venv-sd'\n$sd = (Resolve-Path -LiteralPath './.venv-sd/Scripts/python.exe').Path\n& $sd -B -c \"import sys, sqlite3, importlib.metadata as m; print(sys.version.split()[0], sqlite3.sqlite_version, sys.prefix != sys.base_prefix, sorted(d.metadata['Name'] for d in m.distributions()))\"\nPush-Location -LiteralPath './service-desk'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Проверьте, что версии удовлетворяют требованиям, а последний список пуст. Для следующих команд нужен корень Service Desk и ещё не существующая "
+          },
+          {
+            "kind": "code",
+            "text": "m4-teaching.sqlite3"
+          },
+          {
+            "text": ". Если база осталась от прежнего прогона, используйте другую учебную распаковку. Опцию "
+          },
+          {
+            "kind": "code",
+            "text": "--db"
+          },
+          {
+            "text": " указывайте перед подкомандой. После команды регистрации подставьте номер из её JSON вместо "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", если ваш номер отличается."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Test-Path -LiteralPath './m4-teaching.sqlite3'\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' init\n$LASTEXITCODE\n'{\"equipmentCode\":\"A-17\",\"description\":\"M4 environment check\"}' | & $sd -B -m service_desk --db './m4-teaching.sqlite3' register --employee staff-a --key M4-01\n$LASTEXITCODE\n$beforeRead = (Get-FileHash -Algorithm SHA256 -LiteralPath './m4-teaching.sqlite3').Hash\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' find R-101\n$LASTEXITCODE\n& $sd -B -m service_desk --db './m4-teaching.sqlite3' payload R-101\n$LASTEXITCODE\n$afterRead = (Get-FileHash -Algorithm SHA256 -LiteralPath './m4-teaching.sqlite3').Hash\n$beforeRead -eq $afterRead\nPop-Location",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Ожидаются "
+          },
+          {
+            "kind": "code",
+            "text": "initialized"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "found"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "projected"
+          },
+          {
+            "text": " с кодами 0. Первая заявка в чистой базе — "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". Внутри "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " остаётся единственный "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". Одинаковый хэш подтверждает, что файл SQLite не изменился в этом сравнении до и после чтения."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Оформите паспорт и повторите проверку из чистых входов"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Заполните паспорт отдельно для A, B и Service Desk. Для A и B укажите файл требований, wheel, SHA-256, путь импорта и результат. Для Service Desk запишите версию 1.1.2, Python, SQLite и результаты чтения. Приложите отдельно причины отказа на несовместимых требованиях и на хэше. Для дополнительной проверки пересоберите учебные wheel в новую папку, сравните манифесты и хэши файлов. Пакеты в "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": " служат исходным образцом."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './build_wheels.py' --out './rebuilt'\nCompare-Object (Get-Content -LiteralPath './wheelhouse/SHA256SUMS.txt') (Get-Content -LiteralPath './rebuilt/wheelhouse/SHA256SUMS.txt')\nGet-ChildItem -LiteralPath './rebuilt/wheelhouse' -Filter '*.whl' | Get-FileHash -Algorithm SHA256",
+        "language": "powershell"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Критерий"
+            }
+          ],
+          [
+            {
+              "text": "Что приложить"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Версии и изоляция"
+              }
+            ],
+            [
+              {
+                "text": "В обоих окружениях видны свой Python, ожидаемая версия и собственный путь импорта"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Воспроизводимость запуска"
+              }
+            ],
+            [
+              {
+                "text": "A даёт 2500 мм, B даёт 250 мм, пробная A после восстановления даёт 2500 мм"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Управляемые отказы"
+              }
+            ],
+            [
+              {
+                "text": "Код 2 до установки, код 3 в чужой среде, отдельно отказ разрешения и несовпадение SHA-256"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Доказательство совместимости"
+              }
+            ],
+            [
+              {
+                "text": "Service Desk без сторонних дистрибутивов сохранил заявку и выдаёт только "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " в "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Паспорт"
+              }
+            ],
+            [
+              {
+                "text": "По нему можно повторить команды, сверить наблюдения и объяснить, какую часть среды восстанавливали"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 1. Сначала сравните путь к Python"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Сравните "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " и путь импортированного модуля с тем проектом, который запускаете. Один и тот же "
+              },
+              {
+                "kind": "code",
+                "text": "app.py"
+              },
+              {
+                "text": " выбирает пакет из окружения того Python, которому его передали."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 2. Разведите две причины отказа установщика"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Сравните строки требований до просмотра хэшей. Полный набор A + B конфликтует даже при правильных файлах. В проверке хэша выбрана одна версия, зато копия файла отличается от эталона."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Свериться с эталоном после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "В чистых окружениях исходный отказ даёт 2, подмена интерпретатора даёт 3, обе штатные установки и повтор после восстановления дают 0. В наблюдаемом прогоне pip отклонил конфликт и изменённый wheel с кодом 1. Из проверки SHA-256 следует совпадение с доверенным эталоном, а из запусков следует совместимость с заданным сценарием."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "link",
+                "text": "Открыть эталон паспорта после попытки",
+                "asset": "m4-example"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Перенос"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Возьмите отдельный небольшой проект, который читает синтетические измерения и строит отчёт. Найдите в его документации требуемый runtime и декларацию пакетов. Выберите одну проверяемую зависимость и составьте паспорт с версией, источником файла и одним наблюдаемым результатом. Предскажите симптом при неверной среде, проверьте его на учебной копии и восстановите только эту среду. Покажите первоначальный отказ и новый результат одной и той же команды."
+          }
+        ]
+      }
+    ]
+  }
+}

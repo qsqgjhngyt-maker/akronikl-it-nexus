@@ -47,7 +47,8 @@ const registry = new Map([
   [TOOLS_PREVIEW_COURSE, modulesFor(TOOLS_PREVIEW_COURSE,
     [['developer-tool-roles', 'local-workspace-and-versions', 'existing-project-launch', 'environment-diagnosis-and-passport'],
      ['terminal-first-commands', 'terminal-files-and-paths', 'terminal-streams-and-exits', 'terminal-automation'],
-     ['ide-first-workspace', 'ide-code-navigation', 'ide-project-configuration', 'ide-change-and-verify']])],
+     ['ide-first-workspace', 'ide-code-navigation', 'ide-project-configuration', 'ide-change-and-verify'],
+     ['runtime-sdk-and-compatibility', 'python-virtual-environments', 'python-packages-and-dependencies', 'reproducible-dependency-environments']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
