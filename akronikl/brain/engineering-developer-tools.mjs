@@ -151,5 +151,81 @@ export default {
       ],
       "hintStage": "practice"
     }
+  },
+  "ide-first-workspace": {
+    "sha256": {
+      "ru": "e410cfe835772ab2dcfb2dda0c39fe3f94424cf01d0bb346658ed2c962109255",
+      "en": "77ad402370bc59de766aabd1a11b5867c3ab35f58882ecff2d6ead85e846a8c6"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        65
+      ],
+      "hint": 116,
+      "transfer": [
+        133
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "ide-code-navigation": {
+    "sha256": {
+      "ru": "68d8c7cec6eb7697cdcf2329e43027885e0c428d2ee16a9c3ab0a652a65bd18f",
+      "en": "23877331707f3b2056d9a45afc40275000598d7a43aa36746a64768eaffc1ea4"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        21
+      ],
+      "hint": 109,
+      "transfer": [
+        126
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "ide-project-configuration": {
+    "sha256": {
+      "ru": "099032d9d738f30fc8753d086d25d32b6d10fbf0686acc2e3522bf729c641b9e",
+      "en": "b01d5314edc36b6e1c12d52f78f3b0830146f35fa9e927cd91a7fde03f357893"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        49
+      ],
+      "hint": 113,
+      "transfer": [
+        130
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "ide-change-and-verify": {
+    "sha256": {
+      "ru": "073c3da295fb0968f40f67f7d38a840161e93d66b038a56ca66081c47ec63820",
+      "en": "21689c5e44c2fccfb2cb5fd252e058664c19c7a5e14fd4260f0f1c969b810100"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        51
+      ],
+      "hint": 146,
+      "transfer": [
+        163
+      ],
+      "hintStage": "practice"
+    }
   }
 };

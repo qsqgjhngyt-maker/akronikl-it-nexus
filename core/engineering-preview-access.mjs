@@ -46,7 +46,8 @@ const registry = new Map([
      ['capstone-planning', 'capstone-implementation', 'capstone-quality-release', 'capstone-defense']])],
   [TOOLS_PREVIEW_COURSE, modulesFor(TOOLS_PREVIEW_COURSE,
     [['developer-tool-roles', 'local-workspace-and-versions', 'existing-project-launch', 'environment-diagnosis-and-passport'],
-     ['terminal-first-commands', 'terminal-files-and-paths', 'terminal-streams-and-exits', 'terminal-automation']])],
+     ['terminal-first-commands', 'terminal-files-and-paths', 'terminal-streams-and-exits', 'terminal-automation'],
+     ['ide-first-workspace', 'ide-code-navigation', 'ide-project-configuration', 'ide-change-and-verify']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

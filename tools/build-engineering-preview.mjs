@@ -40,6 +40,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
 ] : courseId === TOOLS_PREVIEW_COURSE ? [
   ['workshop-environment-case', 'workspace-passport-template', 'workspace-passport-example'],
   ['workshop-terminal-case', 'terminal-run-template', 'terminal-run-example'],
+  ['workshop-ide-case', 'ide-change-template', 'ide-change-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
