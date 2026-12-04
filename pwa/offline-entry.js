@@ -235,6 +235,7 @@ async function compiler(){
  button.disabled=false;
 }
 async function render(){
+ if(!course)return; // Bootstrap renders the current route once the shell is ready.
  const requestedCopy=new URLSearchParams(location.hash.slice(1)).get('copy');
  if((requestedCopy===null||requestedCopy===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;
  if(clarityController&&!await clarityController.prepareNavigation()){
@@ -258,9 +259,6 @@ async function renderCurrent(seq){
  if(preview){
   for(const link of document.querySelectorAll('#appShell a[href="#view=academy"]'))link.href=engineeringPreviewHref({view:'academy'});
  }
- // hashchange может прийти во время начальной загрузки метаданных. Bootstrap
- // повторит render для текущего hash; локальную копию и её данные не изменяем.
- if(!course){root.innerHTML='<p role="status">Подготавливаем учебные материалы…</p>';return}
  if(route.get('view')==='course-final')return cppFinalPreview(route,seq);
  if(['labs','practices'].includes(route.get('view'))){root.innerHTML=discoveryPageMarkup({kind:route.get('view'),course,contentFor:id=>(locale==='en'?course.lessonsEn:course.lessonsRu).lessons.find(l=>l.id===id),projects:Object.values(data?.projects||{}),state:data?.state.courses?.cpp||{},t,locale:prefs.uiLocale,materialLocale:locale});bindLearningDiscovery(t);return}
  if(route.get('view')==='programming'){
@@ -422,5 +420,43 @@ addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 registerUpdateParticipant({isDirty:()=>saveFailed,isPending:()=>pending>0,flush:async()=>{if(clarityController&&!await clarityController.prepareNavigation())throw Error('R3_SAVE_REQUIRED');await graphics?.flush();await settled()}});
 mountInterfaceUpdate();
 root.innerHTML='<p role="status">'+(prefs.uiLocale==='en'?'Preparing the lesson materials…':'Подготавливаем учебные материалы…')+'</p>';
-try{await ensureVerifiedRuntime();[course,catalog,programming]=await Promise.all([getCppCourse(),getCatalog(),getProgrammingLanguages()]);await render()}
-catch{root.textContent=prefs.uiLocale==='en'?'The lesson files could not be prepared. Check your connection and reload the page.':'Не удалось подготовить учебные материалы. Проверьте подключение и обновите страницу.'}
+
+const shellReloadAttempt='nexus.offline.shell-reload-attempt.v1';
+async function recoverUncontrolledReload(){
+ const worker=navigator.serviceWorker;
+ const navigation=performance.getEntriesByType('navigation')[0];
+ if(!worker||worker.controller||navigation?.type!=='reload')return false;
+ const registration=await worker.getRegistration().catch(()=>null);
+ if(worker.controller||registration?.active?.state!=='activated')return false;
+
+ // A hard refresh can bypass a registered worker for this document.
+ // Reload once in the ordinary mode to rejoin its scope and run the existing proof.
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ status.textContent=t('offline.reloadRecovery');
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn primary';
+ button.textContent=t('offline.reloadPage');
+ button.onclick=()=>location.reload();
+ root.replaceChildren(status,button);
+
+ if(navigator.onLine){
+  try{
+   if(!sessionStorage.getItem(shellReloadAttempt)){
+    sessionStorage.setItem(shellReloadAttempt,'pending');
+    if(sessionStorage.getItem(shellReloadAttempt)==='pending')location.reload();
+   }
+  }catch{} // The explicit button remains available if session storage is blocked.
+ }
+ return true;
+}
+
+try{
+ if(!await recoverUncontrolledReload()){
+  await ensureVerifiedRuntime();
+  try{sessionStorage.removeItem(shellReloadAttempt)}catch{}
+  [course,catalog,programming]=await Promise.all([getCppCourse(),getCatalog(),getProgrammingLanguages()]);
+  await render();
+ }
+}catch{root.textContent=prefs.uiLocale==='en'?'The lesson files could not be prepared. Check your connection and reload the page.':'Не удалось подготовить учебные материалы. Проверьте подключение и обновите страницу.'}
