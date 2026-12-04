@@ -320,7 +320,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const prototypeAvailable = courseId === DESIGN_METHODS_PREVIEW_COURSE && ['is-design-methods.m5', 'is-design-methods.m6'].includes(module.id);
     const ideLab = module.id === TOOLS_PREVIEW_COURSE + '.m3';
     const dependenciesLab = module.id === TOOLS_PREVIEW_COURSE + '.m4';
-    const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2' || ideLab || dependenciesLab;
+    const profilingLab = module.id === TOOLS_PREVIEW_COURSE + '.m5';
+    const toolsWithStarter = ideLab || dependenciesLab || profilingLab;
+    const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2' || toolsWithStarter;
     const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage,
       prototypeAvailable, terminalPractice});
     const link = (href, label, css = 'btn') => '<a class="' + css + '" href="' + esc(href) + '">' + esc(label) + '</a>';
@@ -339,10 +341,10 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
       '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
       engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
-    const toolsStarter = (ideLab || dependenciesLab) && !material.lab && stage !== 'selfcheck' ?
+    const toolsStarter = toolsWithStarter && !material.lab && stage !== 'selfcheck' ?
       engineeringDocumentLinks(module.id, locale, base, t).starter : '';
     const studioExercise = '#' + new URLSearchParams({course:'python',
-      lesson:dependenciesLab ? 'python.stdlib-imports' : 'python.first-program',stage:'practice',locale});
+      lesson:profilingLab ? 'python.iteration-value-position' : dependenciesLab ? 'python.stdlib-imports' : 'python.first-program',stage:'practice',locale});
     const practiceEnvironment = stage !== 'practice' ? '' : foundations ? '<p class="engineering-lesson-actions">' +
       link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' :
       ideLab ? '<div class="engineering-lesson-actions"><p>' +
@@ -352,6 +354,10 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       dependenciesLab ? '<div class="engineering-lesson-actions"><p>' +
         t('Окружения и пакеты подготовьте в PowerShell на своём компьютере. В Code Studio можно отдельно потренироваться с импортами стандартной библиотеки.',
           'Prepare environments and packages in PowerShell on your computer. Use Code Studio for a separate standard-library import exercise.') +
+        '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' :
+      profilingLab ? '<div class="engineering-lesson-actions"><p>' +
+        t('Лабораторную с pdb и cProfile выполняйте в локальном Python. В Code Studio можно отдельно потренироваться с циклом на коротком входе.',
+          'Use local Python for the lab with pdb and cProfile. Code Studio provides a separate loop exercise with short input.') +
         '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' : '';
     const stageBlocks = material.stages[stage];
     let stageContent;
@@ -360,6 +366,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const ideWorkspace = heading === TOOLS_PREVIEW_COURSE + '.ide-first-workspace';
     const ideSearch = heading === TOOLS_PREVIEW_COURSE + '.ide-code-navigation';
     const dependencyOutput = heading === TOOLS_PREVIEW_COURSE + '.python-virtual-environments';
+    const debuggerOutput = heading === TOOLS_PREVIEW_COURSE + '.debugger-first-steps';
+    const performanceOutput = heading === TOOLS_PREVIEW_COURSE + '.python-performance-measurement';
     if ((workspaceSetup || terminalSetup) && stage === 'explanation') {
       const screenshot = esc(new URL('beginner/vscode-workspace.png',base).href);
       const phase = stageBlocks.findIndex(block => block.type === 'heading');
@@ -394,6 +402,23 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         esc(caption) + '</p><a class="btn" href="' + screenshot + '" target="_blank" rel="noopener noreferrer">' +
         t('Открыть снимок в полном размере', 'Open the full-size screenshot') + '</a></figcaption></figure>' +
         content(stageBlocks.slice(phase + 1));
+    } else if ((debuggerOutput || performanceOutput) && stage === 'explanation') {
+      const visual = (file, caption, width, height) => {
+        const url = esc(new URL('debug-profile/' + file, base).href);
+        return '<figure class="engineering-figure" data-engineering-debug-evidence><img src="' + url +
+          '" loading="lazy" decoding="async" width="' + width + '" height="' + height + '" alt="' + esc(caption) +
+          '"><figcaption><p>' + esc(caption) + '</p><a class="btn" href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+          t('Открыть иллюстрацию в полном размере', 'Open the full-size illustration') + '</a></figcaption></figure>';
+      };
+      const phase = stageBlocks.findIndex(block => block.type === 'heading');
+      const observed = debuggerOutput ?
+        visual('breakpoint.' + locale + '.png', t('Записанный сеанс pdb. Стек ведёт в normalize_status, значение после вызова сохраняет пробелы, результат review.',
+          'Recorded pdb session. The stack leads to normalize_status, its returned value retains spaces, and the report selects review.'), 1160, 470) +
+        visual('vscode-restricted.png', t('Фактический экран VS Code. Ограниченный режим запросил доверие к папке при запуске. Практический сеанс выполнен в pdb.',
+          'Actual VS Code window. Restricted Mode requested workspace trust at launch. The hands-on session ran in pdb.'), 1202, 801) :
+        visual('performance.' + locale + '.png', t('Медианы девяти замеров на вариант. При 4000 записях 18,31 и 0,47 мс, при 16 000 записях 79,83 и 1,86 мс.',
+          'Medians from nine runs per implementation. At 4,000 records 18.31 and 0.47 ms, and at 16,000 records 79.83 and 1.86 ms.'), 1160, 470);
+      stageContent = content(stageBlocks.slice(0, phase + 1)) + observed + content(stageBlocks.slice(phase + 1));
     } else stageContent = content(stageBlocks);
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
       '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +

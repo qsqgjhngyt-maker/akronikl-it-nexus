@@ -303,5 +303,81 @@ export default {
       ],
       "hintStage": "practice"
     }
+  },
+  "debugger-first-steps": {
+    "sha256": {
+      "ru": "96325fdcc9f0e671b89ffc89d397cea6f910f8f73b50dffc54f17ffe98dc957d",
+      "en": "99bea19928938a55879f8e4cc462c41a9a39fda8004d6ca3ce2c0e3b6f4362e8"
+    },
+    "lines": {
+      "explain": [
+        11
+      ],
+      "diagnose": [
+        64
+      ],
+      "hint": 181,
+      "transfer": [
+        198
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "python-error-diagnostics": {
+    "sha256": {
+      "ru": "6a559b777612d9ba66517700bc5ffc055984efd39b3e1b874bb65123d44a4dfd",
+      "en": "fe591c7f46ca8057114efa4c5c11fbd953fc945092efe902990c67f8185e3927"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        44
+      ],
+      "hint": 151,
+      "transfer": [
+        168
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "python-performance-measurement": {
+    "sha256": {
+      "ru": "6949b5469470d640054ea9eb5c78d2ee01349a88b13fba3c2a3efe0d78310aff",
+      "en": "cc379084830d56513e8b7c3e7aef2323d3d6db2a601d6e759310c284956966fa"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        89
+      ],
+      "hint": 146,
+      "transfer": [
+        163
+      ],
+      "hintStage": "practice"
+    }
+  },
+  "verified-performance-improvements": {
+    "sha256": {
+      "ru": "8349732d7fca489c6ee1c9caf2ace7dcb62865f2c1a1fdf3d38c6d9bed7c3c1e",
+      "en": "243d0e69e893a3466e341bdd07c6f2205c6b42be232b84f0115070a519e83a71"
+    },
+    "lines": {
+      "explain": [
+        9
+      ],
+      "diagnose": [
+        57
+      ],
+      "hint": 187,
+      "transfer": [
+        204
+      ],
+      "hintStage": "practice"
+    }
   }
 };

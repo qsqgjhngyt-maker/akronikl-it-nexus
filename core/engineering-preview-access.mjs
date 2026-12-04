@@ -12,6 +12,7 @@ export const isEngineeringDocument = file =>
   /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '') ||
   /^m4\.(?:ru|en)-(?:plan|traceability|defects|review|checks|changes|debt|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '') ||
+  /^m5\.(?:ru|en)-measurements(?:-template)?\.csv$/.test(file ?? '') ||
   /^m5\.(?:ru|en)-(?:plan|acceptance|releases|compatibility|incident|limits|checks)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:plan|traceability|verification|defects|changes|variants|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
@@ -48,7 +49,8 @@ const registry = new Map([
     [['developer-tool-roles', 'local-workspace-and-versions', 'existing-project-launch', 'environment-diagnosis-and-passport'],
      ['terminal-first-commands', 'terminal-files-and-paths', 'terminal-streams-and-exits', 'terminal-automation'],
      ['ide-first-workspace', 'ide-code-navigation', 'ide-project-configuration', 'ide-change-and-verify'],
-     ['runtime-sdk-and-compatibility', 'python-virtual-environments', 'python-packages-and-dependencies', 'reproducible-dependency-environments']])],
+     ['runtime-sdk-and-compatibility', 'python-virtual-environments', 'python-packages-and-dependencies', 'reproducible-dependency-environments'],
+     ['debugger-first-steps', 'python-error-diagnostics', 'python-performance-measurement', 'verified-performance-improvements']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

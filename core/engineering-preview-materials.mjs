@@ -136,6 +136,12 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
     return engineeringDocumentPack({...links, example:links.example +
       engineeringMatrixLinks('m4', matrices, locale, base, indexedFiles)}, t);
   }
+  if (moduleId === 'se-tools.m5') {
+    return engineeringDocumentPack({
+      starter:links.starter + engineeringMatrixLinks('m5', [['measurements', t('Шаблон замеров', 'Measurement template')]], locale, base, indexedFiles, true),
+      example:links.example + engineeringMatrixLinks('m5', [['measurements', t('Исходные замеры', 'Raw measurements')]], locale, base, indexedFiles),
+    }, t);
+  }
   if (moduleId !== 'is-design-methods.m3') return engineeringDocumentPack(links, t);
   const sections = [
     ['technical-assignment', 'm3-tz', t('Техническое задание', 'Technical assignment')],
