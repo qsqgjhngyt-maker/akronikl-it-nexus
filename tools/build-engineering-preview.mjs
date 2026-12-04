@@ -9,7 +9,7 @@ import { renderQ1 } from './engineering-visual-q1.mjs';
 import { renderWorkshop, workshopIllustration } from './engineering-workshop-illustration.mjs';
 import { designBpmn } from './design-methods-bpmn.mjs';
 import { prototypeWireframe } from './prototype-wireframe.mjs';
-import { ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, engineeringPreviewModules, engineeringPrototypeFile }
+import { ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, engineeringPreviewModules, engineeringPrototypeFile }
   from '../core/engineering-preview-access.mjs';
 
 const args = process.argv.slice(2);
@@ -37,6 +37,8 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   ['workshop-quality-case', 'quality-lab-template', 'quality-lab-example'],
   ['workshop-release-case', 'release-lab-template', 'release-lab-example'],
   ['workshop-capstone-case', 'capstone-lab-template', 'capstone-lab-example'],
+] : courseId === TOOLS_PREVIEW_COURSE ? [
+  ['workshop-environment-case', 'workspace-passport-template', 'workspace-passport-example'],
 ] : [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],

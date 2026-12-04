@@ -3,7 +3,7 @@ import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
+import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
 
@@ -125,7 +125,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   locale = en ? 'en' : 'ru';
   const t = (ru, english) => en ? english : ru;
   const foundations = courseId === FOUNDATIONS_PREVIEW_COURSE;
+  const developerTools = courseId === TOOLS_PREVIEW_COURSE;
   const name = foundations ? t('Основы программной инженерии', 'Software engineering foundations') :
+    developerTools ? t('Инструменты и среда разработчика', 'Developer tools and environment') :
     architecture ? t('Архитектура информационных систем', 'Information systems architecture') :
     t('Методы и средства проектирования информационных систем и технологий', 'Information Systems Design Methods and Tools');
   const errorMessage = t('Материал не удалось открыть. Обновите страницу и попробуйте снова.', 'This material could not be opened. Refresh and try again.');
@@ -232,7 +234,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
       ];
-      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:t('ИС','IS'), description:previewNotice, includeStyles:false,
+      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:developerTools ? '>_' : t('ИС','IS'), description:previewNotice, includeStyles:false,
         academyHref, facts:counts.map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
@@ -327,6 +329,22 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
     const practiceEnvironment = foundations && stage === 'practice' ? '<p class="engineering-lesson-actions">' +
       link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' : '';
+    const stageBlocks = material.stages[stage];
+    let stageContent;
+    if (heading === TOOLS_PREVIEW_COURSE + '.local-workspace-and-versions' && stage === 'explanation') {
+      const screenshot = esc(new URL('beginner/vscode-workspace.png',base).href);
+      const phase = stageBlocks.findIndex(block => block.type === 'heading');
+      const studioExercise = '#' + new URLSearchParams({course:'python',lesson:'python.first-program',stage:'practice',locale});
+      const guideImage = '<figure class="engineering-beginner-figure" data-engineering-workspace-photo>' +
+        '<a class="engineering-beginner-screenshot" href="' + screenshot + '" target="_blank" rel="noopener noreferrer">' +
+        '<img src="' + screenshot + '" loading="lazy" decoding="async" width="1442" height="901" alt="' +
+        t('Верхнее меню VS Code с выделенными File и Terminal. Слева учебные папки.', 'VS Code menu with File and Terminal marked. Training folders on the left.') +
+        '"></a><figcaption>' + t('Фактическое окно VS Code после запуска примера. File открывает папку, Terminal открывает меню терминала.',
+          'A real VS Code window after running the example. Use File to open the folder and Terminal to open the terminal menu.') +
+        '</figcaption></figure><p>' + link(studioExercise,t('Попробовать первую программу в Code Studio',
+          'Try your first program in Code Studio')) + '</p>';
+      stageContent = content(stageBlocks.slice(0, phase + 1)) + guideImage + content(stageBlocks.slice(phase + 1));
+    } else stageContent = content(stageBlocks);
     root.innerHTML = layout(courseBackMarkup(locale,courseHref()) +
       '<p class="engineering-module-link"><a href="' + esc(courseHref({module:module.id})) + '">' + esc(module.title[locale]) + '</a></p>' +
       '<header class="academy-lesson-context engineering-lesson-header"><div><span>' + t('Тема','Lesson') + ' ' + (index + 1) + '/' + topics.length +
@@ -336,7 +354,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       t('Разобрать с Akronikl','Discuss with Akronikl') + '</button></div>' +
       '<article class="engineering-material" data-engineering-lesson="' + esc(heading) + '" data-stage="' + stage + '"><h1>' + esc(material.title) +
       '</h1>' + (stageTitle ? '<h2>' + esc(stageTitle) + '</h2>' : '') + practiceEnvironment + labDocuments +
-      content(material.stages[stage]) + '</article>' +
+      stageContent + '</article>' +
       (stage === 'explanation' ? academyLessonResourcesMarkup(locale) : '') +
       '<nav class="academy-lesson-continuation" aria-label="' + t('Продолжить обучение', 'Continue learning') + '">' + continuation + '</nav>');
     observeTables(root);

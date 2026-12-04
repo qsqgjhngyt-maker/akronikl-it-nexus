@@ -1,5 +1,5 @@
 import {createAssetStore} from './durable-store.js';
-import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, ENGINEERING_PREVIEW_COURSES,
+import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, ENGINEERING_PREVIEW_COURSES,
   isEngineeringDocument, isEngineeringPrototype} from '../core/engineering-preview-access.mjs';
 
 const permittedFile = /^(?:README\.md|(?:[a-z0-9][a-z0-9.-]*\/)*[a-z0-9][a-z0-9.-]*\.(?:json|md|mjs|sql|svg))$/;
@@ -23,7 +23,7 @@ export async function prepareEngineeringOfflinePack({courseId = ENGINEERING_PREV
     if (typeof file !== 'string' || !file.startsWith(courseRoot)) return false;
     const relative = file.slice(courseRoot.length);
     return permittedFile.test(relative) ||
-      (courseId === FOUNDATIONS_PREVIEW_COURSE && relative === 'preview/beginner/vscode-workspace.png') ||
+      ([FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE].includes(courseId) && relative === 'preview/beginner/vscode-workspace.png') ||
       (courseId === DESIGN_METHODS_PREVIEW_COURSE && relative.startsWith('preview/') &&
         isEngineeringPrototype(relative.slice('preview/'.length))) ||
       (relative.startsWith(documentsPrefix) && isEngineeringDocument(relative.slice(documentsPrefix.length)));
