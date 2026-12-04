@@ -8,7 +8,7 @@ import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 import {staticMime} from '../pwa/static-mime.js';
 import {PIPER_PUBLIC_ASSETS} from '../akronikl/experience/piper-assets.js';
 import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
-import {ENGINEERING_PREVIEW_COURSES, DESIGN_METHODS_PREVIEW_COURSE} from '../core/engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSES, ENGINEERING_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE} from '../core/engineering-preview-access.mjs';
 const {build}=createRequire(new URL('../server-access/package.json',import.meta.url))('esbuild');
 const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i+1]:null},source=path.resolve(value('--source')||fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(value('--out')||path.join(source,'dist-ui1a'));
 if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя писать build поверх исходников');
@@ -28,7 +28,13 @@ if(engineeringPreview)config.retainedPublicGenerations=[];
 if(!/^ui1a-[a-z0-9-]+$/.test(config.assetGeneration))throw Error('Неверный generation ID');
 if(!/^[0-9][A-Za-z0-9.+-]{0,79}$/.test(config.version))throw Error('Неверная версия интерфейса');
 const folders=['core','effects','styles','locales','courses','assets','sandbox','project-studio','course-final','sync','collaboration','akronikl','feedback','pwa'];
-const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||!engineeringPreview&&['courses/is-architecture/preview','courses/'+DESIGN_METHODS_PREVIEW_COURSE,'courses/academy-library/'+DESIGN_METHODS_PREVIEW_COURSE+'.json'].includes(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
+const previewOnly=new Set(['courses/'+ENGINEERING_PREVIEW_COURSE+'/preview']);
+for(const id of ENGINEERING_PREVIEW_COURSES)if(id!==ENGINEERING_PREVIEW_COURSE){
+ previewOnly.add('courses/'+id);
+ previewOnly.add('courses/academy-library/'+id+'.json');
+}
+const intakeSources='courses/'+FOUNDATIONS_PREVIEW_COURSE+'/artifacts/intake';
+const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||f===intakeSources||!engineeringPreview&&previewOnly.has(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
 if(!engineeringPreview)try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
 // В новом поколении нужны новый Desktop и прежний Mobile; опубликованные

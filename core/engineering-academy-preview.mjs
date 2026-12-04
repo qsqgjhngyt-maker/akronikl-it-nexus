@@ -3,7 +3,7 @@ import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
+import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
 
@@ -124,7 +124,9 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const en = locale === 'en';
   locale = en ? 'en' : 'ru';
   const t = (ru, english) => en ? english : ru;
-  const name = architecture ? t('Архитектура информационных систем', 'Information systems architecture') :
+  const foundations = courseId === FOUNDATIONS_PREVIEW_COURSE;
+  const name = foundations ? t('Основы программной инженерии', 'Software engineering foundations') :
+    architecture ? t('Архитектура информационных систем', 'Information systems architecture') :
     t('Методы и средства проектирования информационных систем и технологий', 'Information Systems Design Methods and Tools');
   const errorMessage = t('Материал не удалось открыть. Обновите страницу и попробуйте снова.', 'This material could not be opened. Refresh and try again.');
   const controller = new AbortController();
@@ -198,15 +200,17 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (!isCurrent()) return result;
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
-      const sections = ['practice','final','documents'];
+      const hasCapstone = modules.at(-1).id.endsWith('.m6');
+      const sections = hasCapstone ? ['practice','final','documents'] : ['practice','documents'];
       const section = sections.includes(route.get('tab')) ? route.get('tab') : 'outline';
       const moduleHref = id => courseHref({module:id});
       const mapped = modules.map(item => ({
         id:item.id, title:item.title[locale], description:item.goals[locale].join(' '), criterion:item.completion[locale],
         topics:item.topics.map(topic => ({id:topic.id, title:topic.title[locale], href:lessonHref(topic.id)})),
       }));
-      const labs = modules.slice(0,-1);
-      const counts = [topics.length, modules.length, labs.length, 1];
+      const labs = hasCapstone ? modules.slice(0,-1) : modules;
+      const counts = [topics.length, modules.length, labs.length];
+      if (hasCapstone) counts.push(1);
       const labels = en ? ['lessons','modules','labs','capstone'] : [
         topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
@@ -216,7 +220,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
         {href:courseHref({tab:'practice'}),title:t('Лабораторные','Labs'),active:section==='practice'},
-        {href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'},
+        ...(hasCapstone ? [{href:courseHref({tab:'final'}),title:t('Итоговая работа','Capstone'),active:section==='final'}] : []),
         {href:courseHref({tab:'documents'}),title:documentTitle,active:section==='documents'},
       ]);
       const navigation = courseNavigationMarkup({locale, selectedModule:selected, overviewHref:courseHref(), moduleHref, includeStyles:false,
@@ -354,7 +358,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       if (trigger.hasAttribute('data-engineering-diagram')) {
         const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
         if (!diagram) return;
-        const overviewFirst = courseId === DESIGN_METHODS_PREVIEW_COURSE && /\.m[3-6]$/.test(module.id);
+        const overviewFirst = foundations || courseId === DESIGN_METHODS_PREVIEW_COURSE && /\.m[3-6]$/.test(module.id);
         const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
           '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
           '<select id="engineering-diagram-scale"><option value="fit"' + (overviewFirst ? ' selected' : '') + '>' + t('Целиком','Fit') + '</option>' +

@@ -206,7 +206,8 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
-        BRIEFS[module_index], STEMS[module_index], "diagram-template"
+        ("workshop-lifecycle-case", "lifecycle-lab", "diagram-template")
+        if root.name == "se-foundations" else (BRIEFS[module_index], STEMS[module_index], "diagram-template")
     )
     brief = f"{brief_stem}.{locale}.md"
     diagram_template = root / "documentation" / f"{diagram_stem}.{locale}.mmd"
@@ -246,6 +247,11 @@ def main(record_path, root, out):
         starter[f"artifacts/{variants}"] = (variant_text + "\n" + note + "\n").encode()
         starter[f"templates/{name}-template.docx"] = (out / f"{name}-template.docx").read_bytes()
         starter[f"defense/project-defense.{locale}-template.pptx"] = (out / f"{name}-defense-template.pptx").read_bytes()
+    if root.name == "se-foundations":
+        intake = artifact_dir / "intake"
+        for file in ("README.md", "main.py", "test_intake.py", "fixtures/valid.json", "fixtures/invalid-description.json"):
+            starter[f"artifacts/intake/{file}"] = (intake / file).read_bytes()
+        starter[f"templates/{name}-template.docx"] = (out / f"{name}-template.docx").read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)

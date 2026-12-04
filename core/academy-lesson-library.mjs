@@ -11,6 +11,7 @@ const courseNames = {
   '1c-enterprise':['Прикладная 1С','Applied 1C'],
 };
 const previewNames = {
+  'se-foundations':['Основы программной инженерии','Software engineering foundations'],
   'is-architecture':['Архитектура информационных систем','Information systems architecture'],
   'is-design-methods':['Методы и средства проектирования информационных систем и технологий','Information Systems Design Methods and Tools'],
 };

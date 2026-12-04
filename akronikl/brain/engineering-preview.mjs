@@ -137,7 +137,7 @@ const slugFor = lessonId => lessonId.split('.').at(-1);
 const sourceFor = (courseId, slug, locale) => 'courses/' + courseId + '/lessons/' + slug + '.' + locale + '.md';
 const contentRevision = (source, locale) => 'sha256-' + source.sha256[locale];
 const sourceIndex = async courseId => courseId === ENGINEERING_PREVIEW_COURSE ? sources :
-  (await import('./engineering-design-methods.mjs')).default;
+  (await (courseId === 'se-foundations' ? import('./engineering-foundations.mjs') : import('./engineering-design-methods.mjs'))).default;
 
 function plain(text) {
   return text.replace(/\[([^\]]+)\]\([^)]*\)/gu, '$1').replace(/\*\*|\x60/gu, '').trim();

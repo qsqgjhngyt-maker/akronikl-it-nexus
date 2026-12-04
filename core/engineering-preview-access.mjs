@@ -1,5 +1,6 @@
 export const ENGINEERING_PREVIEW_COURSE = 'is-architecture';
 export const DESIGN_METHODS_PREVIEW_COURSE = 'is-design-methods';
+export const FOUNDATIONS_PREVIEW_COURSE = 'se-foundations';
 export const engineeringPrototypeFile = locale => 'prototype/service-desk.' + locale + '.html';
 export const isEngineeringPrototype = file => /^prototype\/service-desk\.(?:ru|en)\.html$/.test(file ?? '');
 export const isEngineeringDocument = file =>
@@ -31,6 +32,8 @@ const registry = new Map([
      ['conceptual-data-model', 'logical-data-model', 'physical-data-model', 'data-model-verification'],
      ['requirements-ui', 'prototype-fidelity', 'design-toolkit', 'prototype-validation'],
      ['project-assembly', 'project-consistency', 'project-change', 'project-defense']])],
+  [FOUNDATIONS_PREVIEW_COURSE, modulesFor(FOUNDATIONS_PREVIEW_COURSE,
+    [['engineering-responsibility', 'product-lifecycle', 'development-models', 'choose-development-approach']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
