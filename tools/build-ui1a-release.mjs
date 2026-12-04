@@ -33,7 +33,7 @@ for(const id of ENGINEERING_PREVIEW_COURSES)if(id!==ENGINEERING_PREVIEW_COURSE){
  previewOnly.add('courses/'+id);
  previewOnly.add('courses/academy-library/'+id+'.json');
 }
-const foundationArchiveSources=new Set(['intake','delivery-tools'].map(name=>'courses/'+FOUNDATIONS_PREVIEW_COURSE+'/artifacts/'+name));
+const foundationArchiveSources=new Set(['intake','delivery-tools','service_desk'].map(name=>'courses/'+FOUNDATIONS_PREVIEW_COURSE+'/artifacts/'+name));
 const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||foundationArchiveSources.has(f)||!engineeringPreview&&previewOnly.has(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
 if(!engineeringPreview)try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
