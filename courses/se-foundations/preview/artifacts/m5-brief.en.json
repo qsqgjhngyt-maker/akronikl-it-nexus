@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "id": "m5-brief",
+  "locale": "en",
+  "title": "Workshop case. Releasing and maintaining Nexus Service Desk",
+  "sourceSha256": "7688b1f28106c9b69a5da741a58ea6e4635024d2449bc9c8882965fc415d1ef6",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The workshop will maintain a local teaching request register. Release the baseline, preserve old data across an update, and verify program rollback. Use a separate lab to investigate an operator summary defect and accept a verified corrective release."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Prepare the environment"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Extract the starter from Documents and templates into a new directory. Open a terminal in "
+        },
+        {
+          "kind": "code",
+          "text": "examples/nexus-service-desk/"
+        },
+        {
+          "text": ", which contains "
+        },
+        {
+          "kind": "code",
+          "text": "release_lab.py"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "kind": "code",
+          "text": "packages"
+        },
+        {
+          "text": ". You need Python 3.12 or later with its standard library and SQLite 3.37 or later for "
+        },
+        {
+          "kind": "code",
+          "text": "STRICT"
+        },
+        {
+          "text": " tables. The commands below use separate "
+        },
+        {
+          "kind": "code",
+          "text": "lab"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab"
+        },
+        {
+          "text": " directories and synthetic values only. Use new directory names for repeat runs and retain your previous report."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Version"
+          }
+        ],
+        [
+          {
+            "text": "Package path"
+          }
+        ],
+        [
+          {
+            "text": "Purpose"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "1.0.0"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.0.0.zip"
+            }
+          ],
+          [
+            {
+              "text": "Working baseline with a CLI and file-backed SQLite"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.0"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.1.0.zip"
+            }
+          ],
+          [
+            {
+              "text": "Compatible update that adds "
+            },
+            {
+              "kind": "code",
+              "text": "inspect"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.1-lab.1"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/diagnostic/service-desk-1.1.1-lab.1.zip"
+            }
+          ],
+          [
+            {
+              "text": "Deliberately faulty training edition for the separate incident"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.2"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.1.2.zip"
+            }
+          ],
+          [
+            {
+              "text": "Corrective release"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Compare one ZIP digest with "
+        },
+        {
+          "kind": "code",
+          "text": "packages/SHA256SUMS.txt"
+        },
+        {
+          "text": ". The first command prints the file's SHA-256. The "
+        },
+        {
+          "kind": "code",
+          "text": "verify"
+        },
+        {
+          "text": " command checks archive contents against the internal manifest. A reference digest obtained earlier establishes integrity relative to that reference. Confirming the publisher requires a separately trusted channel or signature verification. The local exercise needs neither public distribution nor signing."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -c \"import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('packages/service-desk-1.0.0.zip').read_bytes()).hexdigest())\"\npython release_lab.py --lab lab verify packages/service-desk-1.0.0.zip",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Build your own set from the supplied unmodified sources in a new "
+        },
+        {
+          "kind": "code",
+          "text": "rebuilt"
+        },
+        {
+          "text": " directory. Compare the rebuilt ZIP digests with the references. Look at "
+        },
+        {
+          "kind": "code",
+          "text": "SHA256.json"
+        },
+        {
+          "text": " inside a selected ZIP and note which files it describes. Explain the difference between an external ZIP digest and the internal content digests in your report."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python build_releases.py --source source --out rebuilt",
+      "language": "sh"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Run A. Install, update compatibly and return"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The "
+        },
+        {
+          "kind": "code",
+          "text": "echo"
+        },
+        {
+          "text": " examples use ASCII only and work in Bash and PowerShell. After each step read the JSON and exit status. If the starting database already exists, choose another "
+        },
+        {
+          "kind": "code",
+          "text": "--lab"
+        },
+        {
+          "text": " directory. A fresh database assigns "
+        },
+        {
+          "kind": "code",
+          "text": "R-101"
+        },
+        {
+          "text": " to the first request. The following commands assume this initial condition."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab install packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"First training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-first\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab backup before-update",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The snapshot was taken with one record. Install and activate "
+        },
+        {
+          "kind": "code",
+          "text": "1.1.0"
+        },
+        {
+          "text": ", read the original fields and add a second request using another key."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab verify packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab activate 1.1.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run find R-101\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Second training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-second\npython release_lab.py --lab lab run find R-102\npython release_lab.py --lab lab run inspect",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Return to "
+        },
+        {
+          "kind": "code",
+          "text": "1.0.0"
+        },
+        {
+          "text": ". Look up each record in its own process and replay the second original input. The reply should be "
+        },
+        {
+          "kind": "code",
+          "text": "replay"
+        },
+        {
+          "text": " with number "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": ". Check that "
+        },
+        {
+          "kind": "code",
+          "text": "requestNumber"
+        },
+        {
+          "text": " is the sole key inside "
+        },
+        {
+          "kind": "code",
+          "text": "payload"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab run find R-102\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Second training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-second\npython release_lab.py --lab lab run payload R-102\npython release_lab.py --lab lab restore before-update",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Open both databases in read-only mode. Expect one row in the separate snapshot and two in the active file. Checking the first record's fields establishes that you are reading the intended snapshot. The second record's presence in the active file after "
+        },
+        {
+          "kind": "code",
+          "text": "restore"
+        },
+        {
+          "text": " confirms it stayed in place."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -c \"\nfrom contextlib import closing\nfrom pathlib import Path\nimport sqlite3\n\nquery = 'SELECT request_id, asset_code, description FROM request ORDER BY request_id'\nfor name in ('lab/data.sqlite3', 'lab/restored/before-update.sqlite3'):\n    url = Path(name).resolve().as_uri() + '?mode=ro'\n    with closing(sqlite3.connect(url, uri=True)) as database:\n        print(name, database.execute(query).fetchall())\n\"\npython release_lab.py --lab lab run find R-102",
+      "language": "sh"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Run B. The one-job defect"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Use a separate "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab"
+        },
+        {
+          "text": ". After one registration, all three editions should see one record and one "
+        },
+        {
+          "kind": "code",
+          "text": "PENDING"
+        },
+        {
+          "text": " job. Working editions should show "
+        },
+        {
+          "kind": "code",
+          "text": "attention: true"
+        },
+        {
+          "text": ". The defective edition shows "
+        },
+        {
+          "kind": "code",
+          "text": "false"
+        },
+        {
+          "text": " under the same conditions even though it exits with 0. Another registration before reproduction hides the required case."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab incident-lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab incident-lab activate 1.1.0\npython release_lab.py --lab incident-lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"A pending training task\"}' | python release_lab.py --lab incident-lab run register --employee staff-a --key incident-first\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab verify packages/diagnostic/service-desk-1.1.1-lab.1.zip\npython release_lab.py --lab incident-lab install packages/diagnostic/service-desk-1.1.1-lab.1.zip\npython release_lab.py --lab incident-lab activate 1.1.1-lab.1\npython release_lab.py --lab incident-lab status\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab run find R-101\npython release_lab.py --lab incident-lab activate 1.1.0\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab verify packages/service-desk-1.1.2.zip\npython release_lab.py --lab incident-lab install packages/service-desk-1.1.2.zip\npython release_lab.py --lab incident-lab activate 1.1.2\npython release_lab.py --lab incident-lab status\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab run find R-101",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Find the "
+        },
+        {
+          "kind": "code",
+          "text": "activate"
+        },
+        {
+          "text": " entries for the three versions in "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab/events.jsonl"
+        },
+        {
+          "text": " and the "
+        },
+        {
+          "kind": "code",
+          "text": "run"
+        },
+        {
+          "text": " entries with "
+        },
+        {
+          "kind": "code",
+          "text": "command: inspect"
+        },
+        {
+          "text": ". Retain their "
+        },
+        {
+          "kind": "code",
+          "text": "time"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "kind": "code",
+          "text": "version"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "kind": "code",
+          "text": "result"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "kind": "code",
+          "text": "exitCode"
+        },
+        {
+          "text": " fields. Record the summary output separately. The buggy execution exits with the same status as the correct one, so compare "
+        },
+        {
+          "kind": "code",
+          "text": "attention"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "An acceptance decision another engineer can check"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Retain the observed logs from both labs. In a separate fresh lab, exercise "
+        },
+        {
+          "kind": "code",
+          "text": "inspect"
+        },
+        {
+          "text": " with zero jobs. Register two requests and check it again. Run the kit's tests from the same directory. They include a changed package file, an unsupported configuration and regression of the 25 accepted test methods on the corrected release. For rejection checks, record where the procedure stops and which files remain accessible afterward."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -m unittest discover -s checks -v",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Write your conclusion using the "
+        },
+        {
+          "kind": "link",
+          "text": "template",
+          "asset": "m5-template"
+        },
+        {
+          "text": ". Compare your work with the review example in the Academy documents panel after the experiment."
+        }
+      ]
+    }
+  ]
+}

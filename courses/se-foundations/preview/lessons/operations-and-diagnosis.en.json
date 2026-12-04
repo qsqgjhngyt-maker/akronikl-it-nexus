@@ -1,0 +1,726 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.operations-and-diagnosis",
+  "locale": "en",
+  "title": "Operations, diagnosis and maintenance",
+  "sourceSha256": "e583582065c87fb8bfc66f1b541f4640b81b75d0f279a1e74b06833b830fbf5b",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will gather evidence of a local incident, distinguish a dashboard defect from data loss, and hand over reproducible instructions to another operator."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The operator sees "
+          },
+          {
+            "kind": "code",
+            "text": "pending: 1"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "attention: false"
+          },
+          {
+            "text": " in the same response. Yesterday the summary asked for attention with the same queue size. The request itself can still be opened. Start by stating which expectation failed and what needs to be checked before changing the program or the data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What an operational incident looks like"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An incident is a disruption you can observe and need to respond to. A symptom states what someone can show: the summary stopped requesting attention when one job was pending. Impact describes who can no longer act reliably. Here the operator may miss the only pending job. A cause is an explanation for those observations that still needs testing. One unexpected response is insufficient evidence for claiming data loss or identifying the faulty line of code."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An operational log connects the time, active version, operation and result. For this exercise, retain the local sequence from "
+          },
+          {
+            "kind": "code",
+            "text": "events.jsonl"
+          },
+          {
+            "text": ", the observed "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " JSON and a separate process reading that same request. Include an operation name and its outcome in the log. Leave out descriptions, input bodies and credentials. Exit code 0 tells you the command completed successfully. Check the boolean's correctness separately."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Observation"
+            }
+          ],
+          [
+            {
+              "text": "What it supports"
+            }
+          ],
+          [
+            {
+              "text": "What remains unproven"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " exits with code 0"
+              }
+            ],
+            [
+              {
+                "text": "The command ran"
+              }
+            ],
+            [
+              {
+                "text": "The summary follows its rule for every input"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "pending: 1"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "attention: false"
+              }
+            ],
+            [
+              {
+                "text": "The response violates the rule for one waiting job"
+              }
+            ],
+            [
+              {
+                "text": "The SQLite file lost the request"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "find R-101"
+              },
+              {
+                "text": " returns its original fields"
+              }
+            ],
+            [
+              {
+                "text": "The selected request is accessible from a separate run"
+              }
+            ],
+            [
+              {
+                "text": "Every record in the database is intact"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The same scenario passes on "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              }
+            ],
+            [
+              {
+                "text": "Behaviour depends on the version in the tested setup"
+              }
+            ],
+            [
+              {
+                "text": "Which code changed and why"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "From signal to decision"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "operations-and-diagnosis.en",
+        "source": "flowchart TD\n    accTitle: Diagnosing the operator summary defect\n    accDescr: Follow a summary anomaly through version and record checks to an edition comparison and a decision\n    A[\"Summary contradicts the rule\"] --> B[\"Record the version and initial state\"]\n    B --> C[\"Repeat inspect and read the request\"]\n    C --> D{\"Can you read the saved data?\"}\n    D -->|yes| E[\"Compare on a compatible version\"]\n    D -->|no| F[\"Pause changes and assess the scope\"]\n    E --> G[\"Record the conclusion and follow-up check\"]",
+        "title": "Diagnosing the operator summary defect",
+        "description": "Follow a summary anomaly through version and record checks to an edition comparison and a decision"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Why the starting condition matters"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.1-lab.1"
+          },
+          {
+            "text": " training package, the operator summary incorrectly returns "
+          },
+          {
+            "kind": "code",
+            "text": "attention: false"
+          },
+          {
+            "text": " with exactly one "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " job. With zero jobs, "
+          },
+          {
+            "kind": "code",
+            "text": "false"
+          },
+          {
+            "text": " is correct. With two jobs, "
+          },
+          {
+            "kind": "code",
+            "text": "true"
+          },
+          {
+            "text": " can hide the defect. Create one request in a separate "
+          },
+          {
+            "kind": "code",
+            "text": "incident-lab"
+          },
+          {
+            "text": " and write this precondition into the reproduction steps. Version "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " gives the expected result against the same file. Install the faulty teaching package separately and record the active version precisely."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare observed behaviour before reading the source. If "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " reports one waiting job and "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " returns the original fields, investigate how "
+          },
+          {
+            "kind": "code",
+            "text": "attention"
+          },
+          {
+            "text": " is calculated. Then match that condition to the contract. “At least one” includes one. If the implementation only requests attention from two onward, there is no reason to change lookup or stored data. Repeat the same input on the compatible and corrected editions. A run with a different queue size answers another question."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Independent observations"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "operations-and-diagnosis.en.2",
+        "source": "sequenceDiagram\n    accTitle: Comparing a response, a log and saved data\n    accDescr: The operator checks the summary and the request in separate runs and records the software version\n    participant O as Operator\n    participant C as Local program\n    participant D as Teaching SQLite file\n    participant J as Event log\n    O->>C: inspect with one PENDING\n    C->>D: Read the counts\n    C-->>O: Summary with attention\n    C->>J: Version and result of the run\n    O->>C: find R-101 in a new process\n    C->>D: Read the original request\n    C-->>O: Number and saved fields",
+        "title": "Comparing a response, a log and saved data",
+        "description": "The operator checks the summary and the request in separate runs and records the software version"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What the next shift needs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A runbook gives instructions for a known class of failure. Record the trigger, reproduction conditions, compatible version, a way to limit impact and the final verification command. An incident report captures what happened with observed commands and results. A postmortem explains how the defect passed the previous checks and proposes a process improvement. For example, add "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " with zero, one and two jobs to the release gate. Deployment automation and monitoring across multiple machines belong to a later course."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Limit the conclusion to the run time, version and data you checked. The local program shows simulation state and stores the request under R1–R4. A successful "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " response does not demonstrate external delivery. Q1/Q2 and CR-01/CR-02 retain their earlier status."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The command exits with code 0 and returns "
+            },
+            {
+              "kind": "code",
+              "text": "attention: false"
+            },
+            {
+              "text": " with "
+            },
+            {
+              "kind": "code",
+              "text": "pending: 1"
+            },
+            {
+              "text": ". Which fact shows command completion and which shows an incorrect result?"
+            }
+          ],
+          [
+            {
+              "text": "A colleague tested two pending jobs and saw "
+            },
+            {
+              "kind": "code",
+              "text": "true"
+            },
+            {
+              "text": ". Which precondition must be restored to test the reported incident?"
+            }
+          ],
+          [
+            {
+              "text": "Which two results from fresh processes help distinguish a summary error from an inaccessible request?"
+            }
+          ],
+          [
+            {
+              "text": "What information would help the next shift reproduce your conclusion? What should you exclude from a shared log?"
+            }
+          ],
+          [
+            {
+              "text": "The same file gives the expected summary on "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": ". What does that result contribute and which check remains separate?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A symptom is what the operator sees. Impact concerns their work. Test the cause under the same conditions. Recovery requires its own verification command."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Change one variable at a time"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Keep the same file and exactly one waiting job. Compare exit status, "
+              },
+              {
+                "kind": "code",
+                "text": "attention"
+              },
+              {
+                "text": " and the result of "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " separately. Record the version for each run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Code 0 confirms execution. The "
+                },
+                {
+                  "kind": "code",
+                  "text": "false"
+                },
+                {
+                  "text": " value violates the one-job rule."
+                }
+              ],
+              [
+                {
+                  "text": "Restore exactly one "
+                },
+                {
+                  "kind": "code",
+                  "text": "PENDING"
+                },
+                {
+                  "text": " job in a separate teaching database. The expected boolean is "
+                },
+                {
+                  "kind": "code",
+                  "text": "true"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "inspect"
+                },
+                {
+                  "text": " shows the count and derived flag. "
+                },
+                {
+                  "kind": "code",
+                  "text": "find"
+                },
+                {
+                  "text": " independently confirms the existence and original fields of the selected record in the same file."
+                }
+              ],
+              [
+                {
+                  "text": "Record local time, active version, initial state, commands, results and the decision. Keep secrets, descriptions and personal information out of the shared log."
+                }
+              ],
+              [
+                {
+                  "text": "This controls for the effect of the version on observed behaviour. The final correction and regression of previously accepted requirements still need checking."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a separate "
+          },
+          {
+            "kind": "code",
+            "text": "incident-lab"
+          },
+          {
+            "text": ", collect two observations for one pending job. Record how the operator summary changes and which original fields remain visible when you look up the request after switching versions."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Reproduce the signal"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Open the "
+            },
+            {
+              "kind": "link",
+              "text": "workshop case",
+              "asset": "m5-brief"
+            },
+            {
+              "text": " and review the independent incident sequence. Use a new local lab name and synthetic JSON."
+            }
+          ],
+          [
+            {
+              "text": "Record the expected response on "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": ". Activate the clearly marked faulty edition in the same lab. Save its actual response and read the request separately."
+            }
+          ],
+          [
+            {
+              "text": "Locate the runs in the local log. Match the versions and operation order. Write a minimal runbook for the next shift."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Compare two observations"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Start with a controlled case"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Confirm there is exactly one pending job and check the active version before repeating the test. Compare "
+              },
+              {
+                "kind": "code",
+                "text": "attention"
+              },
+              {
+                "text": " with the rule for this input, then use a separate "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " to check the saved fields."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Bound the conclusion"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "State the effect on the operator, the observed condition of one request and your chosen recovery action separately. Returning to "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              },
+              {
+                "text": " removes the symptom in the test case. Final release acceptance needs a separate check."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare your record with the "
+              },
+              {
+                "kind": "link",
+                "text": "example report",
+                "asset": "m5-example"
+              },
+              {
+                "text": ". Check that each conclusion has an observable fact to support it. Record your final incident entry in the "
+              },
+              {
+                "kind": "link",
+                "text": "portfolio template",
+                "asset": "m5-template"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Imagine a tool calibration register. Its summary fails to flag one overdue inspection, while the original card remains accessible by number. Specify the expected rule and choose two independent observations. With synthetic data, show how an existing test with two overdue items could give false confidence. State separately what proves that the particular card is still stored."
+          }
+        ]
+      }
+    ]
+  }
+}

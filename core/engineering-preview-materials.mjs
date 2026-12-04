@@ -53,9 +53,19 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, t
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
-  if (moduleId === 'se-foundations.m3' || moduleId === 'se-foundations.m4') {
-    const edition = moduleId.split('.').at(-1);
-    const matrices = edition === 'm4' ? [
+  const foundationsMatrices = {
+    m2:[
+      ['backlog', t('Бэклог', 'Backlog')],
+      ['iteration', t('План итерации', 'Iteration plan')],
+      ['risks', t('Реестр рисков', 'Risk register')],
+      ['traceability', t('Матрица требований и задач', 'Requirements and tasks matrix')],
+      ['changes', t('Журнал изменений', 'Change log')],
+    ],
+    m3:[
+      ['traceability', t('Матрица требований и кода', 'Requirements and code matrix')],
+      ['checks', t('Матрица проверок', 'Verification matrix')],
+    ],
+    m4:[
       ['plan', t('План тестирования', 'Test plan')],
       ['traceability', t('Матрица требований и тестов', 'Requirements and tests matrix')],
       ['defects', t('Реестр дефектов', 'Defect register')],
@@ -64,28 +74,25 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
       ['changes', t('Журнал исправлений', 'Fix log')],
       ['debt', t('Реестр технического долга', 'Technical debt register')],
       ['acceptance', t('Критерии готовности', 'Readiness criteria')],
-    ] : [
-      ['traceability', t('Матрица требований и кода', 'Requirements and code matrix')],
-      ['checks', t('Матрица проверок', 'Verification matrix')],
-    ];
+    ],
+    m5:[
+      ['plan', t('План выпуска', 'Release plan')],
+      ['acceptance', t('Критерии допуска', 'Release acceptance criteria')],
+      ['releases', t('Журнал выпусков', 'Release history')],
+      ['compatibility', t('Совместимость редакций', 'Release compatibility')],
+      ['incident', t('Отчёт об инциденте', 'Incident report')],
+      ['limits', t('Известные ограничения', 'Known limitations')],
+      ['checks', t('Протокол проверок', 'Verification record')],
+    ],
+  };
+  const [courseId, edition] = moduleId.split('.');
+  const foundations = courseId === 'se-foundations' && Object.hasOwn(foundationsMatrices, edition);
+  if (foundations) {
+    const matrices = foundationsMatrices[edition];
     const blanks = matrices.map(([kind, label]) => [kind, t('Шаблон', 'Template') + ' · ' + label]);
     return engineeringDocumentPack({
       starter:links.starter + engineeringMatrixLinks(edition, blanks, locale, base, indexedFiles, true),
       example:links.example + engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles),
-    }, t);
-  }
-  if (moduleId === 'se-foundations.m2') {
-    const matrices = [
-      ['backlog', t('Бэклог', 'Backlog')],
-      ['iteration', t('План итерации', 'Iteration plan')],
-      ['risks', t('Реестр рисков', 'Risk register')],
-      ['traceability', t('Матрица требований и задач', 'Requirements and tasks matrix')],
-      ['changes', t('Журнал изменений', 'Change log')],
-    ];
-    const blanks = matrices.map(([kind, label]) => [kind, t('Шаблон', 'Template') + ' · ' + label]);
-    return engineeringDocumentPack({
-      starter:links.starter + engineeringMatrixLinks('m2', blanks, locale, base, indexedFiles, true),
-      example:links.example + engineeringMatrixLinks('m2', matrices, locale, base, indexedFiles),
     }, t);
   }
   if (moduleId === 'is-design-methods.m6') {

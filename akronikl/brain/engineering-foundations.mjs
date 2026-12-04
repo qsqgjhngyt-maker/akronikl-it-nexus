@@ -374,5 +374,141 @@ export default {
         ]
       }
     }
+  },
+  "release-preparation": {
+    "sha256": {
+      "ru": "06955448d887f7bb2c4e7dae942b8e9f49dbcecd2530c4baee799d5dff0645e1",
+      "en": "e69f2fba8b56fd31f6e26fbc08e675f92b94c859cc30f307c65444073a1c1d95"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          68
+        ],
+        "hint": 115,
+        "hintStage": "practice",
+        "transfer": [
+          132
+        ]
+      },
+      "en": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          68
+        ],
+        "hint": 115,
+        "hintStage": "practice",
+        "transfer": [
+          132
+        ]
+      }
+    }
+  },
+  "deployment-and-update": {
+    "sha256": {
+      "ru": "d4ac35ef23af56291d25ee3e220cf35acaa2fab6d58a0d3d5a25a8ec2ebabdef",
+      "en": "25d0691f10a822363845c78ccc1baeca36b9521efbd45e0d8352305c4d1ecaa2"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          95
+        ],
+        "hint": 142,
+        "hintStage": "practice",
+        "transfer": [
+          159
+        ]
+      },
+      "en": {
+        "explain": [
+          11
+        ],
+        "diagnose": [
+          95
+        ],
+        "hint": 142,
+        "hintStage": "practice",
+        "transfer": [
+          159
+        ]
+      }
+    }
+  },
+  "operations-and-diagnosis": {
+    "sha256": {
+      "ru": "fe742bb26e4fe81e36dbb3ec9ce466ba61bb7db5609c0efa8e9313a31f68ef84",
+      "en": "e583582065c87fb8bfc66f1b541f4640b81b75d0f279a1e74b06833b830fbf5b"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          67
+        ],
+        "hint": 110,
+        "hintStage": "practice",
+        "transfer": [
+          127
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          67
+        ],
+        "hint": 110,
+        "hintStage": "practice",
+        "transfer": [
+          127
+        ]
+      }
+    }
+  },
+  "recovery-and-rollback": {
+    "sha256": {
+      "ru": "9e99056145e630305da6f9418dcf89abc3e979c0a07c7210da1178446a90ffbe",
+      "en": "8054e6993ee88863da0e9d71a1e50d3c6c415bc4dcfb13ae1a13f48368d134f2"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          62
+        ],
+        "hint": 110,
+        "hintStage": "practice",
+        "transfer": [
+          127
+        ]
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          62
+        ],
+        "hint": 110,
+        "hintStage": "practice",
+        "transfer": [
+          127
+        ]
+      }
+    }
   }
 };

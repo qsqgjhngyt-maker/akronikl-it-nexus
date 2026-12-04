@@ -207,6 +207,53 @@ def quality_lab_starter(store):
     return text.encode()
 
 
+def release_lab_files(root):
+    from runpy import run_path
+
+    project = "examples/nexus-service-desk/"
+    materials = root / "documentation" / "m5-release"
+    builder = materials / "build_releases.py"
+    definitions = run_path(str(builder))
+    inputs = {name: ((materials if name == "release_cli.py" else root / "artifacts") / name).read_bytes()
+              for name in definitions["PAYLOAD"]}
+    packages = definitions["build_set"](inputs)
+    return {
+        **{project + "source/" + name: data for name, data in inputs.items()},
+        **{project + "packages/" + name: data for name, data in packages.items()},
+        project + "build_releases.py": builder.read_bytes(),
+        project + "release_lab.py": (materials / "release_lab.py").read_bytes(),
+        project + "checks/test_release_lab.py": (materials / "test_release_lab.py").read_bytes(),
+    }
+
+
+def correct_release_pdf_outline(file, document, locale):
+    """Keep Chromium's tagged pages and destinations while fixing their labels."""
+    from io import BytesIO
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject, TextStringObject
+
+    raw = file.read_bytes()
+    reader = PdfReader(BytesIO(raw))
+    main, children = reader.outline
+    expected = ["Содержание" if locale == "ru" else "Contents"]
+    expected.extend(f"{index}. {page['title']}" for index, page in enumerate(document["pages"], 1))
+    pages = [0, *range(1, len(expected))]
+    if [reader.get_destination_page_number(mark) for mark in children] != pages:
+        raise ValueError("The release dossier outline does not match its page layout")
+    writer = PdfWriter(BytesIO(raw), incremental=True)
+    parent = writer.root_object["/Outlines"]["/First"]
+    title = NameObject("/Title")
+    parent[title] = TextStringObject(document["title"])
+    child = parent["/First"]
+    for index, label in enumerate(expected):
+        child[title] = TextStringObject(label)
+        if index < len(expected) - 1:
+            child = child["/Next"]
+    with BytesIO() as output:
+        writer.write(output)
+        file.write_bytes(output.getvalue())
+
+
 def main(record_path, root, out):
     meta = json.loads(record_path.read_text(encoding="utf-8"))
     locale, name = meta["locale"], meta["name"]
@@ -220,6 +267,10 @@ def main(record_path, root, out):
     delivery_module = foundations and module_index == 1
     implementation_module = foundations and module_index == 2
     quality_module = foundations and module_index == 3
+    release_module = foundations and module_index == 4
+    if release_module:
+        example_pdf = next(record["document"] for record in meta["records"] if record["kind"] == "example")
+        correct_release_pdf_outline(out / f"{name}-example.pdf", example_pdf, locale)
     specification_module = design_methods and module_index == 2
     modeling_module = design_methods and module_index == 3
     prototype_module = design_methods and module_index == 4
@@ -233,6 +284,7 @@ def main(record_path, root, out):
         4: ("workshop-prototype-case", "prototype-lab", "m5-diagram-template"),
         5: ("workshop-capstone-case", "capstone-lab", "m6-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
+        ("workshop-release-case", "release-lab", "m5-diagram-template") if release_module else
         ("workshop-quality-case", "quality-lab", "m4-diagram-template") if quality_module else
         ("workshop-implementation-case", "implementation-lab", "m3-diagram-template") if implementation_module else
         ("workshop-delivery-case", "delivery-lab", "m2-diagram-template") if delivery_module else
@@ -365,6 +417,13 @@ def main(record_path, root, out):
             f"# Repaired M4 edition\n\nRun the same checks from {folder}."
         )
         starter["README.md"] = (starter_note + commands).encode()
+    if release_module:
+        template = f"{stem}-template.{locale}.md"
+        starter[f"artifacts/{template}"] = starter.pop(template)
+        starter.update(release_lab_files(root))
+        for matrix in meta["matrices"]:
+            file = f"{name}-{matrix}-template.csv"
+            starter[f"tables/{file}"] = (out / file).read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
 
     sources = dict(starter)
@@ -381,7 +440,7 @@ def main(record_path, root, out):
     if modeling_module:
         # Keep the relative Markdown link usable inside the archive.
         example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
-    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module or quality_module else example] = example_bytes
+    sources[f"artifacts/{example}" if specification_module or modeling_module or prototype_module or capstone_module or delivery_module or implementation_module or quality_module or release_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
@@ -427,7 +486,7 @@ def main(record_path, root, out):
         for extension in ("pptx", "pdf"):
             sources[f"defense/project-defense.{locale}.{extension}"] = (
                 out / f"{name}-defense.{extension}").read_bytes()
-    elif not (implementation_module or quality_module):
+    elif not (implementation_module or quality_module or release_module):
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
     for matrix in meta["matrices"]:

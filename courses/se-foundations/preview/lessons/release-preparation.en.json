@@ -1,0 +1,780 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.release-preparation",
+  "locale": "en",
+  "title": "Preparing a software product for release",
+  "sourceSha256": "e69f2fba8b56fd31f6e26fbc08e675f92b94c859cc30f307c65444073a1c1d95",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will prepare the Service Desk teaching release, justify its version number, and use two independent checks to decide whether the archive is ready to install."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Service Desk can already register and find requests on one workshop computer. A colleague needs the same program to test it on a separate teaching database. If you send only the entry point, they receive the code without the SQLite schema, instructions, or evidence. A release should give them everything they need to repeat your checks."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Before starting, "
+          },
+          {
+            "kind": "link",
+            "text": "recall the M4 readiness criteria",
+            "lesson": "se-foundations.technical-debt-readiness"
+          },
+          {
+            "text": ". You need to know how a local command saves a request and how a lookup in a new process demonstrates persistence. For the commands, open the "
+          },
+          {
+            "kind": "link",
+            "text": "M5 workshop case",
+            "asset": "m5-brief"
+          },
+          {
+            "text": " and unpack the teaching kit. You can plan the release before running the software."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "From a source revision to a verifiable release"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "source revision"
+          },
+          {
+            "text": " includes the code and resources used to build the program. An "
+          },
+          {
+            "kind": "strong",
+            "text": "artifact"
+          },
+          {
+            "text": " is the resulting versioned file that an operator installs. A "
+          },
+          {
+            "kind": "strong",
+            "text": "release candidate"
+          },
+          {
+            "text": " is a particular artifact awaiting checks. An accepted release ties the file to its source revision, environment version, acceptance decision, and test record."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The same code can be packaged with a missing SQLite schema or an obsolete instruction. Tests run from the development folder can pass even when the installed archive lacks a required file. Use a separate folder and test the actual candidate through the same sequence the next operator will follow."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "release-preparation.en",
+        "source": "flowchart TD\n    accTitle: Preparing the Service Desk release\n    accDescr: The source revision and environment define the archive candidate, then integrity and a clean run determine readiness\n    A[\"Record the source revision and environment\"] --> B[\"Build the release candidate\"]\n    B --> C[\"Check contents and digests\"]\n    C --> D[\"Install and run in a clean folder\"]\n    D --> E{\"Do all criteria pass?\"}\n    E -->|Yes| F[\"Record the decision and hand over this archive\"]\n    E -->|No| G[\"Fix the cause and build a new candidate\"]\n    G --> B",
+        "title": "Preparing the Service Desk release",
+        "description": "The source revision and environment define the archive candidate, then integrity and a clean run determine readiness"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What a version number communicates"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Semantic versioning relates a number in the form "
+          },
+          {
+            "kind": "code",
+            "text": "MAJOR.MINOR.PATCH"
+          },
+          {
+            "text": " to a declared public interface. In this teaching project, the contract covers commands, input and output formats, exit codes, and the behavior an operator relies on. Backward compatibility means an existing valid way to use the program still produces the promised result."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Part of the version"
+            }
+          ],
+          [
+            {
+              "text": "When it changes"
+            }
+          ],
+          [
+            {
+              "text": "Service Desk example"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "MAJOR"
+              }
+            ],
+            [
+              {
+                "text": "A change breaks the declared public behavior an existing caller depends on"
+              }
+            ],
+            [
+              {
+                "text": "Remove "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " or replace the agreed fields in its response"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "MINOR"
+              }
+            ],
+            [
+              {
+                "text": "A capability is added compatibly with the declared interface"
+              }
+            ],
+            [
+              {
+                "text": "Add "
+              },
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " in "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              },
+              {
+                "text": " and preserve existing calls"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "PATCH"
+              }
+            ],
+            [
+              {
+                "text": "A fix restores expected behavior while preserving the interface"
+              }
+            ],
+            [
+              {
+                "text": "Corrective release "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.2"
+              },
+              {
+                "text": " keeps the shape of "
+              },
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " and restores the correct result"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Version "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": " establishes the interface of the teaching release. The "
+          },
+          {
+            "kind": "code",
+            "text": "-lab.1"
+          },
+          {
+            "text": " suffix marks prerelease "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.1-lab.1"
+          },
+          {
+            "text": " for a separate defect exercise. Its label keeps it distinct from the working releases. A new package leaves the bytes previously delivered under an existing version intact. Two reviewers can compare the version and digest to confirm that they tested the same file."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The version helps determine what to test. Compatibility with a database file needs its own evidence. A new command could preserve the previous response format while creating a data structure the older release cannot open. In Service Desk, two versions share one teaching file so you can check both old and new records."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What goes in the archive"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Component"
+            }
+          ],
+          [
+            {
+              "text": "Question it answers"
+            }
+          ],
+          [
+            {
+              "text": "What to check before acceptance"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Runnable files, source code, and SQL resources"
+              }
+            ],
+            [
+              {
+                "text": "How do I run this edition in a separate folder?"
+              }
+            ],
+            [
+              {
+                "text": "The archive includes the entry point and resources, and the initialization command works in a clean folder"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "README and installation and update instructions"
+              }
+            ],
+            [
+              {
+                "text": "Where do I start and what happens to an existing SQLite file?"
+              }
+            ],
+            [
+              {
+                "text": "Another person can follow the sequence and preserve the data"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Version information and manifest"
+              }
+            ],
+            [
+              {
+                "text": "What is part of this artifact?"
+              }
+            ],
+            [
+              {
+                "text": "Revision, filenames, and declared contents agree"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Release Notes and CHANGELOG"
+              }
+            ],
+            [
+              {
+                "text": "What changed for the operator and how can I trace the history?"
+              }
+            ],
+            [
+              {
+                "text": "The "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              },
+              {
+                "text": " notes mention the command, conditions, and limits. The changelog records changes across releases"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dependencies, license information, runnable checks, and limitations"
+              }
+            ],
+            [
+              {
+                "text": "What environment and terms apply to the package?"
+              }
+            ],
+            [
+              {
+                "text": "The package identifies the tested Python/SQLite environment, origins of components, and boundaries of local verification"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The Python version and its SQLite library matter even for a kit that needs no third-party package installation. Record the exact versions used when testing. If you include a separate component, record its author or project, source, version, and applicable distribution terms. Being able to download a file does not establish the terms for including it in another archive."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Integrity, origin, and repeat builds"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "manifest"
+          },
+          {
+            "text": " lists the expected files. SHA-256 lets you compare their contents with reference digests. The teaching "
+          },
+          {
+            "kind": "code",
+            "text": "verify"
+          },
+          {
+            "text": " command compares the kit with its recorded integrity information. Changing only an instruction in a second copy of the archive should cause verification to fail, even when the code and version are unchanged."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python release_lab.py --lab lab verify packages/service-desk-1.0.0.zip",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "This command checks the artifact and its contents within the declared scope. Authenticity answers a different question: who issued the reference data, and how did you obtain that information from a trusted source? When an archive and its digest arrive together in an unknown message, matching SHA-256 by itself cannot identify the author. For this exercise, record that you obtained the original kit from the course documents."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Check a "
+          },
+          {
+            "kind": "strong",
+            "text": "reproducible release"
+          },
+          {
+            "text": " with two builds from the same source revision in an equivalently specified environment. Record the file order, rules for archive timestamps, and the build tools. Then compare the digest of the complete archive. If the ZIP digests differ while their extracted files match, separately check their metadata and entry ordering. Matching archive digests support the byte-for-byte claim, while a clean installation shows that the packaged file can actually be used."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The unit checks are green, but the ZIP omits an SQL resource. Which test exposes the problem and how would you record the acceptance decision?"
+            }
+          ],
+          [
+            {
+              "text": "Version "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": " adds "
+            },
+            {
+              "kind": "code",
+              "text": "inspect"
+            },
+            {
+              "text": ". Why should you check the existing "
+            },
+            {
+              "kind": "code",
+              "text": "register"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "kind": "code",
+              "text": "find"
+            },
+            {
+              "text": " commands, and what can these checks tell you about SQLite compatibility?"
+            }
+          ],
+          [
+            {
+              "text": "A recipient received an archive and its digest in the same unknown message. The digest matches. What can they safely conclude about integrity, and what would demonstrate origin?"
+            }
+          ],
+          [
+            {
+              "text": "Two builds unpack to the same files but have different archive SHA-256 values. Which packaging conditions should you inspect and what should you record now?"
+            }
+          ],
+          [
+            {
+              "text": "An incorrect instruction is found after acceptance. Why should a correction have a new, identifiable revision? What must remain traceable under the old version?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The version describes changes to the declared interface. The manifest describes the contents of a particular artifact. A digest assists in comparing bytes. Acceptance includes the behavior of the packaged release and the bounds of the evidence."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Name the object being checked"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each answer, identify whether you are looking at the source, the installed kit, the whole archive, the origin of the reference data, or a previous SQLite file. Then choose an observation that concerns that object."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Install the candidate in a clean folder and initialize SQLite. Hold acceptance until the resource is present and the same check passes from a new archive."
+                }
+              ],
+              [
+                {
+                  "text": "The existing commands must preserve their arguments and promised results. Testing with an existing database separately confirms that the data in that file can be read and written as intended."
+                }
+              ],
+              [
+                {
+                  "text": "The received bytes match the supplied reference. Evidence of origin requires a trusted way to obtain the reference digest or a signature that can be checked with a trusted key."
+                }
+              ],
+              [
+                {
+                  "text": "Inspect entry order, timestamps, and packaging settings. The extracted contents match. The two complete archives do not match byte for byte."
+                }
+              ],
+              [
+                {
+                  "text": "The old number must continue to identify the original artifact and its reference data. Give the new edition a distinct version, documentation of the change, and a test record."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Treat release "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": " as a distinct object to verify. Connect every release criterion to a concrete observation, and record which discrepancy would stop installation."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Record the candidate"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the "
+          },
+          {
+            "kind": "link",
+            "text": "editable template",
+            "asset": "m5-template"
+          },
+          {
+            "text": " to record the version, source of the package, and its current SHA-256 value. Open the ZIP in an archive viewer and locate the code, SQL, instructions, and integrity information. Write one sentence for the "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " Release Notes and one line for its changelog. Specify the environment and a known limitation."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Compare two outcomes"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run "
+          },
+          {
+            "kind": "code",
+            "text": "verify"
+          },
+          {
+            "text": " on the package downloaded from the course. In a separate teaching copy of the ZIP, change one line of the README, leaving the integrity data unchanged. Predict the result before checking it. If you can edit the copy in your archive tool, check it and write down both outputs and exit codes. Mark a case you could not run as “not checked”. Continue using the original package."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Make the decision"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep three conditions separate in your record: verified package contents, byte-for-byte matching builds, and a successful run after installation. Note what you have observed, what still needs evidence from the next lesson, and whether you can call the release ready for your colleague now."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Tie the result to the archive bytes"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the path and version of the original ZIP before checking it. Then record the path of the separate copy. If the results differ, the first observation points to an exact file and the second shows the specific change that caused verification to fail."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Keep the pieces of evidence separate"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record SHA-256 verification, information about origin, and the new run independently. Passing archive verification clears the way for a clean installation. Working behavior still needs a smoke test."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The original package should pass verification. The copy with the edited README should fail. Rebuild or recover an artifact with mismatched contents through a known source. Compare your record with the "
+              },
+              {
+                "kind": "link",
+                "text": "worked package example",
+                "asset": "m5-example"
+              },
+              {
+                "text": ". Full acceptance requires the actual results of installation and a successful write to SQLite."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A workshop uses a separate calibration register utility. An update adds an export function and preserves the existing lookup command and record format. Identify the version component to increment, one piece of evidence that identifies the trusted original package, and three acceptance criteria. Describe an observation that would disprove readiness even if the archive passed integrity verification."
+          }
+        ]
+      }
+    ]
+  }
+}

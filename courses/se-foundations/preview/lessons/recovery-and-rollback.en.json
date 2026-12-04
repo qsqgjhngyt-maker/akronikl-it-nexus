@@ -1,0 +1,708 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.recovery-and-rollback",
+  "locale": "en",
+  "title": "Recovery, rollback and a corrective release",
+  "sourceSha256": "8054e6993ee88863da0e9d71a1e50d3c6c415bc4dcfb13ae1a13f48368d134f2",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will test a compatible program rollback without losing new records, restore a backup separately, and justify local acceptance of a corrective release."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A request has already been created on the new version. Now the operator wants to return to the old program. Will yesterday's database return with it? The answer depends on what gets switched and whether the previous program can read the current data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Program and data have separate versions"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A program rollback changes the executable version. In the lab, "
+          },
+          {
+            "kind": "code",
+            "text": "activate"
+          },
+          {
+            "text": " selects an installed package while the working "
+          },
+          {
+            "kind": "code",
+            "text": "data.sqlite3"
+          },
+          {
+            "text": " stays in place. The "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": " → "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " update adds an operator summary and preserves the schema. Both versions can read data after the switch. Matching table names alone provides little evidence. Use a separate process to read the old and new records, check their fields, and carry out a control operation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A schema rollback changes the structure of the data and requires a separate agreed procedure. Conversion can remove fields or values, so preservation needs a testable criterion. If the schema is unsupported, stop the activation or the writing command and record the limitation. In this lab a compatible change lets you test program rollback without a down migration. Test unsupported configurations only in separate synthetic copies, using the release kit's checks."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Backup recovery retrieves the state at the time of the snapshot. This may be needed after file damage. If the snapshot was taken before the second request, it contains only the first. Replacing the active database with that snapshot would lose the second request. In this exercise, recovery creates a separate file for inspection. The active database continues to contain both records."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "What changes"
+            }
+          ],
+          [
+            {
+              "text": "Evidence to collect"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Activate the previous compatible program"
+              }
+            ],
+            [
+              {
+                "text": "Executable package version"
+              }
+            ],
+            [
+              {
+                "text": "Version status, read both old and new data, and perform a control operation"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Change the data structure"
+              }
+            ],
+            [
+              {
+                "text": "Schema and sometimes values"
+              }
+            ],
+            [
+              {
+                "text": "Compatibility contract, pre-change snapshot and evidence of reversibility or a safe stop"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Restore a snapshot to another file"
+              }
+            ],
+            [
+              {
+                "text": "A copy of data at a selected point in time"
+              }
+            ],
+            [
+              {
+                "text": "Snapshot contents and a separate read of the current database after recovery"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Choose a response to a failure"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "recovery-and-rollback.en",
+        "source": "flowchart TD\n    accTitle: Deciding whether to roll back or recover\n    accDescr: Check data impact before returning to a compatible program or recovering a separate copy\n    A[\"Record the symptom and check the data\"] --> B{\"Can you read the data?\"}\n    B -->|yes| C{\"Is the old program compatible?\"}\n    C -->|yes| D[\"Activate the previous program\"]\n    C -->|no| E[\"Stop and agree a procedure\"]\n    B -->|no| F[\"Inspect a copy apart from the working data\"]\n    D --> G[\"Check records and an operation replay\"]\n    F --> G",
+        "title": "Deciding whether to roll back or recover",
+        "description": "Check data impact before returning to a compatible program or recovering a separate copy"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Compare two points in time"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Suppose "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": " saved "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". You took a snapshot. Then "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " created "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": ". After returning to "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": ", read both records and confirm their original fields. Repeat the original operation with the same key and input. Check that it returns the original number. Restore the snapshot to its own file. It should contain only "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", while the current database should contain both. The difference demonstrates the snapshot's cutoff and shows why switching programs should not silently restore historical data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Working file and recovered copy"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "recovery-and-rollback.en.2",
+        "source": "flowchart TD\n    accTitle: Compare data before and after recovery\n    accDescr: The working database gains a second record while the separate recovered copy retains the first only\n    A[\"Working database: R-101\"] --> B[\"Snapshot: R-101\"]\n    A --> C[\"Update: add R-102\"]\n    C --> D[\"Program rollback: R-101 and R-102\"]\n    B --> E[\"Restored file: R-101\"]\n    D --> F[\"Active database retains both\"]\n    E --> G[\"Copy represents the snapshot time\"]",
+        "title": "Compare data before and after recovery",
+        "description": "The working database gains a second record while the separate recovered copy retains the first only"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Accepting a corrective release"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A corrective release should resolve a confirmed defect within the agreed contract. For "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.2"
+          },
+          {
+            "text": ", rerun the one-"
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " scenario against the same database. Then check zero and two jobs to catch a correction that always returns "
+          },
+          {
+            "kind": "code",
+            "text": "true"
+          },
+          {
+            "text": ". The earlier R1–R4 tests check lookup, exact replay, conflicts, observations and the minimal projection. Two version switches using one database establish repeatability for the selected scenario. Wider compatibility needs its own evidence."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Tie release acceptance to completed checks: package contents and hashes verified, version confirmed in a fresh run, defect reproduced and corrected, data visible after rollback, and backup restored independently. Release Notes tell operators what changed and which limitations apply. A CHANGELOG entry records the version history. The runbook guides the next response if someone sees the same symptom again."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": " was created before the snapshot and "
+            },
+            {
+              "kind": "code",
+              "text": "R-102"
+            },
+            {
+              "text": " after it. Which records should the active database contain after program rollback, and which should the restored file contain?"
+            }
+          ],
+          [
+            {
+              "text": "The old executable cannot handle the current schema. What is safe before any write if a down migration has not been verified?"
+            }
+          ],
+          [
+            {
+              "text": "Both records remain readable after rollback. What additional check would show that replay does not duplicate a request?"
+            }
+          ],
+          [
+            {
+              "text": "The corrected summary reports "
+            },
+            {
+              "kind": "code",
+              "text": "true"
+            },
+            {
+              "text": " for one job. Which neighbouring counts should you check to verify the rule?"
+            }
+          ],
+          [
+            {
+              "text": "Which evidence supports acceptance of the corrective release and which evidence only addresses package integrity?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The program, schema and snapshot describe different layers. Switching to a compatible program preserves the active file. A snapshot represents the time it was taken and can be checked separately."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Keep two columns of evidence"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the version and results from the active file in one column. Record the snapshot time and the outcome of reading the restored file in the other. Read both again after the final step."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "The active database contains both requests. The restored snapshot contains "
+                },
+                {
+                  "kind": "code",
+                  "text": "R-101"
+                },
+                {
+                  "text": " only."
+                }
+              ],
+              [
+                {
+                  "text": "Stop activation or the writing operation. Record the incompatibility and agree on a separately verified procedure on a copy."
+                }
+              ],
+              [
+                {
+                  "text": "Replay the original command with the same employee, key and exact input. Expect the original number and the same count of request rows."
+                }
+              ],
+              [
+                {
+                  "text": "Zero jobs requires "
+                },
+                {
+                  "kind": "code",
+                  "text": "false"
+                },
+                {
+                  "text": ". Two requires "
+                },
+                {
+                  "kind": "code",
+                  "text": "true"
+                },
+                {
+                  "text": ". The same expectation applied before the correction."
+                }
+              ],
+              [
+                {
+                  "text": "Hashes show integrity against a known manifest. The active version, corrected output, regression, post-rollback records and separate recovery support acceptance within the tested teaching scope."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Prepare, release and maintain a first software product locally using Service Desk. Run two scenarios with different database files to demonstrate data preservation and independently reproduce the defect with one "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " job."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Installation and compatibility"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Open the "
+            },
+            {
+              "kind": "link",
+              "text": "workshop case",
+              "asset": "m5-brief"
+            },
+            {
+              "text": ", download the starter from the documents panel and extract it to a new directory. Write down the environment and expected observations."
+            }
+          ],
+          [
+            {
+              "text": "Verify, install and activate "
+            },
+            {
+              "kind": "code",
+              "text": "1.0.0"
+            },
+            {
+              "text": ". Initialise the database and register the first request. Look it up in a separate run. Take a backup before adding new data."
+            }
+          ],
+          [
+            {
+              "text": "Switch to "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": ". Read the first request, register another and record the fields of both. Return to "
+            },
+            {
+              "kind": "code",
+              "text": "1.0.0"
+            },
+            {
+              "text": ", read them again and verify an exact replay."
+            }
+          ],
+          [
+            {
+              "text": "Restore the snapshot to a separate file and compare the two databases. Show that the active "
+            },
+            {
+              "kind": "code",
+              "text": "R-102"
+            },
+            {
+              "text": " is still accessible after recovery."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Incident, correction and acceptance"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "In a fresh "
+            },
+            {
+              "kind": "code",
+              "text": "incident-lab"
+            },
+            {
+              "text": ", record the expected summary for one "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": " job on "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": ". Install the clearly marked "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.1-lab.1"
+            },
+            {
+              "text": " package, repeat the same check, save its actual result and read the original request."
+            }
+          ],
+          [
+            {
+              "text": "Return to "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": " and recheck the symptom. Install and test "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.2"
+            },
+            {
+              "text": " with the same assertions against the same file. Use additional teaching data to check zero and two jobs. Attach R1–R4 regression and the separate unsupported-configuration check from the executable set."
+            }
+          ],
+          [
+            {
+              "text": "Write Release Notes for the correction and a short CHANGELOG entry. Complete the runbook, incident record, postmortem and a decision with limits. Use the "
+            },
+            {
+              "kind": "link",
+              "text": "editable template",
+              "asset": "m5-template"
+            },
+            {
+              "text": ". Record test output, version and a source for every readiness claim."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Record the version and two control records"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start by reading the active version. Record the number and original fields of both the old and new requests. After rollback, repeat the same lookup in separate processes. Read the snapshot at another path."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Separate reproduction from acceptance"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The defective edition must run "
+              },
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " and give the wrong value with that same one job. Acceptance needs correct output for that input, neighbouring values and regression. An execution error or missing file does not reproduce the summary defect."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the "
+              },
+              {
+                "kind": "link",
+                "text": "example engineering report",
+                "asset": "m5-example"
+              },
+              {
+                "text": " and the engineering sources archive in the documents panel. Compare observations from the active file and the snapshot, then check the versions in your log. Match the checkpoints even if your local directory names differ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a separate tool lending register or local classroom booking system. Describe two compatible versions, one record made before updating and another after. Use synthetic data to show that both are readable after program rollback, or write an independent file-backed SQLite data portability test. Restore the earlier snapshot elsewhere and show that the active later record remains. Explain which domain property lets you compare records across versions."
+          }
+        ]
+      }
+    ]
+  }
+}

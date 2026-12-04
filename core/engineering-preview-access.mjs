@@ -11,6 +11,7 @@ export const isEngineeringDocument = file =>
   /^m4\.(?:ru|en)-(?:data-dictionary|constraints|crud|traceability)\.csv$/.test(file ?? '') ||
   /^m4\.(?:ru|en)-(?:plan|traceability|defects|review|checks|changes|debt|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m5\.(?:ru|en)-(?:traceability|tool-matrix|verification)\.csv$/.test(file ?? '') ||
+  /^m5\.(?:ru|en)-(?:plan|acceptance|releases|compatibility|incident|limits|checks)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-defense(?:-template\.pptx|\.pptx|\.pdf)$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
@@ -38,7 +39,8 @@ const registry = new Map([
     [['engineering-responsibility', 'product-lifecycle', 'development-models', 'choose-development-approach'],
      ['requirements-decomposition', 'estimates-priorities-risks', 'engineering-iteration', 'change-and-results'],
      ['srs-to-code', 'file-storage-transactions', 'replay-and-errors', 'first-working-increment'],
-     ['quality-code-review', 'testing-strategy', 'defects-diagnosis-regression', 'technical-debt-readiness']])],
+     ['quality-code-review', 'testing-strategy', 'defects-diagnosis-regression', 'technical-debt-readiness'],
+     ['release-preparation', 'deployment-and-update', 'operations-and-diagnosis', 'recovery-and-rollback']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

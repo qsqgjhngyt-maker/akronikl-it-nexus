@@ -1,0 +1,815 @@
+{
+  "title": "Releasing and maintaining Nexus Service Desk",
+  "subtitle": "Module 5 · Worked release dossier and editable workbook",
+  "pages": [
+    {
+      "title": "Release goal and scope",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Release a local Nexus Service Desk version and demonstrate its full lifecycle: installation, compatible update, diagnosis, rollback, and a corrective release."
+        },
+        {
+          "type": "figure",
+          "topic": "release-preparation",
+          "caption": "Package preparation, verification and the release decision form a single chain."
+        },
+        {
+          "type": "p",
+          "text": "The baseline is accepted M4 revision dccaa6e3 with 25 unique checks. R1–R4 remain in force. Q1/Q2 are open, CR-01/CR-02 are out of scope and ProviderPayload contains only requestNumber. Use synthetic inputs and a local lab folder for all operations."
+        },
+        {
+          "type": "p",
+          "text": "The dossier gives a worked plan and expected observations. A release decision requires results from the exact archive."
+        }
+      ]
+    },
+    {
+      "title": "Release plan",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The builder packages the agreed files. The reviewer uses the distributed file in a clean folder. The release owner compares the observations with the acceptance criteria."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Step",
+            "Owner",
+            "Output"
+          ],
+          "rows": [
+            [
+              "Preparation",
+              "Builder",
+              "Version, sources, resources, documentation, dependencies, licenses and checks."
+            ],
+            [
+              "Build ZIP",
+              "Builder",
+              "Embedded version, manifest, SHA-256 and tool and runtime record."
+            ],
+            [
+              "Repeat build",
+              "Reviewer",
+              "Two independently built archives, content comparison and SHA-256 comparison."
+            ],
+            [
+              "Verify package",
+              "Reviewer",
+              "Clean install, smoke test, update, rollback and isolated restoration."
+            ],
+            [
+              "Decision",
+              "Release owner",
+              "Approve local learning use or return the candidate for correction."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Record the tooling, Python version, source revision, archive ordering and metadata rules, two archive paths and both SHA-256 values. Matching inventories support content repeatability. Equal archive hashes after independent builds support byte-for-byte reproducibility in that environment."
+        }
+      ]
+    },
+    {
+      "title": "Release acceptance criteria",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Verify every criterion against the packages learners will receive. Fill in the results after execution."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Criterion",
+            "Minimum evidence",
+            "Result"
+          ],
+          "rows": [
+            [
+              "Contents and integrity",
+              "Version, agreed manifest, archive SHA-256 and rejection of an altered file.",
+              "[fill in]"
+            ],
+            [
+              "Startup",
+              "Clean folder, file-backed SQLite, registration and lookup in a separate process.",
+              "[fill in]"
+            ],
+            [
+              "Data",
+              "Two generations of records through install, update and rollback.",
+              "[fill in]"
+            ],
+            [
+              "Failure and fix",
+              "Single pending job reproduction and the same check against the corrective build.",
+              "[fill in]"
+            ],
+            [
+              "Recovery",
+              "Backup opens independently. Active records are preserved.",
+              "[fill in]"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "SHA-256 detects a discrepancy with a known value. Source authenticity depends on the provenance of that reference and a trusted channel or signature. When an archive and its hash come from the same unverified source, a match cannot establish the author."
+        }
+      ]
+    },
+    {
+      "title": "Release Notes 1.1.2",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Local corrective release of Nexus Service Desk for the maintenance exercise."
+        },
+        {
+          "type": "p",
+          "text": "User-visible change. The inspect command again reports attention=true for one pending job. It returns false for zero pending jobs and true for two or more. The requests and pending fields report counts from the synthetic lab database."
+        },
+        {
+          "type": "p",
+          "text": "Compatibility. Use the same lab SQLite database as with 1.1.0. Create a backup and look up both record generations before activation. Repeat the check afterwards. The recommended learning path uses 1.1.0 and 1.1.2. The 1.1.1-lab.1 archive is for incident reproduction. The seeded archive is packages/diagnostic/service-desk-1.1.1-lab.1.zip."
+        },
+        {
+          "type": "p",
+          "text": "Scope. The CLI and simulated notifications run locally. Record the date, archive hash and approval decision in the report for the exact build."
+        }
+      ]
+    },
+    {
+      "title": "CHANGELOG",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "This log records changes by version. The Release Notes give the recommendation and short instructions for the user."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Version",
+            "Change type",
+            "Entry"
+          ],
+          "rows": [
+            [
+              "1.1.2",
+              "Fix",
+              "Restores the attention boundary at pending = 1. The inspect format and database stay compatible with 1.1.0."
+            ],
+            [
+              "1.1.1-lab.1",
+              "Lab edition",
+              "Introduces a reproducible defect for exactly one PENDING job. Stored separately in the lab bundle."
+            ],
+            [
+              "1.1.0",
+              "Compatible addition",
+              "Adds inspect, returning JSON with requests, pending and attention."
+            ],
+            [
+              "1.0.0",
+              "Baseline",
+              "Accepted R1–R4 registration, lookup, replay and notification simulation rules."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Version numbers reflect the SemVer meaning within the agreed CLI: baseline, compatible addition and fix. The lab.1 suffix identifies a separate lab pre-release. Its suitability depends on package contents and checks."
+        }
+      ]
+    },
+    {
+      "title": "Installing 1.0.0",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Extract the lab bundle into a clean, separate folder. Run commands from the directory with release_lab.py. The lab folder holds the exercise state."
+        },
+        {
+          "type": "p",
+          "text": "1. Check the archive with python release_lab.py --lab lab verify packages/service-desk-1.0.0.zip. Compare the reported version and SHA-256 with the bundle reference."
+        },
+        {
+          "type": "p",
+          "text": "2. Install it with python release_lab.py --lab lab install packages/service-desk-1.0.0.zip. Run python release_lab.py --lab lab activate 1.0.0."
+        },
+        {
+          "type": "p",
+          "text": "3. Run python release_lab.py --lab lab status. For 1.0.0 confirm version and database: data.sqlite3. Initialise the database with python release_lab.py --lab lab run init."
+        },
+        {
+          "type": "p",
+          "text": "4. Send JSON {\"equipmentCode\":\"A-17\",\"description\":\"First request\"} to stdin of python release_lab.py --lab lab run register --employee staff-a --key release-first. Record the returned number."
+        },
+        {
+          "type": "p",
+          "text": "5. In a separate process run python release_lab.py --lab lab run find R-101. Check the original fields and exit code."
+        }
+      ]
+    },
+    {
+      "title": "Updating and checking compatibility",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Find the first-generation request before the update. Register a second-generation request afterwards, then read both records again."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Current → target",
+            "Decision",
+            "Check"
+          ],
+          "rows": [
+            [
+              "1.0.0 → 1.1.0",
+              "Compatible update",
+              "Old data remains visible, new data persists and inspect is available."
+            ],
+            [
+              "1.1.0 → 1.1.1-lab.1",
+              "Lab diagnosis",
+              "At pending = 1, attention incorrectly reports false while the request remains available."
+            ],
+            [
+              "1.1.1-lab.1 → 1.1.0",
+              "Program rollback",
+              "Both records and their original fields remain readable in the earlier compatible version."
+            ],
+            [
+              "1.1.0 → 1.1.2",
+              "Compatible fix",
+              "At pending = 1, attention reports true. Standard lookup still works."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "deployment-and-update",
+          "caption": "Prepare the artifact, switch versions and verify data in separate steps."
+        },
+        {
+          "type": "p",
+          "text": "Run verify, install and activate for the chosen archive. Register a second request with the new release-second key, then check both with run find. Use a separate one-request lab for diagnosis."
+        }
+      ]
+    },
+    {
+      "title": "Operations guide",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Use inspect and a stored request lookup to observe the synthetic system state."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Check",
+            "Observation"
+          ],
+          "rows": [
+            [
+              "Version",
+              "python release_lab.py --lab lab status reports version and database. Compare with the activation event."
+            ],
+            [
+              "Database state",
+              "Look up both stored requests in separate processes. Compare their numbers and original fields."
+            ],
+            [
+              "Pending jobs",
+              "python release_lab.py --lab lab run inspect returns requests and pending. attention should be true when pending ≥ 1."
+            ],
+            [
+              "Event log",
+              "lab/events.jsonl holds UTC time, operation, version and result. Run events include command and exitCode. It omits original request fields."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The log helps establish the sequence of operations. An attention discrepancy is a reason to measure the state independently. Record the time, version and a minimal log excerpt without request fields."
+        }
+      ]
+    },
+    {
+      "title": "Runbook for an inspect discrepancy",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Investigate when pending shows a waiting job and attention is false."
+        },
+        {
+          "type": "figure",
+          "topic": "operations-and-diagnosis",
+          "caption": "Diagnosis combines the version, event log and a reproducible boundary case."
+        },
+        {
+          "type": "p",
+          "text": "1. Capture the version, time and inspect output. Assess the impact: an operator might overlook a pending job. Independently check the requests and counters."
+        },
+        {
+          "type": "p",
+          "text": "2. In an isolated lab environment, reproduce the defect with one pending job. Check the adjacent boundary cases of 0 and 2. Correlate the run with lab/events.jsonl."
+        },
+        {
+          "type": "p",
+          "text": "3. Select a verified compatible version. After activation, repeat inspect and look up both records. Record the observations and closure decision."
+        }
+      ]
+    },
+    {
+      "title": "Incident report INC-M5-01",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Worked incident example. Fill in actual times and observations from the run."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Field",
+            "Record"
+          ],
+          "rows": [
+            [
+              "Condition",
+              "1.1.1-lab.1 with exactly one PENDING job."
+            ],
+            [
+              "Symptom",
+              "Expected attention=true. The defect gives false with exitCode 0. The exit code shows the command ran successfully."
+            ],
+            [
+              "Impact",
+              "The operator might overlook a waiting job. Verify data independently with lookups and counters."
+            ],
+            [
+              "Containment",
+              "Return to active version 1.1.0 and repeat the check. Confirm the two record generations."
+            ],
+            [
+              "Artifacts",
+              "[time, version, exit code, both JSON responses, events and record comparison]"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Close the incident when the corrected version agrees with the independently observed state and both record generations have been confirmed."
+        }
+      ]
+    },
+    {
+      "title": "Rollback plan",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Switch the executable version while retaining access to the current compatible SQLite database. Assess schema compatibility and the need for data recovery separately."
+        },
+        {
+          "type": "figure",
+          "topic": "recovery-and-rollback",
+          "caption": "Choose a version rollback or separate recovery based on the failure and data compatibility."
+        },
+        {
+          "type": "p",
+          "text": "1. Before switching, find A from 1.0.0 and B from 1.1.0. Record numbers, original fields and total count. Make a separate verifiable copy if needed."
+        },
+        {
+          "type": "p",
+          "text": "2. Run python release_lab.py --lab lab activate 1.1.0 and check status. In a separate synthetic database, PRAGMA user_version=1 instead of 0 should cause incompatible_schema and exit code 2 on activation. Verify the active pointer and database."
+        },
+        {
+          "type": "p",
+          "text": "3. Find A and B again in separate processes. A new registration continues the numbering. Exact replay gives the original number, with no duplicate. Record the before and after evidence."
+        }
+      ]
+    },
+    {
+      "title": "Backup and recovery",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Run this separate data protection scenario. Continue working with newer records in the active database."
+        },
+        {
+          "type": "p",
+          "text": "1. After recording A, run python release_lab.py --lab lab backup snapshot-a. Check the separate copy at lab/backups/snapshot-a.sqlite3."
+        },
+        {
+          "type": "p",
+          "text": "2. Add B to the active database. Run python release_lab.py --lab lab restore snapshot-a. The recovered file is lab/restored/snapshot-a.sqlite3."
+        },
+        {
+          "type": "p",
+          "text": "3. Open the restored file read-only. It should contain A. Separate run find calls against the active lab/data.sqlite3 should find both records."
+        },
+        {
+          "type": "p",
+          "text": "python -c \"import sqlite3; c=sqlite3.connect('file:lab/restored/snapshot-a.sqlite3?mode=ro',uri=True); print(c.execute('SELECT request_id, asset_code, description FROM request ORDER BY request_id').fetchall())\""
+        },
+        {
+          "type": "p",
+          "text": "Record both database paths, the state at backup time and actual results from independent reads."
+        }
+      ]
+    },
+    {
+      "title": "Postmortem and follow-up",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The working hypothesis is a predicate error at pending = 1. Record the root cause after reviewing the code and repeating the run."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Section",
+            "Record"
+          ],
+          "rows": [
+            [
+              "Timeline",
+              "[times of detection, reproduction, rollback and fix verification]"
+            ],
+            [
+              "Cause",
+              "[condition in defective version and independent observation]"
+            ],
+            [
+              "Prevention",
+              "Add regression checks for 0, 1 and 2. Keep the defective archive separate in distribution."
+            ],
+            [
+              "Follow-up",
+              "[test owner, due date and closure criterion]"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Track remaining actions separately. When expanding operations, define log retention and name an owner for repeating the restoration check."
+        }
+      ]
+    },
+    {
+      "title": "Known limits register",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The M5 decision applies to the local lab CLI and the stated checks."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Area",
+            "Limit",
+            "Verification if scope expands"
+          ],
+          "rows": [
+            [
+              "R1–R4",
+              "Agreed contracts apply. Q1/Q2 stay open and CR-01/CR-02 remain out of scope.",
+              "Review agreed requirements and the separate change decisions."
+            ],
+            [
+              "Delivery and access",
+              "Simulated notification events and synthetic roles.",
+              "Separate real delivery and server authorisation scenarios."
+            ],
+            [
+              "Runtime",
+              "Isolated CLI and file-backed SQLite.",
+              "Separate environment for HTTP, load testing and other databases."
+            ],
+            [
+              "Authenticity",
+              "SHA-256 checks against a trusted reference value.",
+              "Document the trusted channel and verify the signature if releases are signed."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Learning impact requires separate evidence from participants working independently. Keep the accepted M4 archive intact. M5 packages are for local lab use."
+        }
+      ]
+    },
+    {
+      "title": "Release verification record",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Record SHA-256, runtime version, exact command, exit code and evidence path. The table lists criteria to verify during execution."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Check",
+            "Expected observation"
+          ],
+          "rows": [
+            [
+              "M5-01",
+              "Build and verify",
+              "Version matches. Two independently built archives can be compared by SHA-256. An altered file is detected."
+            ],
+            [
+              "M5-02",
+              "Clean installation and update",
+              "Both record generations are available. The new inspect command reads the same SQLite database."
+            ],
+            [
+              "M5-03",
+              "Incident and fix",
+              "With one pending job, the lab defect yields false and 1.1.2 yields true."
+            ],
+            [
+              "M5-04",
+              "Rejection and rollback",
+              "The incompatible configuration is rejected. A compatible rollback preserves A and B without duplicates."
+            ],
+            [
+              "M5-05",
+              "Backup and regression",
+              "Restored file opens independently. Accepted M1–M4 checks still pass."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Count unique methods separately from repeated runs across archives. Record RU/EN results, verified package versions and the final release decision on separate lines."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Release workbook. Module 5",
+    "subtitle": "An editable template for your release dossier",
+    "pages": [
+      {
+        "title": "Release plan and approval",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Candidate and baseline",
+                "[source revision, version and contents]"
+              ],
+              [
+                "Roles and sequence",
+                "[builder, reviewer, owner and sequence]"
+              ],
+              [
+                "SHA-256 provenance",
+                "[trusted reference and compared archive]"
+              ],
+              [
+                "Criteria and decision",
+                "[evidence per criterion, approval or reason to stop]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record content repeatability, byte-for-byte comparison and source authenticity verification separately."
+          }
+        ]
+      },
+      {
+        "title": "Release Notes and CHANGELOG",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Release Notes",
+                "[what the user will see, compatibility and user action]"
+              ],
+              [
+                "CHANGELOG",
+                "[version, change type and entry]"
+              ],
+              [
+                "Separate distribution",
+                "[recommended archives and separately stored lab defect]"
+              ],
+              [
+                "Known limits",
+                "[hardware or software environment and open questions]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the version and change class in relation to the user-facing contract."
+          }
+        ]
+      },
+      {
+        "title": "Installation and update",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Step",
+              "Command and expected check"
+            ],
+            "rows": [
+              [
+                "Prepare",
+                "[clean folder, runtime, archive and hash]"
+              ],
+              [
+                "Install",
+                "[verify, install, activate and fresh database]"
+              ],
+              [
+                "Smoke",
+                "[registration and first lookup in a separate process]"
+              ],
+              [
+                "Update",
+                "[version change, compatibility, first lookup and second registration]"
+              ],
+              [
+                "Evidence",
+                "[version, exit codes, state and report path]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Link each record generation to the version that created it."
+          }
+        ]
+      },
+      {
+        "title": "Operations and Runbook",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Action",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Signal",
+                "[incorrect outcome and how to detect it]"
+              ],
+              [
+                "Observation",
+                "[version, counter comparison and safe log excerpt]"
+              ],
+              [
+                "Impact",
+                "[affected operations and users, independently verified data state]"
+              ],
+              [
+                "Action",
+                "[verified version or recovery, followed by a smoke test]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the expected result and stopping condition before making any change."
+          }
+        ]
+      },
+      {
+        "title": "Rollback, backup and restoration",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Step",
+              "Evidence"
+            ],
+            "rows": [
+              [
+                "Before rollback",
+                "[active version, both record generations and original values]"
+              ],
+              [
+                "Switch",
+                "[selected compatible version, command and result]"
+              ],
+              [
+                "After rollback",
+                "[both numbers, original fields, replay and lack of duplicates]"
+              ],
+              [
+                "Backup and restore",
+                "[backup point, separate path and snapshot-boundary check]"
+              ],
+              [
+                "Incompatibility",
+                "[rejection control and preserved state]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Show the result of rolling back the program and the result of reading the restored file separately."
+          }
+        ]
+      },
+      {
+        "title": "Incident and Postmortem",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Description",
+                "[ID, condition, expectation and observation]"
+              ],
+              [
+                "Timeline and impact",
+                "[event timestamps and confirmed state]"
+              ],
+              [
+                "Cause and response",
+                "[evidence, containment and fix]"
+              ],
+              [
+                "Verification",
+                "[repeat original and adjacent cases, confirm data retention]"
+              ],
+              [
+                "Prevention",
+                "[owner, action, deadline and criterion]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the working hypothesis separately from verified observations."
+          }
+        ]
+      },
+      {
+        "title": "Verification record, limits and transfer",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your record"
+            ],
+            "rows": [
+              [
+                "Build",
+                "[revision, environment, both SHA-256 values and repeatable commands]"
+              ],
+              [
+                "Run",
+                "[ID, command, exit code, artifact and actual result]"
+              ],
+              [
+                "Decision",
+                "[unique cases, repeated executions and decision]"
+              ],
+              [
+                "Scope",
+                "[verified behavior and open limits]"
+              ],
+              [
+                "New domain",
+                "[contract, two versions, two generations of records and independent control]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Leave unobserved results open. Explain how another participant can repeat the transfer without the original example data."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "id": "m5-brief",
+  "locale": "ru",
+  "title": "Кейс мастерской. Выпуск и сопровождение Nexus Service Desk",
+  "sourceSha256": "fe53cb0bff323561b85436f58f98fe9207b52a10f064c8de4333a4e6322ea607",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Мастерская будет поддерживать локальный журнал учебных заявок. Выпустите базовую версию, сохраните старые данные при обновлении и проверьте откат программы. Затем в отдельной лаборатории расследуйте ошибку сводки и допустите проверенный исправляющий выпуск."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Подготовьте среду"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Распакуйте скачанную заготовку из «Документы и шаблоны» в новый каталог. Откройте терминал в "
+        },
+        {
+          "kind": "code",
+          "text": "examples/nexus-service-desk/"
+        },
+        {
+          "text": ", где находятся "
+        },
+        {
+          "kind": "code",
+          "text": "release_lab.py"
+        },
+        {
+          "text": " и "
+        },
+        {
+          "kind": "code",
+          "text": "packages"
+        },
+        {
+          "text": ". Требуются Python 3.12 или новее со стандартной библиотекой и SQLite 3.37 или новее для таблиц "
+        },
+        {
+          "kind": "code",
+          "text": "STRICT"
+        },
+        {
+          "text": ". Команды ниже используют отдельные каталоги "
+        },
+        {
+          "kind": "code",
+          "text": "lab"
+        },
+        {
+          "text": " и "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab"
+        },
+        {
+          "text": " и синтетические значения. Для повторения выберите новые каталоги и сохраните прошлый отчёт."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Версия"
+          }
+        ],
+        [
+          {
+            "text": "Где взять"
+          }
+        ],
+        [
+          {
+            "text": "Назначение"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "1.0.0"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.0.0.zip"
+            }
+          ],
+          [
+            {
+              "text": "Базовый рабочий выпуск с CLI и файловой SQLite"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.0"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.1.0.zip"
+            }
+          ],
+          [
+            {
+              "text": "Совместимое обновление с командой "
+            },
+            {
+              "kind": "code",
+              "text": "inspect"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.1-lab.1"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/diagnostic/service-desk-1.1.1-lab.1.zip"
+            }
+          ],
+          [
+            {
+              "text": "Намеренно дефектная учебная редакция для отдельного инцидента"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "1.1.2"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "packages/service-desk-1.1.2.zip"
+            }
+          ],
+          [
+            {
+              "text": "Исправляющий выпуск"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Сверьте внешнюю сумму одного ZIP с "
+        },
+        {
+          "kind": "code",
+          "text": "packages/SHA256SUMS.txt"
+        },
+        {
+          "text": ". Первый запуск печатает SHA-256 файла. Команда "
+        },
+        {
+          "kind": "code",
+          "text": "verify"
+        },
+        {
+          "text": " проверяет содержимое архива по внутреннему манифесту. Сохранённый заранее эталон суммы подтверждает целостность относительно него. Подтверждение источника требует отдельного доверенного канала или проверки подписи. В выполненном локальном эксперименте не нужно подписывать пакет или публиковать его."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -c \"import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('packages/service-desk-1.0.0.zip').read_bytes()).hexdigest())\"\npython release_lab.py --lab lab verify packages/service-desk-1.0.0.zip",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Соберите свой комплект из приложенных неизменных исходников в новой папке "
+        },
+        {
+          "kind": "code",
+          "text": "rebuilt"
+        },
+        {
+          "text": ". Сравните суммы вновь собранных ZIP с эталонными. Просмотрите "
+        },
+        {
+          "kind": "code",
+          "text": "SHA256.json"
+        },
+        {
+          "text": " внутри выбранного ZIP и отметьте, какие файлы он описывает. В отчёте объясните разницу между внешней суммой ZIP и внутренними суммами его содержимого."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python build_releases.py --source source --out rebuilt",
+      "language": "sh"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Прогон A. Установка, совместимое обновление и возврат"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "В командах "
+        },
+        {
+          "kind": "code",
+          "text": "echo"
+        },
+        {
+          "text": " используется только ASCII. Это работает и в Bash, и в PowerShell. После каждого шага читайте JSON и код завершения. Если стартовая база уже существует, откройте другой каталог "
+        },
+        {
+          "kind": "code",
+          "text": "--lab"
+        },
+        {
+          "text": ". В свежей базе первая заявка получает "
+        },
+        {
+          "kind": "code",
+          "text": "R-101"
+        },
+        {
+          "text": ". Следующие команды используют именно этот исходный случай."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab install packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"First training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-first\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab backup before-update",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Снимок создан при одной записи. Установите и активируйте "
+        },
+        {
+          "kind": "code",
+          "text": "1.1.0"
+        },
+        {
+          "text": ", прочитайте прежние поля, затем добавьте вторую заявку с другим ключом."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab verify packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab activate 1.1.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run find R-101\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Second training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-second\npython release_lab.py --lab lab run find R-102\npython release_lab.py --lab lab run inspect",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Теперь верните "
+        },
+        {
+          "kind": "code",
+          "text": "1.0.0"
+        },
+        {
+          "text": ". Выполните независимые поиски и повторите запись со вторым исходным вводом. Ответ должен быть "
+        },
+        {
+          "kind": "code",
+          "text": "replay"
+        },
+        {
+          "text": " с номером "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": ". Сверьте вложенный "
+        },
+        {
+          "kind": "code",
+          "text": "payload"
+        },
+        {
+          "text": " и убедитесь, что там ровно "
+        },
+        {
+          "kind": "code",
+          "text": "requestNumber"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab run find R-102\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Second training issue\"}' | python release_lab.py --lab lab run register --employee staff-a --key release-second\npython release_lab.py --lab lab run payload R-102\npython release_lab.py --lab lab restore before-update",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Откройте обе базы в режиме чтения. В отдельном снимке ожидается одна строка, в активном файле две. Совпадение полей первой записи показывает, что вы читаете нужный снимок. Наличие второй в активной базе после "
+        },
+        {
+          "kind": "code",
+          "text": "restore"
+        },
+        {
+          "text": " доказывает, что восстановление оставило её на месте."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -c \"\nfrom contextlib import closing\nfrom pathlib import Path\nimport sqlite3\n\nquery = 'SELECT request_id, asset_code, description FROM request ORDER BY request_id'\nfor name in ('lab/data.sqlite3', 'lab/restored/before-update.sqlite3'):\n    url = Path(name).resolve().as_uri() + '?mode=ro'\n    with closing(sqlite3.connect(url, uri=True)) as database:\n        print(name, database.execute(query).fetchall())\n\"\npython release_lab.py --lab lab run find R-102",
+      "language": "sh"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Прогон B. Ошибка при одной задаче"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Используйте отдельный "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab"
+        },
+        {
+          "text": ". После одной регистрации все три редакции должны видеть одну запись и одну "
+        },
+        {
+          "kind": "code",
+          "text": "PENDING"
+        },
+        {
+          "text": ". Рабочие редакции показывают "
+        },
+        {
+          "kind": "code",
+          "text": "attention: true"
+        },
+        {
+          "text": ". Дефектная при том же состоянии показывает "
+        },
+        {
+          "kind": "code",
+          "text": "false"
+        },
+        {
+          "text": ", хотя код завершения 0. Дополнительная регистрация до воспроизведения скроет нужный случай."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab incident-lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab incident-lab activate 1.1.0\npython release_lab.py --lab incident-lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"A pending training task\"}' | python release_lab.py --lab incident-lab run register --employee staff-a --key incident-first\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab verify packages/diagnostic/service-desk-1.1.1-lab.1.zip\npython release_lab.py --lab incident-lab install packages/diagnostic/service-desk-1.1.1-lab.1.zip\npython release_lab.py --lab incident-lab activate 1.1.1-lab.1\npython release_lab.py --lab incident-lab status\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab run find R-101\npython release_lab.py --lab incident-lab activate 1.1.0\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab verify packages/service-desk-1.1.2.zip\npython release_lab.py --lab incident-lab install packages/service-desk-1.1.2.zip\npython release_lab.py --lab incident-lab activate 1.1.2\npython release_lab.py --lab incident-lab status\npython release_lab.py --lab incident-lab run inspect\npython release_lab.py --lab incident-lab run find R-101",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "В "
+        },
+        {
+          "kind": "code",
+          "text": "incident-lab/events.jsonl"
+        },
+        {
+          "text": " найдите "
+        },
+        {
+          "kind": "code",
+          "text": "activate"
+        },
+        {
+          "text": " для трёх версий и "
+        },
+        {
+          "kind": "code",
+          "text": "run"
+        },
+        {
+          "text": " с "
+        },
+        {
+          "kind": "code",
+          "text": "command: inspect"
+        },
+        {
+          "text": ". Сохраните поля "
+        },
+        {
+          "kind": "code",
+          "text": "time"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "kind": "code",
+          "text": "version"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "kind": "code",
+          "text": "result"
+        },
+        {
+          "text": " и "
+        },
+        {
+          "kind": "code",
+          "text": "exitCode"
+        },
+        {
+          "text": " нужных событий. Отдельно запишите результат сводки. Нулевой код дефектного запуска не отличает его от правильного, здесь решает сравнение поля "
+        },
+        {
+          "kind": "code",
+          "text": "attention"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Допуск, который может перепроверить коллега"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Сохраните фактические логи обеих лабораторий. В отдельном свежем каталоге проверьте "
+        },
+        {
+          "kind": "code",
+          "text": "inspect"
+        },
+        {
+          "text": " при нуле задач. После двух регистраций проверьте две. Запустите тесты комплекта из той же папки. Среди проверок есть изменённый файл пакета, неподдерживаемая конфигурация и регрессия 25 принятых методов на исправленном выпуске. Для отказов запишите, на каком этапе процедура остановилась и какие файлы после этого остались доступны."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python -m unittest discover -s checks -v",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Составьте своё заключение по "
+        },
+        {
+          "kind": "link",
+          "text": "шаблону",
+          "asset": "m5-template"
+        },
+        {
+          "text": ". Только после опыта сравните решение с примером для сверки в панели документов Академии."
+        }
+      ]
+    }
+  ]
+}
