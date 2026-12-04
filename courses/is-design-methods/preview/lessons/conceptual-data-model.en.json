@@ -1,0 +1,723 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-design-methods",
+  "lessonId": "is-design-methods.conceptual-data-model",
+  "locale": "en",
+  "title": "Build a conceptual data model",
+  "sourceSha256": "97980a39d6f58019255f153d2eb7f4519e1959f37e07f50000e33776e4f3db01",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Identify objects, events and relationships in a workshop interview and scenarios. Describe how many objects each relationship permits and which links are mandatory. Find an example that breaks a plausible but incorrect model. Start with the "
+          },
+          {
+            "kind": "link",
+            "text": "module 4 inputs",
+            "asset": "m4-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "agreed requirements",
+            "asset": "m3-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Start with an observation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An employee fills in the form again with the same key. The coordinator uses the issued number to open the request while the notification provider is unavailable. The dispatcher later receives evidence of acceptance. A single “Request and dispatch” box makes it hard to explain why the card stays available during an outage and why late acknowledgement belongs to the original request."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A conceptual model shows "
+          },
+          {
+            "kind": "strong",
+            "text": "which objects and events the system needs to remember and how they are related"
+          },
+          {
+            "text": ". Use it to discuss the work with the customer and check business rules. It can express a stable number or a mandatory link to the employee. Decisions about SQL types, storage and indexes come later."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Collect important terms from the request and test the candidates. Give two examples of an object, name its properties and identify what tells one instance from another. For an event, ask who acted, which object it concerns and what became known. For any changed term, ask whether the object itself changed."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Observation"
+            }
+          ],
+          [
+            {
+              "text": "Candidate"
+            }
+          ],
+          [
+            {
+              "text": "Decision and reason"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " fills in the form and "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " later submits it."
+              }
+            ],
+            [
+              {
+                "text": "Employee account"
+              }
+            ],
+            [
+              {
+                "text": "Different employees get independent outcomes even if they use equal keys. Link the request to a stable employee account."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The request identifies machine "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": ". Separate reports can mention it."
+              }
+            ],
+            [
+              {
+                "text": "Equipment"
+              }
+            ],
+            [
+              {
+                "text": "One item exists independently of the requests about it. Its code identifies the instance."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The coordinator finds "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " after refreshing."
+              }
+            ],
+            [
+              {
+                "text": "Request"
+              }
+            ],
+            [
+              {
+                "text": "The number links registration and lookup. The description belongs to the request because reports about one machine may describe different symptoms."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The request is visible while provider acknowledgement is pending."
+              }
+            ],
+            [
+              {
+                "text": "Dispatch job"
+              }
+            ],
+            [
+              {
+                "text": "Dispatch has its own state and acknowledgement. Both can change independently of whether the request is retrievable."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "One check establishes rejection. In another case the reply was lost."
+              }
+            ],
+            [
+              {
+                "text": "Dispatch observation"
+              }
+            ],
+            [
+              {
+                "text": "Record each fact with its evidence for one dispatch job. A later acknowledgement leaves the earlier observation available."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The Refresh button starts a lookup and remains a step in a user scenario. An operation key associates the incoming request with one account's prior request. “Unusual noise” is a request property. The provider remains an external participant in the process and at the data boundary. This teaching projection needs no separate provider directory."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check both directions of each relationship"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Cardinality"
+          },
+          {
+            "text": " limits the number of related instances. Read a relationship in both directions, giving a minimum and a maximum. “An employee has many requests” leaves it unclear whether an employee can have zero requests or a request can lack an employee. Zero, one and many lead to different rules."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "conceptual-data-model.en",
+        "source": "flowchart TB\n    accTitle: Conceptual model of the workshop\n    accDescr: A request has one employee account and one equipment item. It has at most one dispatch job. A job can have several observations.\n    A[\"Employee account\"] ---|\"1 to 0..N\"| R[\"Request\"]\n    E[\"Equipment\"] ---|\"1 to 0..N\"| R\n    R ---|\"1 to 0..1\"| J[\"Dispatch job\"]\n    J ---|\"1 to 0..N\"| O[\"Dispatch observation\"]",
+        "title": "Conceptual model of the workshop",
+        "description": "A request has one employee account and one equipment item. It has at most one dispatch job. A job can have several observations."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Check the model using short sentences."
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "Each request has one employee account. An account can start with zero requests and accumulate several over time."
+            }
+          ],
+          [
+            {
+              "text": "Each request references one existing equipment item. That item can have zero requests before anyone reports a fault."
+            }
+          ],
+          [
+            {
+              "text": "Each dispatch job belongs to one request. The teaching structure permits a request without a job and prevents two jobs for the same request. Normal registration creates the request and a job in one operation. Exactly one related job is expected after that operation succeeds. Distinguish a structural limit from a scenario obligation."
+            }
+          ],
+          [
+            {
+              "text": "Each observation belongs to one dispatch job. A new job can have zero observations. Rejection, a lost reply and later acknowledgement can yield separate records when each has evidence."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "State each rule in the forward and reverse directions. Request "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " cannot refer to both "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": " in the agreed version. Several requests can refer to "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ". That pair of examples exposes an incorrect mandatory one-to-one relationship."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Test a counterexample before choosing tables"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Proposed design"
+            }
+          ],
+          [
+            {
+              "text": "Input"
+            }
+          ],
+          [
+            {
+              "text": "What breaks"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Make the operation key unique across all employees."
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " each use "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": "."
+              }
+            ],
+            [
+              {
+                "text": "The second employee cannot create an independent request. This contradicts R2 and S2b."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Use dispatch state as the indicator of request availability."
+              }
+            ],
+            [
+              {
+                "text": "The request is saved and the provider rejects it before acceptance."
+              }
+            ],
+            [
+              {
+                "text": "An external failure blocks request lookup. This contradicts R1, R3 and S4."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Overwrite the job's only piece of evidence."
+              }
+            ],
+            [
+              {
+                "text": "The first reply is lost and the outcome of that dispatch is later established."
+              }
+            ],
+            [
+              {
+                "text": "The observation that prompted reconciliation is no longer available."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Send the entire card across the external boundary."
+              }
+            ],
+            [
+              {
+                "text": "The card has an equipment code and description."
+              }
+            ],
+            [
+              {
+                "text": "The message includes fields outside R4. Compare flow F7 and S5."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep a source for each decision. U1 and R2 connect the employee and key. U2 and R1 explain why the number must remain stable. U3 and R3 separate registration from dispatch and justify keeping observations. U4 and R4 define the data crossing the external boundary. Fields held inside the workshop do not automatically cross it. Q1 on response time and Q2 on waiting and retry policy remain open. Proposal CR-01 about the message was returned for clarification."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Model a proposed many-to-many relationship"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For an exercise, a workshop manager proposes assigning several tools to a training order. Each tool can be used for different orders at different times. A particular use of a tool in a particular order has its own issue and return dates. This separate draft leaves the workshop's agreed “one item per request” rule in place."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "conceptual-data-model.en.2",
+        "source": "flowchart LR\n    accTitle: Many-to-many relationship in a draft exercise\n    accDescr: An order and a tool can both have many issue records. The dates belong to a specific issue.\n    Z[\"Training order\"] ---|\"1 to 0..N\"| I[\"Tool issue\"]\n    I ---|\"0..N to 1\"| T[\"Tool\"]",
+        "title": "Many-to-many relationship in a draft exercise",
+        "description": "An order and a tool can both have many issue records. The dates belong to a specific issue."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The "
+          },
+          {
+            "kind": "strong",
+            "text": "associative entity"
+          },
+          {
+            "text": " Tool issue represents the many-to-many relationship. The return date belongs to the issue because different orders can return the same tool on different days. The order–tool pair cannot identify an issue if the same order can borrow and return the same tool twice. Clarify this rule before choosing a key."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The same employee repeats a request under "
+            },
+            {
+              "kind": "code",
+              "text": "K-7"
+            },
+            {
+              "text": " with identical fields. What object or event does the system show, and why is there no second request?"
+            }
+          ],
+          [
+            {
+              "text": "A colleague has drawn “Equipment 1:1 Request”. Give two valid workshop examples this relationship would reject."
+            }
+          ],
+          [
+            {
+              "text": "The coordinator says the request is available. The dispatcher says the provider has yet to acknowledge it. Which objects and counts describe these statements?"
+            }
+          ],
+          [
+            {
+              "text": "The draft about tools stores the return date on the tool record. Give a counterexample involving two orders."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start by naming the fact the system must remember. For a relationship, ask how many on the right can refer to one on the left, then reverse the question. Try zero, one and two instances."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for working through the cases"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Take an item before its first report, an item with two requests and a dispatch job at different points in time. In the tool draft, identify which pair of objects the date describes."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after attempting the questions"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "R2 returns "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " on an exact replay. One request remains, and submitting again can be a scenario step. Equipment can have zero or two requests. A saved request has one job after a completed registration. That job can stay "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " without acceptance evidence. If different orders return the tool on Monday and Thursday, one date on the tool cannot preserve both contexts. Put it in the issue record."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read the "
+          },
+          {
+            "kind": "link",
+            "text": "M4 inputs",
+            "asset": "m4-brief"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "process scenarios",
+            "asset": "m2-brief"
+          },
+          {
+            "text": ". A colleague's draft has one card with the request number, employee, equipment code, description, acknowledgement and latest evidence. The equipment relationship is marked 1:1."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to produce"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Assign properties to the objects they describe. Define each entity and give one example of an instance. Draw relationships and label the cardinalities in both directions. Describe what gets created when registration succeeds and what can appear later. Trace two decisions to R1–R4 and give counterexamples for two designs you reject."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify it"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Walk a partner through S1, S2a, S2b and S4. The model should help them explain the absence of a second request after exact replay, an independent result for another employee and continued lookup during a provider outage. Then ask them which relationship rules out a second dispatch job for the same request, and where several separate observations could be recorded."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use cards in five colours. Put a request and its dispatch job side by side. When a new event occurs, change information only on the card it concerns."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Act out a second submission by the original employee and then one by a different employee. Add a late acknowledgement to the model. Look for a relationship that would force you to erase an earlier fact."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The stable number stays on the request. Each request links to one employee and one equipment item. The job's state changes separately, and distinct observations can refer to one job. Two employees can use equal keys. S4 checks request availability during a provider failure and S5 checks the outgoing fields. The model introduces no agreed new provider fields or deadlines for Q1 and Q2."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Apply the method to library reservations. Allow for a copy with no bookings, several bookings for the same copy on different dates and evidence of one notification to a reader. For one rejected constraint, give an input that exposes the mistake. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson",
+            "lesson": "is-design-methods.logical-data-model"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -33,6 +33,7 @@ const artifactSets = courseId === ENGINEERING_PREVIEW_COURSE ? [
   starterArtifacts,
   ['workshop-process-case', 'process-lab-template', 'process-lab-example'],
   ['workshop-specification-case', 'specification-lab-template', 'specification-lab-example'],
+  ['workshop-data-model-case', 'model-lab-template', 'model-lab-example'],
 ];
 const artifacts = artifactSets.flatMap(([brief, template, example], index) => {
   const prefix = index === 0 ? '' : 'm' + (index + 1) + '-';

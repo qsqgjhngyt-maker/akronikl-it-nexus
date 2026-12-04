@@ -321,7 +321,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       if (trigger.hasAttribute('data-engineering-diagram')) {
         const diagram = diagrams.get(trigger.dataset.engineeringDiagram);
         if (!diagram) return;
-        const overviewFirst = module.id === 'is-design-methods.m3';
+        const overviewFirst = ['is-design-methods.m3', 'is-design-methods.m4'].includes(module.id);
         const opened = showDialog(diagram.title, (diagram.description ? '<p>' + esc(diagram.description) + '</p>' : '') +
           '<div class="engineering-diagram-tools"><label for="engineering-diagram-scale">' + t('Масштаб','Zoom') + '</label>' +
           '<select id="engineering-diagram-scale"><option value="fit"' + (overviewFirst ? ' selected' : '') + '>' + t('Целиком','Fit') + '</option>' +

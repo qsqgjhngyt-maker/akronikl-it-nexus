@@ -34,8 +34,27 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   };
 }
 
+function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles) {
+  return '<div class="engineering-lesson-actions engineering-document-actions">' + matrices.map(([kind, title]) => {
+    const file = edition + '.' + locale + '-' + kind + '.csv';
+    if (indexedFiles && !indexedFiles.has(file)) return '';
+    return '<a class="btn" data-engineering-document="' + kind + '.csv" data-engineering-document-action="download" href="' +
+      esc(new URL('documents/' + file, base).href) + '" download>' + title + ' (CSV)</a>';
+  }).join('') + '</div>';
+}
+
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === 'is-design-methods.m4') {
+    const matrices = [
+      ['data-dictionary', t('Словарь данных', 'Data dictionary')],
+      ['constraints', t('Каталог ограничений', 'Constraint catalog')],
+      ['crud', t('Матрица CRUD', 'CRUD matrix')],
+      ['traceability', t('Матрица трассировки', 'Traceability matrix')],
+    ];
+    return engineeringDocumentPack({...links, example:links.example +
+      engineeringMatrixLinks('m4', matrices, locale, base, indexedFiles)}, t);
+  }
   if (moduleId !== 'is-design-methods.m3') return engineeringDocumentPack(links, t);
   const sections = [
     ['technical-assignment', 'm3-tz', t('Техническое задание', 'Technical assignment')],
@@ -49,15 +68,10 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
     ['register', t('Реестр требований', 'Requirements register')],
     ['traceability', t('Матрица трассировки', 'Traceability matrix')],
     ['acceptance', t('Матрица приёмки', 'Acceptance matrix')],
-  ].map(([kind, title]) => {
-    const file = 'm3.' + locale + '-' + kind + '.csv';
-    if (indexedFiles && !indexedFiles.has(file)) return '';
-    return '<a class="btn" data-engineering-document="' + kind + '.csv" data-engineering-document-action="download" href="' +
-      esc(new URL('documents/' + file, base).href) + '" download>' + title + ' (CSV)</a>';
-  }).join('');
+  ];
   return packs + '<section><h4>' + t('Реестры, матрицы и согласование', 'Registers, matrices and approval') + '</h4>' +
     engineeringDocumentPack({...links, example:links.example +
-      '<div class="engineering-lesson-actions engineering-document-actions">' + matrices + '</div>'}, t) + '</section>';
+      engineeringMatrixLinks('m3', matrices, locale, base, indexedFiles)}, t) + '</section>';
 }
 
 export function engineeringDocumentPack(links, t) {

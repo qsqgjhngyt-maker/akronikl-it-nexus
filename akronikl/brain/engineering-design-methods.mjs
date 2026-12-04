@@ -77,4 +77,32 @@ export default {
     },
     lines: {explain:[9], diagnose:[36], hint:91, hintStage:'practice', transfer:[109]},
   },
+  'conceptual-data-model': {
+    sha256: {
+      ru: 'c7e11f9d1a29e8ec5b16bb803fd542ac6f324ddff6a30d925b7d45c120fcc1ff',
+      en: '97980a39d6f58019255f153d2eb7f4519e1959f37e07f50000e33776e4f3db01',
+    },
+    lines: {explain:[9], diagnose:[44], hint:116, hintStage:'practice', transfer:[134]},
+  },
+  'logical-data-model': {
+    sha256: {
+      ru: '09a6804f12bfa88372ca505d569335d3662e3f1589ffb395c222be3b68fb1524',
+      en: 'ec56e219b893071a39e04ade0719595a48f7d3859cfd2f0f945fb110fd898eea',
+    },
+    lines: {explain:[9], diagnose:[96], hint:167, hintStage:'practice', transfer:[185]},
+  },
+  'physical-data-model': {
+    sha256: {
+      ru: '7f7f3c0b41841351265b7e32a89e94de8085573e65b2f9d052281973632e7ef9',
+      en: '53dbacb1b78bbcfec67e4da5de49668611e3f56d7652a090193411eb2764882c',
+    },
+    lines: {explain:[7,58], diagnose:[79], hint:141, hintStage:'practice', transfer:[159]},
+  },
+  'data-model-verification': {
+    sha256: {
+      ru: 'afe0b6d966db1f840762ef3e16a0f9ca0d866022c79509384946b8346e021d0b',
+      en: '695cb7ef8cf4f4458b7b1dcf16d8c0516971b46640076796fc809cebd43fd262',
+    },
+    lines: {explain:[7,31], diagnose:[63], hint:123, hintStage:'practice', transfer:[141]},
+  },
 };

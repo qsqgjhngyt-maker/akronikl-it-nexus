@@ -87,13 +87,16 @@ const rendered = new Map();
 const formats = ['template.docx', 'example.docx', 'example.pdf'];
 const archiveFormats = ['starter.zip', 'sources.zip'];
 const matrixNames = ['register', 'traceability', 'acceptance'];
-const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128};
+const modelMatrices = ['data-dictionary', 'constraints', 'crud', 'traceability'];
+const figureHeightMm = {'data-relationships':134, 'technical-assignment':145, 'quality-acceptance':112, 'requirements-change-control':128,
+  'conceptual-data-model':110, 'logical-data-model':134, 'physical-data-model':138, 'data-model-verification':120};
 
 function documentEditions(module, locale) {
   const id = module.id.split('.').at(-1);
   const specification = courseId === 'is-design-methods' && id === 'm3';
+  const modeling = courseId === 'is-design-methods' && id === 'm4';
   const main = {name:id + '.' + locale, formats:[...formats, ...archiveFormats],
-    matrices:specification ? matrixNames : []};
+    matrices:specification ? matrixNames : modeling ? modelMatrices : [], matrixPageOffset:modeling ? 4 : 0};
   return specification ? ['tz','srs'].map(part => ({name:`m3-${part}.${locale}`, formats, matrices:[]}))
     .concat(main) : [main];
 }
@@ -143,7 +146,7 @@ async function prepare(document, locale) {
 }
 
 try {
-  for (const locale of ['ru', 'en']) for (const {name, matrices} of selected.flatMap(module => documentEditions(module, locale))) {
+  for (const locale of ['ru', 'en']) for (const {name, matrices, matrixPageOffset = 0} of selected.flatMap(module => documentEditions(module, locale))) {
     const source = 'documentation/' + name + '.json';
     const canonical = await read(source);
     const raw = JSON.parse(canonical);
@@ -151,7 +154,7 @@ try {
     const figures = await prepare(example, locale);
     await prepare(template, locale);
     for (const [index, matrix] of matrices.entries()) {
-      const block = example.pages[index]?.blocks[1];
+      const block = example.pages[matrixPageOffset + index]?.blocks[1];
       assert(block?.type === 'table', 'Matrix source missing: ' + matrix);
       const content = [block.headers, ...block.rows].map(row => row.map(csvCell).join(',')).join('\r\n');
       await writeFile(path.join(out, name + '-' + matrix + '.csv'), '\ufeff' + content + '\r\n');

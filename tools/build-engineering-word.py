@@ -174,11 +174,13 @@ def main(record_path, root, out):
         return
     design_methods = root.name == "is-design-methods"
     specification_module = design_methods and module_index == 2
+    modeling_module = design_methods and module_index == 3
     artifact_dir = root / "artifacts"
     process_module = design_methods and module_index == 1
     brief_stem, stem, diagram_stem = {
         1: ("workshop-process-case", "process-lab", "m2-diagram-template"),
         2: ("workshop-specification-case", "specification-lab", "m3-diagram-template"),
+        3: ("workshop-data-model-case", "model-lab", "m4-diagram-template"),
     }.get(module_index, (BRIEFS[module_index], STEMS[module_index], "diagram-template")) if design_methods else (
         BRIEFS[module_index], STEMS[module_index], "diagram-template"
     )
@@ -188,15 +190,22 @@ def main(record_path, root, out):
     starter = {brief: (root / brief).read_bytes(),
                f"{stem}-template.{locale}.md": (artifact_dir / f"{stem}-template.{locale}.md").read_bytes(),
                "diagram-template.mmd": diagram}
-    if specification_module:
+    if specification_module or modeling_module:
         template_file = f"{stem}-template.{locale}.md"
         starter[f"artifacts/{template_file}"] = starter.pop(template_file)
-        for case_stem in ("workshop-case", "workshop-process-case"):
+        case_stems = ["workshop-case", "workshop-process-case"]
+        if modeling_module:
+            case_stems.append("workshop-specification-case")
+        for case_stem in case_stems:
             file = f"{case_stem}.{locale}.md"
             starter[file] = (root / file).read_bytes()
+    if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}-template.docx"
             starter[f"templates/{file}"] = (out / file).read_bytes()
+    elif modeling_module:
+        file = "workshop-flat-model.sql"
+        starter[f"sql/{file}"] = (artifact_dir / file).read_bytes()
     elif module_index == 2:
         starter["workshop-interface.openapi.json"] = (artifact_dir / "workshop-interface.openapi.json").read_bytes()
     make_zip(out / f"{name}-starter.zip", starter)
@@ -205,17 +214,26 @@ def main(record_path, root, out):
     canonical = Path(meta["source"])
     sources[canonical.name] = (root / canonical).read_bytes()
     example = f"{stem}-example.{locale}.md"
-    sources[f"artifacts/{example}" if specification_module else example] = (artifact_dir / example).read_bytes()
+    example_bytes = (artifact_dir / example).read_bytes()
+    if modeling_module:
+        # Keep the relative Markdown link usable inside the archive.
+        example_bytes = example_bytes.replace(b"](workshop-data-model.sql)", b"](../sql/workshop-data-model.sql)")
+    sources[f"artifacts/{example}" if specification_module or modeling_module else example] = example_bytes
     if specification_module:
         for part in ("tz", "srs"):
             file = f"m3-{part}.{locale}.json"
             sources[f"documentation/{file}"] = (root / "documentation" / file).read_bytes()
-        for matrix in meta["matrices"]:
-            file = f"{name}-{matrix}.csv"
-            sources[f"tables/{file}"] = (out / file).read_bytes()
+    elif modeling_module:
+        for file in ("workshop-data-model.sql", "workshop-data-fixture.sql"):
+            sources[f"sql/{file}"] = (artifact_dir / file).read_bytes()
+        file = "workshop-data-checks.py"
+        sources[f"sql/{file}"] = (root / "documentation" / file).read_bytes()
     else:
         for file in CONTRACTS[module_index]:
             sources[f"contracts/{file}"] = (artifact_dir / file).read_bytes()
+    for matrix in meta["matrices"]:
+        file = f"{name}-{matrix}.csv"
+        sources[f"tables/{file}"] = (out / file).read_bytes()
     if process_module:
         diagrams = root / "documentation" / "bpmn"
         for diagram in sorted(diagrams.glob(f"*.{locale}.bpmn")):
