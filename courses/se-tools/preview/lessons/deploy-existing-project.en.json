@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.deploy-existing-project",
+  "locale": "en",
+  "title": "Deploying and verifying an existing project",
+  "sourceSha256": "c2f3a533d534a1d589d13d06b54a693c7d3d0eff27be61822e2a1e4d9215058d",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Run Service Desk 1.1.2 from a clean extraction, create a practice request, and record evidence that lets a colleague tell a working project from a working help screen."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Before you start."
+          },
+          {
+            "text": " Use the Module 6 kit, its verified archive, PowerShell, Python 3.12+, and the "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": " environment from "
+          },
+          {
+            "kind": "link",
+            "text": "Preparing a reproducible workspace",
+            "lesson": "se-tools.reproducible-developer-workspace"
+          },
+          {
+            "text": ". Use synthetic data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "What counts as a successful launch?"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Your colleague reports that the help screen opens. Good: the shell found Python and Python loaded the entry point. You still need to find out what happens when the program opens a database, writes a request, and reads it in a fresh process. Those checks answer different questions. Keep separate observations for startup, writing, reading, and tests."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The SQLite database lives in a file. Each command starts a separate process, and its database argument tells that process which file to use. Run the same relative path from two directories and you may open two different files. This is why a reproducible run records the working directory alongside the interpreter and database name."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deploy-existing-project.en",
+        "source": "flowchart TD\n    accTitle: Service Desk verification before handoff\n    accDescr: Locate the project and interpreter, initialize a fresh database, write a request, and check reading and tests separately.\n    A[\"Working directory and Python\"] --> B[\"Initialize a fresh database\"]\n    B --> C[\"Write a synthetic request\"]\n    C --> D[\"Read in a new process\"]\n    D --> E[\"Check projection fields and file hash\"]\n    E --> F[\"Rerun the established tests\"]",
+        "title": "Service Desk verification before handoff",
+        "description": "Locate the project and interpreter, initialize a fresh database, write a request, and check reading and tests separately."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Choose the interpreter and working directory"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell in the extraction root. Resolve the interpreter while you are still next to "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": ", then move into variant A. That directory contains the "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " package that "
+          },
+          {
+            "kind": "code",
+            "text": "-m service_desk"
+          },
+          {
+            "text": " needs to load. "
+          },
+          {
+            "kind": "link",
+            "text": "Working directories in the terminal",
+            "lesson": "se-tools.terminal-files-and-paths"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$deskPython = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe' -ErrorAction Stop).Path\nSet-Location -LiteralPath './variant-a-service-desk' -ErrorAction Stop\nGet-Location\n& $deskPython -B -m service_desk --help\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect the variant A directory, command help, and exit code 0. If you see "
+          },
+          {
+            "kind": "code",
+            "text": "No module named service_desk"
+          },
+          {
+            "text": ", check the working directory and the presence of the "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " folder. This project uses the standard library."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Follow one request through the project"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a fresh database filename. The block stops if that name already exists. For another experiment, choose a new name. Starting with an empty database is a condition of the test and affects the first request number."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$db = 'm6-training.sqlite3'\nif (Test-Path -LiteralPath $db) { throw 'Choose an unused training database name.' }\n& $deskPython -B -m service_desk --db $db init\nif ($LASTEXITCODE -ne 0) { throw 'Initialization failed.' }\n'{\"equipmentCode\":\"A-17\",\"description\":\"M6 training handoff\"}' |\n    & $deskPython -B -m service_desk --db $db register --employee staff-a --key M6-01\nif ($LASTEXITCODE -ne 0) { throw 'Registration failed.' }",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the "
+          },
+          {
+            "kind": "code",
+            "text": "number"
+          },
+          {
+            "text": " field. The accepted run with a fresh database produced "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". Use the actual number from your run for the lookup. Take a file hash before the reads and again after both commands exit. "
+          },
+          {
+            "kind": "link",
+            "text": "Separate processes and exit codes",
+            "lesson": "se-tools.terminal-streams-and-exits"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$requestNumber = 'R-101'\n$beforeRead = (Get-FileHash -LiteralPath $db -Algorithm SHA256).Hash\n& $deskPython -B -m service_desk --db $db find $requestNumber\nif ($LASTEXITCODE -ne 0) { throw 'Lookup failed.' }\n& $deskPython -B -m service_desk --db $db payload $requestNumber\nif ($LASTEXITCODE -ne 0) { throw 'Projection failed.' }\n$afterRead = (Get-FileHash -LiteralPath $db -Algorithm SHA256).Hash\n$beforeRead -eq $afterRead",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare the lookup result with the original request number. The "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " object should contain only "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". Matching hashes establish that the database file has the same bytes before and after these two read operations in this experiment. Finish the verification with the existing test suite."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $deskPython -B -m unittest discover -s service_desk/tests -q\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect 15 tests, "
+          },
+          {
+            "kind": "code",
+            "text": "OK"
+          },
+          {
+            "text": ", and exit code 0. Record all three observations. "
+          },
+          {
+            "kind": "link",
+            "text": "Running unittest from the command line",
+            "external": "https://docs.python.org/3.12/library/unittest.html#command-line-interface"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Verify the dependencies that apply"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use variant B to examine project isolation. The kit contains two versions of a teaching package, requirements with hashes, and local wheels. Both versions have the same import name. The projects make the consequences of choosing an interpreter visible. "
+          },
+          {
+            "kind": "link",
+            "text": "Reproducible dependency environments",
+            "lesson": "se-tools.reproducible-dependency-environments"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "From the extraction root, move into "
+          },
+          {
+            "kind": "code",
+            "text": "variant-b-packages"
+          },
+          {
+            "text": ". Create "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-project-a"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-project-b"
+          },
+          {
+            "text": " using the same verified base Python. Invoke pip through each environment's "
+          },
+          {
+            "kind": "code",
+            "text": "Scripts/python.exe"
+          },
+          {
+            "text": " and use its project's requirements file. The commands for A assume that "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " points to the verified base interpreter."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m venv './.venv-project-a'\nif ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }\n$projectAPython = (Resolve-Path -LiteralPath './.venv-project-a/Scripts/python.exe' -ErrorAction Stop).Path\n& $projectAPython -m pip --isolated --disable-pip-version-check --require-virtualenv install --no-index --no-cache-dir --require-hashes --find-links wheelhouse -r project-a/requirements.txt\nif ($LASTEXITCODE -ne 0) { throw 'Local installation failed.' }\n& $projectAPython -B 'project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Project A reports "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": " mm with version "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": ". Project B reports "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": " mm with "
+          },
+          {
+            "kind": "code",
+            "text": "2.0.0"
+          },
+          {
+            "text": ". Record the actual JSON fields. "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index"
+          },
+          {
+            "text": " limits pip's search to the supplied local candidates in this exercise. Testing with the network disconnected is a separate check. "
+          },
+          {
+            "kind": "link",
+            "text": "Hash checking for package installation",
+            "external": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deploy-existing-project.en.2",
+        "source": "flowchart LR\n    accTitle: Two projects with distinct interpreters\n    accDescr: Each project runs with its own Python environment and a pinned package version from the local wheelhouse.\n    W[\"Local wheels\"] --> A[\"Environment A and version 1.0.0\"]\n    W --> B[\"Environment B and version 2.0.0\"]\n    A --> RA[\"2500 mm\"]\n    B --> RB[\"250 mm\"]",
+        "title": "Two projects with distinct interpreters",
+        "description": "Each project runs with its own Python environment and a pinned package version from the local wheelhouse."
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What other evidence do you need after the help command succeeds?"
+            }
+          ],
+          [
+            {
+              "text": "Where does one relative database name point when launched from two different directories?"
+            }
+          ],
+          [
+            {
+              "text": "Why check the fields in "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": " separately from the lookup result?"
+            }
+          ],
+          [
+            {
+              "text": "What should you compare if the two projects in variant B produce the same output?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Tie each check to a question. Python and the working directory affect imports, the database filename selects the data, and the installed wheel version affects package behavior."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your reasoning after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Check a write and a read in separate processes, the one-field projection, the database hash, and the test results."
+                }
+              ],
+              [
+                {
+                  "text": "Each relative path is resolved from the current working directory and may name a different file."
+                }
+              ],
+              [
+                {
+                  "text": "A lookup verifies the stored request. The projection verifies the fields a provider receives."
+                }
+              ],
+              [
+                {
+                  "text": "Compare the interpreter, installed package version, requirements file, and working directory."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Verify a deployment with a new request"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Work from a fresh extraction. Choose a new database name and invented equipment and description values. Record the directory, interpreter path relative to the kit, returned request number, projection fields, and test exit code."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Predict the readback"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Before running "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": ", note the number you expect and predict whether the file hashes will match. Record the commands and actual observations afterward. Explain what a colleague could repeat on a separate copy."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer the verification to two projects"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Prepare both isolated environments from variant B. Verify the versions and different outputs. Connect each result to one row in your dependency record."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Start with the conditions"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the working directory, interpreter, and database filename for variant A. For variant B, add the requirements file. Verify each condition with a separate observation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Compare observable results"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A new process should find the number returned by registration. For variant B, compare complete interpreter paths and the "
+              },
+              {
+                "kind": "code",
+                "text": "packageVersion"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "millimetres"
+              },
+              {
+                "text": " fields."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The accepted fresh database run created "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": ", found the same request in a separate process, restricted "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": " to "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": ", and preserved the database file hash across the reads. The existing suite passed all 15 tests. The two independent installs produced "
+              },
+              {
+                "kind": "code",
+                "text": "2500"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "250"
+              },
+              {
+                "text": " mm respectively. Report your own command outputs, versions, and exit codes."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

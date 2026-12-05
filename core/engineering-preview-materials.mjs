@@ -32,6 +32,7 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   return {
     starter: actions(link('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
       (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '') +
+      (moduleId === 'se-tools.m6' ? link('starter.sha256.txt', t('Скачать SHA-256 заготовки', 'Download starter SHA-256')) : '') +
       (defense ? link('defense-template.pptx', t('Скачать шаблон защиты (PPTX)', 'Download defense template (PPTX)')) : '')),
     example: actions(link('example.pdf', t('Просмотреть PDF', 'View PDF'), true) +
       link('example.pdf', t('Скачать PDF', 'Download PDF')) +
@@ -140,6 +141,13 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
     return engineeringDocumentPack({
       starter:links.starter + engineeringMatrixLinks('m5', [['measurements', t('Шаблон замеров', 'Measurement template')]], locale, base, indexedFiles, true),
       example:links.example + engineeringMatrixLinks('m5', [['measurements', t('Исходные замеры', 'Raw measurements')]], locale, base, indexedFiles),
+    }, t);
+  }
+  if (moduleId === 'se-tools.m6') {
+    const matrices = [['verification', t('Протокол воспроизведения', 'Replay record')]];
+    return engineeringDocumentPack({
+      starter:links.starter + engineeringMatrixLinks('m6', matrices, locale, base, indexedFiles, true),
+      example:links.example + engineeringMatrixLinks('m6', matrices, locale, base, indexedFiles),
     }, t);
   }
   if (moduleId !== 'is-design-methods.m3') return engineeringDocumentPack(links, t);

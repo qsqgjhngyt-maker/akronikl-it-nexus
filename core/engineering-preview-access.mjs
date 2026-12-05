@@ -16,6 +16,7 @@ export const isEngineeringDocument = file =>
   /^m5\.(?:ru|en)-(?:plan|acceptance|releases|compatibility|incident|limits|checks)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:plan|traceability|verification|defects|changes|variants|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
+  /^m6\.(?:ru|en)-starter\.sha256\.txt$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-defense(?:-template\.pptx|\.pptx|\.pdf)$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
@@ -50,7 +51,8 @@ const registry = new Map([
      ['terminal-first-commands', 'terminal-files-and-paths', 'terminal-streams-and-exits', 'terminal-automation'],
      ['ide-first-workspace', 'ide-code-navigation', 'ide-project-configuration', 'ide-change-and-verify'],
      ['runtime-sdk-and-compatibility', 'python-virtual-environments', 'python-packages-and-dependencies', 'reproducible-dependency-environments'],
-     ['debugger-first-steps', 'python-error-diagnostics', 'python-performance-measurement', 'verified-performance-improvements']])],
+     ['debugger-first-steps', 'python-error-diagnostics', 'python-performance-measurement', 'verified-performance-improvements'],
+     ['reproducible-developer-workspace', 'deploy-existing-project', 'diagnose-and-restore-environment', 'handoff-developer-workspace']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

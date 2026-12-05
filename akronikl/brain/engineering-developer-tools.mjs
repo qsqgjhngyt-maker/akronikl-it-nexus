@@ -379,5 +379,141 @@ export default {
       ],
       "hintStage": "practice"
     }
+  },
+  "reproducible-developer-workspace": {
+    "sha256": {
+      "ru": "c2b4976e6dc3b1d504bf286235f822a674977367d3f5bd618ab15a9e29a0ef4a",
+      "en": "9d56be1394fadfeadd586b79caa3b8175219fee4c214a19605acad61e7025e41"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          17
+        ],
+        "hint": 163,
+        "transfer": [
+          150
+        ],
+        "hintStage": "practice"
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          17
+        ],
+        "hint": 163,
+        "transfer": [
+          150
+        ],
+        "hintStage": "practice"
+      }
+    }
+  },
+  "deploy-existing-project": {
+    "sha256": {
+      "ru": "f6dc2e07e01b33a0598d61996ce785150d9c862a8d0e93c0738c1daaa01b622c",
+      "en": "c2f3a533d534a1d589d13d06b54a693c7d3d0eff27be61822e2a1e4d9215058d"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          11
+        ],
+        "hint": 143,
+        "transfer": [
+          130
+        ],
+        "hintStage": "practice"
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          11
+        ],
+        "hint": 143,
+        "transfer": [
+          130
+        ],
+        "hintStage": "practice"
+      }
+    }
+  },
+  "diagnose-and-restore-environment": {
+    "sha256": {
+      "ru": "d699e772508a3cfd412b949276a23f97ab0de8ef488c688a8697ca9b0b5eb508",
+      "en": "d928cf0777ccaa64c8899c91110e5ccb247b8c3f6152524042a34dff6d9892ce"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          9
+        ],
+        "hint": 107,
+        "transfer": [
+          94
+        ],
+        "hintStage": "practice"
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          9
+        ],
+        "hint": 107,
+        "transfer": [
+          94
+        ],
+        "hintStage": "practice"
+      }
+    }
+  },
+  "handoff-developer-workspace": {
+    "sha256": {
+      "ru": "08a23f9d87ab6252da38b65e89f053f06eee30f69562f701c6e5989a5a6c98a7",
+      "en": "e1a6f0b3da80f8501cf2b86eefe6748daa237eaebf0f824fa03ad5da60ded8ae"
+    },
+    "lines": {
+      "ru": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          37
+        ],
+        "hint": 80,
+        "transfer": [
+          67
+        ],
+        "hintStage": "practice"
+      },
+      "en": {
+        "explain": [
+          9
+        ],
+        "diagnose": [
+          37
+        ],
+        "hint": 80,
+        "transfer": [
+          67
+        ],
+        "hintStage": "practice"
+      }
+    }
   }
 };

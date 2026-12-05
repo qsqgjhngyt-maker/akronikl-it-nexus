@@ -111,10 +111,14 @@ function draftStorageKey(courseId, asset, locale) {
   return 'nexus:engineering-preview:' + scope + 'lab:v1:' + asset + ':' + locale;
 }
 
-function downloadText(text, filename, type = 'text/plain;charset=utf-8') {
-  const href = URL.createObjectURL(new Blob([text], {type}));
+function downloadBlob(blob, filename) {
+  const href = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), {href,download:filename}).click();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+function downloadText(text, filename, type = 'text/plain;charset=utf-8') {
+  downloadBlob(new Blob([text], {type}), filename);
 }
 
 export async function mountEngineeringPreview(root, {route, locale, isCurrent, openAssistant, onLesson}) {
@@ -169,6 +173,31 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const status = [...dialogs].at(-1)?.querySelector('[data-engineering-status]') ?? root.querySelector('[data-engineering-status]');
     if (status) status.textContent = message;
   };
+  root.addEventListener('click', async event => {
+    if (navigator.onLine || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || !isCurrent()) return;
+    const link = event.target.closest('a[download][data-engineering-document-action="download"]');
+    if (!link) return;
+    const url = new URL(link.href);
+    const documents = new URL('documents/', base).href;
+    if (!url.href.startsWith(documents)) return;
+    const filename = url.href.slice(documents.length);
+    if (!isEngineeringDocument(filename)) return;
+    event.preventDefault();
+    try {
+      // Direct browser downloads can bypass the service worker even for prepared files.
+      const response = await fetch(url, {credentials:'omit', redirect:'error', signal});
+      if (!response.ok) throw Error('ENGINEERING_OFFLINE_DOCUMENT_UNAVAILABLE');
+      const blob = await response.blob();
+      if (isCurrent() && !signal.aborted) {
+        showError('');
+        downloadBlob(blob, filename);
+      }
+    } catch {
+      if (isCurrent() && !signal.aborted) showError(t('Файл пока недоступен без сети. Подключитесь и подготовьте курс для офлайна.',
+        'This file is unavailable offline. Reconnect and prepare the course for offline use.'));
+    }
+  }, {signal});
   const saveDrafts = () => {
     try {
       for (const [key, draft] of pendingDrafts) {
@@ -321,7 +350,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const ideLab = module.id === TOOLS_PREVIEW_COURSE + '.m3';
     const dependenciesLab = module.id === TOOLS_PREVIEW_COURSE + '.m4';
     const profilingLab = module.id === TOOLS_PREVIEW_COURSE + '.m5';
-    const toolsWithStarter = ideLab || dependenciesLab || profilingLab;
+    const workspaceCapstone = module.id === TOOLS_PREVIEW_COURSE + '.m6';
+    const toolsWithStarter = ideLab || dependenciesLab || profilingLab || workspaceCapstone;
     const terminalPractice = module.id === TOOLS_PREVIEW_COURSE + '.m2' || toolsWithStarter;
     const content = renderer({edition, lessonTitle:material.title, t, diagrams, topics, courseHref, lessonHref, diagramImage,
       prototypeAvailable, terminalPractice});
@@ -340,6 +370,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       material.practiceTitle || (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice')) : '';
     const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
       '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
+      (workspaceCapstone ? '<div class="engineering-lesson-actions"><button class="btn" type="button" data-engineering-asset="m6-template" aria-haspopup="dialog">' +
+        t('Заполнить паспорт в браузере', 'Fill in the workspace record in the browser') + '</button></div>' : '') +
       engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
     const toolsStarter = toolsWithStarter && !material.lab && stage !== 'selfcheck' ?
       engineeringDocumentLinks(module.id, locale, base, t).starter : '';
@@ -358,7 +390,10 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       profilingLab ? '<div class="engineering-lesson-actions"><p>' +
         t('Лабораторную с pdb и cProfile выполняйте в локальном Python. В Code Studio можно отдельно потренироваться с циклом на коротком входе.',
           'Use local Python for the lab with pdb and cProfile. Code Studio provides a separate loop exercise with short input.') +
-        '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' : '';
+        '</p>' + link(studioExercise,t('Открыть упражнение в Code Studio', 'Open the exercise in Code Studio')) + '</div>' :
+      workspaceCapstone ? '<p class="engineering-lesson-actions">' +
+        t('Для этой работы нужны PowerShell и локальный Python. Откройте папку проекта в VS Code или работайте из терминала.',
+          'Use PowerShell and local Python for this work. Open the project folder in VS Code or work from the terminal.') + '</p>' : '';
     const stageBlocks = material.stages[stage];
     let stageContent;
     const workspaceSetup = heading === TOOLS_PREVIEW_COURSE + '.local-workspace-and-versions';
