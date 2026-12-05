@@ -21,8 +21,8 @@ const sources = {
   },
   'adr-evidence': {
     "sha256": {
-      "ru": "4e72ac7ef063e810e8e3cd224751b3a1805af0001e31eb2f3d5e8470d6badcea",
-      "en": "a9996d5ccfb4c9873d7f3f3fb63b536c54d3582a9f9534f2f3f9377f47988ba2"
+      "ru": "fe5950278561c70c7cd63c758bf3bd6b3aed9ad3e8ea97b461073ff2b620edd8",
+      "en": "d1d8992949f0c8c5554e4bdba50fb924e6edb2308f755aaa359d54eebf711443"
     },
     "lines": {
       "ru": {

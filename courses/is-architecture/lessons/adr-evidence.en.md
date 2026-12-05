@@ -132,7 +132,7 @@ For the claim “a provider outage leaves the card readable,” attach both the 
 
 ### Transfer
 
-Teacher A has booking `B-11` for room 204 from 10:00 to 11:00 with key `K-7`. The browser missed the response, so A sends the same request again. Teacher B independently requests room 204 from 10:30 to 11:30, also with key `K-7`. Predict the outcome for each request. What if B makes a new request with key `K-8` from 11:00 to noon? In this model a booking releases the room at its end time.
+The scheduling system saved booking `B-11` for Teacher A, for room 204 from 10:00 to 11:00 with key `K-7`. The browser missed the response, so A sends the same request again. Teacher B independently requests room 204 from 10:30 to 11:30, also with key `K-7`. Predict the outcome for each request. What if B makes a new request with key `K-8` from 11:00 to noon? In this model a booking releases the room at its end time.
 
 <details>
 <summary>Check the transfer after trying</summary>
