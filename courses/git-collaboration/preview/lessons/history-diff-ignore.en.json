@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 1,
+  "courseId": "git-collaboration",
+  "lessonId": "git-collaboration.history-diff-ignore",
+  "locale": "en",
+  "title": "Read history and keep temporary files out of Git",
+  "sourceSha256": "83a9908f667032353221233e1969cbec2916445054356afd6a5153741b718db1",
+  "lab": true,
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Find a decision in Git history, check what an ignore rule does, and reproduce the three file states in a separate lab."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A colleague opens the workshop folder and reads a limit of four in the working file. The team last agreed to three. To answer which rule was agreed, point to the commit and account for the edit that is still being discussed."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the agreed snapshots"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start in the same training folder with the two commits from the previous lesson."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git --no-pager log -2 --oneline\ngit --no-pager show HEAD:rules.txt\ngit --no-pager diff --no-ext-diff HEAD~1 HEAD -- rules.txt\ngit --no-pager diff --no-ext-diff -- rules.txt",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "log -2"
+          },
+          {
+            "text": " limits the result to two entries. "
+          },
+          {
+            "kind": "code",
+            "text": "--oneline"
+          },
+          {
+            "text": " prints an abbreviated commit identifier followed by the subject. Use "
+          },
+          {
+            "kind": "code",
+            "text": "git rev-parse HEAD"
+          },
+          {
+            "text": " to see the full identifier. Git hashes the commit object, which includes a reference to the snapshot, parent references, and metadata. Two learners can produce the same file content with different commit identifiers. Compare the snapshots to see which change each captured."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In this linear history "
+          },
+          {
+            "kind": "code",
+            "text": "HEAD~1"
+          },
+          {
+            "text": " names the parent of the current commit. The comparison of two commits shows "
+          },
+          {
+            "kind": "code",
+            "text": "-mode=manual"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "+mode=review"
+          },
+          {
+            "text": ". The plain diff after the second commit shows "
+          },
+          {
+            "kind": "code",
+            "text": "-limit=3"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "+limit=4"
+          },
+          {
+            "text": ". Within a diff hunk, "
+          },
+          {
+            "kind": "code",
+            "text": "-"
+          },
+          {
+            "text": " marks the old line and "
+          },
+          {
+            "kind": "code",
+            "text": "+"
+          },
+          {
+            "text": " marks the new line. The "
+          },
+          {
+            "kind": "code",
+            "text": "---"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "+++"
+          },
+          {
+            "text": " headers identify the two sides of the comparison. "
+          },
+          {
+            "kind": "link",
+            "text": "git log manual",
+            "external": "https://git-scm.com/docs/git-log"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "git diff manual",
+            "external": "https://git-scm.com/docs/git-diff"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide which new files belong in the record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The experiment produces "
+          },
+          {
+            "kind": "code",
+            "text": "cache/run.txt"
+          },
+          {
+            "text": " and a scratch file, "
+          },
+          {
+            "kind": "code",
+            "text": "session.tmp"
+          },
+          {
+            "text": ". The source and the repeatable procedure are useful to your colleague. The temporary files can be generated during another run."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "New-Item -ItemType Directory -Path cache\nSet-Content -LiteralPath cache/run.txt -Encoding ascii -Value 'synthetic output'\nSet-Content -LiteralPath session.tmp -Encoding ascii -Value 'synthetic scratch'\nSet-Content -LiteralPath .gitignore -Encoding ascii -Value @('/cache/','*.tmp')\ngit status --short --ignored\ngit check-ignore -v -- cache/run.txt",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The leading slash in "
+          },
+          {
+            "kind": "code",
+            "text": "/cache/"
+          },
+          {
+            "text": " anchors that rule to the directory containing this "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": ". The pattern "
+          },
+          {
+            "kind": "code",
+            "text": "*.tmp"
+          },
+          {
+            "text": " matches that extension at any depth in this part of the tree. With "
+          },
+          {
+            "kind": "code",
+            "text": "--ignored"
+          },
+          {
+            "text": " the short status includes "
+          },
+          {
+            "kind": "code",
+            "text": "!! cache/"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "!! session.tmp"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "check-ignore -v"
+          },
+          {
+            "text": " prints the rule file, line number, matching pattern, and path. The temporary files still exist on disk."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An ignore rule affects paths Git has yet to track. To see this, you can temporarily add "
+          },
+          {
+            "kind": "code",
+            "text": "/rules.txt"
+          },
+          {
+            "text": " to this exercise's "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": " and check that the edited tracked file still shows as "
+          },
+          {
+            "kind": "code",
+            "text": " M rules.txt"
+          },
+          {
+            "text": ". Keep the original two rules when you stage the file."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git add -- .gitignore\ngit commit -m 'Исключить сохранённый вывод'\ngit status --short --ignored",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The third commit records the ignore rules. The status still shows "
+          },
+          {
+            "kind": "code",
+            "text": " M rules.txt"
+          },
+          {
+            "text": " because the suggestion to change the limit remains in the working directory. "
+          },
+          {
+            "kind": "link",
+            "text": "gitignore documentation",
+            "external": "https://git-scm.com/docs/gitignore"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "git check-ignore manual",
+            "external": "https://git-scm.com/docs/git-check-ignore"
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "How can you prove that the review mode is committed and the limit of four is still a working edit?"
+            }
+          ],
+          [
+            {
+              "text": "How can you identify the exact rule that hides "
+            },
+            {
+              "kind": "code",
+              "text": "cache/run.txt"
+            },
+            {
+              "text": " from ordinary status?"
+            }
+          ],
+          [
+            {
+              "text": "What happens to an edited tracked file if you add its path to "
+            },
+            {
+              "kind": "code",
+              "text": ".gitignore"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For the first question, choose two pairs of states to compare. For the third, start by asking whether the path already appears in a commit."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare the first two committed snapshots, then compare the index with the working file. Run "
+              },
+              {
+                "kind": "code",
+                "text": "git check-ignore -v -- cache/run.txt"
+              },
+              {
+                "text": " to see the rule "
+              },
+              {
+                "kind": "code",
+                "text": "/cache/"
+              },
+              {
+                "text": ". An edited tracked path remains visible in status even when it matches an ignore pattern."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Connect the decision to the file"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Save the first two commit identifiers and the diff between those commits. Save the working diff next to them. Identify one generated path that matches an exact ignore rule and a file your colleague still needs to see. Apply the workflow to a separate training folder in the independent lab."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Solve the room 204 scenario"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start a fresh folder with "
+          },
+          {
+            "kind": "code",
+            "text": "booking.txt"
+          },
+          {
+            "text": " from the M1 pack. Complete the independent room 204 scenario. The offline pack includes the starter lines and hints. "
+          },
+          {
+            "kind": "link",
+            "text": "Read the lab brief",
+            "asset": "brief"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "When you see "
+              },
+              {
+                "kind": "code",
+                "text": "MM booking.txt"
+              },
+              {
+                "text": ", write down the three values. Take the relevant pair for the working diff, then the pair for the staged diff."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Collect the evidence"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the results from your own run. Compare the tracked and working versions, the exact ignore rule, and the three commits. "
+          },
+          {
+            "kind": "link",
+            "text": "Record template",
+            "asset": "template"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Next hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The status alone does not name an ignore rule. Read "
+              },
+              {
+                "kind": "code",
+                "text": "git check-ignore -v -- local-output/run.txt"
+              },
+              {
+                "text": ", then verify that "
+              },
+              {
+                "kind": "code",
+                "text": "notes.txt"
+              },
+              {
+                "text": " is still visible."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare results after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "kind": "code",
+                "text": "HEAD:booking.txt"
+              },
+              {
+                "text": " contains three seats and the working file contains four. The third commit records the ignore rules. "
+              },
+              {
+                "kind": "code",
+                "text": "notes.txt"
+              },
+              {
+                "text": " remains visible as "
+              },
+              {
+                "kind": "code",
+                "text": "??"
+              },
+              {
+                "text": ", and the edit to the tracked "
+              },
+              {
+                "kind": "code",
+                "text": "booking.txt"
+              },
+              {
+                "text": " still appears. Compare your observations and explanation with the "
+              },
+              {
+                "kind": "link",
+                "text": "worked record",
+                "asset": "example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import {courseNavigationMarkup} from './academy-course-navigation.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
   engineeringTableMarkup} from './engineering-preview-materials.mjs';
-import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
+import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, GIT_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
   engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
 
@@ -137,14 +137,21 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const t = (ru, english) => en ? english : ru;
   const foundations = courseId === FOUNDATIONS_PREVIEW_COURSE;
   const developerTools = courseId === TOOLS_PREVIEW_COURSE;
+  const gitCollaboration = courseId === GIT_PREVIEW_COURSE;
   const name = foundations ? t('Основы программной инженерии', 'Software engineering foundations') :
     developerTools ? t('Инструменты и среда разработчика', 'Developer tools and environment') :
+    gitCollaboration ? t('Git и командная разработка', 'Git and Team Development') :
     architecture ? t('Архитектура информационных систем', 'Information systems architecture') :
     t('Методы и средства проектирования информационных систем и технологий', 'Information Systems Design Methods and Tools');
   const errorMessage = t('Материал не удалось открыть. Обновите страницу и попробуйте снова.', 'This material could not be opened. Refresh and try again.');
   const controller = new AbortController();
   const {signal} = controller;
   const loadMaterial = relative => load(new URL(relative, base), signal);
+  const loadDocumentFiles = async () => {
+    const documentIndex = await loadMaterial('documents/index.json');
+    if (documentIndex.schemaVersion !== 1 || !Array.isArray(documentIndex.files)) throw Error('ENGINEERING_DOCUMENT_INDEX_INVALID');
+    return new Set(documentIndex.files.map(record => record.file).filter(isEngineeringDocument));
+  };
   const pendingDrafts = new Map();
   const dialogs = new Set();
   const resizeTables = new ResizeObserver(entries => {
@@ -270,7 +277,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
       ];
-      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:developerTools ? '>_' : t('ИС','IS'), description:previewNotice, includeStyles:false,
+      const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:developerTools ? '>_' : gitCollaboration ? 'Git' : t('ИС','IS'), description:previewNotice, includeStyles:false,
         academyHref, facts:counts.map((count, item) => [count, labels[item]])});
       const tabs = courseTabsMarkup(locale, [
         {href:courseHref(),title:t('Учебная траектория','Learning path'),active:section==='outline'},
@@ -312,10 +319,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         return result;
       }
       if (section === 'documents') {
-        const documentIndex = await loadMaterial('documents/index.json');
+        const files = await loadDocumentFiles();
         if (!isCurrent()) return result;
-        if (documentIndex.schemaVersion !== 1 || !Array.isArray(documentIndex.files)) throw Error('ENGINEERING_DOCUMENT_INDEX_INVALID');
-        const files = new Set(documentIndex.files.map(record => record.file).filter(isEngineeringDocument));
         sectionContent = '<section data-engineering-document-catalog><h2>' + documentTitle + '</h2><div class="engineering-work-grid">' +
           modules.map((item, number) => '<article class="engineering-material" data-engineering-document-module="' + esc(item.id) + '"><h3>' +
             t('Модуль ', 'Module ') + (number + 1) + ' · ' + esc(item.title[locale]) + '</h3>' +
@@ -368,16 +373,21 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       link(courseHref(),t('Вернуться к программе курса →','Return to the course outline →'),'btn primary');
     const stageTitle = stage === 'selfcheck' ? t('Самопроверка', 'Self-check') : stage === 'practice' ?
       material.practiceTitle || (material.lab ? t('Лабораторная работа', 'Lab') : t('Практика для портфолио','Portfolio practice')) : '';
-    const labDocuments = stage === 'practice' && (material.lab || module.id === 'is-design-methods.m3') ?
+    const gitDocuments = gitCollaboration && stage === 'practice' ? await loadDocumentFiles() : undefined;
+    if (!isCurrent()) return result;
+    const labDocuments = stage === 'practice' && (material.lab || gitCollaboration || module.id === 'is-design-methods.m3') ?
       '<section class="engineering-lab-documents" data-engineering-document-module="' + esc(module.id) + '"><h3>' + documentTitle + '</h3>' +
       (workspaceCapstone ? '<div class="engineering-lesson-actions"><button class="btn" type="button" data-engineering-asset="m6-template" aria-haspopup="dialog">' +
         t('Заполнить паспорт в браузере', 'Fill in the workspace record in the browser') + '</button></div>' : '') +
-      engineeringModuleDocuments(module.id, locale, base, t, undefined, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
+      engineeringModuleDocuments(module.id, locale, base, t, gitDocuments, material.lab ? undefined : heading.split('.').at(-1)) + '</section>' : '';
     const toolsStarter = toolsWithStarter && !material.lab && stage !== 'selfcheck' ?
       engineeringDocumentLinks(module.id, locale, base, t).starter : '';
     const studioExercise = '#' + new URLSearchParams({course:'python',
       lesson:profilingLab ? 'python.iteration-value-position' : dependenciesLab ? 'python.stdlib-imports' : 'python.first-program',stage:'practice',locale});
-    const practiceEnvironment = stage !== 'practice' ? '' : foundations ? '<p class="engineering-lesson-actions">' +
+    const practiceEnvironment = stage !== 'practice' ? '' : gitCollaboration ? '<p class="engineering-lesson-actions">' +
+      t('Выполните команды Git в PowerShell на своём компьютере, в отдельной учебной папке из задания.',
+        'Run the Git commands in PowerShell on your computer, in the separate training folder described in the exercise.') + '</p>' :
+      foundations ? '<p class="engineering-lesson-actions">' +
       link(preparationHref,t('Где выполнять практику и запускать код', 'Where to do the practice and run code')) + '</p>' :
       ideLab ? '<div class="engineering-lesson-actions"><p>' +
         t('Практику Service Desk выполняйте в VS Code и Python на своём компьютере. В Code Studio можно отдельно запустить короткий пример на Python.',

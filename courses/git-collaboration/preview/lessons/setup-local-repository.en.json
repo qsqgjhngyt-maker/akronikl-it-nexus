@@ -1,0 +1,546 @@
+{
+  "schemaVersion": 1,
+  "courseId": "git-collaboration",
+  "lessonId": "git-collaboration.setup-local-repository",
+  "locale": "en",
+  "title": "Set up Git and create a local repository",
+  "sourceSha256": "364fbbecb7f0ac9a4bf190153f463174001acba5dc105343fd4b39192345423b",
+  "lab": false,
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Identify the Git executable in PowerShell, prepare a separate folder, and confirm the repository path and local author."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Your first useful result is a Git report that identifies your new training folder and an untracked file called "
+          },
+          {
+            "kind": "code",
+            "text": "rules.txt"
+          },
+          {
+            "text": ". The folder contains synthetic data. You can repeat the setup in a fresh copy."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check the installed command"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell and run both commands."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Command git -CommandType Application\ngit --version",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The first command looks for an executable in the current environment. The second asks Git to report its version. The verified run used "
+          },
+          {
+            "kind": "code",
+            "text": "2.52.0.windows.1"
+          },
+          {
+            "text": ". Your installation can report another version. If the command is missing, open the official Windows installation page. Choose the installer that matches the architecture shown under Windows Settings → System → About. Select the setup option that makes Git available from a command prompt. Open a new PowerShell window and repeat both checks. Installing the tool and verifying an installed tool are separate exercises. "
+          },
+          {
+            "kind": "link",
+            "text": "Install Git for Windows",
+            "external": "https://git-scm.com/install/windows"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Git for Windows",
+            "external": "https://gitforwindows.org/"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Create the folder and verify its boundary"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Download the M1 starter archive and its SHA-256 file from Documents and templates. In your downloads folder, run "
+          },
+          {
+            "kind": "code",
+            "text": "Get-FileHash -LiteralPath './m1.en-starter.zip' -Algorithm SHA256"
+          },
+          {
+            "text": " and compare the result with the value in the SHA-256 file. If they match, extract the ZIP into a fresh folder. "
+          },
+          {
+            "kind": "link",
+            "text": "Open the course outline",
+            "outline": true
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run this block from the extracted module kit that contains "
+          },
+          {
+            "kind": "code",
+            "text": "starter\\rules.txt"
+          },
+          {
+            "text": ". Keep the kit outside your work repository. Save the path printed by "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Location"
+          },
+          {
+            "text": " so you can return to the same training folder in a later PowerShell session."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$m1Starter = Join-Path (Get-Location).Path 'starter/rules.txt'\nif (-not (Test-Path -LiteralPath $m1Starter -PathType Leaf)) {\n    throw 'Open the extracted M1 kit folder'\n}\n$m1Folder = Join-Path (Get-Location).Path ('m1-rules-' + [guid]::NewGuid().ToString('N'))\nNew-Item -Path $m1Folder -ItemType Directory\nCopy-Item -LiteralPath $m1Starter -Destination $m1Folder\nSet-Location -LiteralPath $m1Folder\nGet-Location\ngit init -b main --template=\ngit rev-parse --show-toplevel\ngit status --short",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The first steps make a uniquely named folder and copy in a single file. "
+          },
+          {
+            "kind": "code",
+            "text": "git init"
+          },
+          {
+            "text": " creates repository metadata. "
+          },
+          {
+            "kind": "code",
+            "text": "-b main"
+          },
+          {
+            "text": " sets the initial branch name, to be recorded with the first commit. An empty "
+          },
+          {
+            "kind": "code",
+            "text": "--template="
+          },
+          {
+            "text": " skips copying templates, including template hook samples. Compare "
+          },
+          {
+            "kind": "code",
+            "text": "rev-parse --show-toplevel"
+          },
+          {
+            "text": " with the path of your fresh folder. Git may use forward slashes when it prints the path. "
+          },
+          {
+            "kind": "code",
+            "text": "status --short"
+          },
+          {
+            "text": " prints "
+          },
+          {
+            "kind": "code",
+            "text": "?? rules.txt"
+          },
+          {
+            "text": ", which identifies an untracked file. "
+          },
+          {
+            "kind": "link",
+            "text": "git init manual",
+            "external": "https://git-scm.com/docs/git-init"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "git status short format",
+            "external": "https://git-scm.com/docs/git-status"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check where Git gets its hooks"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A hook is a script Git can call during an operation such as a commit. A user or system setting can supply a hook directory even when the new repository was created without templates. Before your first commit, run this read-only check from the training folder."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git config --show-origin --get core.hooksPath\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "--show-origin"
+          },
+          {
+            "text": " identifies the source of a matching setting. For this exercise expect no setting line and exit code 1. A source line and exit code 0 mean a hook path is configured. If you get another result, read the command's message. In either case, pause before committing in this folder and continue in a training environment where the check gives the expected result. "
+          },
+          {
+            "kind": "link",
+            "text": "git config manual",
+            "external": "https://git-scm.com/docs/git-config"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Set the training author"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Stay in the training folder. Use a fictional author and an email on the reserved "
+          },
+          {
+            "kind": "code",
+            "text": "example.invalid"
+          },
+          {
+            "text": " domain for your exercise commits."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git config --local user.name 'Nexus Learner'\ngit config --local user.email 'learner@example.invalid'\ngit config --local commit.gpgsign false\ngit config --local core.autocrlf input\ngit config --local --get user.name\ngit config --local --get user.email\ngit remote -v",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "--local"
+          },
+          {
+            "text": " writes to the repository's "
+          },
+          {
+            "kind": "code",
+            "text": ".git/config"
+          },
+          {
+            "text": ". The two queries should print the values you set. Signing is disabled for these synthetic commits in this folder. With "
+          },
+          {
+            "kind": "code",
+            "text": "core.autocrlf input"
+          },
+          {
+            "text": ", Git stages text with LF line endings. PowerShell may write CRLF in the working file, so normalizing on input helps isolate the line that actually changed. "
+          },
+          {
+            "kind": "code",
+            "text": "git remote -v"
+          },
+          {
+            "text": " should print nothing. "
+          },
+          {
+            "kind": "link",
+            "text": "git config manual",
+            "external": "https://git-scm.com/docs/git-config"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "When you stage a file later, Git may print a warning about CRLF and LF. It describes line-ending normalization. An exit code of 0 and the expected "
+          },
+          {
+            "kind": "code",
+            "text": "git status --short"
+          },
+          {
+            "text": " line confirm that staging worked."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "kind": "code",
+              "text": "rev-parse --show-toplevel"
+            },
+            {
+              "text": " prints a neighboring project. Which step should you recheck?"
+            }
+          ],
+          [
+            {
+              "text": "How can "
+            },
+            {
+              "kind": "code",
+              "text": "rules.txt"
+            },
+            {
+              "text": " be present on disk while "
+            },
+            {
+              "kind": "code",
+              "text": "git status"
+            },
+            {
+              "text": " marks it with "
+            },
+            {
+              "kind": "code",
+              "text": "??"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "Where does Git store the author details you set with "
+            },
+            {
+              "kind": "code",
+              "text": "--local"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the checks"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Identify the terminal folder, then the repository root. Verify those paths before acting on the files."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Record a short handoff"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the Git version, path of your training folder, and status line. Open that exact folder in VS Code through File → Open Folder and locate "
+          },
+          {
+            "kind": "code",
+            "text": "rules.txt"
+          },
+          {
+            "text": ". An integrated terminal can start in a different location. Run "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Location"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "git rev-parse --show-toplevel"
+          },
+          {
+            "text": " before continuing. If the editor is in Restricted Mode, use a separate PowerShell window in the training folder."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Check the workspace boundary"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "If the two terminals show different paths, the commands are starting in different working directories. Compare the current directory with the training repository root first."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Compare the record with the terminal"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Next hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the result of the "
+              },
+              {
+                "kind": "code",
+                "text": "core.hooksPath"
+              },
+              {
+                "text": " check before the first commit. The record should help a colleague distinguish your training folder from a neighbouring project."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare results after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The Git root and the new exercise folder agree. The short status contains one "
+              },
+              {
+                "kind": "code",
+                "text": "?? rules.txt"
+              },
+              {
+                "text": " entry. The local author is "
+              },
+              {
+                "kind": "code",
+                "text": "Nexus Learner"
+              },
+              {
+                "text": ". The remote list is empty."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson. Working directory, index, and commit",
+            "lesson": "git-collaboration.worktree-index-commit"
+          }
+        ]
+      }
+    ]
+  }
+}

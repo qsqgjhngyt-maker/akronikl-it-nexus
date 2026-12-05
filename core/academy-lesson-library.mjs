@@ -13,6 +13,7 @@ const courseNames = {
 const previewNames = {
   'se-foundations':['Основы программной инженерии','Software engineering foundations'],
   'se-tools':['Инструменты и среда разработчика','Developer tools and environment'],
+  'git-collaboration':['Git и командная разработка','Git and Team Development'],
   'is-architecture':['Архитектура информационных систем','Information systems architecture'],
   'is-design-methods':['Методы и средства проектирования информационных систем и технологий','Information Systems Design Methods and Tools'],
 };

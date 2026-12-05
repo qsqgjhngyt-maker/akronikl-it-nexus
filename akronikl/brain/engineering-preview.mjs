@@ -1,5 +1,5 @@
 import {
-  ENGINEERING_PREVIEW_COURSE, engineeringPreviewModules,
+  ENGINEERING_PREVIEW_COURSE, GIT_PREVIEW_COURSE, engineeringPreviewModules,
   isEngineeringPreview, isEngineeringPreviewLesson, loadEngineeringPreviewCurriculum,
 } from '../../core/engineering-preview-access.mjs';
 
@@ -163,9 +163,12 @@ const locales = new Set(['ru', 'en']);
 const slugFor = lessonId => lessonId.split('.').at(-1);
 const sourceFor = (courseId, slug, locale) => 'courses/' + courseId + '/lessons/' + slug + '.' + locale + '.md';
 const contentRevision = (source, locale) => 'sha256-' + source.sha256[locale];
-const sourceIndex = async courseId => courseId === ENGINEERING_PREVIEW_COURSE ? sources :
-  (await (courseId === 'se-foundations' ? import('./engineering-foundations.mjs') :
+async function sourceIndex(courseId) {
+  if (courseId === ENGINEERING_PREVIEW_COURSE) return sources;
+  if (courseId === GIT_PREVIEW_COURSE) return (await import('./engineering-git-collaboration.mjs')).default;
+  return (await (courseId === 'se-foundations' ? import('./engineering-foundations.mjs') :
     courseId === 'se-tools' ? import('./engineering-developer-tools.mjs') : import('./engineering-design-methods.mjs'))).default;
+}
 
 function plain(text) {
   return text.replace(/\[([^\]]+)\]\([^)]*\)/gu, '$1').replace(/\*\*|\x60/gu, '').trim();

@@ -2,6 +2,7 @@ export const ENGINEERING_PREVIEW_COURSE = 'is-architecture';
 export const DESIGN_METHODS_PREVIEW_COURSE = 'is-design-methods';
 export const FOUNDATIONS_PREVIEW_COURSE = 'se-foundations';
 export const TOOLS_PREVIEW_COURSE = 'se-tools';
+export const GIT_PREVIEW_COURSE = 'git-collaboration';
 export const engineeringPrototypeFile = locale => 'prototype/service-desk.' + locale + '.html';
 export const isEngineeringPrototype = file => /^prototype\/service-desk\.(?:ru|en)\.html$/.test(file ?? '');
 export const isEngineeringDocument = file =>
@@ -16,7 +17,7 @@ export const isEngineeringDocument = file =>
   /^m5\.(?:ru|en)-(?:plan|acceptance|releases|compatibility|incident|limits|checks)(?:-template)?\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:traceability|verification|changes)\.csv$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-(?:plan|traceability|verification|defects|changes|variants|acceptance)(?:-template)?\.csv$/.test(file ?? '') ||
-  /^m6\.(?:ru|en)-starter\.sha256\.txt$/.test(file ?? '') ||
+  /^m[16]\.(?:ru|en)-starter\.sha256\.txt$/.test(file ?? '') ||
   /^m6\.(?:ru|en)-defense(?:-template\.pptx|\.pptx|\.pdf)$/.test(file ?? '');
 const modulesFor = (courseId, units) => Object.freeze(units.map((slugs, index) => Object.freeze({
   id:courseId + '.m' + (index + 1), topics:Object.freeze(slugs.map(slug => courseId + '.' + slug)),
@@ -53,6 +54,8 @@ const registry = new Map([
      ['runtime-sdk-and-compatibility', 'python-virtual-environments', 'python-packages-and-dependencies', 'reproducible-dependency-environments'],
      ['debugger-first-steps', 'python-error-diagnostics', 'python-performance-measurement', 'verified-performance-improvements'],
      ['reproducible-developer-workspace', 'deploy-existing-project', 'diagnose-and-restore-environment', 'handoff-developer-workspace']])],
+  [GIT_PREVIEW_COURSE, modulesFor(GIT_PREVIEW_COURSE,
+    [['why-version-control', 'setup-local-repository', 'worktree-index-commit', 'history-diff-ignore']])],
 ]);
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);

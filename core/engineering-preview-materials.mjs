@@ -1,4 +1,4 @@
-import {engineeringPrototypeFile} from './engineering-preview-access.mjs';
+import {engineeringPrototypeFile, GIT_PREVIEW_COURSE} from './engineering-preview-access.mjs';
 
 export const escapeMaterial = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
@@ -32,7 +32,8 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   return {
     starter: actions(link('template.docx', t('Скачать шаблон Word', 'Download Word template')) +
       (archives ? link('starter.zip', t('Скачать заготовки и исходные данные', 'Download starters and inputs')) : '') +
-      (moduleId === 'se-tools.m6' ? link('starter.sha256.txt', t('Скачать SHA-256 заготовки', 'Download starter SHA-256')) : '') +
+      (['se-tools.m6', GIT_PREVIEW_COURSE + '.m1'].includes(moduleId) ?
+        link('starter.sha256.txt', t('Скачать SHA-256 заготовки', 'Download starter SHA-256')) : '') +
       (defense ? link('defense-template.pptx', t('Скачать шаблон защиты (PPTX)', 'Download defense template (PPTX)')) : '')),
     example: actions(link('example.pdf', t('Просмотреть PDF', 'View PDF'), true) +
       link('example.pdf', t('Скачать PDF', 'Download PDF')) +
@@ -55,6 +56,10 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, t
 
 export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFiles, topic) {
   const links = engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles);
+  if (moduleId === GIT_PREVIEW_COURSE + '.m1') {
+    return engineeringDocumentPack(links, t, t('Пример протокола после самостоятельной попытки (PDF)',
+      'Sample report after your own attempt (PDF)'));
+  }
   const foundationsMatrices = {
     m2:[
       ['backlog', t('Бэклог', 'Backlog')],
@@ -169,9 +174,10 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
       engineeringMatrixLinks('m3', matrices, locale, base, indexedFiles)}, t) + '</section>';
 }
 
-export function engineeringDocumentPack(links, t) {
+export function engineeringDocumentPack(links, t, exampleLabel = t('Эталоны после самостоятельной попытки (PDF, Word и исходники)',
+  'Worked examples after your attempt (PDF, Word and sources)')) {
   return links.starter + '<details data-engineering-document-examples><summary>' +
-    t('Эталоны после самостоятельной попытки (PDF, Word и исходники)', 'Worked examples after your attempt (PDF, Word and sources)') +
+    exampleLabel +
     '</summary>' + links.example + '</details>';
 }
 

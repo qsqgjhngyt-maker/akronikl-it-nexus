@@ -1,0 +1,627 @@
+{
+  "schemaVersion": 1,
+  "courseId": "git-collaboration",
+  "lessonId": "git-collaboration.history-diff-ignore",
+  "locale": "ru",
+  "title": "Как читать историю и исключать временные файлы",
+  "sourceSha256": "d2a72153fc4d3472056080ce0d62ab98385cb79cc83e5f2bdc108dad548ab19e",
+  "lab": true,
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Результат."
+          },
+          {
+            "text": " Вы найдёте решение в истории, проверите действие "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": " и повторите три состояния файла в независимой лабораторной."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Коллега получил от вас рабочий каталог. В файле правил он видит лимит четыре. В последнем принятом решении было три. Чтобы ответить на вопрос о согласованной версии, укажите точную запись в истории и отдельно покажите изменение, которое ещё обсуждается."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "История отвечает за принятый снимок"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "В учебном примере уже есть два коммита из предыдущего урока. Выполните команды там же."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git --no-pager log -2 --oneline\ngit --no-pager show HEAD:rules.txt\ngit --no-pager diff --no-ext-diff HEAD~1 HEAD -- rules.txt\ngit --no-pager diff --no-ext-diff -- rules.txt",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "log -2"
+          },
+          {
+            "text": " ограничивает вывод двумя записями. "
+          },
+          {
+            "kind": "code",
+            "text": "--oneline"
+          },
+          {
+            "text": " показывает в одной строке сокращённый идентификатор и первое предложение сообщения коммита. Полный идентификатор можно получить командой "
+          },
+          {
+            "kind": "code",
+            "text": "git rev-parse HEAD"
+          },
+          {
+            "text": ". Идентификатор рассчитывается по содержимому объекта коммита, включая ссылку на снимок, родительские ссылки и метаданные. У двух учащихся идентификаторы, скорее всего, будут различаться. Смысл снимков сверяйте по содержимому."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "HEAD~1"
+          },
+          {
+            "text": " в нашей линейной истории означает родителя текущего коммита. Сравнение двух коммитов покажет удалённую строку "
+          },
+          {
+            "kind": "code",
+            "text": "-mode=manual"
+          },
+          {
+            "text": " и добавленную "
+          },
+          {
+            "kind": "code",
+            "text": "+mode=review"
+          },
+          {
+            "text": ". Обычный "
+          },
+          {
+            "kind": "code",
+            "text": "diff"
+          },
+          {
+            "text": " после второго коммита покажет "
+          },
+          {
+            "kind": "code",
+            "text": "-limit=3"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "+limit=4"
+          },
+          {
+            "text": ". Символы "
+          },
+          {
+            "kind": "code",
+            "text": "-"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "+"
+          },
+          {
+            "text": " внутри фрагмента сравнения обозначают бывшую и новую строки. Заголовки "
+          },
+          {
+            "kind": "code",
+            "text": "---"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "+++"
+          },
+          {
+            "text": " сообщают, какие версии файла стоят по сторонам сравнения. "
+          },
+          {
+            "kind": "link",
+            "text": "Руководство git log",
+            "external": "https://git-scm.com/docs/git-log"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Руководство git diff",
+            "external": "https://git-scm.com/docs/git-diff"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Решите, какие новые файлы нужны в истории"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Локальный журнал выполнения "
+          },
+          {
+            "kind": "code",
+            "text": "cache/run.txt"
+          },
+          {
+            "text": " и временная записка "
+          },
+          {
+            "kind": "code",
+            "text": "session.tmp"
+          },
+          {
+            "text": " появляются при опыте. Коллеге нужны исходные правила и способ повторить работу. Временный вывод можно получить заново."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "New-Item -ItemType Directory -Path cache\nSet-Content -LiteralPath cache/run.txt -Encoding ascii -Value 'synthetic output'\nSet-Content -LiteralPath session.tmp -Encoding ascii -Value 'synthetic scratch'\nSet-Content -LiteralPath .gitignore -Encoding ascii -Value @('/cache/','*.tmp')\ngit status --short --ignored\ngit check-ignore -v -- cache/run.txt",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Корневое правило "
+          },
+          {
+            "kind": "code",
+            "text": "/cache/"
+          },
+          {
+            "text": " соответствует каталогу "
+          },
+          {
+            "kind": "code",
+            "text": "cache"
+          },
+          {
+            "text": " рядом с "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": ". Шаблон "
+          },
+          {
+            "kind": "code",
+            "text": "*.tmp"
+          },
+          {
+            "text": " соответствует файлам с таким расширением на любом уровне этой области дерева. "
+          },
+          {
+            "kind": "code",
+            "text": "status --ignored"
+          },
+          {
+            "text": " добавляет к выводу строки "
+          },
+          {
+            "kind": "code",
+            "text": "!! cache/"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": "!! session.tmp"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "check-ignore -v"
+          },
+          {
+            "text": " печатает путь к файлу правил, номер строки, совпавший шаблон и проверенный путь. Временные файлы остаются на диске."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Если путь уже отслеживается, добавление правила в "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": " не меняет отслеживание. Посмотрите, что происходит с "
+          },
+          {
+            "kind": "code",
+            "text": "rules.txt"
+          },
+          {
+            "text": ", пока у него есть рабочая правка. На этапе эксперимента можно временно дописать "
+          },
+          {
+            "kind": "code",
+            "text": "/rules.txt"
+          },
+          {
+            "text": " в учебный "
+          },
+          {
+            "kind": "code",
+            "text": ".gitignore"
+          },
+          {
+            "text": ", проверить, что короткий статус по-прежнему показывает "
+          },
+          {
+            "kind": "code",
+            "text": " M rules.txt"
+          },
+          {
+            "text": ", затем оставить два исходных правила перед добавлением файла."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "git add -- .gitignore\ngit commit -m 'Исключить сохранённый вывод'\ngit status --short --ignored",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Третий коммит сохраняет правила исключения. Состояние "
+          },
+          {
+            "kind": "code",
+            "text": " M rules.txt"
+          },
+          {
+            "text": " подтверждает, что предложение о лимите всё ещё находится только в рабочем файле. "
+          },
+          {
+            "kind": "link",
+            "text": "Документация gitignore",
+            "external": "https://git-scm.com/docs/gitignore"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Руководство git check-ignore",
+            "external": "https://git-scm.com/docs/git-check-ignore"
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Как доказать, что переход с ручного режима на проверку уже есть в истории, а лимит четыре остаётся в рабочем файле?"
+            }
+          ],
+          [
+            {
+              "text": "Как узнать, какое конкретно правило скрывает "
+            },
+            {
+              "kind": "code",
+              "text": "cache/run.txt"
+            },
+            {
+              "text": " из обычного статуса?"
+            }
+          ],
+          [
+            {
+              "text": "Что покажет статус для уже отслеживаемого изменённого файла, если вписать его путь в "
+            },
+            {
+              "kind": "code",
+              "text": ".gitignore"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Для первого вопроса выберите две пары сравниваемых состояний. Для третьего проверьте, был ли путь уже в коммите."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Свериться после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Сравните снимки первого и второго коммитов, а затем индекс и рабочую папку. Вызов "
+              },
+              {
+                "kind": "code",
+                "text": "git check-ignore -v -- cache/run.txt"
+              },
+              {
+                "text": " укажет строку с "
+              },
+              {
+                "kind": "code",
+                "text": "/cache/"
+              },
+              {
+                "text": ". Уже отслеживаемая правка останется в статусе и после добавления шаблона."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Покажите след от решения до файла"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Запишите идентификаторы первых двух коммитов и вывод сравнения между ними. Рядом сохраните отдельный рабочий diff. Назовите файл, исключённый по точному правилу, и один файл, который нужно оставить видимым для команды. Проверьте себя в новой учебной папке на независимом сценарии."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Решите задачу для аудитории 204"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Создайте новую папку с "
+          },
+          {
+            "kind": "code",
+            "text": "booking.txt"
+          },
+          {
+            "text": " из комплекта М1. Выполните самостоятельный сценарий для аудитории 204. Офлайн-комплект содержит исходные строки и подсказки. "
+          },
+          {
+            "kind": "link",
+            "text": "Условия лабораторной",
+            "asset": "brief"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Первая подсказка"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "При "
+              },
+              {
+                "kind": "code",
+                "text": "MM booking.txt"
+              },
+              {
+                "text": " начните с трёх значений. Затем укажите, какую пару читает обычное сравнение, а какую сравнение с "
+              },
+              {
+                "kind": "code",
+                "text": "--staged"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Подготовьте доказательства"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Запишите показания по своему прогону. Сверьте рабочую и сохранённую версии, источник правила исключения и три коммита. "
+          },
+          {
+            "kind": "link",
+            "text": "Шаблон протокола",
+            "asset": "template"
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Следующая подсказка"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Верный статус сам по себе не называет правило. Используйте вывод "
+              },
+              {
+                "kind": "code",
+                "text": "git check-ignore -v -- local-output/run.txt"
+              },
+              {
+                "text": " и отдельно проверьте, что "
+              },
+              {
+                "kind": "code",
+                "text": "notes.txt"
+              },
+              {
+                "text": " остаётся видимым."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Сверить результат после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "В результате "
+              },
+              {
+                "kind": "code",
+                "text": "HEAD:booking.txt"
+              },
+              {
+                "text": " содержит три места, а на диске остаются четыре. Третий коммит сохраняет правила исключения. "
+              },
+              {
+                "kind": "code",
+                "text": "notes.txt"
+              },
+              {
+                "text": " виден как "
+              },
+              {
+                "kind": "code",
+                "text": "??"
+              },
+              {
+                "text": ", а "
+              },
+              {
+                "kind": "code",
+                "text": "booking.txt"
+              },
+              {
+                "text": " остаётся видимым изменённым файлом. Сверьте свои показания и пояснение с "
+              },
+              {
+                "kind": "link",
+                "text": "примером протокола",
+                "asset": "example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

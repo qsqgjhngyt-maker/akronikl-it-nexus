@@ -13,7 +13,7 @@ assert.ok(!extra && (mode === '--ref' ? Boolean(ref) : !ref && (mode === undefin
 
 const locales = ['ru', 'en'];
 const activeCourses = new Set(['cpp', 'c', 'python', 'onec', '1c-enterprise']);
-const engineeringCourses = new Set(['is-architecture', 'is-design-methods', 'se-foundations', 'se-tools']);
+const engineeringCourses = new Set(['is-architecture', 'is-design-methods', 'se-foundations', 'se-tools', 'git-collaboration']);
 const onecCourses = new Set(['onec', '1c-enterprise']);
 const firstPartyContent = ['courses', 'akronikl', 'content', 'course-final', 'cpp-v7.js', 'curriculum.json',
   'registry.json', 'LEARNING_AND_KNOWLEDGE_ASSIMILATION_STANDARD.md'];
