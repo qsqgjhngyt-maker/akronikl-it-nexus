@@ -273,7 +273,10 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       const labs = hasCapstone ? modules.slice(0,-1) : modules;
       const counts = [topics.length, modules.length, labs.length];
       if (hasCapstone) counts.push(1);
-      const labels = en ? ['lessons','modules','labs','capstone'] : [
+      const labels = en ? [
+        topics.length === 1 ? 'lesson' : 'lessons', modules.length === 1 ? 'module' : 'modules',
+        labs.length === 1 ? 'lab' : 'labs', 'capstone',
+      ] : [
         topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
       ];
