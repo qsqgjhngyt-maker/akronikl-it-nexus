@@ -17,6 +17,12 @@ const config=JSON.parse(await readFile(path.join(source,'release-candidate.json'
 const engineeringPreview=process.argv.includes('--engineering-preview');
 if(engineeringPreview&&(!value('--out')||!/^ui1a-engineering-preview-[a-z0-9-]+$/.test(value('--generation')||'')||!value('--version')||
   process.argv.some(flag=>flag.startsWith('--startup')||flag.startsWith('--retain'))))throw Error('Для локальной Академии укажите отдельные --out, --generation и --version');
+if(process.argv.includes('--nats-scope')){
+ const scope=value('--nats-scope');
+ if(!scope||scope.startsWith('--'))throw Error('Укажите JSON пакета для --nats-scope');
+ const {checkNatsContent}=await import('./check-nats-content.mjs');
+ console.log(JSON.stringify({nats:checkNatsContent(path.resolve(scope),source)}));
+}
 if(value('--generation')&&value('--generation')!==config.assetGeneration&&process.argv.includes('--retain-active'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),config.assetGeneration])];
 if(value('--retain-generation')){const generation=value('--retain-generation');if(!/^ui1a-[a-z0-9-]+$/.test(generation))throw Error('Неверное удерживаемое поколение');config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),generation])]}
 if(process.argv.includes('--startup-first-paint'))config.retainedPublicGenerations=[...new Set([...(config.retainedPublicGenerations||[]),'ui1a-startup-cinematic-launch-20261028'])];
