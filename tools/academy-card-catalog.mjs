@@ -26,8 +26,9 @@ export function readAcademyCardCatalog(root){
       modules:countIds(manifest.availableModuleIds,id,'availableModuleIds')
     };
   }
-  if(JSON.stringify(catalog.courseCardCounts??{})===JSON.stringify(courseCardCounts))return bytes;
-  return Buffer.from(JSON.stringify({...catalog,courseCardCounts},null,2)+'\n');
+  const count=catalog.courses.length;
+  if(catalog.count===count&&JSON.stringify(catalog.courseCardCounts??{})===JSON.stringify(courseCardCounts))return bytes;
+  return Buffer.from(JSON.stringify({...catalog,count,courseCardCounts},null,2)+'\n');
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

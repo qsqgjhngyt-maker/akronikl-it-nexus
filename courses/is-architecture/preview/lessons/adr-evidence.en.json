@@ -4,7 +4,7 @@
   "lessonId": "is-architecture.adr-evidence",
   "locale": "en",
   "title": "Justify a decision and check a failure",
-  "sourceSha256": "ad8ecfa1e5009747fd05380dd1d3a2295e4c9301b2929b088d99a9091c069565",
+  "sourceSha256": "a9996d5ccfb4c9873d7f3f3fb63b536c54d3582a9f9534f2f3f9377f47988ba2",
   "lab": true,
   "stages": {
     "explanation": [
@@ -33,7 +33,7 @@
         "level": 2,
         "text": [
           {
-            "text": "Decide what to record"
+            "text": "The request is saved. The notification is still pending."
           }
         ]
       },
@@ -41,22 +41,59 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "An "
+            "text": "The workshop coordinator has request number "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and can open the repair record. The notification provider has stopped responding. Should the coordinator have to wait? Start with what the number promises. If it confirms a saved request, the data store can supply that evidence and the coordinator can verify it with a fresh lookup. If the number also promises that the provider has accepted a notification, the operation depends on another party."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "By the end of this lesson, you will have compared two boundaries for the operation, written an architecture decision record, and tested what it predicts in five cases. Bring your context and container diagrams and a spreadsheet or a sheet of paper. "
+          },
+          {
+            "kind": "link",
+            "text": "Workshop context and containers",
+            "lesson": "is-architecture.container-responsibilities"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Put the same delay into both designs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In option A, the API saves the request and waits for the notification provider before replying to the browser. The direct call has fewer components on the main path. A crash after the save can still interrupt dispatch. The team needs a way to identify and recover that work."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In option B, the API commits "
           },
           {
             "kind": "strong",
-            "text": "ADR"
+            "text": "the request and a dispatch job in one transaction"
           },
           {
-            "text": " (Architecture Decision Record) is a short description of a design decision. It captures the conditions, alternatives, chosen action and consequences. A developer reading it later can check whether those conditions still hold."
-          }
-        ]
-      },
-      {
-        "type": "paragraph",
-        "text": [
-          {
-            "text": "Option A sends after saving the request and waits for the provider before replying to the browser. Option B saves the request and dispatch job in one transaction, returns the number after commitment and has a separate process send the notification. Option A has fewer parts, but a provider failure can delay the response. Recovering work lost after saving still needs a separate mechanism. Option B separates registration and lookup from a provider outage. It also introduces a dispatch log, delivery lag and a need to monitor the backlog."
+            "text": ". If the transaction rolls back, neither write takes effect. After confirmed commitment the API returns the number. A separate worker reads the job and contacts the provider. The transaction governs the two local records. Delivery depends on the worker and the provider contract."
           }
         ]
       },
@@ -65,17 +102,17 @@
         "header": [
           [
             {
-              "text": "Teaching model input"
+              "text": "Same input to both designs"
             }
           ],
           [
             {
-              "text": "A · wait for provider"
+              "text": "A · API waits for dispatch outcome"
             }
           ],
           [
             {
-              "text": "B · reply after saving"
+              "text": "B · API replies after commitment"
             }
           ]
         ],
@@ -83,24 +120,24 @@
           [
             [
               {
-                "text": "Saving takes 80 ms, provider responds in 200 ms"
+                "text": "Save takes 80 ms, provider answers in 200 ms"
               }
             ],
             [
               {
-                "text": "280 ms to reply"
+                "text": "280 ms until the wait ends"
               }
             ],
             [
               {
-                "text": "80 ms to reply"
+                "text": "80 ms to a number"
               }
             ]
           ],
           [
             [
               {
-                "text": "Saving takes 80 ms, provider times out after 1,500 ms"
+                "text": "Save takes 80 ms, provider wait times out at 1,500 ms"
               }
             ],
             [
@@ -110,7 +147,7 @@
             ],
             [
               {
-                "text": "80 ms to a number, sending stays pending"
+                "text": "80 ms to a number, dispatch pending"
               }
             ]
           ]
@@ -120,7 +157,7 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "The timings are hypothetical. They omit network transfer and browser work. Suppose the number is due within 500 ms. Option A fits with a 200 ms provider response and misses the limit on a timeout. Option B decouples the response from provider latency. Meeting a real latency requirement still needs measurement."
+            "text": "Suppose the coordinator needs a number they can look up within 500 ms. Both options fit that limit in the first row of the teaching model. In the second row, A exceeds that limit while waiting for the provider. In B, the save controls when the API can reply and the queue controls when dispatch can happen. These are assumed timings. A real measurement also needs the browser, the network, and the data store. If lookups use a replica that can lag, verify when the record first becomes available there."
           }
         ]
       },
@@ -129,7 +166,7 @@
         "level": 2,
         "text": [
           {
-            "text": "Draft an ADR around one requirement"
+            "text": "Write for the colleague who will revisit the decision"
           }
         ]
       },
@@ -137,140 +174,69 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "A weak justification sounds plausible: “Option B is faster.” It leaves out the reader, event, deadline and reason the design helps. Start with a checkable requirement: the coordinator can get a number that resolves to a stored request even when notification times out. For this teaching comparison, keep the 500 ms threshold and the same assumed timings in both options."
+            "text": "A month later, someone picks up a note that reads “Use the worker because it's faster.” They can see the choice. They have no way to test why the team made it. An "
+          },
+          {
+            "kind": "strong",
+            "text": "ADR"
+          },
+          {
+            "text": " (Architecture Decision Record) gives that reader the decision, the conditions that justify it, and the consequences they will own."
           }
-        ]
-      },
-      {
-        "type": "list",
-        "ordered": true,
-        "items": [
-          [
-            {
-              "text": "Record the "
-            },
-            {
-              "kind": "strong",
-              "text": "context"
-            },
-            {
-              "text": ". The request and job can be saved before the provider responds. Once the number is available, the coordinator can look up the record."
-            }
-          ],
-          [
-            {
-              "text": "Compare the "
-            },
-            {
-              "kind": "strong",
-              "text": "alternatives"
-            },
-            {
-              "text": " on the same input. With a 200 ms provider response, A takes 280 ms. With a timeout it takes 1,580 ms and misses the threshold. In both teaching rows, B depends on the 80 ms commitment."
-            }
-          ],
-          [
-            {
-              "text": "Record the "
-            },
-            {
-              "kind": "strong",
-              "text": "choice and its cost"
-            },
-            {
-              "text": ". Choose B so that a timeout cannot hold up the save response. The team must store and monitor the queue, and delivery can be delayed. An uncertain outcome can lead to a duplicate on retry."
-            }
-          ],
-          [
-            {
-              "text": "State the "
-            },
-            {
-              "kind": "strong",
-              "text": "evidence and trigger for review"
-            },
-            {
-              "text": ". With the provider unavailable, check the response and then look up the saved record after refresh. If the operator must see confirmed acceptance before completion, clarify the events and deadline in that new requirement before revisiting B."
-            }
-          ]
-        ]
-      },
-      {
-        "type": "table",
-        "header": [
-          [
-            {
-              "text": "Initial state"
-            }
-          ],
-          [
-            {
-              "text": "Action"
-            }
-          ],
-          [
-            {
-              "text": "ADR prediction"
-            }
-          ],
-          [
-            {
-              "text": "Observation in the teaching model"
-            }
-          ]
-        ],
-        "rows": [
-          [
-            [
-              {
-                "text": "Empty store, A-17, key K-7, provider unavailable"
-              }
-            ],
-            [
-              {
-                "text": "Save, attempt to send the number, then refresh lookup"
-              }
-            ],
-            [
-              {
-                "text": "One stored request with dispatch pending"
-              }
-            ],
-            [
-              {
-                "text": "R-101 is available and the job is PENDING"
-              }
-            ]
-          ],
-          [
-            [
-              {
-                "text": "R-101 and PENDING, provider can acknowledge again"
-              }
-            ],
-            [
-              {
-                "text": "Send the same number and receive acknowledgement"
-              }
-            ],
-            [
-              {
-                "text": "The request number is unchanged and only the job changes"
-              }
-            ],
-            [
-              {
-                "text": "R-101 and ACCEPTED; reading the message was not checked"
-              }
-            ]
-          ]
         ]
       },
       {
         "type": "paragraph",
         "text": [
           {
-            "text": "This is a manual model log with scripted outcomes. The assumed timings support the choice of experiment. Actual speed needs measurement in the target environment. A reader can reproduce this log and tell what its observations support."
+            "kind": "strong",
+            "text": "Condition."
+          },
+          {
+            "text": " The coordinator needs a number that resolves to a stored request during a confirmed provider outage. Give both options the same input when comparing them."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Choice."
+          },
+          {
+            "text": " Commit the request and the pending job together. Return the number after commitment. The worker sends only "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": " to the provider."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Cost."
+          },
+          {
+            "text": " The team owns a dispatch log, a retry policy, and the risk of a growing queue. Watch the age of the oldest pending job. A job that has waited one second and one that has waited an hour can carry the same status."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Review trigger."
+          },
+          {
+            "text": " Revisit the design if the business requires proof of provider acceptance before returning the number or sets a deadline for dispatch. Agree on the precise event, the source of confirmation, and the deadline before comparing the designs again."
           }
         ]
       },
@@ -279,22 +245,44 @@
         "level": 2,
         "text": [
           {
-            "text": "Trace failure and recovery"
+            "text": "Follow the missing acknowledgement"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The worker still sees "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". An explicit rejection can produce that status. A lost acknowledgement can produce it too, even if the provider already accepted the notification. The worker has the same observation in two different situations."
           }
         ]
       },
       {
         "type": "diagram",
         "id": "adr-evidence.en",
-        "source": "sequenceDiagram\n    accTitle: Dispatch recovery after confirmed rejection\n    accDescr: The workshop returns the number after commitment. The worker gets an explicit rejection, keeps the job pending, and later records an acknowledged acceptance.\n    participant P as Browser\n    participant A as Requests API\n    participant D as Data store\n    participant J as Dispatcher\n    participant N as Provider\n    P->>A: Submit with key K-7\n    A->>D: Commit request and pending job\n    D-->>A: Saved as R-101\n    A-->>P: Return R-101\n    J->>D: Read pending job for R-101\n    J->>N: Send number R-101\n    N-->>J: Temporarily unavailable\n    Note over D,J: Request saved, notification pending\n    J->>N: Retry on a later cycle\n    N-->>J: Provider accepted\n    J->>D: Record acceptance",
-        "title": "Dispatch recovery after confirmed rejection",
-        "description": "The workshop returns the number after commitment. The worker gets an explicit rejection, keeps the job pending, and later records an acknowledged acceptance."
+        "source": "sequenceDiagram\n    accTitle: Request commitment and two dispatch outcomes\n    accDescr: The API returns a number after committing both records. Explicit rejection and a lost acknowledgement both leave the job pending locally.\n    participant P as Browser\n    participant A as Requests API\n    participant D as Data store\n    participant W as Worker\n    participant N as Provider\n    P->>A: Submit A-17 with key K-7\n    A->>D: Commit the request and the job\n    D-->>A: R-101 saved\n    A-->>P: Return R-101\n    W->>N: Send only request number R-101\n    alt Explicit rejection\n        N-->>W: Temporarily unavailable\n        Note over W,D: Job stays pending\n    else Acknowledgement lost\n        Note over W,N: The provider may have accepted the request\n        Note over W,D: Job stays pending\n    end",
+        "title": "Request commitment and two dispatch outcomes",
+        "description": "The API returns a number after committing both records. Explicit rejection and a lost acknowledgement both leave the job pending locally."
       },
       {
         "type": "paragraph",
         "text": [
           {
-            "text": "The trace starts with a committed request and a dispatch job. The browser receives the number. An explicit provider failure leaves the job pending. On a later cycle the dispatcher sends the same number and the store records acceptance. If the provider accepted the request but the response was lost, the log still says “pending”. Record that extra risk in the ADR. A retry policy depends on the provider's contract."
+            "text": "Text walkthrough. The API receives confirmation of the save and returns the number. The worker sends the number to the provider. An explicit rejection or a lost acknowledgement leaves the job pending. Acknowledged provider acceptance lets the worker record "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". Evidence that a person read the notification would come from a separate event. Retrying after a lost acknowledgement can result in a duplicate. Check the provider's contract for evidence that retries are safe, including any supported mechanism for deduplicating sends."
           }
         ]
       }
@@ -306,17 +294,24 @@
         "items": [
           [
             {
-              "text": "What observation distinguishes the two options during provider delay?"
+              "text": "Both designs have committed the request. The provider is still silent at 500 ms. What could the coordinator observe that would distinguish A from B?"
             }
           ],
           [
             {
-              "text": "What is the difference between “request saved” and “notification accepted”? Who confirms each event?"
+              "text": "The log shows "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": " after a timeout. Which two explanations fit? What evidence would distinguish them?"
             }
           ],
           [
             {
-              "text": "What new requirement would trigger a review of the background dispatcher decision?"
+              "text": "The workshop wants to identify jobs that have been waiting a minute. What data would you record? Would the browser need to wait to receive the number?"
             }
           ]
         ]
@@ -333,7 +328,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "Identify the constraint that drives the decision. Then name the save and acceptance events and say when an observer can see each."
+                "text": "Name the participant who confirms each event. The data store confirms commitment. The provider confirms acceptance. The worker might be missing an acknowledgement the provider sent."
               }
             ]
           }
@@ -343,7 +338,7 @@
         "type": "details",
         "summary": [
           {
-            "text": "Hint for the walkthrough"
+            "text": "Hint for your walkthrough"
           }
         ],
         "blocks": [
@@ -351,7 +346,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "In the draft, connect one check to a specific statement in the decision. If the result alone cannot tell you which condition held, add a fresh lookup after refresh."
+                "text": "Tell the story twice. Look first through the coordinator's browser and then through the worker's log. Mark where each participant lacks evidence."
               }
             ]
           }
@@ -361,7 +356,7 @@
         "type": "details",
         "summary": [
           {
-            "text": "Compare after your attempt"
+            "text": "Check your reasoning after trying"
           }
         ],
         "blocks": [
@@ -369,7 +364,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "In a provider outage, B returns a number after saving while A is still waiting. The data store confirms commitment and the provider confirms acceptance. Revisit the decision if the business requires evidence of notification acceptance before returning the request number or introduces a maximum dispatch time. Clarify and measure that requirement before changing the design."
+                "text": "With the timings above, the coordinator can look up the record in B while the browser in A is still waiting for a number. After a timeout, the provider may have rejected or missed the call, or it may have accepted it and lost the acknowledgement. A reliable status query could distinguish those cases if the provider offers one. For the one-minute check, use the time the dispatch task entered the queue and its current status. The monitoring can run independently of the browser reply."
               }
             ]
           }
@@ -382,7 +377,7 @@
         "level": 3,
         "text": [
           {
-            "text": "Assignment and inputs"
+            "text": "Materials for the decision"
           }
         ]
       },
@@ -390,15 +385,20 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Copy the "
+            "text": "Copy the editable template. Add your C1 and C2 views and one ADR. Predict the five outcomes before you run them. Start with an empty spreadsheet model and carry its state from one case to the next. For each row, capture the input, observation, and requirement from R1–R4. "
           },
           {
             "kind": "link",
-            "text": "editable template",
+            "text": "Portfolio template",
             "asset": "template"
           },
           {
-            "text": ". Add your C1 and C2 diagrams, write one ADR and record predictions for five cases. Then walk through the operations in a table. Track the request, operation key and notification state separately. Record the observed state after each step. For outage and recovery, use the supplied inputs so someone can replay your work."
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Workshop requirements",
+            "asset": "brief"
           }
         ]
       },
@@ -407,16 +407,137 @@
         "level": 3,
         "text": [
           {
-            "text": "What to prepare"
+            "text": "Five cases"
           }
         ]
       },
       {
-        "type": "paragraph",
-        "text": [
-          {
-            "text": "A portfolio with C1, C2, one ADR, and a five-scenario log. Record the input, predicted and observed result, and the relevant R1–R4 requirement in each row."
-          }
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Case"
+            }
+          ],
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "What to observe"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "F1"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " submits "
+              },
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": " with key "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ". The coordinator opens a fresh lookup"
+              }
+            ],
+            [
+              {
+                "text": "The number and the existence of a readable record"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F2"
+              }
+            ],
+            [
+              {
+                "text": "Repeat F1 with the same description"
+              }
+            ],
+            [
+              {
+                "text": "The number and the counts of records and dispatch jobs"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F3"
+              }
+            ],
+            [
+              {
+                "text": "Keep the employee, key, and description, and replace the equipment with "
+              },
+              {
+                "kind": "code",
+                "text": "A-18"
+              }
+            ],
+            [
+              {
+                "text": "The conflict result and the contents of the previous record"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F4"
+              }
+            ],
+            [
+              {
+                "text": "Simulate an explicit provider rejection and look up the number again"
+              }
+            ],
+            [
+              {
+                "text": "The request and dispatch job states separately"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F5"
+              }
+            ],
+            [
+              {
+                "text": "Simulate recovery and acknowledged acceptance"
+              }
+            ],
+            [
+              {
+                "text": "The outbound fields and change in dispatch state"
+              }
+            ]
+          ]
         ]
       },
       {
@@ -424,7 +545,7 @@
         "level": 3,
         "text": [
           {
-            "text": "How to verify"
+            "text": "Compare the two boundaries"
           }
         ]
       },
@@ -432,7 +553,7 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Lookup, retry, conflict, outage, and recovery are observed separately. At least one scenario distinguishes the chosen write boundary from an alternative. The log shows where the request and delivery were checked and when a lost reply creates duplication risk. If you choose a different design, show how it meets R1–R4 and identify the added responsibilities."
+            "text": "To compare A and B, replay the F4 condition in independent copies with the same delays. Record when a browser receives the number and when a coordinator can find the card. To explore a lost acknowledgement, return to the state before F5 and run it as a separate branch. The spreadsheet replay exercises the model rules. A latency claim about a running system requires a different experiment."
           }
         ]
       },
@@ -440,7 +561,7 @@
         "type": "details",
         "summary": [
           {
-            "text": "First-step hint"
+            "text": "Hint for getting started"
           }
         ],
         "blocks": [
@@ -448,7 +569,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "Begin the first run with an empty store. Keep that state for the remaining four cases. Separate the request number from the notification status, then neither event can stand in for the other."
+                "text": "Start with an empty store. Track requests, operation keys scoped to the employee, and dispatch jobs. Carry the state forward through F1–F5. Keep the synthetic description identical on repeat submissions."
               }
             ]
           }
@@ -466,7 +587,7 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "For each alternative, change exactly one condition after persistence and compare what the staff member sees. Tie a specific consequence in the ADR to that observation."
+                "text": "For the claim “a provider outage leaves the card readable,” attach both the fresh lookup in F4 and the separate job state. The equipment code and description stay in the workshop system."
               }
             ]
           }
@@ -476,7 +597,7 @@
         "type": "details",
         "summary": [
           {
-            "text": "Worked example after your attempt"
+            "text": "Compare after your own attempt"
           }
         ],
         "blocks": [
@@ -485,13 +606,19 @@
             "text": [
               {
                 "kind": "link",
-                "text": "Completed ADR and model walkthrough log",
+                "text": "Completed ADR and model log",
                 "asset": "example"
-              },
-              {
-                "text": "."
               }
             ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
           }
         ]
       },
@@ -499,12 +626,35 @@
         "type": "paragraph",
         "text": [
           {
-            "text": "Transfer your checks to a classroom booking service. State the booking uniqueness rule and explain which acknowledgement the instructor needs to see. "
+            "text": "Teacher A has booking "
           },
           {
-            "kind": "link",
-            "text": "Back to the module and library",
-            "outline": true
+            "kind": "code",
+            "text": "B-11"
+          },
+          {
+            "text": " for room 204 from 10:00 to 11:00 with key "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": ". The browser missed the response, so A sends the same request again. Teacher B independently requests room 204 from 10:30 to 11:30, also with key "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": ". Predict the outcome for each request. What if B makes a new request with key "
+          },
+          {
+            "kind": "code",
+            "text": "K-8"
+          },
+          {
+            "text": " from 11:00 to noon? In this model a booking releases the room at its end time."
           }
         ]
       },
@@ -512,7 +662,7 @@
         "type": "details",
         "summary": [
           {
-            "text": "Check the transfer after an attempt"
+            "text": "Check the transfer after trying"
           }
         ],
         "blocks": [
@@ -520,7 +670,35 @@
             "type": "paragraph",
             "text": [
               {
-                "text": "In booking, the store confirms the booking, while the calendar acknowledges a separate message. Distinguish retrying one instructor operation from two independent submissions for a single time slot. An exact replay does not remove the availability check for a new operation."
+                "text": "For A's exact repeat, look up the booking under "
+              },
+              {
+                "kind": "code",
+                "text": "A + K-7"
+              },
+              {
+                "text": ", compare the inputs, and return "
+              },
+              {
+                "kind": "code",
+                "text": "B-11"
+              },
+              {
+                "text": ". B's "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": " is independent and is rejected because the times overlap. With a new key for 11:00, there is no overlap with "
+              },
+              {
+                "kind": "code",
+                "text": "B-11"
+              },
+              {
+                "text": ", so that request can receive a new number. Confirm the booking once the scheduling system commits it. The calendar can separately acknowledge the notification."
               }
             ]
           }

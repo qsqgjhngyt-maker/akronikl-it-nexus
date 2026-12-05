@@ -2,128 +2,141 @@
 
 **Outcome.** Compare two ways to send a notification, document your choice and test it with five scenarios. Bring your [context and container views](container-responsibilities.en.md) and a spreadsheet or a sheet of paper.
 
-## Decide what to record
+## The request is saved. The notification is still pending.
 
-An **ADR** (Architecture Decision Record) is a short description of a design decision. It captures the conditions, alternatives, chosen action and consequences. A developer reading it later can check whether those conditions still hold.
+The workshop coordinator has request number `R-101` and can open the repair record. The notification provider has stopped responding. Should the coordinator have to wait? Start with what the number promises. If it confirms a saved request, the data store can supply that evidence and the coordinator can verify it with a fresh lookup. If the number also promises that the provider has accepted a notification, the operation depends on another party.
 
-Option A sends after saving the request and waits for the provider before replying to the browser. Option B saves the request and dispatch job in one transaction, returns the number after commitment and has a separate process send the notification. Option A has fewer parts, but a provider failure can delay the response. Recovering work lost after saving still needs a separate mechanism. Option B separates registration and lookup from a provider outage. It also introduces a dispatch log, delivery lag and a need to monitor the backlog.
+By the end of this lesson, you will have compared two boundaries for the operation, written an architecture decision record, and tested what it predicts in five cases. Bring your context and container diagrams and a spreadsheet or a sheet of paper. [Workshop context and containers](container-responsibilities.en.md)
 
-| Teaching model input | A · wait for provider | B · reply after saving |
+## Put the same delay into both designs
+
+In option A, the API saves the request and waits for the notification provider before replying to the browser. The direct call has fewer components on the main path. A crash after the save can still interrupt dispatch. The team needs a way to identify and recover that work.
+
+In option B, the API commits **the request and a dispatch job in one transaction**. If the transaction rolls back, neither write takes effect. After confirmed commitment the API returns the number. A separate worker reads the job and contacts the provider. The transaction governs the two local records. Delivery depends on the worker and the provider contract.
+
+| Same input to both designs | A · API waits for dispatch outcome | B · API replies after commitment |
 | --- | --- | --- |
-| Saving takes 80 ms, provider responds in 200 ms | 280 ms to reply | 80 ms to reply |
-| Saving takes 80 ms, provider times out after 1,500 ms | 1,580 ms until the wait ends | 80 ms to a number, sending stays pending |
+| Save takes 80 ms, provider answers in 200 ms | 280 ms until the wait ends | 80 ms to a number |
+| Save takes 80 ms, provider wait times out at 1,500 ms | 1,580 ms until the wait ends | 80 ms to a number, dispatch pending |
 
-The timings are hypothetical. They omit network transfer and browser work. Suppose the number is due within 500 ms. Option A fits with a 200 ms provider response and misses the limit on a timeout. Option B decouples the response from provider latency. Meeting a real latency requirement still needs measurement.
+Suppose the coordinator needs a number they can look up within 500 ms. Both options fit that limit in the first row of the teaching model. In the second row, A exceeds that limit while waiting for the provider. In B, the save controls when the API can reply and the queue controls when dispatch can happen. These are assumed timings. A real measurement also needs the browser, the network, and the data store. If lookups use a replica that can lag, verify when the record first becomes available there.
 
-## Draft an ADR around one requirement
+## Write for the colleague who will revisit the decision
 
-A weak justification sounds plausible: “Option B is faster.” It leaves out the reader, event, deadline and reason the design helps. Start with a checkable requirement: the coordinator can get a number that resolves to a stored request even when notification times out. For this teaching comparison, keep the 500 ms threshold and the same assumed timings in both options.
+A month later, someone picks up a note that reads “Use the worker because it's faster.” They can see the choice. They have no way to test why the team made it. An **ADR** (Architecture Decision Record) gives that reader the decision, the conditions that justify it, and the consequences they will own.
 
-1. Record the **context**. The request and job can be saved before the provider responds. Once the number is available, the coordinator can look up the record.
-2. Compare the **alternatives** on the same input. With a 200 ms provider response, A takes 280 ms. With a timeout it takes 1,580 ms and misses the threshold. In both teaching rows, B depends on the 80 ms commitment.
-3. Record the **choice and its cost**. Choose B so that a timeout cannot hold up the save response. The team must store and monitor the queue, and delivery can be delayed. An uncertain outcome can lead to a duplicate on retry.
-4. State the **evidence and trigger for review**. With the provider unavailable, check the response and then look up the saved record after refresh. If the operator must see confirmed acceptance before completion, clarify the events and deadline in that new requirement before revisiting B.
+**Condition.** The coordinator needs a number that resolves to a stored request during a confirmed provider outage. Give both options the same input when comparing them.
 
-| Initial state | Action | ADR prediction | Observation in the teaching model |
-| --- | --- | --- | --- |
-| Empty store, A-17, key K-7, provider unavailable | Save, attempt to send the number, then refresh lookup | One stored request with dispatch pending | R-101 is available and the job is PENDING |
-| R-101 and PENDING, provider can acknowledge again | Send the same number and receive acknowledgement | The request number is unchanged and only the job changes | R-101 and ACCEPTED; reading the message was not checked |
+**Choice.** Commit the request and the pending job together. Return the number after commitment. The worker sends only `requestNumber` to the provider.
 
-This is a manual model log with scripted outcomes. The assumed timings support the choice of experiment. Actual speed needs measurement in the target environment. A reader can reproduce this log and tell what its observations support.
+**Cost.** The team owns a dispatch log, a retry policy, and the risk of a growing queue. Watch the age of the oldest pending job. A job that has waited one second and one that has waited an hour can carry the same status.
 
-## Trace failure and recovery
+**Review trigger.** Revisit the design if the business requires proof of provider acceptance before returning the number or sets a deadline for dispatch. Agree on the precise event, the source of confirmation, and the deadline before comparing the designs again.
+
+## Follow the missing acknowledgement
+
+The worker still sees `PENDING`. An explicit rejection can produce that status. A lost acknowledgement can produce it too, even if the provider already accepted the notification. The worker has the same observation in two different situations.
 
 ```mermaid
 sequenceDiagram
-    accTitle: Dispatch recovery after confirmed rejection
-    accDescr: The workshop returns the number after commitment. The worker gets an explicit rejection, keeps the job pending, and later records an acknowledged acceptance.
+    accTitle: Request commitment and two dispatch outcomes
+    accDescr: The API returns a number after committing both records. Explicit rejection and a lost acknowledgement both leave the job pending locally.
     participant P as Browser
     participant A as Requests API
     participant D as Data store
-    participant J as Dispatcher
+    participant W as Worker
     participant N as Provider
-    P->>A: Submit with key K-7
-    A->>D: Commit request and pending job
-    D-->>A: Saved as R-101
+    P->>A: Submit A-17 with key K-7
+    A->>D: Commit the request and the job
+    D-->>A: R-101 saved
     A-->>P: Return R-101
-    J->>D: Read pending job for R-101
-    J->>N: Send number R-101
-    N-->>J: Temporarily unavailable
-    Note over D,J: Request saved, notification pending
-    J->>N: Retry on a later cycle
-    N-->>J: Provider accepted
-    J->>D: Record acceptance
+    W->>N: Send only request number R-101
+    alt Explicit rejection
+        N-->>W: Temporarily unavailable
+        Note over W,D: Job stays pending
+    else Acknowledgement lost
+        Note over W,N: The provider may have accepted the request
+        Note over W,D: Job stays pending
+    end
 ```
 
-The trace starts with a committed request and a dispatch job. The browser receives the number. An explicit provider failure leaves the job pending. On a later cycle the dispatcher sends the same number and the store records acceptance. If the provider accepted the request but the response was lost, the log still says “pending”. Record that extra risk in the ADR. A retry policy depends on the provider's contract.
+Text walkthrough. The API receives confirmation of the save and returns the number. The worker sends the number to the provider. An explicit rejection or a lost acknowledgement leaves the job pending. Acknowledged provider acceptance lets the worker record `ACCEPTED`. Evidence that a person read the notification would come from a separate event. Retrying after a lost acknowledgement can result in a duplicate. Check the provider's contract for evidence that retries are safe, including any supported mechanism for deduplicating sends.
 
 ## Self-check
 
-1. What observation distinguishes the two options during provider delay?
-2. What is the difference between “request saved” and “notification accepted”? Who confirms each event?
-3. What new requirement would trigger a review of the background dispatcher decision?
+1. Both designs have committed the request. The provider is still silent at 500 ms. What could the coordinator observe that would distinguish A from B?
+2. The log shows `PENDING` after a timeout. Which two explanations fit? What evidence would distinguish them?
+3. The workshop wants to identify jobs that have been waiting a minute. What data would you record? Would the browser need to wait to receive the number?
 
 <details>
 <summary>Recall the model</summary>
 
-Identify the constraint that drives the decision. Then name the save and acceptance events and say when an observer can see each.
+Name the participant who confirms each event. The data store confirms commitment. The provider confirms acceptance. The worker might be missing an acknowledgement the provider sent.
 
 </details>
 
 <details>
-<summary>Hint for the walkthrough</summary>
+<summary>Hint for your walkthrough</summary>
 
-In the draft, connect one check to a specific statement in the decision. If the result alone cannot tell you which condition held, add a fresh lookup after refresh.
+Tell the story twice. Look first through the coordinator's browser and then through the worker's log. Mark where each participant lacks evidence.
 
 </details>
 
 <details>
-<summary>Compare after your attempt</summary>
+<summary>Check your reasoning after trying</summary>
 
-In a provider outage, B returns a number after saving while A is still waiting. The data store confirms commitment and the provider confirms acceptance. Revisit the decision if the business requires evidence of notification acceptance before returning the request number or introduces a maximum dispatch time. Clarify and measure that requirement before changing the design.
+With the timings above, the coordinator can look up the record in B while the browser in A is still waiting for a number. After a timeout, the provider may have rejected or missed the call, or it may have accepted it and lost the acknowledgement. A reliable status query could distinguish those cases if the provider offers one. For the one-minute check, use the time the dispatch task entered the queue and its current status. The monitoring can run independently of the browser reply.
 
 </details>
 
 ## Lab
 
-### Assignment and inputs
+### Materials for the decision
 
-Copy the [editable template](../artifacts/portfolio-template.en.md). Add your C1 and C2 diagrams, write one ADR and record predictions for five cases. Then walk through the operations in a table. Track the request, operation key and notification state separately. Record the observed state after each step. For outage and recovery, use the supplied inputs so someone can replay your work.
+Copy the editable template. Add your C1 and C2 views and one ADR. Predict the five outcomes before you run them. Start with an empty spreadsheet model and carry its state from one case to the next. For each row, capture the input, observation, and requirement from R1–R4. [Portfolio template](../artifacts/portfolio-template.en.md) · [Workshop requirements](../workshop-case.en.md)
 
-### What to prepare
+### Five cases
 
-A portfolio with C1, C2, one ADR, and a five-scenario log. Record the input, predicted and observed result, and the relevant R1–R4 requirement in each row.
+| Case | Action | What to observe |
+| --- | --- | --- |
+| F1 | `staff-a` submits `A-17` with key `K-7`. The coordinator opens a fresh lookup | The number and the existence of a readable record |
+| F2 | Repeat F1 with the same description | The number and the counts of records and dispatch jobs |
+| F3 | Keep the employee, key, and description, and replace the equipment with `A-18` | The conflict result and the contents of the previous record |
+| F4 | Simulate an explicit provider rejection and look up the number again | The request and dispatch job states separately |
+| F5 | Simulate recovery and acknowledged acceptance | The outbound fields and change in dispatch state |
 
-### How to verify
+### Compare the two boundaries
 
-Lookup, retry, conflict, outage, and recovery are observed separately. At least one scenario distinguishes the chosen write boundary from an alternative. The log shows where the request and delivery were checked and when a lost reply creates duplication risk. If you choose a different design, show how it meets R1–R4 and identify the added responsibilities.
+To compare A and B, replay the F4 condition in independent copies with the same delays. Record when a browser receives the number and when a coordinator can find the card. To explore a lost acknowledgement, return to the state before F5 and run it as a separate branch. The spreadsheet replay exercises the model rules. A latency claim about a running system requires a different experiment.
 
 <details>
-<summary>First-step hint</summary>
+<summary>Hint for getting started</summary>
 
-Begin the first run with an empty store. Keep that state for the remaining four cases. Separate the request number from the notification status, then neither event can stand in for the other.
+Start with an empty store. Track requests, operation keys scoped to the employee, and dispatch jobs. Carry the state forward through F1–F5. Keep the synthetic description identical on repeat submissions.
 
 </details>
 
 <details>
 <summary>Hint 2</summary>
 
-For each alternative, change exactly one condition after persistence and compare what the staff member sees. Tie a specific consequence in the ADR to that observation.
+For the claim “a provider outage leaves the card readable,” attach both the fresh lookup in F4 and the separate job state. The equipment code and description stay in the workshop system.
 
 </details>
 
 <details>
-<summary>Worked example after your attempt</summary>
+<summary>Compare after your own attempt</summary>
 
-[Completed ADR and model walkthrough log](../artifacts/portfolio-example.en.md).
+[Completed ADR and model log](../artifacts/portfolio-example.en.md)
 
 </details>
 
-Transfer your checks to a classroom booking service. State the booking uniqueness rule and explain which acknowledgement the instructor needs to see. [Back to the module and library](../README.md)
+### Transfer
+
+Teacher A has booking `B-11` for room 204 from 10:00 to 11:00 with key `K-7`. The browser missed the response, so A sends the same request again. Teacher B independently requests room 204 from 10:30 to 11:30, also with key `K-7`. Predict the outcome for each request. What if B makes a new request with key `K-8` from 11:00 to noon? In this model a booking releases the room at its end time.
 
 <details>
-<summary>Check the transfer after an attempt</summary>
+<summary>Check the transfer after trying</summary>
 
-In booking, the store confirms the booking, while the calendar acknowledges a separate message. Distinguish retrying one instructor operation from two independent submissions for a single time slot. An exact replay does not remove the availability check for a new operation.
+For A's exact repeat, look up the booking under `A + K-7`, compare the inputs, and return `B-11`. B's `K-7` is independent and is rejected because the times overlap. With a new key for 11:00, there is no overlap with `B-11`, so that request can receive a new number. Confirm the booking once the scheduling system commits it. The calendar can separately acknowledge the notification.
 
 </details>

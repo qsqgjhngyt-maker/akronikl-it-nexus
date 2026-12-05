@@ -20,11 +20,38 @@ const sources = {
     lines: {explain: [7], diagnose: [39], hint: 90, hintStage: 'selfcheck', transfer: [147]},
   },
   'adr-evidence': {
-    sha256: {
-      ru: 'dc9e29698e39c6cc5c7c6936e53b1386b4eac3b97b401cfc2a4374efe845560d',
-      en: 'ad8ecfa1e5009747fd05380dd1d3a2295e4c9301b2929b088d99a9091c069565',
+    "sha256": {
+      "ru": "4e72ac7ef063e810e8e3cd224751b3a1805af0001e31eb2f3d5e8470d6badcea",
+      "en": "a9996d5ccfb4c9873d7f3f3fb63b536c54d3582a9f9534f2f3f9377f47988ba2"
     },
-    lines: {explain: [7, 9], diagnose: [58], hint: 104, hintStage: 'practice', transfer: [122]},
+    "lines": {
+      "ru": {
+        "explain": [
+          7
+        ],
+        "diagnose": [
+          38
+        ],
+        "hint": 115,
+        "hintStage": "practice",
+        "transfer": [
+          135
+        ]
+      },
+      "en": {
+        "explain": [
+          7
+        ],
+        "diagnose": [
+          38
+        ],
+        "hint": 115,
+        "hintStage": "practice",
+        "transfer": [
+          135
+        ]
+      }
+    }
   },
   'architectural-styles': {
     sha256: {

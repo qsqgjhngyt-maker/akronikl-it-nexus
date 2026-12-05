@@ -306,21 +306,36 @@ export default {
   },
   "debugger-first-steps": {
     "sha256": {
-      "ru": "96325fdcc9f0e671b89ffc89d397cea6f910f8f73b50dffc54f17ffe98dc957d",
-      "en": "99bea19928938a55879f8e4cc462c41a9a39fda8004d6ca3ce2c0e3b6f4362e8"
+      "ru": "f1e895e30088bd89e88666781813c8d501dd0bdca96d04722fdf728bcb0999f0",
+      "en": "2c8e99acd412decb8278ef9e94fd2b90973e32688ed8efb721dd8acc0e77d5f7"
     },
     "lines": {
-      "explain": [
-        11
-      ],
-      "diagnose": [
-        64
-      ],
-      "hint": 181,
-      "transfer": [
-        198
-      ],
-      "hintStage": "practice"
+      "ru": {
+        "explain": [
+          7
+        ],
+        "diagnose": [
+          25
+        ],
+        "hint": 139,
+        "hintStage": "practice",
+        "transfer": [
+          159
+        ]
+      },
+      "en": {
+        "explain": [
+          7
+        ],
+        "diagnose": [
+          56
+        ],
+        "hint": 139,
+        "hintStage": "practice",
+        "transfer": [
+          159
+        ]
+      }
     }
   },
   "python-error-diagnostics": {
