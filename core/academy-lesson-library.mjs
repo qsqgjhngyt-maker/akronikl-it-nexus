@@ -1,4 +1,4 @@
-import {ENGINEERING_PREVIEW_COURSES,isEngineeringPreview,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSES,engineeringEnabled,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
 
 const catalogs = new Map();
 const outlines = new Map();
@@ -31,7 +31,7 @@ const available = source => source && !['unavailable','restricted'].includes(sou
 
 function loadCatalog(courseId) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(courseId)) return Promise.reject(Error('Invalid course'));
-  if (ENGINEERING_PREVIEW_COURSES.includes(courseId) && !isEngineeringPreview()) return Promise.reject(Error('Local preview required'));
+  if (ENGINEERING_PREVIEW_COURSES.includes(courseId) && !engineeringEnabled()) return Promise.reject(Error('Local preview required'));
   if (!catalogs.has(courseId)) {
     const url = new URL('../courses/academy-library/' + courseId + '.json', import.meta.url);
     catalogs.set(courseId, fetch(url, {credentials:'omit'}).then(response => {

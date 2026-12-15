@@ -63,8 +63,10 @@ self.addEventListener('message',event=>{
  const port=event.ports?.[0];if(!port)return;
  if(event.data?.type==='nexus-engineering-tools-setup-ready'){
   const locale=event.data.locale;
-  if(!config.generation.startsWith('ui1a-engineering-preview-')||
-     !['127.0.0.1','localhost','[::1]'].includes(self.location.hostname)||!['ru','en'].includes(locale)){
+  const local=config.generation.startsWith('ui1a-engineering-preview-')&&
+     ['127.0.0.1','localhost','[::1]'].includes(self.location.hostname);
+  const released=/^ui1a-p4q-engineering-[a-f0-9]{12}$/.test(config.generation);
+  if(!(local||released)||!['ru','en'].includes(locale)){
    port.postMessage({ready:false});return;
   }
   const coursePath=base+'releases/'+config.generation+'/courses/se-tools/';

@@ -1,11 +1,13 @@
+import {engineeringDrafts} from './engineering-drafts.mjs';
 import {courseBackMarkup, courseContinueMarkup, courseHeroMarkup, courseTabsMarkup} from './academy-course-header.mjs';
 import {courseNavigationMarkup} from './academy-course-navigation.mjs';
+import {readEngineeringDownload} from './engineering-public-downloads.mjs';
 import {academyLessonMenuPanel, academyLessonMenuToggle, academyLessonResourcesMarkup, bindAcademyLessonMenu} from './academy-lesson-menu.mjs';
 import {escapeMaterial as esc, engineeringDocumentLinks, engineeringModuleDocuments, engineeringOpenApiMarkup,
-  engineeringTableMarkup} from './engineering-preview-materials.mjs';
+  engineeringReleaseButton, engineeringTableMarkup} from './engineering-preview-materials.mjs';
 import {ENGINEERING_PREVIEW_COURSE, DESIGN_METHODS_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE, TOOLS_PREVIEW_COURSE, GIT_PREVIEW_COURSE, engineeringPreviewModules, isEngineeringDocument, engineeringPrototypeFile,
-  engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
-import {ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
+  isEngineeringRelease, engineeringPreviewHref, loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+import {ENGINEERING_FRAME_PERMISSIONS, ENGINEERING_PROTOTYPE_SANDBOX} from '../pwa/engineering-prototype-frame.mjs';
 
 const styles = ['academy-course-navigation.css', 'academy-lesson-appearance.css', 'engineering-academy-preview.css']
   .map(name => new URL('../styles/' + name, import.meta.url).href);
@@ -126,7 +128,8 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const topics = engineeringPreviewModules(courseId).flatMap(module => module.topics);
   const architecture = courseId === ENGINEERING_PREVIEW_COURSE;
   const base = new URL('../courses/' + courseId + '/preview/', import.meta.url);
-  const courseHref = (extra = {}) => engineeringPreviewHref({course:courseId, ...extra});
+  const language = isEngineeringRelease() && ['ru','en'].includes(route.get('locale')) ? {locale:route.get('locale')} : {};
+  const courseHref = (extra = {}) => engineeringPreviewHref({course:courseId,...language,...extra});
   const lessonHref = (lesson, stage = 'explanation') => courseHref({lesson, stage});
   const diagramURL = id => new URL('diagrams/' + id + '.' +
     (document.documentElement.dataset.nexusTheme === 'day' ? 'day' : 'night') + '.svg', base).href;
@@ -152,6 +155,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (documentIndex.schemaVersion !== 1 || !Array.isArray(documentIndex.files)) throw Error('ENGINEERING_DOCUMENT_INDEX_INVALID');
     return new Set(documentIndex.files.map(record => record.file).filter(isEngineeringDocument));
   };
+  const drafts = engineeringDrafts(isEngineeringRelease());
   const pendingDrafts = new Map();
   const dialogs = new Set();
   const resizeTables = new ResizeObserver(entries => {
@@ -181,6 +185,40 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     if (status) status.textContent = message;
   };
   root.addEventListener('click', async event => {
+    if (isEngineeringRelease()) {
+      const button = event.target.closest('button[data-engineering-file]');
+      if (!button || button.disabled || event.defaultPrevented || !isCurrent()) return;
+      const file = button.dataset.engineeringFile;
+      const view = button.dataset.engineeringDocumentAction === 'view';
+      if (view && !file.endsWith('.pdf')) return;
+      button.disabled = true;
+      // Открываем вкладку по действию пользователя до ожидания загрузки.
+      const tab = view ? window.open('about:blank', '_blank') : null;
+      try {
+        if (tab) tab.opener = null;
+        const {blob, filename} = await readEngineeringDownload(courseId, file, signal);
+        if (!isCurrent() || signal.aborted || !button.isConnected) {
+          tab?.close();
+          return;
+        }
+        showError('');
+        if (tab && !tab.closed) {
+          const href = URL.createObjectURL(blob);
+          setTimeout(() => URL.revokeObjectURL(href), 60000);
+          tab.location.replace(href);
+        } else {
+          downloadBlob(blob, filename);
+          if (view) showError(t('Вместо новой вкладки PDF сохранён в загрузки.', 'The PDF was downloaded because the new tab was unavailable.'));
+        }
+      } catch {
+        tab?.close();
+        if (isCurrent() && !signal.aborted) showError(t('Не удалось загрузить и проверить файл. Повторите загрузку при подключении к сети.',
+          'The file could not be downloaded and verified. Try again when connected.'));
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
     if (navigator.onLine || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
       event.shiftKey || event.altKey || !isCurrent()) return;
     const link = event.target.closest('a[download][data-engineering-document-action="download"]');
@@ -208,7 +246,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
   const saveDrafts = () => {
     try {
       for (const [key, draft] of pendingDrafts) {
-        localStorage.setItem(key, draft);
+        drafts.setItem(key, draft);
         pendingDrafts.delete(key);
       }
       return true;
@@ -254,11 +292,17 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
     const [{modules}] = await Promise.all([loadEngineeringPreviewCurriculum(courseId), loadStyles()]);
     const flattened = modules.flatMap(module => module.topics);
     const module = modules.find(item => item.topics.some(topic => topic.id === heading));
-    const previewNotice = t('Локальный просмотр курса. Черновики лабораторных хранятся в этом браузере.', 'Local course preview. Lab drafts are stored in this browser.');
+    const draftNote = drafts.sessionOnly
+      ? t('Черновик доступен в этой вкладке. Скачайте работу перед закрытием.', 'Your draft stays in this tab. Download your work before closing it.')
+      : t('Черновики лабораторных сохраняются в этом браузере.', 'Lab drafts are saved in this browser.');
+    const previewNotice = isEngineeringRelease()
+      ? (gitCollaboration ? t('Доступен модуль 1 из 6. Курс развивается. ', 'Module 1 of 6 is available. More modules are in development. ') : '') + draftNote
+      : t('Локальный просмотр курса. Черновики лабораторных хранятся в этом браузере.', 'Local course preview. Lab drafts are stored in this browser.');
     const documentTitle = t('Документы и шаблоны', 'Documents and templates');
     const preparationTitle = t('Подготовка к первой разработке', 'Prepare for your first project');
     const preparationHref = courseHref({tab:'prepare'});
     if (!isCurrent()) return result;
+    if (heading && index < 0) throw Error('ENGINEERING_TOPIC_UNKNOWN');
     if (index < 0) {
       const selected = modules.find(item => item.id === route.get('module'))?.id;
       const hasCapstone = modules.at(-1).id.endsWith('.m6');
@@ -277,7 +321,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         topics.length === 1 ? 'lesson' : 'lessons', modules.length === 1 ? 'module' : 'modules',
         labs.length === 1 ? 'lab' : 'labs', 'capstone',
       ] : [
-        topics.length >= 5 ? 'тем' : 'темы', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
+        ({one:'тема',few:'темы'})[new Intl.PluralRules('ru').select(topics.length)] ?? 'тем', modules.length >= 5 ? 'модулей' : modules.length === 1 ? 'модуль' : 'модуля',
         labs.length >= 5 ? 'лабораторных' : labs.length === 1 ? 'лабораторная' : 'лабораторные', 'итоговая работа',
       ];
       const hero = courseHeroMarkup({id:courseId, locale, title:name, symbol:developerTools ? '>_' : gitCollaboration ? 'Git' : t('ИС','IS'), description:previewNotice, includeStyles:false,
@@ -520,12 +564,19 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       if (prototypeAvailable && trigger.hasAttribute('data-engineering-prototype')) {
         const title = t('Учебный прототип Nexus Service Desk', 'Nexus Service Desk teaching prototype');
         const href = new URL(engineeringPrototypeFile(locale), base);
+        const release = isEngineeringRelease();
+        let html;
         trigger.disabled = true;
         try {
-          const response = await fetch(href,{credentials:'omit',redirect:'error',signal});
-          await response.body?.cancel();
-          if (!response.ok || response.headers.get('content-security-policy') !== ENGINEERING_PROTOTYPE_SANDBOX) {
-            throw Error('ENGINEERING_PROTOTYPE_UNAVAILABLE');
+          if (release) {
+            const {blob} = await readEngineeringDownload(courseId, engineeringPrototypeFile(locale), signal);
+            html = await blob.text();
+          } else {
+            const response = await fetch(href,{credentials:'omit',redirect:'error',signal});
+            await response.body?.cancel();
+            if (!response.ok || response.headers.get('content-security-policy') !== ENGINEERING_PROTOTYPE_SANDBOX) {
+              throw Error('ENGINEERING_PROTOTYPE_UNAVAILABLE');
+            }
           }
         } catch {
           if (isCurrent() && !signal.aborted) showError(t('Не удалось открыть учебный прототип.', 'The teaching prototype could not be opened.'));
@@ -533,12 +584,16 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         } finally { trigger.disabled = false; }
         if (!isCurrent() || signal.aborted) return;
         const url = esc(href.href);
-        const opened = showDialog(title, '<div class="engineering-lesson-actions"><a class="btn" href="' + url + '" download>' +
-          t('Скачать прототип (HTML)', 'Download prototype (HTML)') + '</a></div>' +
+        const label = t('Скачать прототип (HTML)', 'Download prototype (HTML)');
+        const download = release ? engineeringReleaseButton(engineeringPrototypeFile(locale), label) :
+          '<a class="btn" href="' + url + '" download>' + label + '</a>';
+        const source = release ? 'sandbox="' + ENGINEERING_FRAME_PERMISSIONS + '"' : 'src="' + url + '"';
+        const opened = showDialog(title, '<div class="engineering-lesson-actions">' + download + '</div>' +
           '<iframe data-engineering-prototype-frame referrerpolicy="no-referrer" title="' +
-          esc(title) + '" src="' + url + '"></iframe>', trigger);
+          esc(title) + '" ' + source + '></iframe>', trigger);
         opened.classList.add('engineering-prototype-dialog');
         const frame = opened.querySelector('iframe');
+        if (release) frame.srcdoc = html;
         const closeFromPreview = message => {
           if (message.source === frame.contentWindow && message.origin === 'null' &&
               message.data === 'nexus-service-desk:escape' && opened.open) opened.close();
@@ -600,13 +655,13 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         let previous;
         if (editable) {
           if (typeof doc.markdown !== 'string') throw Error('ENGINEERING_PREVIEW_INVALID');
-          try { previous = pendingDrafts.get(key) ?? localStorage.getItem(key); }
+          try { previous = pendingDrafts.get(key) ?? drafts.getItem(key); }
           catch { previous = pendingDrafts.get(key); }
         }
         const markup = editable
           ? '<label for="engineering-lab-work">' + t('Ваша работа', 'Your work') + '</label><textarea id="engineering-lab-work" rows="12" spellcheck="false" aria-describedby="engineering-draft-note">' +
             esc(previous ?? doc.markdown) + '</textarea><p id="engineering-draft-note" role="status">' +
-            (previous == null ? t('Черновик сохраняется в этом браузере.', 'Your draft is saved in this browser.')
+            (previous == null ? draftNote
               : t('Черновик восстановлен.', 'Draft restored.')) +
             '</p><div class="engineering-lesson-actions"><button type="button" class="btn primary" data-engineering-download>' +
             t('Скачать мою работу','Download my work') + '</button><button type="button" class="btn" data-engineering-retry hidden>' +
@@ -620,7 +675,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
         const save = () => {
           const saved = saveDrafts();
           retry.hidden = saved;
-          note.textContent = saved ? t('Черновик сохранён в этом браузере.', 'Draft saved in this browser.')
+          note.textContent = saved ? (drafts.sessionOnly ? draftNote : t('Черновик сохранён в этом браузере.', 'Draft saved in this browser.'))
             : t('Черновик не сохранился. Повторите сохранение или скачайте работу.',
               'The draft was not saved. Try saving again or download your work.');
           if (saved) showError('');

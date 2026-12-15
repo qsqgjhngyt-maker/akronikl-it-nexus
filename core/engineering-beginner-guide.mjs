@@ -1,5 +1,5 @@
-import {escapeMaterial as escape} from './engineering-preview-materials.mjs';
-import {TOOLS_PREVIEW_COURSE} from './engineering-preview-access.mjs';
+import {escapeMaterial as escape, engineeringReleaseButton} from './engineering-preview-materials.mjs';
+import {TOOLS_PREVIEW_COURSE, isEngineeringRelease} from './engineering-preview-access.mjs';
 
 const setupLesson = 'local-workspace-and-versions';
 
@@ -103,7 +103,9 @@ export function beginnerGuideMarkup({locale, base, courseHref, lessonHref}) {
     <p>${t('Расширение Python для VS Code пригодится позже для подсветки и выбора интерпретатора. Первые команды запускаются в PowerShell и работают без расширения.',
       'The VS Code Python extension is useful later for editor assistance and interpreter selection. The first commands run in PowerShell without the extension.')}</p>`)}
   ${step(t('2. Скачайте и распакуйте учебный архив', '2. Download and extract the teaching archive'), `
-    <p>${link(asset('documents/m3.' + locale + '-sources.zip'), t('Скачать рабочий пример Service Desk (ZIP)',
+    <p>${isEngineeringRelease() ? engineeringReleaseButton('documents/m3.' + locale + '-sources.zip',
+      t('Скачать рабочий пример Service Desk (ZIP)', 'Download the working Service Desk example (ZIP)'), 'sources.zip', false, true) :
+      link(asset('documents/m3.' + locale + '-sources.zip'), t('Скачать рабочий пример Service Desk (ZIP)',
       'Download the working Service Desk example (ZIP)'), ' class="btn primary" download')}</p>
     <p>${t('В Проводнике нажмите на ZIP правой кнопкой → «Извлечь всё…». Выберите новую учебную папку. В VS Code откройте File → Open Folder… («Файл → Открыть папку…») и выберите распакованную папку <code>artifacts</code>. Слева должны быть видны <code>service_desk</code> и <code>intake</code>.',
       'In File Explorer, right-click the ZIP and select Extract All…. Choose a new training folder. In VS Code, select File → Open Folder… and choose the extracted <code>artifacts</code> folder. The left pane should show <code>service_desk</code> and <code>intake</code>.')}</p>

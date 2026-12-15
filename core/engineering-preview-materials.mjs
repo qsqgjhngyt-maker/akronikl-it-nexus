@@ -1,9 +1,16 @@
-import {engineeringPrototypeFile, GIT_PREVIEW_COURSE} from './engineering-preview-access.mjs';
+import {engineeringPrototypeFile, GIT_PREVIEW_COURSE, isEngineeringRelease} from './engineering-preview-access.mjs';
 
 export const escapeMaterial = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[character]));
 
 const esc = escapeMaterial;
+
+export function engineeringReleaseButton(file, label, format, view = false, primary = false) {
+  const attribute = format ? 'data-engineering-document="' + esc(format) + '"' : 'data-engineering-prototype-download';
+  return '<button type="button" class="btn' + (primary ? ' primary' : '') + '" ' + attribute +
+    ' data-engineering-file="' + esc(file) + '" data-engineering-document-action="' + (view ? 'view' : 'download') +
+    '">' + esc(label) + '</button>';
+}
 
 export function engineeringTableMarkup(headers, rows, t) {
   const width = headers.map(value => /^(?:ID|PK|FK|Код|Status)$/.test(value) ? ' class="engineering-table-key"' : '');
@@ -24,6 +31,7 @@ export function engineeringDocumentLinks(moduleId, locale, base, t, indexedFiles
   const link = (format, label, view = false) => {
     const file = prefix + format;
     if (indexedFiles && !indexedFiles.has(file)) return '';
+    if (isEngineeringRelease()) return engineeringReleaseButton('documents/' + file, label, format, view);
     return '<a class="btn" href="' + esc(new URL('documents/' + file, base).href) +
       '" data-engineering-document="' + format + '" data-engineering-document-action="' + (view ? 'view' : 'download') + '" ' +
       (view ? 'target="_blank" rel="noopener noreferrer"' : 'download') + '>' + label + '</a>';
@@ -49,6 +57,7 @@ function engineeringMatrixLinks(edition, matrices, locale, base, indexedFiles, t
   return '<div class="engineering-lesson-actions engineering-document-actions">' + matrices.map(([kind, title]) => {
     const file = edition + '.' + locale + '-' + kind + suffix;
     if (indexedFiles && !indexedFiles.has(file)) return '';
+    if (isEngineeringRelease()) return engineeringReleaseButton('documents/' + file, title + ' (CSV)', kind + suffix);
     return '<a class="btn" data-engineering-document="' + kind + suffix + '" data-engineering-document-action="download" href="' +
       esc(new URL('documents/' + file, base).href) + '" download>' + title + ' (CSV)</a>';
   }).join('') + '</div>';
@@ -126,11 +135,13 @@ export function engineeringModuleDocuments(moduleId, locale, base, t, indexedFil
       ['tool-matrix', t('Сравнение инструментов', 'Tool comparison')],
       ['verification', t('План проверки', 'Verification plan')],
     ];
+    const label = t('Скачать прототип (HTML)', 'Download prototype (HTML)');
+    const download = isEngineeringRelease() ? engineeringReleaseButton(engineeringPrototypeFile(locale), label) :
+      '<a class="btn" data-engineering-prototype-download href="' +
+      esc(new URL(engineeringPrototypeFile(locale), base).href) + '" download>' + label + '</a>';
     return engineeringDocumentPack({...links, example:links.example +
       engineeringMatrixLinks('m5', matrices, locale, base, indexedFiles) +
-      '<div class="engineering-lesson-actions engineering-document-actions"><a class="btn" data-engineering-prototype-download href="' +
-      esc(new URL(engineeringPrototypeFile(locale), base).href) + '" download>' +
-      t('Скачать прототип (HTML)', 'Download prototype (HTML)') + '</a></div>'}, t);
+      '<div class="engineering-lesson-actions engineering-document-actions">' + download + '</div>'}, t);
   }
   if (moduleId === 'is-design-methods.m4') {
     const matrices = [

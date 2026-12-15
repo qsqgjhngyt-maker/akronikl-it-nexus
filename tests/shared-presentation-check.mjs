@@ -113,7 +113,19 @@ for(const locale of ['ru','en']){
  assert.deepEqual(cardIds(catalogMarkup),cardIds(previousCatalog).map(id=>id==='programming'?'cpp':id));
  for(const id of ['cpp','onec','1c-enterprise','c'])assert.match(catalogMarkup,new RegExp('data-academy-course="'+id+'"[^>]*data-academy-status="available"[^>]*href="#course='+id+'"'));
  assert.match(catalogMarkup,/data-academy-availability="available" aria-pressed="true"/);
- assert.equal((catalogMarkup.match(/data-academy-status="planned"[^>]* hidden/g)||[]).length,45);
+ const added=['se-foundations','se-tools'];
+ const previousCatalogData={...catalog,courses:catalog.courses.filter(card=>!added.includes(card.id))};
+ const planned=html=>(html.match(/data-academy-status="planned"[^>]* hidden/g)||[]).length;
+ assert.equal(planned(academyCatalogMarkup({...ctx,catalog:previousCatalogData})),45);
+ assert.equal(planned(catalogMarkup),47);
+ const publishedCatalog=JSON.parse(readAcademyCardCatalog(fileURLToPath(new URL('../',import.meta.url)),{engineeringRelease:true}));
+ const publishedMarkup=academyCatalogMarkup({...ctx,catalog:publishedCatalog});
+ assert.equal(planned(publishedMarkup),42);
+ assert.deepEqual(cardIds(publishedMarkup),cardIds(catalogMarkup));
+ for(const id of ['is-architecture','is-design-methods','git-collaboration',...added]){
+   assert.match(publishedMarkup,new RegExp('data-academy-course="'+id+'"[^>]*data-academy-status="available"[^>]*href="#course='+id+'"'));
+ }
+ assert.ok(publishedMarkup.includes(locale==='en'?'Module 1 of 6':'Модуль 1 из 6'));
  assert.match(catalogMarkup,/id="academySearchAll"/);
  assert.match(catalogMarkup,/href="#view=programming"/);
  // Исторический снимок предшествует открытию 1С и C. Проверяем совпадение старого состояния и оба новых входа.

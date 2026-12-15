@@ -29,6 +29,7 @@ export function academyCatalogMarkup({catalog,cpp,prefs,t,academyViewFilter,visu
     const cardLocale=c.localPreview?(prefs.courseLocale==='en'?'en':'ru'):prefs.uiLocale;
     const description=profile?`<p>${e(courseCardFacts(profile,cardLocale))}</p><p class="academy-course-outcome">${e(textFor(profile.outcome,cardLocale))}</p>`:`<p>${e(categoryLabel(c.category,c.categoryTitle))}</p>`;
     const statusLabel=c.localPreview?(cardLocale==='en'?'Local preview':'Локальный просмотр'):
+      c.id==='git-collaboration'&&active?(en?'Module 1 of 6':'Модуль 1 из 6'):
       c.id==='c'&&profile?(en?'Modules 1–':'Модули 1–')+profile.modules:t(active?'catalog.available':'catalog.planned');
     const tag=active?'a':'article';
     return `<${tag} class="course-card visual-academy-card ${status} glass-panel" ${attrs} ${active?`href="${e(c.route)}"`:''}${c.localPreview?` lang="${cardLocale}"`:''}><div class="visual-card-top"><span class="visual-icon">${visualIcon(c.category==='software-engineering'?'project':profile||c.category==='core'?'code':'book')}</span></div><h3>${e(textFor(profile?.name??c.title,cardLocale))}</h3>${description}<div class="visual-card-footer"><span class="visual-status ${status}"><i aria-hidden="true"></i>${e(statusLabel)}</span>${!active&&c.id==='computer-graphics'?`<a class="visual-card-link graphics-catalog-link" href="#view=computer-graphics">${e(t('graphics.catalog.open'))} ↗</a>`:''}</div></${tag}>`;

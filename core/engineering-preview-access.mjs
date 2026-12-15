@@ -60,6 +60,13 @@ const registry = new Map([
 export const ENGINEERING_PREVIEW_COURSES = Object.freeze([...registry.keys()]);
 export const engineeringPreviewModules = courseId => registry.get(courseId);
 
+// Маршруты выпуска доступны только в артефакте утверждённого поколения.
+// Параметры URL пользователя не включают курсы на других сборках.
+const releaseGeneration = '';
+export const isEngineeringRelease = () => Boolean(releaseGeneration) &&
+  new URL(import.meta.url).pathname === '/releases/' + releaseGeneration + '/core/engineering-preview-access.mjs';
+export const engineeringEnabled = (location = globalThis.location) => isEngineeringRelease() || isEngineeringPreview(location);
+
 export function isEngineeringPreview(location = globalThis.location) {
   return Boolean(location &&
     ['http:', 'https:'].includes(location.protocol) &&
@@ -70,18 +77,19 @@ export function isEngineeringPreview(location = globalThis.location) {
 
 export function engineeringPreviewHref(params) {
   const route = new URLSearchParams(params);
-  route.set('academyPreview', 'engineering');
+  if (isEngineeringRelease()) route.delete('academyPreview');
+  else route.set('academyPreview', 'engineering');
   return '#' + route;
 }
 
 export function isEngineeringPreviewLesson(courseId, lessonId, location = globalThis.location) {
-  return isEngineeringPreview(location) && Boolean(registry.get(courseId)?.some(module => module.topics.includes(lessonId)));
+  return engineeringEnabled(location) && Boolean(registry.get(courseId)?.some(module => module.topics.includes(lessonId)));
 }
 
 const curriculumRequests = new Map();
 export function loadEngineeringPreviewCurriculum(courseId = ENGINEERING_PREVIEW_COURSE) {
   const modules = registry.get(courseId);
-  if (!isEngineeringPreview() || !modules) return Promise.reject(Error('ENGINEERING_PREVIEW_REQUIRED'));
+  if (!engineeringEnabled() || !modules) return Promise.reject(Error('ENGINEERING_PREVIEW_REQUIRED'));
   if (!curriculumRequests.has(courseId)) curriculumRequests.set(courseId, fetch(new URL('../courses/' + courseId + '/curriculum.json', import.meta.url),
     { credentials: 'omit', redirect: 'error' })
     .then(response => {

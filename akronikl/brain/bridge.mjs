@@ -1,6 +1,6 @@
 import {lessonHelpRoute} from '../experience/lesson-help.js';
 import {referenceRouteFor} from '../../core/reference-course-routes.mjs';
-import {FOUNDATIONS_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringPreview,isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
+import {FOUNDATIONS_PREVIEW_COURSE,engineeringPreviewHref,isEngineeringRelease,engineeringEnabled,isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const COURSES=new Set(['cpp','c','onec','1c-enterprise','python']);
 const STAGES=new Set(['explanation','selfcheck','practice']);
@@ -17,7 +17,7 @@ export function brainRoute(route,courseLocale) {
   const course=route?.courseId??route?.course;
   const topic=route?.lessonId??route?.lesson;
   if (course===FOUNDATIONS_PREVIEW_COURSE&&route?.tab==='prepare'&&!topic&&
-      ['ru','en'].includes(courseLocale)&&isEngineeringPreview()) {
+      ['ru','en'].includes(courseLocale)&&engineeringEnabled()) {
     return {course,lesson:null,locale:courseLocale,stage:'practice',preparation:true};
   }
   return COURSES.has(course)&&!topic&&['ru','en'].includes(courseLocale)
@@ -35,7 +35,7 @@ export function brainLessonHash(target) {
   if (focus) params.set('focus',focus);
   if (at) params.set('at',at);
   if (engineering) {
-    params.delete('locale');
+    if(!isEngineeringRelease())params.delete('locale');
     return engineeringPreviewHref(params);
   }
   if (copyId(copy)) params.set('copy',copy);

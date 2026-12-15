@@ -15,7 +15,7 @@ import {createLearningResume,continuationNote,recentProjectsMarkup} from '../cor
 import {bindNexusOrbit} from '../effects/nexus-solar-system.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {academyCatalogMarkup,bindAcademyCatalog} from '../core/academy-catalog.js';
-import {ENGINEERING_PREVIEW_COURSES,engineeringPreviewHref,isEngineeringPreview,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
+import {ENGINEERING_PREVIEW_COURSES,engineeringPreviewHref,isEngineeringPreview,engineeringEnabled,isEngineeringRelease,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
 import {bindLanguageJourneys} from '../core/nexus-language-journey.js';
 import {bindLearningDiscovery,discoveryPageMarkup,focusLearningSection} from '../core/nexus-learning-discovery.js';
@@ -274,11 +274,11 @@ async function renderCurrent(seq){
   root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModules});
   bindAcademyCatalog({prefs,t,academyViewFilter});return;
  }
- if(preview&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))){
+ if(engineeringEnabled()&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))){
   const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
   const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
   if(!active())return;
-  const mounted=await mountEngineeringPreview(root,{route,locale,isCurrent:active,
+  const mounted=await mountEngineeringPreview(root,{route,locale:isEngineeringRelease()&&['ru','en'].includes(route.get('locale'))?route.get('locale'):locale,isCurrent:active,
     onLesson:setAkroniklContext,openAssistant:button=>assistantBridge.open(button)});
   if(!active()){mounted.dispose();return;}
   clarityController=mounted;return;

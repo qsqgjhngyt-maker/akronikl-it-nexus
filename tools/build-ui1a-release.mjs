@@ -7,7 +7,7 @@ import {withStartupCover} from '../core/startup-intro-cover.js';
 import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 import {staticMime} from '../pwa/static-mime.js';
 import {PIPER_PUBLIC_ASSETS} from '../akronikl/experience/piper-assets.js';
-import {readAcademyCardCatalog} from './academy-card-catalog.mjs';
+import {engineeringGeneration,readAcademyCardCatalog} from './academy-card-catalog.mjs';
 import {ENGINEERING_PREVIEW_COURSES, ENGINEERING_PREVIEW_COURSE, FOUNDATIONS_PREVIEW_COURSE} from '../core/engineering-preview-access.mjs';
 const {build}=createRequire(new URL('../server-access/package.json',import.meta.url))('esbuild');
 const value=flag=>{const i=process.argv.indexOf(flag);return i>=0?process.argv[i+1]:null},source=path.resolve(value('--source')||fileURLToPath(new URL('../',import.meta.url))),out=path.resolve(value('--out')||path.join(source,'dist-ui1a'));
@@ -15,6 +15,11 @@ if(out===source||source.startsWith(out+path.sep))throw Error('Нельзя пи�
 try{await stat(out);throw Error('Каталог build уже существует: выберите новый путь')}catch(e){if(e.code!=='ENOENT')throw e}
 const config=JSON.parse(await readFile(path.join(source,'release-candidate.json')));
 const engineeringPreview=process.argv.includes('--engineering-preview');
+const engineeringRelease=process.argv.includes('--engineering-release');
+const includeEngineering=engineeringPreview||engineeringRelease;
+if(engineeringRelease!==engineeringGeneration.test(value('--generation')||config.assetGeneration)||
+  (engineeringRelease&&(engineeringPreview||!value('--out')||!value('--version')||!value('--generation'))))
+  throw Error('Для выпуска инженерных курсов требуется отдельное штатное поколение, версия и выходной каталог');
 if(engineeringPreview&&(!value('--out')||!/^ui1a-engineering-preview-[a-z0-9-]+$/.test(value('--generation')||'')||!value('--version')||
   process.argv.some(flag=>flag.startsWith('--startup')||flag.startsWith('--retain'))))throw Error('Для локальной Академии укажите отдельные --out, --generation и --version');
 if(process.argv.includes('--nats-scope')){
@@ -40,7 +45,7 @@ for(const id of ENGINEERING_PREVIEW_COURSES)if(id!==ENGINEERING_PREVIEW_COURSE){
  previewOnly.add('courses/academy-library/'+id+'.json');
 }
 const foundationArchiveSources=new Set(['intake','delivery-tools','service_desk','quality_checks'].map(name=>'courses/'+FOUNDATIONS_PREVIEW_COURSE+'/artifacts/'+name));
-const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||foundationArchiveSources.has(f)||!engineeringPreview&&previewOnly.has(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
+const files=[];async function walk(dir,prefix=''){for(const e of await readdir(path.join(source,dir,prefix),{withFileTypes:true})){const f=path.posix.join(dir,prefix,e.name);if(ENGINEERING_PREVIEW_COURSES.some(id=>f==='courses/'+id+'/documentation')||foundationArchiveSources.has(f)||!includeEngineering&&previewOnly.has(f))continue;if(e.isDirectory())await walk(dir,path.posix.join(prefix,e.name));else if(e.isFile())files.push(f);else throw Error('Недопустимый source entry')}}for(const dir of folders)await walk(dir);files.push('version.json');files.sort();
 // Необязательное медиа не входит в public authority Service Worker.
 if(!engineeringPreview)try{await stat(path.join(source,'intro-media'));await walk('intro-media')}catch(error){if(error.code!=='ENOENT')throw error}
 // В новом поколении нужны новый Desktop и прежний Mobile; опубликованные
@@ -56,6 +61,8 @@ if(value('--generation')){
  if(versionMetadata.releaseCandidate)Object.assign(versionMetadata.releaseCandidate,{version:config.version,assetGeneration:config.assetGeneration});
 }
 const versionBytes=value('--generation')?Buffer.from(JSON.stringify(versionMetadata,null,2)+'\n'):await readFile(path.join(source,'version.json'));
+const {scriptHashes}=engineeringRelease?
+ await (await import('./engineering-public-assets.mjs')).publishEngineeringAssets({source,files,prefix,output}):{scriptHashes:[]};
 for(const file of files){
  let bytes;
  if(file==='version.json')bytes=versionBytes;
@@ -64,7 +71,13 @@ for(const file of files){
   const marker=/^export const interfaceBuildVersion = '[A-Za-z0-9.+-]+';$/m;
   bytes=Buffer.from(sourceText.replace(marker,'export const interfaceBuildVersion = '+JSON.stringify(config.version)+';'));
  }
- else if(file==='courses/catalog.json')bytes=readAcademyCardCatalog(source);
+ else if(file==='courses/catalog.json')bytes=readAcademyCardCatalog(source,{engineeringRelease});
+ else if(engineeringRelease&&file==='core/engineering-preview-access.mjs'){
+  const text=await readFile(path.join(source,file),'utf8');
+  const marker="const releaseGeneration = '';";
+  if(text.split(marker).length!==2)throw Error('Не удалось привязать инженерные курсы к поколению');
+  bytes=Buffer.from(text.replace(marker,'const releaseGeneration = '+JSON.stringify(config.assetGeneration)+';'));
+ }
  else if(file==='core/startup-intro.js'){
   const intro=await build({absWorkingDir:source,entryPoints:[path.join(source,file)],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,logLevel:'warning'});
   bytes=intro.outputFiles[0].contents;
@@ -145,8 +158,15 @@ if(files.includes('sandbox/python/bootstrap.mjs')){
  if(!offline.includes(directive))throw Error('Offline Python frame policy could not be pinned');
  offline=offline.replace(directive,directive+" 'sha256-"+frameHash+"'");
 }
+if(engineeringRelease){
+ const directive="script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'";
+ if(scriptHashes.length!==2||scriptHashes.some(pin=>!/^'sha256-[A-Za-z0-9+/]{43}='$/.test(pin))||
+   offline.split(directive).length!==2)throw Error('Нельзя проверить сценарии учебного прототипа');
+ offline=offline.replace(directive,directive+' '+scriptHashes.join(' '))
+   .replace('</head>', '<link rel="icon" href="./assets/icons/icon-192.png"></head>');
+}
 await output('offline.html',Buffer.from(offline),'offline.html: independent public educational shell; local vault unlock required');
-if(engineeringPreview)for(const courseId of ENGINEERING_PREVIEW_COURSES){
+if(includeEngineering)for(const courseId of ENGINEERING_PREVIEW_COURSES){
  const courseRoot=prefix+'courses/'+courseId+'/';
  if(!records.some(item=>item.file===courseRoot+'curriculum.json'))continue;
  const courseFiles=records.filter(item=>item.file.startsWith(courseRoot)||
@@ -162,7 +182,7 @@ const mime=staticMime;
 const optional=r=>/^(?:releases\/ui1a-[a-z0-9-]+\/)?intro-media\//.test(r.file);
 const pythonRuntimePack=r=>/^releases\/ui1a-[a-z0-9-]+\/sandbox\/python\/pyodide-[0-9.]+\/[a-z]+(?:-[0-9]+)?\.bin$/.test(r.file);
 const academyOnDemand=r=>/^releases\/ui1a-[a-z0-9-]+\/courses\/(?:academy-library\/[a-z0-9-]+\.json|python\/(?:project-solutions\.json|solutions\/python\.[a-z-]+\.json))$/.test(r.file)||
-  (engineeringPreview&&ENGINEERING_PREVIEW_COURSES.some(id=>r.file.startsWith(prefix+'courses/'+id+'/')));
+  (includeEngineering&&ENGINEERING_PREVIEW_COURSES.some(id=>r.file.startsWith(prefix+'courses/'+id+'/')));
 const optionalAssets=records.filter(optional).map(r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file)})).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
 const recordFor=r=>({url:r.file,sha256:r.sha256,bytes:r.bytes,mime:mime(r.file),...(r.version?{version:r.version}:{})});
 const approved=records.filter(r=>!optional(r)&&!pythonRuntimePack(r)&&!academyOnDemand(r)&&!['index.html','nexus-shell.html','version.json','startup-intro.json'].includes(r.file)).map(recordFor).sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);

@@ -1,6 +1,6 @@
 import {
   ENGINEERING_PREVIEW_COURSE, GIT_PREVIEW_COURSE, engineeringPreviewModules,
-  isEngineeringPreview, isEngineeringPreviewLesson, loadEngineeringPreviewCurriculum,
+  engineeringEnabled, isEngineeringPreviewLesson, loadEngineeringPreviewCurriculum,
 } from '../../core/engineering-preview-access.mjs';
 
 // Each hash binds the selected excerpts and line numbers to a reviewed author file.
@@ -180,11 +180,11 @@ function firstSentence(text) {
 
 export async function engineeringPreviewGraph(locale, courseId = ENGINEERING_PREVIEW_COURSE) {
   const definition = engineeringPreviewModules(courseId);
-  if (!locales.has(locale) || !isEngineeringPreview() || !definition) return null;
+  if (!locales.has(locale) || !engineeringEnabled() || !definition) return null;
   const index = await sourceIndex(courseId);
   if (!definition.every(module => module.topics.every(id => Object.hasOwn(index, slugFor(id))))) return null;
   const {modules, contentVersion} = await loadEngineeringPreviewCurriculum(courseId);
-  if (!isEngineeringPreview()) return null;
+  if (!engineeringEnabled()) return null;
   return {
     courseId, locale, revision: courseId === ENGINEERING_PREVIEW_COURSE ? 'is-architecture-local-preview-practice-v1' : contentVersion,
     topics: modules.flatMap(module => module.topics.map(topic => {
