@@ -261,7 +261,7 @@ export async function mountEngineeringPreview(root, {route, locale, isCurrent, o
       event.returnValue = '';
     }
   }, {signal});
-  const result = {prepareNavigation:saveDrafts, restoreRouteOnSaveFailure:true, dispose};
+  const result = {prepareNavigation:saveDrafts, dispose};
   const showDialog = (title, markup, trigger) => {
     const scroller = trigger.closest('dialog[open]') ?? document.scrollingElement;
     const position = {top:scroller.scrollTop, left:scroller.scrollLeft, behavior:'instant'};
