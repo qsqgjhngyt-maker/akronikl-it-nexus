@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.terminal-files-and-paths",
+  "locale": "ru",
+  "title": "Работа с файлами и каталогами",
+  "sourceSha256": "afa478519b3e99e8c4c94a63ae1e9ee835b1581d91689ab6f9b87be9cf57ab43",
+  "lab": false,
+  "practiceTitle": "Практика",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Результат."
+          },
+          {
+            "text": " Вы найдёте точную версию учебного пакета, сравните SHA-256 исходного файла и его копии с опубликованным значением, распакуете проверенную копию и прочитаете README."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Что пригодится."
+          },
+          {
+            "text": " В PowerShell открыта папка "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk"
+          },
+          {
+            "text": " из предыдущего урока. Для варианта с Python понадобится проверенный в М1 интерпретатор. "
+          },
+          {
+            "kind": "link",
+            "text": "Первое знакомство с терминалом",
+            "lesson": "se-tools.terminal-first-commands"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Прочитайте адрес до запуска команды"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Относительный путь "
+          },
+          {
+            "kind": "code",
+            "text": "./packages/service-desk-1.1.2.zip"
+          },
+          {
+            "text": " начинается в текущей папке. Абсолютный путь начинается от корня диска, например "
+          },
+          {
+            "kind": "code",
+            "text": "C:\\Nexus labs\\m2\\examples\\nexus-service-desk\\packages\\service-desk-1.1.2.zip"
+          },
+          {
+            "text": ". Папки "
+          },
+          {
+            "kind": "code",
+            "text": "."
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": ".."
+          },
+          {
+            "text": " обозначают текущее место и уровень выше. Если имя содержит пробел, заключите путь целиком в кавычки. В PowerShell "
+          },
+          {
+            "kind": "code",
+            "text": "-LiteralPath"
+          },
+          {
+            "text": " уточняет, что адрес нужно взять как написан, даже если имя включает символы шаблона, например квадратные скобки."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\nGet-ChildItem -LiteralPath './packages' -File\nTest-Path -LiteralPath './packages/service-desk-1.1.2.zip' -PathType Leaf",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "-File"
+          },
+          {
+            "text": " ограничивает список файлами. "
+          },
+          {
+            "kind": "code",
+            "text": "-PathType Leaf"
+          },
+          {
+            "text": " проверяет, что по адресу находится файл. Если последняя строка вернула "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ", сравните рабочую папку с ожидаемой и проверьте имена в списке. Продолжайте, когда получено "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Кавычки в PowerShell",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_quoting_rules"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Получение списка файлов",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-childitem"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "terminal-files-and-paths.ru",
+        "source": "flowchart TD\n    accTitle: От исходного архива до чтения README\n    accDescr: Ученик находит файл и контрольную сумму, проверяет исходник и копию. При несовпадении он останавливается. Совпавшая копия распаковывается в пустое место.\n    A[\"Рабочая папка и точное имя ZIP\"] --> B[\"SHA-256 из доверенного списка\"]\n    B --> C[\"Копия в отдельном каталоге\"]\n    C --> D{\"Оба SHA-256 совпали со списком?\"}\n    D -->|Да| E[\"Распаковать копию в новый каталог\"]\n    D -->|Нет| F[\"Остановиться и проверить файл\"]\n    E --> G[\"Найти и прочитать README\"]",
+        "title": "От исходного архива до чтения README",
+        "description": "Ученик находит файл и контрольную сумму, проверяет исходник и копию. При несовпадении он останавливается. Совпавшая копия распаковывается в пустое место."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Найдите нужную строку и сделайте копию"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Сначала найдите эталонную строку в списке контрольных сумм из доверенной учебной заготовки. Знак "
+          },
+          {
+            "kind": "code",
+            "text": "$"
+          },
+          {
+            "text": " отмечает переменную. Присваивание имени "
+          },
+          {
+            "kind": "code",
+            "text": "$sumList"
+          },
+          {
+            "text": " сохраняет путь для следующих действий в этой вкладке."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$sumList = './packages/SHA256SUMS.txt'\nGet-Content -LiteralPath $sumList\nSelect-String -LiteralPath $sumList -SimpleMatch 'service-desk-1.1.2.zip'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "Get-Content"
+          },
+          {
+            "text": " показывает содержимое файла. "
+          },
+          {
+            "kind": "code",
+            "text": "Select-String"
+          },
+          {
+            "text": " выводит только строки, содержащие введённый текст. Параметр "
+          },
+          {
+            "kind": "code",
+            "text": "-SimpleMatch"
+          },
+          {
+            "text": " заставляет искать точки и другие знаки буквально. Посмотрите, что после длинной строки символов стоит именно "
+          },
+          {
+            "kind": "code",
+            "text": "service-desk-1.1.2.zip"
+          },
+          {
+            "text": ". Если найдено несколько строк, выберите точное имя перед сравнением. "
+          },
+          {
+            "kind": "link",
+            "text": "Чтение файлов",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-content"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Поиск текста",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/select-string"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Подготовьте отдельную папку для копии. Запускайте команды по порядку в той же вкладке. Если сработала проверка на существование, остановитесь и повторите весь блок с новым именем "
+          },
+          {
+            "kind": "code",
+            "text": "$practiceDir"
+          },
+          {
+            "text": ", например "
+          },
+          {
+            "kind": "code",
+            "text": "'./terminal evidence second'"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$practiceDir = './terminal evidence'\nif (Test-Path -LiteralPath $practiceDir) {\n    throw 'Choose a new practice directory.'\n}\nNew-Item -ItemType Directory -Path $practiceDir\n$sourceZip = './packages/service-desk-1.1.2.zip'\n$copyZip = Join-Path $practiceDir 'service desk copy.zip'\nCopy-Item -LiteralPath $sourceZip -Destination $copyZip",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "Join-Path"
+          },
+          {
+            "text": " составляет адрес файла из папки и имени. Кавычки в "
+          },
+          {
+            "kind": "code",
+            "text": "'service desk copy.zip'"
+          },
+          {
+            "text": " сохраняют имя целиком. В "
+          },
+          {
+            "kind": "code",
+            "text": "Copy-Item"
+          },
+          {
+            "text": " первый адрес указывает исходный ZIP, а "
+          },
+          {
+            "kind": "code",
+            "text": "-Destination"
+          },
+          {
+            "text": " задаёт место и имя копии. "
+          },
+          {
+            "kind": "link",
+            "text": "Копирование файлов",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.management/copy-item"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Сравните контрольные суммы исходника и копии"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "SHA-256 вычисляет 64 шестнадцатеричных символа по байтам файла. Одинаковые имена ничего не говорят о содержимом. При совпадении с хэшем из доверенного списка можно продолжить разбор принятого учебного пакета. Хэш сам по себе не удостоверяет автора файла."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "PowerShell с доступным Get-FileHash."
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "-Algorithm SHA256"
+          },
+          {
+            "text": " задаёт способ подсчёта, а "
+          },
+          {
+            "kind": "code",
+            "text": ".Hash"
+          },
+          {
+            "text": " извлекает только строку хэша из результата. "
+          },
+          {
+            "kind": "link",
+            "text": "Get-FileHash",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$sourceHash = (Get-FileHash -LiteralPath $sourceZip -Algorithm SHA256).Hash\n$copyHash = (Get-FileHash -LiteralPath $copyZip -Algorithm SHA256).Hash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Windows PowerShell 5.1, если команды Get-FileHash нет."
+          },
+          {
+            "text": " Используйте "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " с полным путём к Python из М1. Если вы открыли новую вкладку, заново задайте переменную по записанному пути. Сначала убедитесь, что "
+          },
+          {
+            "kind": "code",
+            "text": "--version"
+          },
+          {
+            "text": " показывает Python, и продолжайте лишь после успешного запуска. Передаваемый Python фрагмент читает байты файла по первому аргументу и печатает его SHA-256. Он подходит для этого небольшого учебного ZIP. "
+          },
+          {
+            "kind": "link",
+            "text": "Python hashlib",
+            "external": "https://docs.python.org/3.12/library/hashlib.html"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter --version\n$hashFile = 'import hashlib, sys; from pathlib import Path; print(hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest())'\n$sourceHash = & $workspaceInterpreter -c $hashFile $sourceZip\n$copyHash = & $workspaceInterpreter -c $hashFile $copyZip",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "После одного из вариантов сравните оба результата. Значение ниже соответствует строке о ZIP 1.1.2 в утверждённом списке. PowerShell в таком сравнении допускает разный регистр букв."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$expectedHash = '3cb8a9eff05833a11f3aa45d4ce93b942e6b11888ab614013c68dbd155513b84'\n$sourceHash\n$copyHash\n$sourceHash -eq $expectedHash\n$copyHash -eq $expectedHash",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Оба сравнения должны вернуть "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": ". Если хотя бы одно вернуло "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": " или команда показала ошибку, не распаковывайте файл. Сверьте имя и версию, источник скачивания и выбранную строку списка. После исправления повторите проверку."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Распакуйте проверенную копию и откройте инструкцию"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Сначала убедитесь, что новый каталог ещё отсутствует. Результат проверки должен быть "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ". Если он уже существует, задайте другое имя, например "
+          },
+          {
+            "kind": "code",
+            "text": "'unpacked package second'"
+          },
+          {
+            "text": ", и снова проверьте путь."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$extractDir = Join-Path $practiceDir 'unpacked package'\nTest-Path -LiteralPath $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "PowerShell с доступным Expand-Archive."
+          },
+          {
+            "text": " Эта строка распаковывает ZIP по адресу "
+          },
+          {
+            "kind": "code",
+            "text": "-DestinationPath"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Expand-Archive",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.archive/expand-archive"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Expand-Archive -LiteralPath $copyZip -DestinationPath $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Windows PowerShell 5.1, если Expand-Archive недоступна."
+          },
+          {
+            "text": " Сначала можно посмотреть список элементов через "
+          },
+          {
+            "kind": "code",
+            "text": "-l"
+          },
+          {
+            "text": ", затем распаковать через "
+          },
+          {
+            "kind": "code",
+            "text": "-e"
+          },
+          {
+            "text": ". Используйте тот же выбранный Python. Альтернатива через Проводник — открыть меню учебной копии ZIP и выбрать "
+          },
+          {
+            "kind": "strong",
+            "text": "Извлечь всё…"
+          },
+          {
+            "text": ", указав адрес "
+          },
+          {
+            "kind": "code",
+            "text": "$extractDir"
+          },
+          {
+            "text": ". Эту строку пути можно предварительно вывести в терминале. "
+          },
+          {
+            "kind": "link",
+            "text": "Команды Python zipfile",
+            "external": "https://docs.python.org/3.12/library/zipfile.html#command-line-interface"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m zipfile -l $copyZip\n& $workspaceInterpreter -m zipfile -e $copyZip $extractDir",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "После одного способа извлечения найдите README и прочитайте первые восемь строк. "
+          },
+          {
+            "kind": "code",
+            "text": "-Filter"
+          },
+          {
+            "text": " использует шаблон для поиска имени, а "
+          },
+          {
+            "kind": "code",
+            "text": "-LiteralPath"
+          },
+          {
+            "text": " продолжает принимать путь буквально. Параметр "
+          },
+          {
+            "kind": "code",
+            "text": "-Encoding UTF8"
+          },
+          {
+            "text": " нужен для корректного чтения исходного текста на русском."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-ChildItem -LiteralPath $extractDir -Filter '*README*' -File\n$readme = Join-Path $extractDir 'README.md'\nGet-Content -LiteralPath $readme -Encoding UTF8 -TotalCount 8",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "В проверенном учебном архиве README лежит в корне распаковки и называет пакет версии 1.1.2. Прежде чем запускать что-либо из архива, определите, какой файл описывает установку или запуск. Этого чтения достаточно для текущего урока."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Почему относительный путь к ZIP сработал в одной вкладке, а во второй вернул "
+            },
+            {
+              "kind": "code",
+              "text": "False"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "Что именно защищают кавычки в имени "
+            },
+            {
+              "kind": "code",
+              "text": "'service desk copy.zip'"
+            },
+            {
+              "text": "? Где действует "
+            },
+            {
+              "kind": "code",
+              "text": "-LiteralPath"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "Для какой части проверки пригодится "
+            },
+            {
+              "kind": "code",
+              "text": "Select-String"
+            },
+            {
+              "text": " и почему здесь выбран "
+            },
+            {
+              "kind": "code",
+              "text": "-SimpleMatch"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "У исходника и копии одинаковый SHA-256, но он отличается от строки доверенного списка. Как действовать?"
+            }
+          ],
+          [
+            {
+              "text": "Целевая папка уже существует. Как выполнить извлечение и проверить, что README относится к новому результату?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Вспомнить теорию"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Относительный путь зависит от текущей папки. Отдельная папка сохраняет исходник. Сверка хэша сравнивает байты с выбранным доверенным значением."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка. Разделите три проверки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Путь отвечает за то, что вы нашли файл. Хэш отвечает за содержимое. Прочитанный README подтверждает, что извлечение в новый каталог дало нужный комплект."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Сверить ответы после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Рабочие папки окон могут отличаться. Сначала проверьте "
+                },
+                {
+                  "kind": "code",
+                  "text": "Get-Location"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "text": "Кавычки передают имя с пробелами одним значением. "
+                },
+                {
+                  "kind": "code",
+                  "text": "-LiteralPath"
+                },
+                {
+                  "text": " управляет тем, как команда читает это значение."
+                }
+              ],
+              [
+                {
+                  "text": "Он находит строку с точным текстом версии. "
+                },
+                {
+                  "kind": "code",
+                  "text": "-SimpleMatch"
+                },
+                {
+                  "text": " не интерпретирует точки в версии как шаблон поиска."
+                }
+              ],
+              [
+                {
+                  "text": "Остановить извлечение, подтвердить ожидаемую версию и сверить доверенный источник. Затем повторить проверку."
+                }
+              ],
+              [
+                {
+                  "text": "Выбрать новый адрес, подтвердить, что его ещё нет, извлечь туда и прочитать README именно из этого каталога."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Найдите версию и объясните путь"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Из папки "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-service-desk"
+          },
+          {
+            "text": " найдите точный ZIP и его строку в доверенном списке. Запишите рабочую папку, относительный путь и имя пакета. Своими словами объясните, почему одного имени версии мало."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Сверьте копию в каталоге с пробелами"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Выберите своё новое имя учебной папки с пробелом. Сделайте одну копию ZIP. Перед вычислением запишите прогноз для двух сравнений. Повторите одно сравнение с учебным ошибочным значением "
+          },
+          {
+            "kind": "code",
+            "text": "'wrong-training-hash'"
+          },
+          {
+            "text": " и запишите, почему получили "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ". После этой проверки убедитесь, что сравнение с правильным значением снова возвращает "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Распакуйте копию и проверьте результат"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Распакуйте её в новый каталог. Найдите README, зафиксируйте его путь и строку о версии. Запишите, какой файл следует прочитать дальше. Подтвердите, что исходный ZIP всё ещё доступен и его хэш совпадает со списком."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 1. Выбирайте имя точно"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Используйте строку списка, где имя заканчивается на "
+              },
+              {
+                "kind": "code",
+                "text": "service-desk-1.1.2.zip"
+              },
+              {
+                "text": ". Если вы повторяете работу, смените имя каталога копии и оставьте прежние файлы на месте."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 2. Решите до извлечения"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Отметьте три значения в одном журнале. Запишите результат списка, SHA-256 исходника и SHA-256 копии. Сверьте и только после этого открывайте архив."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Свериться с примером после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Успешный результат содержит два совпадения с доверенным хэшем и отказ при сравнении с учебной неверной строкой. Копия и извлечённый README находятся в отдельной папке. Исходный ZIP остаётся на месте. README называет 1.1.2 и указывает "
+              },
+              {
+                "kind": "code",
+                "text": "INSTALL.md"
+              },
+              {
+                "text": " для установки."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Перенос"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Получив новый учебный ZIP с отдельным доверенным списком, сформулируйте тот же план без готовых имён. Покажите, где остановитесь при отсутствии файла, несовпадении хэша или уже занятом каталоге. Запишите результат одной успешной и одной неуспешной проверки."
+          }
+        ]
+      }
+    ]
+  }
+}

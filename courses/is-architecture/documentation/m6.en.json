@@ -1,0 +1,368 @@
+{
+  "title": "Nexus Service Desk architecture description",
+  "subtitle": "Module 6 | Teaching workshop | Baseline scenario and defense materials",
+  "pages": [
+    {
+      "title": "Purpose, scope and requirements",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The service handles repair requests for teaching equipment. An employee registers a request, a coordinator looks it up by number and assigns a technician, and the assignee closes the repair. The notification provider is operated independently. All accounts, requests and equipment codes in this package are synthetic."
+        },
+        {
+          "type": "figure",
+          "topic": "system-context",
+          "caption": "C4 context. Registration and lookup go through the service, external dispatch contains only the request number.",
+          "diagram": 2
+        },
+        {
+          "type": "p",
+          "text": "The team owns the interface, API, data store and sender. The design addresses persistence and replay under R1–R4, transitions and integrity under R5–R7, and quality and access under R8–R10. Cloud choice, deployed authentication and contractual provider availability are outside the scenario. Revision 1.0 describes API contract 1.0.0 and the workshop-requests baseline."
+        }
+      ]
+    },
+    {
+      "title": "Containers and component boundaries",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "container-responsibilities",
+          "caption": "Containers. The sender processes the saved job independently of the HTTP request."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "System part",
+            "Responsibility"
+          ],
+          "rows": [
+            [
+              "Web interface",
+              "Calls the API and retains the replay key until the outcome is known."
+            ],
+            [
+              "API and request operations",
+              "The HTTP adapter translates requests. Operations apply shared rules and use the store. Rules are independent of HTTP."
+            ],
+            [
+              "Store and sender",
+              "One transaction inserts the request and job. The sender passes the number and updates job state on acknowledgement."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "One release keeps operations simple. Explicit component boundaries provide one path for both clients. A separately deployed sender would need its own delivery contract, observability and maintenance."
+        }
+      ]
+    },
+    {
+      "title": "Integration and sequence",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "structure-verification",
+          "caption": "UML sequence for registration, joint commitment and rollback on failure."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Contract",
+            "Observable boundary"
+          ],
+          "rows": [
+            [
+              "POST /requests",
+              "EMPLOYEE sends Idempotency-Key, equipmentCode and description. New persistence returns 201 and Location. Exact replay returns 200 with the existing number."
+            ],
+            [
+              "GET /requests/{number}",
+              "COORDINATOR receives 200 with the record or 404. A disallowed role receives 403 without a record."
+            ],
+            [
+              "Provider payload",
+              "Dispatch sends requestNumber from the request record. An acknowledgement changes the job to ACCEPTED. Provider acceptance and a recipient reading the message are distinct events."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Replay compares both fields without transformation within the reporter/key scope. Changed replay returns 409. The full POST response matrix for 400, 403, 409, 422 and 503 is in workshop-interface.openapi.json."
+        }
+      ]
+    },
+    {
+      "title": "Data model and integrity",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "data-relationships",
+          "caption": "ER model for the baseline with one dispatch job per request."
+        },
+        {
+          "type": "p",
+          "text": "request references account for reporter and assignee and equipment for the equipment code. The reporter_id and operation_key pair is unique so each reporter gets one registration per key. dispatch_job uses request_id as its primary and foreign key. A single transaction creates both rows."
+        },
+        {
+          "type": "p",
+          "text": "The repair moves NEW → ASSIGNED → CLOSED at versions 1, 2 and 3 in the example. Dispatch moves independently from PENDING to ACCEPTED. Assignment and closing use the expected version in conditional UPDATE. Zero changed rows yield a conflict after authorisation. In D4 two reads see one old version, one transition updates the row, and stale transitions then fail."
+        }
+      ]
+    },
+    {
+      "title": "Decisions, threats and quality",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Decision",
+            "Rationale and review trigger"
+          ],
+          "rows": [
+            [
+              "ADR-001",
+              "Return the number after committing the request and job together. Revisit if acknowledgement is required before returning a number."
+            ],
+            [
+              "ADR-002",
+              "One release with explicit component boundaries. Revisit if the sender requires independent release or scaling."
+            ],
+            [
+              "ADR-003",
+              "Separate repair and dispatch states. Revisit for multiple independent recipients."
+            ],
+            [
+              "ADR-004",
+              "Retry on schedule after definite rejection. Reconcile unknown outcomes. Revisit when a deduplication contract is available."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Primary risks include unauthorised record disclosure, forwarding fields to the provider and duplicated external effects. Lookup requires a trusted COORDINATOR role, dispatch contains the number, and read logs keep event and outcome only. Unknown acceptance stops automatic retry. PENDING age is monitored separately and reconciliation is signalled from minute 20."
+        },
+        {
+          "type": "p",
+          "text": "R8 requires 90% of eligible attempts to return a number and complete lookup within ≤ 200 ms. With teaching durations Q1 reached 5/6, below target. The threshold belongs to the exercise. Measuring a deployed service is a separate task."
+        }
+      ]
+    },
+    {
+      "title": "Traceability and verified observations",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Design and check",
+            "Evidence level"
+          ],
+          "rows": [
+            [
+              "R1",
+              "API → I1, creation and lookup",
+              "Node.js in memory"
+            ],
+            [
+              "R2",
+              "Replay → I4, key scope",
+              "Node.js in memory"
+            ],
+            [
+              "R3",
+              "Dispatch flow → Q6, reconciliation",
+              "Node.js in memory"
+            ],
+            [
+              "R4",
+              "Acknowledgement → Q4, minimal payload",
+              "Node.js in memory"
+            ],
+            [
+              "R5",
+              "Repair transition → D5, closing",
+              "SQLite in memory"
+            ],
+            [
+              "R6",
+              "Conditional UPDATE → D4, version preserved",
+              "SQLite in memory"
+            ],
+            [
+              "R7",
+              "Schema → D7, code and integer version",
+              "SQLite in memory"
+            ],
+            [
+              "R8",
+              "SLI → Q1, 200 ms threshold",
+              "Synthetic dataset"
+            ],
+            [
+              "R9",
+              "Reconciliation → Q6, no extra attempt",
+              "Node.js in memory"
+            ],
+            [
+              "R10",
+              "Trust boundary → Q3, 403 and 200",
+              "Node.js in memory"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "On Node.js 24 the local M3–M6 suite passed 19 tests. One test file runs D1–D7. Audit P1–P4 checks traceability and the distinction between observations and plans. Real HTTP, concurrent PostgreSQL, load, provider behavior and release are tracked as planned checks."
+        }
+      ]
+    },
+    {
+      "title": "Teaching release, rollback and appendices",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Teaching release. On a copy with synthetic data, record one source revision, the contract version and checksums. Rerun creation, lookup, lost reply, joint persistence, versioned transitions and provider reconciliation. Stop if states, row counts, access policy or API responses differ. Claim performance and concurrency only after environment-specific runs."
+        },
+        {
+          "type": "p",
+          "text": "Rollback. Take a verified snapshot, freeze input and log subsequent test records. First check that the previous version can read the data. For an incompatible format, restore the snapshot on the teaching copy and replay compatible records from the log. Compare numbers, row counts, versions and dispatch states. The procedure still needs the PLAN-RELEASE run."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Appendix",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "workshop-interface.openapi.json",
+              "Machine-readable operations and minimal payload."
+            ],
+            [
+              "workshop-m4-schema.sql",
+              "Teaching DDL and SQLite constraints."
+            ],
+            [
+              "workshop-traceability.json",
+              "Links between requirements, views and checks."
+            ],
+            [
+              "workshop-defense-evidence.json",
+              "Observations, evidence levels and separate plans."
+            ],
+            [
+              "Lessons 1–18 and M1–M5 examples",
+              "Editable diagram sources, ADRs and journals."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Conclusion. The baseline supports joint persistence, one release and independent dispatch handling. Use this report structure for your assigned variant and present your own observations at the defense. The project author designs and verifies the assigned change."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Architecture description template",
+    "subtitle": "Nexus Service Desk | Module 6 | Working defense package",
+    "pages": [
+      {
+        "title": "Purpose, views and decisions",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Enter your project title, author, version and date. Describe the observable outcome, stakeholders and limits. Add your C4, UML and ER views. Caption each figure by purpose and specify its editable source."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Requirement ID",
+              "Decision or ADR",
+              "View",
+              "Check"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "For one major choice record an alternative, trade-off, evidence and a revisit trigger. Link interfaces and the data model to requirements. Document trust boundaries and allowed role actions."
+          }
+        ]
+      },
+      {
+        "title": "Evidence, release and defense",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Name the source revision and environment, and prepare a reproducible run. List planned checks separately. Explain the stop criterion, rollback procedure and observations that confirm recovery."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Check",
+              "Environment and observation",
+              "Status",
+              "Appendix"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Conclude with the effect of the assigned change. Attach traceability, an appendix list, contracts and the journal. Demonstrate your own edge case at the defense."
+          }
+        ]
+      }
+    ]
+  }
+}

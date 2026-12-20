@@ -48,4 +48,17 @@ await check('only the exact public scene loader receives a restrictive HTTP sand
  assert.equal(publicRecord(new Request(origin+'/api/graphics-frame.html'),origin,[frame],'v1'),null);
  assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(response.headers.get('x-nexus-verified-sha256'),record.sha256);
 });
+await check('only the two local teaching prototypes receive the isolated navigation policy',async()=>{
+ const prefix='/releases/ui1a-engineering-preview-synthetic/courses/is-design-methods/preview/prototype/';
+ const frames=['ru','en'].map(locale=>({...record,url:prefix+'service-desk.'+locale+'.html',mime:'text/html'}));
+ for(const frame of frames){
+  assert.equal(publicRecord(new Request(origin+frame.url),origin,frames,'v1'),frame);
+  assert.equal(assetResponse(frame,bytes).headers.get('content-security-policy'),'sandbox allow-scripts allow-forms');
+  assert.equal(assetResponse({...frame,mime:'text/plain'},bytes).headers.get('content-security-policy'),null);
+  assert.equal(publicRecord(new Request(origin+frame.url),origin,[],'v1'),null);
+ }
+ for(const url of [prefix+'service-desk.fr.html',prefix+'other.html',frames[0].url.replace('ui1a-engineering-preview-','ui1a-')]){
+  assert.equal(assetResponse({...frames[0],url},bytes).headers.get('content-security-policy'),null);
+ }
+});
 console.log(JSON.stringify({status:'PASS',checks,cloudWrites:0,realCredentials:false}));

@@ -1,0 +1,678 @@
+{
+  "title": "Implementing the first Nexus Service Desk increment",
+  "subtitle": "Worked example · Software Engineering Foundations · M3 · version 1.0",
+  "pages": [
+    {
+      "title": "Goal, baseline and scope",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An employee registers an equipment maintenance request. The system validates the input, saves the request and its dispatch job in a single transaction, and then returns the number. A new process can find the same request after the first process exits."
+        },
+        {
+          "type": "p",
+          "text": "The specification, SRS, ER diagram and SQL from the design course establish R1–R4. The OpenAPI snapshot describes the agreed input fields and key behavior. M1 verifies input validation in P01. M2 plans P02–P07. M3 adds executable code and checks against a separate SQLite file."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Cards",
+            "What to observe"
+          ],
+          "rows": [
+            [
+              "P01",
+              "The M1 validator runs at the registration boundary. Invalid input leaves the tables unchanged."
+            ],
+            [
+              "P02–P04",
+              "The request and job persist together. The number follows a successful commit. A new process finds the record."
+            ],
+            [
+              "P05–P06",
+              "Replay and conflict produce distinct outcomes. A simulated refusal preserves the registered request."
+            ],
+            [
+              "P07",
+              "The provider projection contains exactly one field, requestNumber."
+            ],
+            [
+              "P08",
+              "Release preparation, operation and maintenance continue in later modules."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The example uses staff-a and staff-b and equipment codes A-17 and A-18. All inputs are synthetic. Commands access the selected file in the teaching folder."
+        }
+      ]
+    },
+    {
+      "title": "Code structure and contracts",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The command receives a JSON body and two separate teaching arguments. --employee identifies the employee and --key identifies the operation. The body contains exactly equipmentCode and description. This separation makes it possible to test key scope with synthetic employees."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Module",
+            "Input",
+            "Output or responsibility"
+          ],
+          "rows": [
+            [
+              "intake/main.py",
+              "Employee, code, description",
+              "Checks required fields. ready_to_save means the input is ready."
+            ],
+            [
+              "service_desk/__main__.py",
+              "CLI command, JSON body, arguments",
+              "Checks the shape, calls storage, emits JSON and sets the process exit code."
+            ],
+            [
+              "service_desk/store.py",
+              "Connection, employee, key, request fields",
+              "Chooses between saving, returning the earlier number or rejecting. Reads records and builds the external projection."
+            ],
+            [
+              "service_desk/data",
+              "Schema and fixed teaching rows",
+              "Provides constraints, relationships, observation history and the provider_request view."
+            ],
+            [
+              "service_desk/tests",
+              "Inputs and fresh temporary files",
+              "Starts separate CLI processes and compares their results with stored rows."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "srs-to-code",
+          "caption": "From an agreed requirement to executable modules and verifiable behavior."
+        },
+        {
+          "type": "p",
+          "text": "Exit code 0 accompanies a successful command outcome. Exit code 2 accompanies an application-level rejection. Compare the JSON status with the stored rows. The CLI and HTTP response formats differ."
+        }
+      ]
+    },
+    {
+      "title": "File storage and transactions",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Storage opens an existing file for reading and writing. The init command creates a new teaching database. In store.register a transaction starts with BEGIN IMMEDIATE. The employee, key and equipment checks use that connection."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Step",
+            "Change",
+            "What the reviewer sees"
+          ],
+          "rows": [
+            [
+              "Input accepted",
+              "JSON validation succeeds. No completed database transaction yet.",
+              "The command has yet to confirm registration."
+            ],
+            [
+              "Two inserts",
+              "Insert request, then its dispatch_job in PENDING.",
+              "It is too early to publish the final number."
+            ],
+            [
+              "Successful COMMIT",
+              "Both rows persist in the file.",
+              "The CLI returns registered. A new process finds the same request."
+            ],
+            [
+              "Write failure",
+              "The transaction rolls back. The CLI reports the failure.",
+              "storage_error without a number. A second-insert failure in an empty database leaves both counts at zero."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "file-storage-transactions",
+          "caption": "The boundary between writing both rows, committing and publishing the number."
+        },
+        {
+          "type": "p",
+          "text": "The schema keeps foreign keys to the employee, equipment and request. The reporter_id and operation_key pair is unique. PENDING leaves the acceptance time empty. ACCEPTED requires a non-empty time and acknowledgement for the same job. A separate test keeps a reader open in rollback-journal mode. Both inserts run, commit fails and the connection context rolls back both rows."
+        }
+      ]
+    },
+    {
+      "title": "Replay, conflicts and dispatch observations",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "For the same employee and key, compare equipment code and description. An exact match returns the earlier number. A changed field signals a conflict. Two employees using the same key have independent scopes."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Teaching case",
+            "CLI status",
+            "Effect on stored data"
+          ],
+          "rows": [
+            [
+              "staff-a, K-7, first input",
+              "registered",
+              "Two related rows."
+            ],
+            [
+              "staff-a, K-7, identical fields",
+              "replay",
+              "Same number. Row counts stay the same."
+            ],
+            [
+              "staff-a, K-7, changed field",
+              "key_conflict",
+              "The original fields and number remain available."
+            ],
+            [
+              "staff-b, K-7, identical fields",
+              "registered",
+              "A separate request for the second employee."
+            ],
+            [
+              "observe after a commit",
+              "recorded",
+              "History gains REJECTED_BEFORE_ACCEPTANCE or UNKNOWN. The M3 command leaves the job in PENDING."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "replay-and-errors",
+          "caption": "Choosing an outcome for a new key, an exact replay or a conflict."
+        },
+        {
+          "type": "p",
+          "text": "To simulate a CLI result lost after a successful save, a test discards stdout. A replay returns the same number. UNKNOWN describes a dispatch outcome and calls for reconciliation. Automatic delivery is outside M3."
+        }
+      ]
+    },
+    {
+      "title": "Running the downloaded project",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Unpack the archive into a separate teaching folder and run commands from artifacts. Use Python 3.10+ and SQLite 3.37+. Check the installed SQLite version with python -c \"import sqlite3; print(sqlite3.sqlite_version)\". Choose a fresh path for sample-workshop.db."
+        },
+        {
+          "type": "p",
+          "text": "python -B -m service_desk --db sample-workshop.db init"
+        },
+        {
+          "type": "p",
+          "text": "In PowerShell, pipe the synthetic JSON to standard input in one command."
+        },
+        {
+          "type": "p",
+          "text": "Get-Content -Raw -Encoding UTF8 service_desk/examples/valid.json | python -X utf8 -B -m service_desk --db sample-workshop.db register --employee staff-a --key K-7"
+        },
+        {
+          "type": "p",
+          "text": "In bash or cmd.exe use the same registration command with input redirection. Paste it as one line."
+        },
+        {
+          "type": "p",
+          "text": "python -X utf8 -B -m service_desk --db sample-workshop.db register --employee staff-a --key K-7 < service_desk/examples/valid.json"
+        },
+        {
+          "type": "p",
+          "text": "After registration exits, use separate commands to read the card, view the projection and run regression checks."
+        },
+        {
+          "type": "p",
+          "text": "python -B -m service_desk --db sample-workshop.db find R-101"
+        },
+        {
+          "type": "p",
+          "text": "python -B -m service_desk --db sample-workshop.db payload R-101"
+        },
+        {
+          "type": "p",
+          "text": "python -B -m unittest discover -s service_desk/tests -v"
+        },
+        {
+          "type": "figure",
+          "topic": "first-working-increment",
+          "caption": "A local verification path from a new file to a persisted request."
+        }
+      ]
+    },
+    {
+      "title": "Trace matrix from R to P, code and test",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Link the agreed SRS requirements to the M2 cards, implementation and M3 observations. Record the conditions of each run. Test references point to service_desk/tests/test_file_storage.py."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement",
+            "Backlog",
+            "Module",
+            "Test and observed outcome"
+          ],
+          "rows": [
+            [
+              "R1 · Store, number and lookup",
+              "P01–P04",
+              "read_request, register, lookup",
+              "T01–T04, T10, T12. Both inserts and commit precede a successful lookup. Rollback yields no number."
+            ],
+            [
+              "R2 · Repeated operation",
+              "P05–P06",
+              "register, UNIQUE(reporter_id, operation_key)",
+              "T05–T07, T11. Replay returns the same number. Conflict preserves the original. A second employee has a separate key scope. SQL rejects the duplicate pair."
+            ],
+            [
+              "R3 · Dispatch job and request availability",
+              "P02, P06",
+              "register, record_dispatch_observation",
+              "T04, T08, T11. A simulated refusal leaves the request available. UNKNOWN is recorded separately and the job stays PENDING. SQL rejects an orphan job."
+            ],
+            [
+              "R4 · Minimum payload",
+              "P07",
+              "provider_request, provider_payload",
+              "T09. Exactly requestNumber. Equipment code and description stay in the internal card."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "M3 covers R3 for job creation and local observations. The schema contains the ACCEPTED rule. An external system's genuine acknowledgement requires a separate experiment."
+        }
+      ]
+    },
+    {
+      "title": "Verification runs",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The M3 package passed 15 tests on file-backed SQLite. The checkpoints below group related tests by property. Count archive reruns separately. T11 checks SQL constraints and T12 observes an actual commit failure with a reader open."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "What to run",
+            "Observed outcome"
+          ],
+          "rows": [
+            [
+              "T01",
+              "Create a database, register, then find in another process.",
+              "registered and R-101. One row in request and one in dispatch_job."
+            ],
+            [
+              "T02",
+              "Pass malformed JSON, a blank description, an extra field and an unknown code.",
+              "invalid_request or unknown_equipment, exit 2. No rows."
+            ],
+            [
+              "T03",
+              "Look up an absent R-999.",
+              "not_found and exit 2."
+            ],
+            [
+              "T04",
+              "Stop the second insert with a teaching trigger.",
+              "storage_error without a number. Both counts zero. Removing the trigger lets registration return R-101."
+            ],
+            [
+              "T05",
+              "Replay an identical request and key. A separate run discards the initial stdout.",
+              "replay and R-101. No duplicates."
+            ],
+            [
+              "T06",
+              "Keep the key, change code or description.",
+              "key_conflict. Lookup returns the original fields."
+            ],
+            [
+              "T07",
+              "Use K-7 as the second synthetic employee.",
+              "R-102. Two requests and two jobs."
+            ],
+            [
+              "T08",
+              "Simulate refusal and UNKNOWN after a commit.",
+              "History distinguishes the causes. The request stays available and the job stays PENDING."
+            ],
+            [
+              "T09",
+              "Run payload for an existing number.",
+              "The payload contains requestNumber only."
+            ],
+            [
+              "T10",
+              "Run init on an existing file after registration.",
+              "database_exists. Existing rows are preserved."
+            ],
+            [
+              "T11",
+              "Directly insert a duplicate employee and key pair, then an orphan dispatch job.",
+              "SQLite rejects the UNIQUE and foreign key violations. Both original row counts stay at one."
+            ],
+            [
+              "T12",
+              "Leave a reader transaction open in rollback-journal mode. Trace the SQL.",
+              "Both inserts run. COMMIT fails and ROLLBACK runs. No number and both counts zero. Releasing the reader lets registration return R-101."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "On a rerun, retain versions, stdout, exit code and the temporary file location. For failures, compare row counts before and after. This makes it possible to compare a data prediction with an observation."
+        }
+      ]
+    },
+    {
+      "title": "Open decisions and handover",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Keep the open records from M2. This increment retains the approved message shape and uses separate synthetic files."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Record",
+            "Current status",
+            "Next evidence or decision"
+          ],
+          "rows": [
+            [
+              "Q1",
+              "Open.",
+              "Agree on how to measure time to receive a number, the environment and the threshold."
+            ],
+            [
+              "Q2",
+              "Open.",
+              "Agree on the wait, reconciliation procedure and conditions for a subsequent retry."
+            ],
+            [
+              "CR-01",
+              "Under clarification.",
+              "The R4 external boundary retains requestNumber only."
+            ],
+            [
+              "CR-02",
+              "Under review.",
+              "Confirm the scope and recipient of the internal export. M3 supplies no export function or rights."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Attach the archive version, commands, trace matrix and run result. Label SQLite tests, simulated delivery and Academy interface checks separately. This package verifies SQLite files and local processes. Production guarantees, server identity and PostgreSQL load need other conditions."
+        },
+        {
+          "type": "p",
+          "text": "Transfer the approach to an equipment booking increment. Identify its unit of atomicity, key scope, minimum message and a negative check. Report results for the runs you performed."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Implementing the first increment",
+    "subtitle": "Editable template · M3 · [project, team, version and date]",
+    "pages": [
+      {
+        "title": "Goal and requirements",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Item",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "User and result",
+                "[who receives which observable result]"
+              ],
+              [
+                "Approved baseline",
+                "[specification, SRS, model and interface versions and R identifiers]"
+              ],
+              [
+                "Increment boundary",
+                "[what the teaching file supports and what remains open]"
+              ],
+              [
+                "Teaching inputs",
+                "[synthetic participants, fields, keys and negative examples]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "State the result as an action another learner can reproduce."
+          }
+        ]
+      },
+      {
+        "title": "Code and program contracts",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Module",
+              "Input",
+              "Output and meaning"
+            ],
+            "rows": [
+              [
+                "[entry point]",
+                "[format and required fields]",
+                "[success and error]"
+              ],
+              [
+                "[validation]",
+                "[accepted arguments]",
+                "[handoff or predictable failure]"
+              ],
+              [
+                "[storage]",
+                "[key, model, connection]",
+                "[observable state]"
+              ],
+              [
+                "[projection]",
+                "[stable number]",
+                "[exact external field set]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Attach a module map. Mark where the program reads state and where it changes state."
+          }
+        ]
+      },
+      {
+        "title": "Storage, commit and errors",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Boundary",
+              "What should happen",
+              "How to observe"
+            ],
+            "rows": [
+              [
+                "[before writing]",
+                "[starting state]",
+                "[check]"
+              ],
+              [
+                "[success]",
+                "[both writes and commit]",
+                "[separate process and field check]"
+              ],
+              [
+                "[failure]",
+                "[rollback and response without a number]",
+                "[absence of both rows]"
+              ],
+              [
+                "[after commit]",
+                "[simulated event and record availability]",
+                "[observations and lookup]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Name the database constraints and the scope of the key. Explain how to reproduce a failure with a new temporary database."
+          }
+        ]
+      },
+      {
+        "title": "Commands and traceability",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "[Starting folder, Python and SQLite versions, a separate database file and commands with arguments]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Requirement",
+              "Card",
+              "Function",
+              "Test and evidence"
+            ],
+            "rows": [
+              [
+                "[R]",
+                "[P]",
+                "[path or function]",
+                "[expectation and test ID]"
+              ],
+              [
+                "[R]",
+                "[P]",
+                "[path or function]",
+                "[expectation and test ID]"
+              ],
+              [
+                "[R]",
+                "[P]",
+                "[path or function]",
+                "[expectation and test ID]"
+              ],
+              [
+                "[R]",
+                "[P]",
+                "[path or function]",
+                "[expectation and test ID]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Verify the tests from the unpacked archive."
+          }
+        ]
+      },
+      {
+        "title": "Record of observations",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "ID and input",
+              "Expected result",
+              "Actual result and exit code",
+              "Evidence"
+            ],
+            "rows": [
+              [
+                "[success]",
+                "[number and state]",
+                "[complete after the run]",
+                "[output and database rows]"
+              ],
+              [
+                "[write failure]",
+                "[rollback]",
+                "[complete after the run]",
+                "[before and after]"
+              ],
+              [
+                "[exact replay]",
+                "[same number, no duplicate]",
+                "[complete after the run]",
+                "[output and row counts]"
+              ],
+              [
+                "[conflict]",
+                "[rejection, original record]",
+                "[complete after the run]",
+                "[retrieved fields]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Separate executed tests, local simulations and independent verification. For an unstarted scenario, record the evidence you still need."
+          }
+        ]
+      },
+      {
+        "title": "Open questions and transfer",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Record",
+              "Status",
+              "Constraint or action"
+            ],
+            "rows": [
+              [
+                "[Q]",
+                "[open, owner]",
+                "[required measurement or decision]"
+              ],
+              [
+                "[CR]",
+                "[under clarification]",
+                "[required approval before a change]"
+              ],
+              [
+                "[result]",
+                "[confirmed or pending]",
+                "[evidence and scope]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Transfer the approach to equipment booking. Describe the atomic unit, key scope, external message fields and a negative scenario."
+          }
+        ]
+      }
+    ]
+  }
+}

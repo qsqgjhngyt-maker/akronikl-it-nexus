@@ -1,0 +1,292 @@
+{
+  "title": "Debugging and performance analysis of a software product",
+  "subtitle": "Developer tools and environment · M5 · worked report",
+  "pages": [
+    {
+      "title": "Reproduction and diagnosis",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The experiment used a separate copy of the equipment summary exercise. The input “ READY ” has surrounding spaces and represents three ready items. The starter exited with code 0 and returned review, ready 0, total 3. The expected result was ready, ready 3, total 3."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Step",
+            "Check and observation"
+          ],
+          "rows": [
+            [
+              "Reproduction",
+              "Run debug_report.py from the kit root. Keep the original JSON and exit status. Code 0 shows that execution completed normally."
+            ],
+            [
+              "Breakpoint",
+              "Run & $workspaceInterpreter -B -m pdb ./debug_report.py. Set b debug_report.py:8, raw != raw.strip(). Enter c, where and p raw."
+            ],
+            [
+              "Confirmation",
+              "The stack showed main → make_summary → normalize_status. Commands r, n and p normalized showed ' ready ' with spaces. Comparing with 'ready' led to the review branch."
+            ],
+            [
+              "Change",
+              "In the teaching copy, normalize_status applies raw.strip().lower(). The next run returned ready and 3 of 3. Command q ended the pdb session."
+            ]
+          ],
+          "widths": [
+            24,
+            76
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A separate run with ready, several exited with code 1 and raised ValueError at quantity = int(raw_count). This case checks how the program handles a non-numeric quantity."
+        },
+        {
+          "type": "figure",
+          "caption": "From the recorded pdb session. The stack and intermediate value reveal the cause of the wrong branch.",
+          "heightMm": 60,
+          "png": "courses/se-tools/preview/debug-profile/breakpoint.en.png"
+        }
+      ]
+    },
+    {
+      "title": "Experiment and function profiling",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The worked example with both implementations was measured on Windows AMD64 and CPython 3.12.16. The inputs contained 4,000 and 16,000 synthetic records with 80 groups each. The dataset was built before timing. Both implementations received the same input and produced identical results in every repeat."
+        },
+        {
+          "type": "p",
+          "text": "Run from the kit root: & $workspaceInterpreter -B ./measure_equipment.py ./measurement-after --sizes 4000 16000 --groups 80 --repeats 9. Use a new output folder for another run. The order alternated between implementations. measurements.csv holds 36 timings in nanoseconds."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Records",
+            "Repeated scans, ms",
+            "One pass, ms",
+            "Predicate calls during scans"
+          ],
+          "rows": [
+            [
+              "4,000",
+              "18.3080",
+              "0.4692",
+              "320,000"
+            ],
+            [
+              "16,000",
+              "79.8333",
+              "1.8594",
+              "1,280,000"
+            ]
+          ],
+          "widths": [
+            16,
+            25,
+            24,
+            35
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The table shows medians of nine timings per implementation and size. cProfile captured a separate run, which pstats summarized. The one-pass implementation made no calls to is_ready_in_group. report.json contains call counts, time spent in each function, and cumulative time including called functions. The profile times in seconds are interpreted separately from ordinary run timings."
+        },
+        {
+          "type": "figure",
+          "caption": "Observed medians for implementations that produced identical summaries.",
+          "heightMm": 60,
+          "png": "courses/se-tools/preview/debug-profile/performance.en.png"
+        }
+      ]
+    },
+    {
+      "title": "Regression, independent repeat and limitations",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Check",
+            "Confirmed result"
+          ],
+          "rows": [
+            [
+              "Same test suite",
+              "Run & $workspaceInterpreter -B -m unittest -v test_training.py. Five of six passed before the change, with the expected normalization failure. All six passed after the change."
+            ],
+            [
+              "Result boundaries",
+              "Results matched for empty input, groups with zero ready items and reordered records. The independent check added a single group and a transfer to synthetic book loans."
+            ],
+            [
+              "Independent 05 repeat",
+              "Windows AMD64, CPython 3.14.3, another 36 CSV rows. Scan and one-pass medians were 20.8741 and 0.3987 ms at 4,000 records, then 78.7073 and 1.5608 ms at 16,000."
+            ],
+            [
+              "Source integrity",
+              "The 05 record shows matching SHA-256 hashes for five files before and after the check. The fix was tested in a separate copy."
+            ]
+          ],
+          "widths": [
+            32,
+            68
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Change log. Stripping spaces corrects branch selection. In the summary, counting each group in a single pass replaces repeated scans. Both versions retain groups with zero ready items."
+        },
+        {
+          "type": "p",
+          "text": "The timings reflect the Python builds, inputs and conditions of these runs. Repeat the commands on another machine and attach your CSV when comparing. A separate tracemalloc run captured the peak of traced Python allocations. Whole-process memory needs a separate measurement. Debugger observations came from pdb."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Debugging and performance analysis · working record",
+    "subtitle": "M5 · editable template",
+    "pages": [
+      {
+        "title": "Environment and reproduction",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Extract the kit into a separate training folder. Record what the starter command actually returns before you edit it."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Kit and version",
+                "[date, source and SHA-256 of the checked copy]"
+              ],
+              [
+                "Environment",
+                "[OS, architecture, shell, Python verification command]"
+              ],
+              [
+                "Reproduction",
+                "[command, input, expected branch and observed output]"
+              ],
+              [
+                "Observation in pdb",
+                "[breakpoint and condition, stack frames, input and return values]"
+              ],
+              [
+                "Cause and check",
+                "[hypothesis, verification and confirmed cause]"
+              ],
+              [
+                "Change log",
+                "[file, modified expression, result of rerun, exit status]"
+              ]
+            ],
+            "widths": [
+              29,
+              71
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Method and measurements",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Build one input per size. Check that the summaries match before drawing a conclusion about speed. Keep the raw timing CSV and the profile from a separate run."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Parameter",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Input and control",
+                "[generator, record and group counts, input order, output comparison]"
+              ],
+              [
+                "Run command",
+                "[interpreter, settings for both runs and fresh output folders]"
+              ],
+              [
+                "Timings",
+                "[what is timed, variant order, number of repeats]"
+              ],
+              [
+                "Medians and source",
+                "[sizes, two medians, unit and path to the CSV]"
+              ],
+              [
+                "Separate profile",
+                "[function, call count, own/cumulative time, path to JSON]"
+              ],
+              [
+                "Allocation check",
+                "[tool, observed peak, unit and measurement scope]"
+              ]
+            ],
+            "widths": [
+              29,
+              71
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Regression and conclusion",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Check",
+              "Expectation and evidence"
+            ],
+            "rows": [
+              [
+                "Tests before change",
+                "[command, passed checks, expected failure and exit code]"
+              ],
+              [
+                "Tests after change",
+                "[same command, passed check count and exit code]"
+              ],
+              [
+                "Boundary cases",
+                "[empty input, zero count, reordered input and matching results]"
+              ],
+              [
+                "Experiment repeat",
+                "[second measurements or environment, agreement with the original scenario]"
+              ],
+              [
+                "Conclusion and limits",
+                "[observed difference, possible variation and checks on another machine]"
+              ],
+              [
+                "Transfer",
+                "[another small summary, its input, expected result and verifying check]"
+              ]
+            ],
+            "widths": [
+              32,
+              68
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Attach the JSON, raw timings and a short change log. Keep the values needed to reproduce the experiment. Remove personal paths and workplace data from the report."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -79,7 +79,7 @@
       "id": "example",
       "title": "Two independent price calculations",
       "paragraphs": [
-        "Trace local names across calls and distinguish rebinding a local name from mutating a passed object."
+        "The caller has a base price of 10. The first call gets a fee of 2 and the second gets 5. For each call, record its price parameter before and after assignment. For the third line, predict the price in the caller."
       ],
       "code": {
         "source": "price = 10\ndef with_fee(price, fee):\n    price = price + fee\n    return price\n\nprint(with_fee(price, 2))\nprint(with_fee(price, 5))\nprint(price)\n",
@@ -116,14 +116,15 @@
       "id": "diagnostics",
       "title": "Where to look when something goes wrong",
       "paragraphs": [
-        "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return."
+        "If both lengths increase, find the assignment that gave one list two names. Compare their values before append, then identify which object that call changed.",
+        "If reading a name from the function body gives NameError in the caller, check whether the caller created that name. Capture the return value to use the result outside the call."
       ]
     },
     {
       "id": "copy-state",
       "title": "One shared list or two separate lists?",
       "paragraphs": [
-        "Inside a function, its parameter refers to the list supplied by the caller. Assigning copy = items gives the same list a second name. Before running, predict the original list length and whether the call changes it."
+        "The original log contains one line, red. The trial log should also contain blue. Count the list objects after copy = [] and after moving the elements. Write down the lengths you expect after append."
       ],
       "code": {
         "language": "python",
@@ -151,7 +152,7 @@
       "id": "state-contract",
       "title": "State whether the function may mutate an argument",
       "paragraphs": [
-        "When the contract needs an independent result, create a separate list. When the goal is to update a shared list, make that clear in the function name and check the change."
+        "For an independent result containing strings, put the strings into a new list. Copying an outer list still shares any mutable elements nested inside it. When the contract calls for an update to the supplied log, inspect that log after the call."
       ]
     }
   ],
@@ -173,9 +174,9 @@
       ],
       "correct": 2,
       "feedback": [
-        "A NameError after a call can signal an attempt to use its local name from outside. Pass data as arguments and retrieve the result through return.",
-        "Each call receives the outer value 10. Its own price becomes 12, and in the other call 15. The outer name stays at 10.",
-        "The parameter binds a separate local name."
+        "The parameter is bound inside the call. Assigning to it changes the local binding, while the outer name keeps its previous value.",
+        "A bound parameter can be read and assigned inside the function. NameError indicates a name that cannot be resolved in the available scopes.",
+        "The outer name keeps its value. The temporary parameter binding belongs to its own call."
       ],
       "recall": "idea"
     },
@@ -342,11 +343,11 @@
       "id": "python.scope.task-2",
       "title": "Trial list",
       "task": "Write a function that builds a separate list containing the same items and appends a new line to it. Check the state of both lists after the call.",
-      "hint": "Check which list the new name refers to after assignment. copy = items keeps a single shared collection.",
+      "hint": "Compare the two lengths after appending. What check would expose an unexpected change to the original list?",
       "hints": [
-        "Check which list the new name refers to after assignment. copy = items keeps a single shared collection.",
-        "Start the function with an empty list, add each original item in order, then append the new line.",
-        "With an empty original list the result should contain only the appended line."
+        "Compare the two lengths after appending. What check would expose an unexpected change to the original list?",
+        "Create a separate list and move over the values in their original order. Append the new line there.",
+        "An empty original should give two lengths after the call: 0 and 1."
       ],
       "criteria": [
         "The original keeps its length and the new list holds the existing contents plus the new item."

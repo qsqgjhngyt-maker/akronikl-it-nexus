@@ -1,3 +1,5 @@
+import {ENGINEERING_PREVIEW_COURSES,engineeringEnabled,loadEngineeringPreviewCurriculum} from './engineering-preview-access.mjs';
+
 const catalogs = new Map();
 const outlines = new Map();
 const styleURL = new URL('../styles/academy-lesson-library.css', import.meta.url).href;
@@ -7,6 +9,13 @@ const courseNames = {
   python:['Программирование на Python','Python programming'],
   onec:['Программирование 1С','1C programming'],
   '1c-enterprise':['Прикладная 1С','Applied 1C'],
+};
+const previewNames = {
+  'se-foundations':['Основы программной инженерии','Software engineering foundations'],
+  'se-tools':['Инструменты и среда разработчика','Developer tools and environment'],
+  'git-collaboration':['Git и командная разработка','Git and Team Development'],
+  'is-architecture':['Архитектура информационных систем','Information systems architecture'],
+  'is-design-methods':['Методы и средства проектирования информационных систем и технологий','Information Systems Design Methods and Tools'],
 };
 const categories = {
   book:['Книги и учебники','Books and textbooks'],
@@ -22,6 +31,7 @@ const available = source => source && !['unavailable','restricted'].includes(sou
 
 function loadCatalog(courseId) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(courseId)) return Promise.reject(Error('Invalid course'));
+  if (ENGINEERING_PREVIEW_COURSES.includes(courseId) && !engineeringEnabled()) return Promise.reject(Error('Local preview required'));
   if (!catalogs.has(courseId)) {
     const url = new URL('../courses/academy-library/' + courseId + '.json', import.meta.url);
     catalogs.set(courseId, fetch(url, {credentials:'omit'}).then(response => {
@@ -39,6 +49,7 @@ function loadCatalog(courseId) {
 }
 
 function loadOutline(courseId) {
+  if (ENGINEERING_PREVIEW_COURSES.includes(courseId)) return loadEngineeringPreviewCurriculum(courseId);
   if (!Object.hasOwn(courseNames,courseId)) return Promise.reject(Error('Invalid course'));
   if (!outlines.has(courseId)) {
     const url = new URL('../courses/' + courseId + '/curriculum.json',import.meta.url);
@@ -119,13 +130,16 @@ export async function checkedAcademyResources({courseId,topicId,kind,locale}) {
 }
 
 function courseFilters(courseId,locale) {
+  const courses = ENGINEERING_PREVIEW_COURSES.includes(courseId)
+    ? {[courseId]:previewNames[courseId]}
+    : courseNames;
   const index=locale==='en'?1:0;
   const t=(ru,en)=>index?en:ru;
   const options = entries => Object.entries(entries).map(([id,labels])=>
     `<option value="${id}">${escape(labels[index])}</option>`).join('');
   return `<form class="academy-library-filters">
     <label>${t('Поиск','Search')}<input name="search" type="search" placeholder="${t('Название, автор или тема','Title, author or topic')}"></label>
-    <label>${t('Курс','Course')}<select name="course">${Object.entries(courseNames).map(([id,names])=>
+    <label>${t('Курс','Course')}<select name="course">${Object.entries(courses).map(([id,names])=>
       `<option value="${id}"${id===courseId?' selected':''}>${escape(names[index])}</option>`).join('')}</select></label>
     <details class="academy-library-filter-options"><summary>${t('Фильтры','Filters')}</summary>
     <div>
@@ -160,6 +174,7 @@ function bindCourseLibrary(dialog,result,locale) {
     const search=fields.search.value.trim().toLocaleLowerCase(locale);
     const matches=new Map();
     for(const [topicId,record] of Object.entries(data.topics)){
+      if(ENGINEERING_PREVIEW_COURSES.includes(fields.course.value)&&!titles.has(topicId))continue;
       if(fields.topic.value&&fields.topic.value!==topicId)continue;
       for(const row of [...record.reading,...record.video]){
         const source=data.sources[row.id];
@@ -244,14 +259,25 @@ export function openAcademyLibrary(root, {kind, courseId, topicId, title, locale
   }
   void loadCatalog(courseId).then(data => {
     if (!dialog.open) return;
-    const rows = data.topics?.[topicId]?.[kind] ?? [];
+    const topic = data.topics?.[topicId];
+    const rows = topic?.[kind] ?? [];
     const ordered = orderedResources(rows,data.sources??{},locale);
-    const cards = group => group.map(row => {
+    const cards = (group, resourceKind = kind) => group.map(row => {
       const source = data.sources?.[row.id];
-      return source?.kind === kind && available(source) ? resourceMarkup(source, row, locale) : '';
+      return source?.kind === resourceKind && available(source) ? resourceMarkup(source, row, locale) : '';
     }).join('');
     const isAdditional=row=>data.sources?.[row.id]?.professional===true;
     const markup=cards(ordered.filter(row=>!isAdditional(row))), extra=cards(ordered.filter(isAdditional));
+    const fallback = ENGINEERING_PREVIEW_COURSES.includes(courseId) && kind === 'video' && topic?.videoFallback;
+    const alternatives = fallback && !markup && !extra
+      ? cards((topic.reading ?? []).filter(row=>fallback.reading.includes(row.id)), 'reading') : '';
+    if (alternatives) {
+      result.innerHTML = `<p>${t('Подходящее открытое видео для этой темы пока не подтверждено.',
+        'A suitable open video for this lesson has not been confirmed yet.')}</p>
+        <section class="academy-library-category"><h3>${t('Разбор по теме', 'Read-through for this lesson')}</h3>
+        <p>${escape(fallback.note?.[locale])}</p><ul class="academy-library-list">${alternatives}</ul></section>`;
+      return;
+    }
     result.innerHTML = markup || extra ?
       (markup?`<ul class="academy-library-list">${markup}</ul>`:'') +
       (extra?`<section class="academy-library-category"><h3>${t('Дополнительно','Further reading')}</h3><ul class="academy-library-list">${extra}</ul></section>`:'') :

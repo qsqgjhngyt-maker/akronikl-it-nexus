@@ -71,15 +71,16 @@
       "id": "idea",
       "title": "Exception",
       "paragraphs": [
-        "Put the operation you intend to handle in try. except ValueError catches that error from int for invalid text. Validate the range after conversion. EOFError from input means no next line is available.",
-        "except runs when a matching exception leaves try. else runs only when try completes without an exception. Put the operation whose failure you expect inside try."
+        "Put the conversion whose expected failure you handle inside try. Here int(raw) can raise ValueError for malformed text. If conversion completes normally, check the range separately.",
+        "The except ValueError handler runs when a matching exception leaves try. The else block runs after normal completion of try. A return, break, or continue instead transfers control as specified by that statement.",
+        "The input operation has its own boundary: at EOF there is no next line. If the task specifies a different result for missing input, handle it separately."
       ]
     },
     {
       "id": "example",
       "title": "Two paths to invalid",
       "paragraphs": [
-        "Handle conversion failure separately from a range violation. Find the error type and line in a traceback."
+        "The terminal prints invalid for both four and -3. For each run, record what happens at int. Then predict which block prints the message."
       ],
       "code": {
         "source": "raw = input()\ntry:\n    count = int(raw)\nexcept ValueError:\n    print(\"invalid\")\nelse:\n    if count < 0:\n        print(\"invalid\")\n    else:\n        print(count)\n",
@@ -90,8 +91,9 @@
         "exitCode": 0
       },
       "steps": [
-        "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else.",
-        "four never reaches the range check. For -3, int succeeds and the test in else rejects the negative value."
+        "For four, conversion yields no number. The int call raises ValueError, so except prints the message.",
+        "For -3, conversion yields -3. Control enters else, where an ordinary range test rejects the negative value.",
+        "For 0, both conversion and validation succeed. The same program prints 0. The text invalid alone leaves the cause undecided."
       ]
     },
     {
@@ -134,7 +136,8 @@
       "id": "diagnostics",
       "title": "Where to look when something goes wrong",
       "paragraphs": [
-        "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident."
+        "Read the type and message on the last line of an unhandled traceback, then find the nearest frame from your file. At input, check whether a line was available. At int, inspect the text that was read.",
+        "The example puts one operation in try so the source of ValueError is clear. Moving an unrelated calculation into that block could send its ValueError to the same handler and hide a separate defect."
       ]
     },
     {
@@ -171,9 +174,9 @@
       ],
       "correct": 1,
       "feedback": [
-        "four fails at int and enters the handler. -3 converts successfully and is rejected by the range check in else.",
-        "-2 is a valid integer representation even if an assignment disallows that value.",
-        "Read the last line of the traceback, then find the line in your file. Catching every exception hides unrelated errors. Keep try narrow so the failing operation is evident."
+        "The string \"-2\" includes a sign, and int preserves it. The result is -2.",
+        "The expression int(\"-2\") returns the integer -2. A separate range condition rejects it when the task only accepts nonnegative values.",
+        "int accepts strings with a minus sign when they represent an integer. The task may then impose its own range check."
       ],
       "recall": "idea"
     },
@@ -443,11 +446,11 @@
       "id": "python.exceptions.task-3",
       "title": "Validate both order lines",
       "task": "Read two order lines. If either is missing, print missing. If both are present, convert both to integers. If conversion fails or either value falls outside 0–100, print invalid. Otherwise print their product.",
-      "hint": "Read both lines first to detect missing input.",
+      "hint": "For 3 followed by an empty line, identify the last operation that succeeded. Repeat the prediction when the second line is entirely absent.",
       "hints": [
-        "Read both lines first to detect missing input.",
-        "After reading, separate int conversion from range validation.",
-        "The pair 3 and a blank line gives invalid. If the second line is missing entirely, it gives missing."
+        "For 3 followed by an empty line, identify the last operation that succeeded. Repeat the prediction when the second line is entirely absent.",
+        "Read both lines first. For text that was received, separate int conversion from the range check.",
+        "Two lines with an empty second line give invalid. One line followed by end of input gives missing."
       ],
       "criteria": [
         "Missing input, nonnumeric records, and out-of-range values are handled as specified."

@@ -1,0 +1,311 @@
+{
+  "title": "Managing a software project's environment and dependencies",
+  "subtitle": "Developer tools and environment · M4 · worked record",
+  "pages": [
+    {
+      "title": "Environment passport and offline launch",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Both projects receive the number 250. Project A expects centimetres, and project B expects millimetres. Their requirements pin different versions of the same package. Extract the kit to a separate lab folder and open PowerShell at its root."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Field",
+            "Verified value or test"
+          ],
+          "rows": [
+            [
+              "Base environment",
+              "Windows, CPython 3.12.16 and pip 26.2.2. The independent repeat used PowerShell 7 and Python 3.14.3."
+            ],
+            [
+              "A and B isolation",
+              "Create .venv-a and .venv-b with & $basePython -m venv and the requested folder path. Call Scripts/python.exe from the relevant folder."
+            ],
+            [
+              "Interpreter check",
+              "Check sys.executable and whether sys.prefix != sys.base_prefix. The -m pip --version command should show pip from the selected environment."
+            ],
+            [
+              "Import check",
+              "In both runs nexus_lab_units loaded from Lib/site-packages/nexus_lab_units/__init__.py inside its own environment. importlib.metadata reported different versions."
+            ]
+          ],
+          "widths": [
+            30,
+            70
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Install with -m pip install, --no-index, --find-links ./wheelhouse, and --require-hashes. Use -r ./project-a/requirements.txt for A and -r ./project-b/requirements.txt for B. The kit README contains the complete commands. Calling an environment's Python by its path works without activation."
+        },
+        {
+          "type": "figure",
+          "caption": "Observed runs in two environments. A used 1.0.0 and returned 2500 mm. B used 2.0.0 and returned 250 mm.",
+          "heightMm": 66,
+          "png": "courses/se-tools/preview/dependencies/local-run.en.png"
+        }
+      ]
+    },
+    {
+      "title": "Dependency register and provenance checks",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "nexus-lab-units is the distribution name. nexus_lab_units is the import name. Each project declares one direct dependency. The package itself declares no dependencies. Both wheels use the py3-none-any tag and require Python 3.12 or later."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Project",
+            "Pinned version",
+            "Control result"
+          ],
+          "rows": [
+            [
+              "A",
+              "project-a/requirements.txt, version 1.0.0",
+              "250 cm → 2500 mm"
+            ],
+            [
+              "B",
+              "project-b/requirements.txt, version 2.0.0",
+              "250 mm → 250 mm"
+            ]
+          ],
+          "widths": [
+            20,
+            52,
+            28
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Provenance comes from the Nexus Academy lab sources. Each version has its source and pyproject.toml under source/<version>. The LICENSE file declares MIT terms and is included in both wheels."
+        },
+        {
+          "type": "p",
+          "text": "Wheel 1.0.0 SHA-256 — aceaa7769ccc265a422cdd78c50d252c2fb567fea309f3abc2099f2a6934e521"
+        },
+        {
+          "type": "p",
+          "text": "Wheel 2.0.0 SHA-256 — c730cbc10778beb013bd89bb77188fcb9f8e9959718a0a693abd673e4b22a6b9"
+        },
+        {
+          "type": "p",
+          "text": "Two independent runs of build_wheels.py reproduced the wheel bytes and the requirements and checksum files. Compare SHA256SUMS.txt and the program runs. A matching hash verifies the file against a reference. Check trust in the source separately."
+        }
+      ]
+    },
+    {
+      "title": "Executed checks and recovery",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Scenario",
+            "Observation",
+            "Action"
+          ],
+          "rows": [
+            [
+              "Normal run",
+              "A prints 2500 mm and ready/0. B prints 250 mm and ready/0.",
+              "Record the detected version and the import path for each project."
+            ],
+            [
+              "Package missing",
+              "missing_dependency/2 in a fresh environment.",
+              "Install the single requirements file for the project."
+            ],
+            [
+              "Other environment",
+              "wrong_environment/3 and the other project's version.",
+              "Repeat the command with Python from the correct environment."
+            ],
+            [
+              "Two exact versions",
+              "pip exited with code 1 and ResolutionImpossible.",
+              "Check both pins and install one set in a separate environment."
+            ],
+            [
+              "Changed file",
+              "pip rejected a modified wheel copy on hash mismatch with exit code 1.",
+              "Use the original from the verified kit, check its SHA-256 and retry."
+            ]
+          ],
+          "widths": [
+            26,
+            35,
+            39
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A separate Service Desk 1.1.2 check used a fresh environment with no third-party distributions, Python 3.14.3 and SQLite 3.50.4. The lookup found request R-101. Its projection contains only requestNumber. The training database file hash stayed the same after the reads."
+        },
+        {
+          "type": "p",
+          "text": "The runs confirm that pip installed from local wheels without consulting a package index. Full network disconnection and execution on Linux or macOS were outside this check."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Managing environment and dependencies · passport and log",
+    "subtitle": "M4 · editable template",
+    "pages": [
+      {
+        "title": "Environment passport",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Create a separate copy of the kit. Before installing anything, record which interpreter runs commands in each environment."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Kit",
+                "[version, date, origin and SHA-256]"
+              ],
+              [
+                "OS and terminal",
+                "[OS, architecture and terminal version]"
+              ],
+              [
+                "Base Python",
+                "[path, version and verification command]"
+              ],
+              [
+                "Project A",
+                "[.venv-a/Scripts/python.exe path, pip version and sys.prefix check]"
+              ],
+              [
+                "Project B",
+                "[.venv-b/Scripts/python.exe path, pip version and sys.prefix check]"
+              ],
+              [
+                "Service Desk",
+                "[separate interpreter, Python and SQLite versions, external dependencies observed]"
+              ]
+            ],
+            "widths": [
+              28,
+              72
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Dependency register and integrity checks",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Record the version permitted by the requirements file. Read how the dependency is declared, then check the installed version separately."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Purpose",
+              "Dependency and requirement",
+              "File, provenance and verification"
+            ],
+            "rows": [
+              [
+                "Project A",
+                "[name, direct/transitive, version]",
+                "[wheel name, source, licence, expected and observed SHA-256]"
+              ],
+              [
+                "Project B",
+                "[name, direct/transitive, version]",
+                "[wheel name, source, licence, expected and observed SHA-256]"
+              ],
+              [
+                "Transitive dependencies",
+                "[items or evidence of their absence]",
+                "[declaration file or wheel metadata]"
+              ],
+              [
+                "Offline build",
+                "[command and output folder]",
+                "[result of comparing wheels and requirements]"
+              ]
+            ],
+            "widths": [
+              21,
+              33,
+              46
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the local installation options, followed by the detected version, import path and exit code. Keep the source reference and SHA-256 in separate fields."
+          }
+        ]
+      },
+      {
+        "title": "Checks, recovery and transfer",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "For each run, record the command, expectation, observation and exit code. Use a separate environment or file copy for negative cases."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Scenario",
+              "Command and expectation",
+              "Result and evidence"
+            ],
+            "rows": [
+              [
+                "A and B in their own environments",
+                "[both launch commands]",
+                "[outputs, exit codes, versions and import paths]"
+              ],
+              [
+                "Missing package or wrong environment",
+                "[condition for each run]",
+                "[status, exit code and recovery action]"
+              ],
+              [
+                "Conflict between two requirements",
+                "[one command with two files]",
+                "[pip message, exit code and result after recovery]"
+              ],
+              [
+                "SHA-256 mismatch",
+                "[changed copy and command]",
+                "[result and original file verification]"
+              ],
+              [
+                "Service Desk",
+                "[register, lookup and projection]",
+                "[request number, output fields and SQLite file check]"
+              ],
+              [
+                "Independent transfer",
+                "[another small project and its requirements]",
+                "[selected environment, check and limits]"
+              ]
+            ],
+            "widths": [
+              25,
+              35,
+              40
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

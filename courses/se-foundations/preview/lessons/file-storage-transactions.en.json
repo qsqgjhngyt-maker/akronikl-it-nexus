@@ -1,0 +1,794 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.file-storage-transactions",
+  "locale": "en",
+  "title": "File storage and transactions",
+  "sourceSha256": "96f78f6ef1e11543acd666ca0379e3d9a0d734cc63a591df799d71d834a249af",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Confirm that a request and its dispatch job are saved together, check retrieval after a process exits, and distinguish a rolled-back write from a dispatch failure after saving."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Ask what survives after the command exits"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An employee gets request number R-101 and closes the program. A minute later, the dispatcher looks up the request in another run. In M3, both commands use the same SQLite file at the given path. The dispatcher will notice if the first command loses its data on exit. A separate read matters because it cannot use state the first command held only in memory."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "You need to distinguish validation from saving, read JSON, and run the program using the package instructions. For SQL, it is enough to know that "
+          },
+          {
+            "kind": "code",
+            "text": "SELECT"
+          },
+          {
+            "text": " reads data and "
+          },
+          {
+            "kind": "code",
+            "text": "count(*)"
+          },
+          {
+            "text": " counts rows. Run each exercise with isolated synthetic learning files."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Make the two writes atomic"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A transaction groups changes that are committed together. In "
+          },
+          {
+            "kind": "code",
+            "text": "store.register"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "BEGIN IMMEDIATE"
+          },
+          {
+            "text": " starts the transaction, and the code checks the employee, replay key scope, and equipment. For a new registration, the code prepares a number, inserts the request into "
+          },
+          {
+            "kind": "code",
+            "text": "request"
+          },
+          {
+            "text": ", and inserts its job into "
+          },
+          {
+            "kind": "code",
+            "text": "dispatch_job"
+          },
+          {
+            "text": " with status "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". Both inserts are inside "
+          },
+          {
+            "kind": "code",
+            "text": "with connection"
+          },
+          {
+            "text": ". Successful exit commits the transaction. An exception during the second insert makes the context manager roll back both changes, including the first insert."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "file-storage-transactions.en",
+        "source": "flowchart TD\n    accTitle: Two writes and the registration result\n    accDescr: A transaction creates a request and its dispatch job. The number is returned after a commit. An exception on the second write rolls back both changes.\n    S[\"BEGIN IMMEDIATE\"] --> A[\"INSERT request\"]\n    A --> B[\"INSERT dispatch job\"]\n    B -->|\"Success\"| C[\"COMMIT\"]\n    B -->|\"Exception\"| R[\"ROLLBACK\"]\n    C --> N[\"registered and number\"]\n    R --> E[\"storage_error\"]",
+        "title": "Two writes and the registration result",
+        "description": "A transaction creates a request and its dispatch job. The number is returned after a commit. An exception on the second write rolls back both changes."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The function may already have calculated "
+          },
+          {
+            "kind": "code",
+            "text": "number"
+          },
+          {
+            "text": " internally. The user receives it through the return value only after the transaction exits successfully. The command maps "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3.Error"
+          },
+          {
+            "text": " to "
+          },
+          {
+            "kind": "code",
+            "text": "storage_error"
+          },
+          {
+            "text": " with exit code 2. Opening the wrong filepath after a successful write also changes what a check can observe. Record the path with the commands."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Point in time"
+            }
+          ],
+          [
+            {
+              "text": "What to check in a fresh database"
+            }
+          ],
+          [
+            {
+              "text": "What the observation supports"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Before registration"
+              }
+            ],
+            [
+              {
+                "text": "Zero rows in "
+              },
+              {
+                "kind": "code",
+                "text": "request"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "dispatch_job"
+              }
+            ],
+            [
+              {
+                "text": "Starting state"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "After successful registration"
+              }
+            ],
+            [
+              {
+                "text": "One request and one linked "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " job"
+              }
+            ],
+            [
+              {
+                "text": "Both rows committed together in this scenario"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "If the second insert fails"
+              }
+            ],
+            [
+              {
+                "text": "Zero rows in both tables and no number in the response"
+              }
+            ],
+            [
+              {
+                "text": "The failure rolled back the request write"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "After a locally simulated dispatch rejection"
+              }
+            ],
+            [
+              {
+                "text": "The record is visible and the job stays "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "A separate dispatch failure leaves the prior write intact"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check file persistence and rollback separately"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "From "
+          },
+          {
+            "kind": "code",
+            "text": "artifacts"
+          },
+          {
+            "text": ", pick a new path and pass it to all three commands. This example uses PowerShell. For another shell, use the corresponding instructions in "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk/README.md"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m service_desk --db transaction-study.db init\nGet-Content -Raw -Encoding UTF8 service_desk/examples/valid.json |\n    python -X utf8 -B -m service_desk --db transaction-study.db register --employee staff-a --key K-7\npython -B -m service_desk --db transaction-study.db find R-101",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start with an empty learning file created by "
+          },
+          {
+            "kind": "code",
+            "text": "init"
+          },
+          {
+            "text": ". In the first process compare the number and "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": ", and in the second compare the number and the record details. To inspect both tables independently, run this read-only SQL against the same file. Use an available SQL client such as Python's "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " module. Compare the counts with the starting state."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "SELECT (SELECT count(*) FROM request) AS requests,\n       (SELECT count(*) FROM dispatch_job) AS dispatch_jobs;\nSELECT request_id, status FROM dispatch_job;",
+        "language": "sql"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A result of "
+          },
+          {
+            "kind": "code",
+            "text": "1, 1"
+          },
+          {
+            "text": " on its own cannot show that both rows belong to the same request. The second query should return "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". Compare "
+          },
+          {
+            "kind": "code",
+            "text": "request_id"
+          },
+          {
+            "text": " with the number returned by "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": ". For P02, run the supplied test for failure during the second insert. It runs against a temporary file database, causes a controlled failure on the "
+          },
+          {
+            "kind": "code",
+            "text": "dispatch_job"
+          },
+          {
+            "text": " insert, and compares actual counts of "
+          },
+          {
+            "kind": "code",
+            "text": "0, 0"
+          },
+          {
+            "text": " with the "
+          },
+          {
+            "kind": "code",
+            "text": "storage_error"
+          },
+          {
+            "text": " result. That is how the exercise checks rollback when an error occurs inside the transaction."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m unittest discover -s service_desk/tests -k second_write_failure -v",
+        "language": "text"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Separate a failure before commit from an event afterwards"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After a successful commit, "
+          },
+          {
+            "kind": "code",
+            "text": "observe R-101 REJECTED_BEFORE_ACCEPTANCE"
+          },
+          {
+            "text": " records a local observation. Another "
+          },
+          {
+            "kind": "code",
+            "text": "find R-101"
+          },
+          {
+            "text": " at the same path should retrieve the record. An "
+          },
+          {
+            "kind": "code",
+            "text": "UNKNOWN"
+          },
+          {
+            "text": " observation means there is no reliable confirmation. A known rejection is a different outcome, even though the job remains "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": ". R3 separates registration from later dispatch state. P07 also checks the "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": " projection under R4. These runs establish behavior in the local database and simulated failure cases. Actual delivery, server authorization, concurrent PostgreSQL behavior, and resilience to abrupt power loss would require separate checks. Q1/Q2 remain open."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why would matching "
+            },
+            {
+              "kind": "code",
+              "text": "register"
+            },
+            {
+              "text": " and "
+            },
+            {
+              "kind": "code",
+              "text": "find"
+            },
+            {
+              "text": " results within one process be weaker evidence of file persistence?"
+            }
+          ],
+          [
+            {
+              "text": "What would be at risk if registration called "
+            },
+            {
+              "kind": "code",
+              "text": "COMMIT"
+            },
+            {
+              "text": " right after inserting the request?"
+            }
+          ],
+          [
+            {
+              "text": "After a failed second insert, how much can you tell from the missing number? What additional check would strengthen the conclusion?"
+            }
+          ],
+          [
+            {
+              "text": "Why does a post-commit "
+            },
+            {
+              "kind": "code",
+              "text": "UNKNOWN"
+            },
+            {
+              "text": " leave the record available while leaving acceptance unresolved?"
+            }
+          ],
+          [
+            {
+              "text": "What would you check first if "
+            },
+            {
+              "kind": "code",
+              "text": "registered"
+            },
+            {
+              "text": " returned R-101 and a separate "
+            },
+            {
+              "kind": "code",
+              "text": "find R-101"
+            },
+            {
+              "text": " returned "
+            },
+            {
+              "kind": "code",
+              "text": "not_found"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A commit saves a consistent group of changes. An error inside the transaction can roll back to the previous state. A later event in an external workflow describes a separate outcome."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Locate the failure in time"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Mark when the failure happened relative to "
+              },
+              {
+                "kind": "code",
+                "text": "COMMIT"
+              },
+              {
+                "text": ". Then predict which rows should remain."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your reasoning after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Two processes confirm that data survive after the first exits. An early "
+              },
+              {
+                "kind": "code",
+                "text": "COMMIT"
+              },
+              {
+                "text": " can leave a request without its dispatch job. Check both the absence of a number and the state of both tables after failure. "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " establishes neither acceptance nor rejection and leaves the saved record intact. If a separate lookup unexpectedly returns "
+              },
+              {
+                "kind": "code",
+                "text": "not_found"
+              },
+              {
+                "text": ", compare the number and database path used in the two commands first."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Task and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": " to plan three checks. The first checks successful registration and a separate lookup. The second checks a failed second insert and rollback in a fresh temporary file. The third uses local dispatch rejection after commit. Before executing anything, record the expected state of both tables and each command result."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to produce"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record three checks with version, input, the location or method of creating the learning file, process result, observed database state, and conclusion. For the first check, identify the evidence that the record survived process exit. For the second, compare the absent number, row counts, and absence of a new relationship. For the third, account for the availability of the record separately from the job state. Identify which checks actually ran."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Compare two counts"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down the state of "
+              },
+              {
+                "kind": "code",
+                "text": "request"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "dispatch_job"
+              },
+              {
+                "text": " before and after. For the failed second write, compare both counts with the starting state."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Put three outcomes on a timeline"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each case mark the request insert, the dispatch job insert, and the commit. Put the "
+              },
+              {
+                "kind": "code",
+                "text": "observe"
+              },
+              {
+                "text": " result on its own step."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A successful commit saves a request and a linked job, then a new process retrieves the request. The failed second write yields "
+              },
+              {
+                "kind": "code",
+                "text": "storage_error"
+              },
+              {
+                "text": " with exit code 2, no number, and two empty tables. After a local dispatch rejection, the record remains readable by its original number, the job remains "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": ", and the observation records which failure occurred. These are distinct experimental outcomes."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An equipment reservation and its reminder job must be saved together. Name the two data objects and a failure point for the second write. Explain how you would check rollback and tell it apart from a later reminder delivery failure."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What comes next"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the next lesson you will use the stable number when retrying the same operation. To check a replay, distinguish a new response from a change to saved data."
+          }
+        ]
+      }
+    ]
+  }
+}

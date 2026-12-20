@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-a7Em5bC8Kdc0xcjrldeupVaK3fxYn0CI3EAqVebgy3E='; script-src 'sha256-0VVHr56oA3OkaUkRbPqK6XhbsvgHbixiGXzxc/vyEGA='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Nexus Service Desk</title>
+<style>* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --ground: #0b1520; --panel: #122230; --field: #101e2b; --border: #416174;
+  --ink: #eff7fa; --muted: #b2c8d5; --accent: #94ebda; --deep: #0a3433;
+  --danger: #ffc1ba; --success: #a1efd5;
+  font: 100%/1.48 "Segoe UI", system-ui, sans-serif;
+}
+body { margin: 0; background: var(--ground); color: var(--ink); }
+[hidden] { display: none !important; }
+main { max-width: 70rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2.5rem); }
+.hero { padding: 0 0 1rem; }
+.wordmark { display: flex; gap: .6rem; align-items: center; color: var(--muted); font-size: .9rem; font-weight: 650; }
+.wordmark span {
+  display: grid; place-items: center; inline-size: 1.9rem; block-size: 1.9rem;
+  background: var(--deep); border: 1px solid #42877e; border-radius: 8px; color: var(--accent);
+}
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: clamp(1.85rem, 4.5vw, 2.8rem); line-height: 1.1; margin: .85rem 0 .45rem; }
+h2 { font-size: clamp(1.16rem, 3vw, 1.45rem); line-height: 1.25; }
+h3 { font-size: 1rem; }
+h4 { font-size: .92rem; }
+p, small { color: var(--muted); }
+.hero p { max-width: 60ch; }
+.roles { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; }
+.roles button { flex: 0 1 auto; }
+.roles [aria-pressed="true"] { color: var(--accent); border-color: #6abcae; background: var(--deep); }
+button, input, select, textarea { font: inherit; }
+button, input, select, textarea, summary { min-block-size: 2.75rem; }
+button, summary { cursor: pointer; }
+button {
+  padding: .58rem .85rem; color: var(--ink); background: var(--field);
+  border: 1px solid var(--border); border-radius: .55rem; font-weight: 650;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #123434; }
+button.primary:hover:not(:disabled) { background: #c2fff0; }
+:focus-visible { outline: 3px solid #b4f7e7; outline-offset: 3px; }
+.panel { border: 1px solid #355366; border-radius: .9rem; background: var(--panel); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.15rem; padding: clamp(.85rem, 2.4vw, 1.4rem); }
+.work-main > p { margin-block: .4rem .9rem; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-bottom: .85rem; }
+.full { grid-column: 1 / -1; }
+.field { display: grid; gap: .25rem; align-content: start; min-inline-size: 0; }
+.field label { font-size: .9rem; font-weight: 650; }
+input, select, textarea {
+  min-inline-size: 0; width: 100%; padding: .55rem .7rem; color: var(--ink);
+  background: var(--field); border: 1px solid var(--border); border-radius: .5rem;
+}
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-weight: 650; }
+.result {
+  display: grid; gap: .65rem; align-content: start; min-inline-size: 0;
+  background: var(--field); border: 1px solid #324f60; border-radius: .65rem; padding: .9rem;
+}
+.result button { justify-self: start; }
+.request-number { font-size: 1.7rem; font-weight: 750; color: var(--ink); }
+[data-tone="error"] { color: var(--danger); }
+[data-tone="success"] { color: var(--success); }
+.badge {
+  display: inline-block; padding: .25rem .6rem; background: var(--deep); color: var(--accent);
+  border: 1px solid #467e77; border-radius: .4rem; font-family: ui-monospace, monospace;
+}
+.search { display: flex; align-items: end; gap: .6rem; }
+.search .field { flex: 1; }
+dl, ul { margin: 0; }
+dt { color: var(--muted); font-size: .82rem; }
+dd { margin: 0 0 .65rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+ul { padding-inline-start: 1.2rem; }
+li + li { margin-block-start: .3rem; }
+.simulations { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .85rem; }
+summary { padding: .55rem .25rem; color: var(--accent); }
+pre { overflow: auto; margin: .25rem 0 0; padding: .55rem; border: 1px solid #384c56; border-radius: .4rem; }
+@media(max-width: 41rem) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .roles button { flex: 1; }
+  .result { gap: .5rem; }
+}
+@media(max-width: 22rem) {
+  .roles button { font-size: .84rem; padding-inline: .45rem; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="wordmark"><span aria-hidden="true">N</span> Nexus Academy</div>
+    <h1>Nexus Service Desk</h1>
+    <p>Teaching prototype with synthetic data and simulated roles. Reloading starts a fresh session.</p>
+  </header>
+
+  <nav class="roles" aria-label="Teaching role">
+    <button type="button" data-role="employee" aria-pressed="true">Employee</button>
+    <button type="button" data-role="coordinator" aria-pressed="false">Coordinator</button>
+    <button type="button" data-role="dispatcher" aria-pressed="false">Dispatcher</button>
+  </nav>
+
+  <section class="panel workspace" id="employee" aria-labelledby="register-title">
+    <div class="work-main">
+      <h2 id="register-title">New request</h2>
+      <p>Try the filled example or enter your own teaching data.</p>
+      <form id="registration" novalidate>
+        <div class="fields">
+          <div class="field">
+            <label for="reporter">Employee</label>
+            <select id="reporter" name="reporter"><option>staff-a</option><option>staff-b</option></select>
+          </div>
+          <div class="field">
+            <label for="asset">Equipment code</label>
+            <input id="asset" name="asset" value="A-17" maxlength="24" required aria-describedby="asset-help asset-error">
+            <small id="asset-help">The teaching catalog contains A-17 and A-18.</small>
+            <small class="field-error" id="asset-error" hidden></small>
+          </div>
+          <div class="field full">
+            <label for="description">Fault description</label>
+            <textarea id="description" name="description" rows="2" maxlength="250" required aria-describedby="description-error">Unusual noise on startup</textarea>
+            <small class="field-error" id="description-error" hidden></small>
+          </div>
+          <div class="field full">
+            <label for="key">Operation key</label>
+            <input id="key" name="key" value="K-7" maxlength="32" required aria-describedby="key-help key-error">
+            <small id="key-help">Reuse the key with identical details to recover the original number.</small>
+            <small class="field-error" id="key-error" hidden></small>
+          </div>
+        </div>
+        <button class="primary" type="submit">Save request</button>
+      </form>
+    </div>
+    <aside class="result">
+      <h3>Registration result</h3>
+      <p id="registration-status" role="status" aria-atomic="true" tabindex="-1">The request number will appear here after saving.</p>
+      <p id="registered-number" class="request-number" hidden></p>
+      <button id="go-to-record" type="button" hidden>Open request card</button>
+    </aside>
+  </section>
+
+  <section class="panel workspace" id="coordinator" aria-labelledby="lookup-title" hidden>
+    <div class="work-main">
+      <h2 id="lookup-title">Find a request</h2>
+      <p>Open the saved card using the number returned at registration.</p>
+      <form id="lookup" class="search" novalidate>
+        <div class="field">
+          <label for="lookup-number">Request number</label>
+          <input id="lookup-number" name="number" placeholder="R-101" maxlength="24" required>
+        </div>
+        <button class="primary" type="submit">Find request</button>
+      </form>
+      <p id="lookup-status" role="status" aria-atomic="true"></p>
+    </div>
+    <article id="request-card" class="result" aria-labelledby="request-card-title" hidden>
+      <h3 id="request-card-title">Saved request</h3>
+      <p id="record-number" class="request-number"></p>
+      <dl>
+        <dt>Equipment code</dt><dd id="record-asset"></dd>
+        <dt>Fault description</dt><dd id="record-description"></dd>
+        <dt>Provider notification</dt><dd id="record-notification" class="badge"></dd>
+      </dl>
+    </article>
+  </section>
+
+  <section class="panel workspace" id="dispatcher" aria-labelledby="dispatch-title" hidden>
+    <div class="work-main">
+      <h2 id="dispatch-title">Dispatch status</h2>
+      <p>Select a request and simulate a notification outcome. Actions change the teaching state.</p>
+      <div class="field">
+        <label for="dispatch-number">Request number</label>
+        <select id="dispatch-number" disabled><option value="">Save a request first.</option></select>
+      </div>
+      <div class="simulations">
+        <button type="button" data-action="rejected" disabled>Reject before acceptance</button>
+        <button type="button" data-action="restore" disabled>Restore availability</button>
+        <button type="button" data-action="unknown" disabled>Lose acknowledgement</button>
+        <button class="primary" type="button" data-action="acknowledged" disabled>Record acknowledgement</button>
+      </div>
+    </div>
+    <aside class="result">
+      <h3>Provider notification</h3>
+      <p><span class="badge" id="dispatch-badge">No request</span></p>
+      <p id="dispatch-guidance" role="status" aria-atomic="true">Save a request first.</p>
+      <h4>Observation history</h4>
+      <ul id="dispatch-history"><li>There are no observations yet.</li></ul>
+      <details id="payload-section" hidden>
+        <summary>Provider message fields</summary>
+        <pre><code id="payload"></code></pre>
+      </details>
+    </aside>
+  </section>
+  <noscript><p class="panel">Enable JavaScript to switch roles and test the form.</p></noscript>
+</main>
+<script>const copy = {"sessionNote":"Teaching prototype with synthetic data and simulated roles. Reloading starts a fresh session.","rolesLabel":"Teaching role","employee":"Employee","coordinator":"Coordinator","dispatcher":"Dispatcher","registerTitle":"New request","registerIntro":"Try the filled example or enter your own teaching data.","actorLabel":"Employee","assetLabel":"Equipment code","assetHelp":"The teaching catalog contains A-17 and A-18.","descriptionLabel":"Fault description","initialDescription":"Unusual noise on startup","keyLabel":"Operation key","keyHelp":"Reuse the key with identical details to recover the original number.","submit":"Save request","registrationResult":"Registration result","emptyResult":"The request number will appear here after saving.","openLookup":"Open request card","lookupTitle":"Find a request","lookupIntro":"Open the saved card using the number returned at registration.","numberLabel":"Request number","find":"Find request","requestCard":"Saved request","notification":"Provider notification","dispatchTitle":"Dispatch status","dispatchIntro":"Select a request and simulate a notification outcome. Actions change the teaching state.","noRequests":"Save a request first.","reject":"Reject before acceptance","restore":"Restore availability","loseReply":"Lose acknowledgement","confirm":"Record acknowledgement","unavailable":"No request","historyTitle":"Observation history","emptyHistory":"There are no observations yet.","payloadTitle":"Provider message fields","scriptRequired":"Enable JavaScript to switch roles and test the form.","requiredAsset":"Enter the equipment code.","requiredDescription":"Enter a fault description.","requiredKey":"Enter the operation key.","unknownAsset":"This code is absent from the equipment catalog. Try A-17 or A-18.","saving":"Saving the request…","saved":"Request saved. The notification is waiting for acknowledgement.","replay":"Exact replay. The original number was returned.","conflict":"This key already has a request with different details. The original record remains available.","numberMissing":"Enter a request number.","notFound":"No request matches that number.","found":"Request found.","waiting":"Acceptance has yet to be acknowledged.","blocked":"A rejection before acceptance is known. The record is available. Restore availability before a new observation.","restored":"Provider availability has returned. Acknowledgement is still pending.","uncertain":"Acknowledgement was lost. The provider may have accepted the message. Automatic retries have stopped. Reconcile the outcome.","accepted":"Acceptance of this dispatch was acknowledged. Reading by a person was outside the check."};
+(() => {
+  "use strict";
+  const get = id => document.getElementById(id);
+  const records = new Map();
+  const keys = new Map();
+  const equipment = new Set(["A-17", "A-18"]);
+  const roleButtons = [...document.querySelectorAll("[data-role]")];
+  const actions = [...document.querySelectorAll("[data-action]")];
+  const registration = get("registration");
+  const submit = registration.querySelector('[type="submit"]');
+  const registrationFields = [...registration.querySelectorAll("input, textarea")];
+  const chooser = get("dispatch-number");
+  const numberField = get("lookup-number");
+  let lastRegistration;
+  let activeRole = "employee";
+
+  function status(id, message, tone = "") {
+    const element = get(id);
+    element.textContent = message;
+    element.dataset.tone = tone;
+  }
+
+  function setRegistrationBusy(busy) {
+    registration.setAttribute("aria-busy", String(busy));
+    for (const field of registrationFields) field.readOnly = busy;
+    get("reporter").disabled = busy;
+    submit.disabled = busy;
+  }
+
+  function showRegistration(message, tone, record) {
+    lastRegistration = record;
+    status("registration-status", message, tone);
+    get("registered-number").textContent = record?.number ?? "";
+    get("registered-number").hidden = !record;
+    get("go-to-record").hidden = !record;
+  }
+
+  function showFieldError(field, message = "") {
+    const error = get(field.id + "-error");
+    error.textContent = message;
+    error.hidden = !message;
+    if (message) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
+
+  registration.addEventListener("submit", event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const reporter = get("reporter").value;
+    const [asset, description, key] = registrationFields.map(field => field.value);
+    const requiredMessages = [copy.requiredAsset, copy.requiredDescription, copy.requiredKey];
+    registrationFields.forEach(field => showFieldError(field));
+    const missing = [asset, description, key].findIndex(value => !value.trim());
+    if (missing !== -1 || !equipment.has(asset)) {
+      const invalid = missing === -1 ? get("asset") : registrationFields[missing];
+      const message = missing === -1 ? copy.unknownAsset : requiredMessages[missing];
+      showFieldError(invalid, message);
+      showRegistration(message, "error");
+      invalid.closest(".field").scrollIntoView({block:"nearest"});
+      invalid.focus({preventScroll:true});
+      return;
+    }
+    setRegistrationBusy(true);
+    showRegistration(copy.saving, "");
+    setTimeout(() => {
+      const identity = JSON.stringify([reporter, key]);
+      const existing = keys.get(identity);
+      let message = copy.saved;
+      let tone = "success";
+      let record = existing;
+      if (existing) {
+        if (existing.asset === asset && existing.description === description) message = copy.replay;
+        else {
+          message = copy.conflict;
+          tone = "error";
+          record = undefined;
+        }
+      } else {
+        record = {
+          number: "R-" + (101 + records.size), asset, description,
+          phase: "waiting", history: [],
+        };
+        records.set(record.number, record);
+        keys.set(identity, record);
+      }
+      setRegistrationBusy(false);
+      showRegistration(message, tone, record);
+      if (activeRole === "employee" && document.activeElement === document.body) get("registration-status").focus();
+      if (activeRole === "dispatcher") updateDispatchOptions();
+    }, 240);
+  });
+
+  for (const field of registrationFields) field.addEventListener("input", () => showFieldError(field));
+
+  function lookup() {
+    const number = numberField.value.trim();
+    const record = records.get(number);
+    if (number) numberField.removeAttribute("aria-invalid");
+    else numberField.setAttribute("aria-invalid", "true");
+    status("lookup-status", record ? copy.found : number ? copy.notFound : copy.numberMissing, record ? "success" : "error");
+    get("request-card").hidden = !record;
+    if (!record) return;
+    get("record-number").textContent = record.number;
+    get("record-asset").textContent = record.asset;
+    get("record-description").textContent = record.description;
+    get("record-notification").textContent = record.phase === "accepted" ? "ACCEPTED" : "PENDING";
+  }
+
+  get("lookup").addEventListener("submit", event => {
+    event.preventDefault();
+    lookup();
+    if (!numberField.value.trim()) numberField.focus();
+  });
+  numberField.addEventListener("input", () => numberField.removeAttribute("aria-invalid"));
+
+  const hints = {waiting:"waiting", rejected:"blocked", restored:"restored", unknown:"uncertain", accepted:"accepted"};
+  const availableActions = {
+    waiting: ["rejected", "unknown", "acknowledged"],
+    rejected: ["restore"],
+    restored: ["rejected", "unknown", "acknowledged"],
+    unknown: ["acknowledged"],
+    accepted: [],
+  };
+  const nextPhase = {rejected:"rejected", restore:"restored", unknown:"unknown", acknowledged:"accepted"};
+
+  function renderDispatch() {
+    const record = records.get(chooser.value);
+    get("dispatch-badge").textContent = record ? record.phase === "accepted" ? "ACCEPTED" : "PENDING" : copy.unavailable;
+    get("dispatch-guidance").textContent = record ? copy[hints[record.phase]] : copy.noRequests;
+    get("payload-section").hidden = !record;
+    get("payload").textContent = record ? JSON.stringify({requestNumber:record.number}, null, 2) : "";
+    const history = record?.history.length ? record.history.map(phase => copy[hints[phase]]) : [copy.emptyHistory];
+    get("dispatch-history").replaceChildren(...history.map(message => {
+      const item = document.createElement("li");
+      item.textContent = message;
+      return item;
+    }));
+    for (const button of actions) {
+      button.disabled = !record || !availableActions[record.phase].includes(button.dataset.action);
+    }
+  }
+
+  function updateDispatchOptions() {
+    const last = chooser.value;
+    chooser.replaceChildren(...[...records.keys()].map(number => new Option(number, number)));
+    chooser.disabled = records.size === 0;
+    if (chooser.disabled) chooser.add(new Option(copy.noRequests, ""));
+    else if (records.has(last)) chooser.value = last;
+    renderDispatch();
+  }
+
+  chooser.addEventListener("change", renderDispatch);
+  for (const button of actions) {
+    button.addEventListener("click", () => {
+      const record = records.get(chooser.value);
+      const action = button.dataset.action;
+      if (!record || !availableActions[record.phase].includes(action)) return;
+      record.phase = nextPhase[action];
+      record.history.push(record.phase);
+      renderDispatch();
+      if (button.disabled) {
+        const continuation = actions.find(candidate => !candidate.disabled);
+        (continuation ?? chooser).focus();
+      }
+    });
+  }
+
+  function selectRole(role) {
+    activeRole = role;
+    for (const button of roleButtons) {
+      const active = button.dataset.role === role;
+      button.setAttribute("aria-pressed", String(active));
+      get(button.dataset.role).hidden = !active;
+    }
+    if (role === "dispatcher") updateDispatchOptions();
+    if (role === "coordinator" && numberField.value.trim()) lookup();
+  }
+
+  for (const button of roleButtons) button.addEventListener("click", () => selectRole(button.dataset.role));
+  get("go-to-record").addEventListener("click", () => {
+    if (!lastRegistration) return;
+    numberField.value = lastRegistration.number;
+    selectRole("coordinator");
+    numberField.focus();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && window.parent !== window) {
+      window.parent.postMessage("nexus-service-desk:escape", "*");
+    }
+  });
+})();
+</script>
+</body>
+</html>

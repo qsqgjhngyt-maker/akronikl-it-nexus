@@ -1,0 +1,859 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.python-virtual-environments",
+  "locale": "en",
+  "title": "Isolated development environments",
+  "sourceSha256": "f61cfd739aa7e6c8691be56e7731ee103343afd6ea1986f6ffb7f9c7afb32bec",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Create two environments in a training folder, run each project with the correct Python, check the installed version and import location, and recover from an intentional interpreter mix-up."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " The extracted Module 4 starter and a verified Python 3.12 or newer from the previous lesson. Run the commands in PowerShell from the teaching kit root. In a separate VS Code window, open the folder that contains "
+          },
+          {
+            "kind": "code",
+            "text": "project-a"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "project-b"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "wheelhouse"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Why projects need separate environments"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Both projects receive "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": ". Project A reads centimetres, so it expects "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": " mm. Project B receives millimetres and expects "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": " mm. Both import "
+          },
+          {
+            "kind": "code",
+            "text": "nexus_lab_units"
+          },
+          {
+            "text": ", but A requires 1.0.0 while B requires 2.0.0. With only one version installed in a common Python, one program receives the other project's conversion rule."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "virtual environment"
+          },
+          {
+            "text": " is a folder with its own Python entry point and installed package directory. It is based on a selected Python installation. Two environments can share the same base and keep different versions of a dependency. For A the entry point is "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a/Scripts/python.exe"
+          },
+          {
+            "text": ", and for B it is "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-b/Scripts/python.exe"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Python venv documentation",
+            "external": "https://docs.python.org/3.12/library/venv.html"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-virtual-environments.en",
+        "source": "flowchart TD\n    accTitle: Two virtual environments based on one Python installation\n    accDescr: Project A selects environment A with package version 1.0.0. Project B selects environment B with version 2.0.0.\n    P[\"Verified base Python\"] --> A[\"Environment .venv-a\"]\n    P --> B[\"Environment .venv-b\"]\n    A --> A1[\"Package 1.0.0\"]\n    B --> B1[\"Package 2.0.0\"]\n    X[\"Project A\"] --> A\n    Y[\"Project B\"] --> B",
+        "title": "Two virtual environments based on one Python installation",
+        "description": "Project A selects environment A with package version 1.0.0. Project B selects environment B with version 2.0.0."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The environment separates package locations and interpreter choice. The program still runs with your user permissions. Check the kit's origin before executing it, and work inside a dedicated exercise folder."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Create two environments and verify their paths"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a new terminal, set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " to the full path confirmed in the preceding lesson. The commands below should show the kit root and "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": " for each file. If the variable is blank or a file check fails, restore the path or move to the correct directory first."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\nTest-Path -LiteralPath './project-a/app.py' -PathType Leaf\nTest-Path -LiteralPath './project-b/app.py' -PathType Leaf\nTest-Path -LiteralPath './wheelhouse/SHA256SUMS.txt' -PathType Leaf\n$workspaceInterpreter\nTest-Path -LiteralPath $workspaceInterpreter -PathType Leaf",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose unused names for the environments. If either folder already exists, choose a new name and substitute it throughout the commands. "
+          },
+          {
+            "kind": "code",
+            "text": "-m venv"
+          },
+          {
+            "text": " runs the Python module that creates the environment directory. Check each exit code before proceeding."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m venv './.venv-a'\n$LASTEXITCODE\n& $workspaceInterpreter -m venv './.venv-b'\n$LASTEXITCODE\n$a = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe').Path\n$b = (Resolve-Path -LiteralPath './.venv-b/Scripts/python.exe').Path",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect two exit codes of 0 and two different paths. "
+          },
+          {
+            "kind": "code",
+            "text": "Resolve-Path"
+          },
+          {
+            "text": " returns the full path from the location inside the kit. Keep the variables in this terminal and invoke an executable with "
+          },
+          {
+            "kind": "code",
+            "text": "&"
+          },
+          {
+            "text": ". This operator accepts paths with spaces. Activation makes the short "
+          },
+          {
+            "kind": "code",
+            "text": "python"
+          },
+          {
+            "text": " command convenient, and the explicit path here already selects the environment. The PowerShell execution policy remains as set."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-virtual-environments.en.2",
+        "source": "flowchart TD\n    accTitle: Recognize an environment from three paths\n    accDescr: sys.executable shows the selected Python file, sys.prefix shows the project environment, and sys.base_prefix shows the base installation.\n    R[\"Run through Scripts/python.exe\"] --> E[\"sys.executable — Python file\"]\n    R --> P[\"sys.prefix — environment folder\"]\n    R --> B[\"sys.base_prefix — base installation\"]\n    P --> C[\"The prefixes differ\"]\n    B --> C",
+        "title": "Recognize an environment from three paths",
+        "description": "sys.executable shows the selected Python file, sys.prefix shows the project environment, and sys.base_prefix shows the base installation."
+      },
+      {
+        "type": "code",
+        "text": "& $a -B -c 'import sys; print(sys.executable); print(sys.prefix); print(sys.base_prefix); print(sys.prefix != sys.base_prefix)'\n& $b -B -c 'import sys; print(sys.executable); print(sys.prefix); print(sys.base_prefix); print(sys.prefix != sys.base_prefix)'\n& $a -m pip --version\n& $b -m pip --version",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "sys.executable"
+          },
+          {
+            "text": " reports the Python executable. "
+          },
+          {
+            "kind": "code",
+            "text": "sys.prefix"
+          },
+          {
+            "text": " points to the active environment, and "
+          },
+          {
+            "kind": "code",
+            "text": "sys.base_prefix"
+          },
+          {
+            "text": " points to the base installation. A "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": " result confirms that the process runs in a virtual environment. "
+          },
+          {
+            "kind": "code",
+            "text": "pip --version"
+          },
+          {
+            "text": " also reports where pip loaded from. Its path should include the corresponding environment directory. "
+          },
+          {
+            "kind": "link",
+            "text": "Python sys documentation",
+            "external": "https://docs.python.org/3.12/library/sys.html"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Windows stores environment executables under "
+          },
+          {
+            "kind": "code",
+            "text": "Scripts"
+          },
+          {
+            "text": ", while Linux and macOS use "
+          },
+          {
+            "kind": "code",
+            "text": "bin"
+          },
+          {
+            "text": ". This exercise was checked on Windows. When moving to another computer, normally create a new environment and reproduce the dependencies from the project files."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Observe the result before installing"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Before installing the package, run project A with its new Python. Expect "
+          },
+          {
+            "kind": "code",
+            "text": "missing_dependency"
+          },
+          {
+            "text": " and exit code 2. This status comes from the teaching program. It lets you compare a missing package with a version mismatch after installation."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $a -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If the expected package is already present, first check "
+          },
+          {
+            "kind": "code",
+            "text": "sys.executable"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "sys.prefix"
+          },
+          {
+            "text": ", and whether the chosen folder was created for this run. Create a fresh environment with a distinct name if the former one is already in use. Inspect the path in this process first. A package list from another terminal may describe a different environment."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If "
+          },
+          {
+            "kind": "code",
+            "text": "venv"
+          },
+          {
+            "text": " fails, first check that the base Python exists, meets the version requirement, and can write in the kit folder. Building the environment this way requires Python with "
+          },
+          {
+            "kind": "code",
+            "text": "venv"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "ensurepip"
+          },
+          {
+            "text": " available. Retain the precise error message. You can inspect the command and change the current directory using the tools you have."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Install the versions and verify which one runs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the pip belonging to each environment. The command reads that project's requirements, searches the local wheel directory, and checks file hashes. The next lesson examines the options and sources in detail."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $a -m pip --isolated --disable-pip-version-check --require-virtualenv install --no-index --find-links './wheelhouse' --require-hashes -r './project-a/requirements.txt'\n$LASTEXITCODE\n& $b -m pip --isolated --disable-pip-version-check --require-virtualenv install --no-index --find-links './wheelhouse' --require-hashes -r './project-b/requirements.txt'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Each app reports a version, status, input unit, millimetre result, and exit code. "
+          },
+          {
+            "kind": "code",
+            "text": "importlib.metadata.version()"
+          },
+          {
+            "text": " reads the installed distribution version and "
+          },
+          {
+            "kind": "code",
+            "text": "__file__"
+          },
+          {
+            "text": " shows where the imported module came from. Compare both lines. In a shared record, a relative path within the environment is sufficient. "
+          },
+          {
+            "kind": "link",
+            "text": "Python distribution metadata documentation",
+            "external": "https://docs.python.org/3.12/library/importlib.metadata.html"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $a -B './project-a/app.py'\n$LASTEXITCODE\n& $b -B './project-b/app.py'\n$LASTEXITCODE\n& $a -B -c 'import nexus_lab_units; from importlib.metadata import version; print(version(\"nexus-lab-units\")); print(nexus_lab_units.__file__)'\n& $b -B -c 'import nexus_lab_units; from importlib.metadata import version; print(version(\"nexus-lab-units\")); print(nexus_lab_units.__file__)'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "With the correct choice, A reports "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ", 1.0.0, "
+          },
+          {
+            "kind": "code",
+            "text": "cm"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": ", and code 0. B reports "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ", 2.0.0, "
+          },
+          {
+            "kind": "code",
+            "text": "mm"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": ", and code 0. Each import path passes through its own "
+          },
+          {
+            "kind": "code",
+            "text": "Lib/site-packages"
+          },
+          {
+            "text": " directory. If it points to a different file, inspect the selected Python, the working folder, and any local file sharing the import name."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why does a shared Python with version 2.0.0 installed cause trouble for A?"
+            }
+          ],
+          [
+            {
+              "text": "What do "
+            },
+            {
+              "kind": "code",
+              "text": "sys.executable"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "sys.prefix"
+            },
+            {
+              "text": ", and "
+            },
+            {
+              "kind": "code",
+              "text": "sys.base_prefix"
+            },
+            {
+              "text": " measure?"
+            }
+          ],
+          [
+            {
+              "text": "Is the Python version number enough to distinguish the two environments?"
+            }
+          ],
+          [
+            {
+              "text": "How can PowerShell run "
+            },
+            {
+              "kind": "code",
+              "text": "Scripts/python.exe"
+            },
+            {
+              "text": " without activation?"
+            }
+          ],
+          [
+            {
+              "text": "How do you distinguish a missing package from the other project's installed version in this exercise?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The base installation provides the interpreter. An environment supplies the package directory used by that run. The version and import path connect a program result to a specific environment."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Connect the observation to a path"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Name the executable path first. Then identify the line showing the package directory. Predict the input unit for the version you found."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Version 2.0.0 treats the value as millimetres. A receives 250 instead of 2500 and reports the wrong environment."
+                }
+              ],
+              [
+                {
+                  "text": "They report the Python executable, the environment prefix, and the base installation prefix."
+                }
+              ],
+              [
+                {
+                  "text": "Both environments can report the same Python version. Compare paths, dependency versions, and import locations."
+                }
+              ],
+              [
+                {
+                  "text": "The full path picks the executable explicitly. Activation is convenient when you want to use a short command for that environment."
+                }
+              ],
+              [
+                {
+                  "text": "Before installation the app reports "
+                },
+                {
+                  "kind": "code",
+                  "text": "missing_dependency"
+                },
+                {
+                  "text": " and code 2. In the other project's environment it reports "
+                },
+                {
+                  "kind": "code",
+                  "text": "wrong_environment"
+                },
+                {
+                  "text": " and code 3."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prove the environments are distinct"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Check the extracted kit contents, create both environments, and record the executable path, prefix, creation exit code, and pip location for each. Predict what happens before installation. Run the command from “Observe the result before installing” and write down the actual status."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Record a clean run of both projects"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Install each version in its environment. Record the project, Python path, package version, import location, input unit, result, and exit code in each row. Compare the two versions' handling of the same input, "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Reproduce an interpreter mix-up and recover"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict A's result with environment B. Run both commands. The second command restores A's own interpreter. Confirm that the first experiment leaves the environments unchanged and their original behavior remains available."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $b -B './project-a/app.py'\n$LASTEXITCODE\n& $a -B './project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Check what launched the program"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " with the project's requirement. Then compare the version and import path you observed. Both environments have a module with the same name."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Return to the project's interpreter"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For "
+              },
+              {
+                "kind": "code",
+                "text": "wrong_environment"
+              },
+              {
+                "text": ", select the explicit path in the project's own environment. Run the same app again and compare its exit status and output with the first successful run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before installation A reports "
+              },
+              {
+                "kind": "code",
+                "text": "missing_dependency"
+              },
+              {
+                "text": " and code 2. With B's environment A finds package 2.0.0, "
+              },
+              {
+                "kind": "code",
+                "text": "mm"
+              },
+              {
+                "text": ", and "
+              },
+              {
+                "kind": "code",
+                "text": "250"
+              },
+              {
+                "text": ", then reports "
+              },
+              {
+                "kind": "code",
+                "text": "wrong_environment"
+              },
+              {
+                "text": " and code 3. With its own environment A again reports 1.0.0, "
+              },
+              {
+                "kind": "code",
+                "text": "cm"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "2500"
+              },
+              {
+                "text": ", and "
+              },
+              {
+                "kind": "code",
+                "text": "ready"
+              },
+              {
+                "text": " with code 0. B still works in its own environment."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use another small Python project with documented requirements. Make an environment check plan with two observations that distinguish a wrong interpreter from a missing package. Record where the executable and imported module should live and what observation would establish a successful run."
+          }
+        ]
+      }
+    ]
+  }
+}

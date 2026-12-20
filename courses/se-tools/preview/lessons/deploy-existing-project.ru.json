@@ -1,0 +1,662 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.deploy-existing-project",
+  "locale": "ru",
+  "title": "Развёртывание и проверка существующего проекта",
+  "sourceSha256": "f6dc2e07e01b33a0598d61996ce785150d9c862a8d0e93c0738c1daaa01b622c",
+  "lab": false,
+  "practiceTitle": "Практика",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Результат."
+          },
+          {
+            "text": " Запустите Service Desk 1.1.2 из чистой распаковки, зарегистрируете учебную заявку и получите доказательства, по которым коллега сможет отличить запустившийся интерфейс от работающего проекта."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Что понадобится."
+          },
+          {
+            "text": " Комплект М6, проверенный архив, PowerShell, Python 3.12+ и окружение "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": " из "
+          },
+          {
+            "kind": "link",
+            "text": "подготовки среды",
+            "lesson": "se-tools.reproducible-developer-workspace"
+          },
+          {
+            "text": ". Работайте с синтетическими данными."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Что доказывает удачный запуск"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Коллега прислал короткое сообщение: «Справка открылась». Это полезное наблюдение, но до выдачи доступа к учебному стенду остаётся один вопрос. Умеет ли копия создать базу, записать заявку и найти её после перезапуска процесса? Даже правильная справка может открыться раньше первого чтения базы. Запишите отдельные наблюдения по запуску, записи, чтению и тестам."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Файловая SQLite-база лежит в учебном каталоге. Команды запускаются отдельными процессами, а имя базы указывает, где встречаются эти процессы. При одинаковом имени в разных рабочих каталогах относительный путь ведёт к разным файлам. Поэтому версию интерпретатора, рабочий каталог и имя базы важно фиксировать вместе."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deploy-existing-project.ru",
+        "source": "flowchart TD\n    accTitle: Проверка перед передачей Service Desk\n    accDescr: Найдите корень проекта и интерпретатор, создайте новую базу, запишите заявку и отдельно проверьте чтение и тесты.\n    A[\"Рабочая папка и Python\"] --> B[\"Инициализация новой базы\"]\n    B --> C[\"Запись синтетической заявки\"]\n    C --> D[\"Чтение новым процессом\"]\n    D --> E[\"Сверка проекции и хэша базы\"]\n    E --> F[\"Повтор принятого набора тестов\"]",
+        "title": "Проверка перед передачей Service Desk",
+        "description": "Найдите корень проекта и интерпретатор, создайте новую базу, запишите заявку и отдельно проверьте чтение и тесты."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Согласуйте каталог и запуск"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Откройте PowerShell в корне свежей распаковки. В первой строке получите абсолютный путь к интерпретатору, пока ещё находитесь рядом с "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": ". Затем перейдите в каталог варианта A. В нём есть папка "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " — её загружает команда "
+          },
+          {
+            "kind": "code",
+            "text": "-m service_desk"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Роли рабочих каталогов в терминале",
+            "lesson": "se-tools.terminal-files-and-paths"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$deskPython = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe' -ErrorAction Stop).Path\nSet-Location -LiteralPath './variant-a-service-desk' -ErrorAction Stop\nGet-Location\n& $deskPython -B -m service_desk --help\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Ожидаются рабочий каталог варианта A, справка команд и код 0. Если появляется "
+          },
+          {
+            "kind": "code",
+            "text": "No module named service_desk"
+          },
+          {
+            "text": ", сначала проверьте путь и наличие папки "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": ". Установка стороннего пакета здесь не нужна."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Проведите одну заявку через все состояния"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Используйте новое имя учебной базы. Блок останавливается, если такой файл уже есть. Повторный опыт проводите с новым именем. Отсутствие старых данных — часть проверяемого условия, от которого зависит номер первой заявки."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$db = 'm6-training.sqlite3'\nif (Test-Path -LiteralPath $db) { throw 'Choose an unused training database name.' }\n& $deskPython -B -m service_desk --db $db init\nif ($LASTEXITCODE -ne 0) { throw 'Initialization failed.' }\n'{\"equipmentCode\":\"A-17\",\"description\":\"M6 training handoff\"}' |\n    & $deskPython -B -m service_desk --db $db register --employee staff-a --key M6-01\nif ($LASTEXITCODE -ne 0) { throw 'Registration failed.' }",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Запишите номер из поля "
+          },
+          {
+            "kind": "code",
+            "text": "number"
+          },
+          {
+            "text": ". В принятом сценарии свежая база даёт "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". Для чтения используйте фактический номер из своего запуска. Снимите SHA-256 перед чтением и после него, когда обе команды завершатся. "
+          },
+          {
+            "kind": "link",
+            "text": "Отдельные процессы и коды завершения",
+            "lesson": "se-tools.terminal-streams-and-exits"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$requestNumber = 'R-101'\n$beforeRead = (Get-FileHash -LiteralPath $db -Algorithm SHA256).Hash\n& $deskPython -B -m service_desk --db $db find $requestNumber\nif ($LASTEXITCODE -ne 0) { throw 'Lookup failed.' }\n& $deskPython -B -m service_desk --db $db payload $requestNumber\nif ($LASTEXITCODE -ne 0) { throw 'Projection failed.' }\n$afterRead = (Get-FileHash -LiteralPath $db -Algorithm SHA256).Hash\n$beforeRead -eq $afterRead",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Откройте результат поиска и сравните номер с исходной записью. В объекте "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " ожидается ровно поле "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". Совпадение хэшей подтверждает тождество файла до и после двух проверенных операций чтения в этом опыте. Завершите проверку штатным набором тестов."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $deskPython -B -m unittest discover -s service_desk/tests -q\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Ожидаются 15 тестов, итог "
+          },
+          {
+            "kind": "code",
+            "text": "OK"
+          },
+          {
+            "text": " и код 0. Запишите все три наблюдения. "
+          },
+          {
+            "kind": "link",
+            "text": "Запуск unittest из командной строки",
+            "external": "https://docs.python.org/3.12/library/unittest.html#command-line-interface"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Проверьте применимые зависимости"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Вариант B нужен, если вы проверяете изоляцию проектов. В исходном комплекте есть две версии учебного пакета, требования с хэшами и локальные wheel. Одинаковое имя импорта при разных версиях пакета помогает увидеть, почему выбранный интерпретатор меняет результат. Подробнее разберитесь по "
+          },
+          {
+            "kind": "link",
+            "text": "уроку о закреплённых зависимостях",
+            "lesson": "se-tools.reproducible-dependency-environments"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Из корня распаковки перейдите в "
+          },
+          {
+            "kind": "code",
+            "text": "variant-b-packages"
+          },
+          {
+            "text": ". Создайте окружения "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-project-a"
+          },
+          {
+            "text": " и "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-project-b"
+          },
+          {
+            "text": " одним проверенным Python. Для каждого запускайте pip через соответствующий "
+          },
+          {
+            "kind": "code",
+            "text": "Scripts/python.exe"
+          },
+          {
+            "text": ", подставляя свой файл "
+          },
+          {
+            "kind": "code",
+            "text": "project-a/requirements.txt"
+          },
+          {
+            "text": " или "
+          },
+          {
+            "kind": "code",
+            "text": "project-b/requirements.txt"
+          },
+          {
+            "text": ". Пример для A предполагает, что переменная "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " указывает на проверенный Python."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -m venv './.venv-project-a'\nif ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }\n$projectAPython = (Resolve-Path -LiteralPath './.venv-project-a/Scripts/python.exe' -ErrorAction Stop).Path\n& $projectAPython -m pip --isolated --disable-pip-version-check --require-virtualenv install --no-index --no-cache-dir --require-hashes --find-links wheelhouse -r project-a/requirements.txt\nif ($LASTEXITCODE -ne 0) { throw 'Local installation failed.' }\n& $projectAPython -B 'project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Проект A возвращает "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": " мм и версию "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": ", B — "
+          },
+          {
+            "kind": "code",
+            "text": "250"
+          },
+          {
+            "text": " мм и "
+          },
+          {
+            "kind": "code",
+            "text": "2.0.0"
+          },
+          {
+            "text": ". Запишите фактические поля JSON. "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index"
+          },
+          {
+            "text": " ограничивает поиск pip указанными локальными файлами в данном сценарии. Факт запуска без сетевого подключения устанавливается отдельной проверкой. "
+          },
+          {
+            "kind": "link",
+            "text": "Проверка хэшей при установке",
+            "external": "https://pip.pypa.io/en/stable/topics/secure-installs/"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deploy-existing-project.ru.2",
+        "source": "flowchart LR\n    accTitle: Два проекта и два интерпретатора\n    accDescr: Каждый проект получает собственный Python и закреплённую версию пакета из локального хранилища.\n    W[\"Локальные wheel\"] --> A[\"Среда A и версия 1.0.0\"]\n    W --> B[\"Среда B и версия 2.0.0\"]\n    A --> RA[\"2500 мм\"]\n    B --> RB[\"250 мм\"]",
+        "title": "Два проекта и два интерпретатора",
+        "description": "Каждый проект получает собственный Python и закреплённую версию пакета из локального хранилища."
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Какие дополнительные наблюдения нужны после успешной справки?"
+            }
+          ],
+          [
+            {
+              "text": "Куда ведёт одно относительное имя базы при запуске из двух разных каталогов?"
+            }
+          ],
+          [
+            {
+              "text": "Зачем проверять набор полей "
+            },
+            {
+              "kind": "code",
+              "text": "payload"
+            },
+            {
+              "text": " отдельно от результата поиска?"
+            }
+          ],
+          [
+            {
+              "text": "Что сопоставить, если у проектов B получились одинаковые ответы?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Вспомнить теорию"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Свяжите проверку с одним требованием. Рабочий каталог и интерпретатор влияют на импорт, имя базы — на данные, версии wheel — на поведение учебных проектов."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Сверить ход рассуждения после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Запись и чтение в разных процессах, одно поле проекции, хэш базы и результаты тестов."
+                }
+              ],
+              [
+                {
+                  "text": "Каждый путь вычисляется от текущего рабочего каталога и может выбрать другой файл."
+                }
+              ],
+              [
+                {
+                  "text": "Поиск проверяет сохранённую заявку, а проекция контролирует состав данных, который получает поставщик."
+                }
+              ],
+              [
+                {
+                  "text": "Сопоставьте фактический Python, установленную версию пакета, файл требований и рабочий каталог."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Подтвердите развертывание с новой заявкой"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Используйте чистую распаковку, новое имя базы и придуманные оборудование и описание. Запишите место запуска, путь к интерпретатору относительно корня комплекта, номер заявки, проверенную проекцию и код выхода тестов."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Предскажите повторное чтение"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "До команды "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " запишите ожидаемый номер и ожидаемый результат проверки хэшей. После исполнения сохраните команду и наблюдение. Объясните коллеге, какой вывод он сможет повторить на другой копии."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Проверьте перенос на два проекта"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Подготовьте два независимых окружения варианта B. Проверьте записи о версиях и разные результаты. Свяжите каждый результат с одной строкой матрицы зависимостей."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 1. Начните с условий"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Выпишите для A рабочий каталог, интерпретатор и имя файла базы. Для B добавьте файл требований. Проверяйте каждое условие отдельным наблюдением."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Подсказка 2. Сравните выводы программы"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Новый процесс должен найти номер, возвращённый регистрацией. В проверке B имена Python похожи, поэтому сравните полный путь и поля "
+              },
+              {
+                "kind": "code",
+                "text": "packageVersion"
+              },
+              {
+                "text": " и "
+              },
+              {
+                "kind": "code",
+                "text": "millimetres"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Свериться после попытки"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "В принятом прогоне с чистой базой регистрация дала "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": ", отдельный процесс нашёл ту же заявку, "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": " содержал "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": ", а хэш файла сохранился после чтения. Набор из 15 тестов завершился успешно. Две изолированные установки дали соответственно "
+              },
+              {
+                "kind": "code",
+                "text": "2500"
+              },
+              {
+                "text": " и "
+              },
+              {
+                "kind": "code",
+                "text": "250"
+              },
+              {
+                "text": " мм. В своём отчёте используйте фактический вывод, версию и код выхода."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

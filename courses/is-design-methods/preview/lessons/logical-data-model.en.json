@@ -1,0 +1,1201 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-design-methods",
+  "lessonId": "is-design-methods.logical-data-model",
+  "locale": "en",
+  "title": "Logical data modeling and normalization",
+  "sourceSha256": "ec56e219b893071a39e04ade0719595a48f7d3859cfd2f0f945fb110fd898eea",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Turn the "
+          },
+          {
+            "kind": "link",
+            "text": "conceptual model",
+            "lesson": "is-design-methods.conceptual-data-model"
+          },
+          {
+            "text": " into relations with keys. Decompose a workshop log through third normal form, show which anomalies disappear and recover the earlier report from the result. Use the "
+          },
+          {
+            "kind": "link",
+            "text": "module 4 inputs",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "State what each key determines"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A logical model shows which attributes belong together, how a row is identified and what objects it can reference. Start with a business rule and then express it with a key, reference or check. Choose database types and indexes when you move to the physical model."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A candidate key uniquely identifies a row with a minimal set of attributes. Choose one candidate key as primary. A foreign key references a permitted record. A natural key has meaning in the domain. One example is equipment code "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ", which is immutable under the workshop rule. The system generates a surrogate key to identify a record, such as "
+          },
+          {
+            "kind": "code",
+            "text": "observation_id"
+          },
+          {
+            "text": ". The system also issues the request number "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". It is stable in the teaching case and used for lookup, so it becomes "
+          },
+          {
+            "kind": "code",
+            "text": "request_id"
+          },
+          {
+            "text": ". Requiring the displayed number to change independently of storage calls for a separate decision."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Object or operation"
+            }
+          ],
+          [
+            {
+              "text": "What determines the row"
+            }
+          ],
+          [
+            {
+              "text": "What the constraint checks"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Account and equipment"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "account_id"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "asset_code"
+              },
+              {
+                "text": " in their relations"
+              }
+            ],
+            [
+              {
+                "text": "References point to a known account and a known item."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Request card"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "request_id"
+              }
+            ],
+            [
+              {
+                "text": "A number identifies one card. Two requests by one employee can refer to the same item."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Scope of replay"
+              }
+            ],
+            [
+              {
+                "text": "Composite pair "
+              },
+              {
+                "kind": "code",
+                "text": "reporter_id"
+              },
+              {
+                "text": " + "
+              },
+              {
+                "kind": "code",
+                "text": "operation_key"
+              }
+            ],
+            [
+              {
+                "text": "At most one row per pair. R2 also needs a comparison of the equipment code and description to distinguish replay from conflict."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dispatch job"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "request_id"
+              },
+              {
+                "text": " as primary and foreign key"
+              }
+            ],
+            [
+              {
+                "text": "A request has at most one job. The registration scenario has to create both records for each successful registration."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dispatch evidence"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "observation_id"
+              }
+            ],
+            [
+              {
+                "text": "A job may have several observations. Each observation stores its job link in "
+              },
+              {
+                "kind": "code",
+                "text": "request_id"
+              },
+              {
+                "text": "."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "FK means foreign key and PK means primary key. On the logical model, plan to verify R4 at the boundary. A request can contain an internal "
+          },
+          {
+            "kind": "code",
+            "text": "asset_code"
+          },
+          {
+            "text": " while transmitting only "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": " from its fields to the provider."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "logical-data-model.en",
+        "source": "erDiagram\n    %%{init: {\"er\":{\"minEntityHeight\":35,\"minEntityWidth\":80,\"entityPadding\":5,\"nodeSpacing\":25,\"rankSpacing\":35}}}%%\n    accTitle: Logical ER model of the workshop\n    accDescr: Employees and equipment are linked to requests. The dispatch job shares the request key. Observations reference the job and have their own keys.\n    ACCOUNT ||--o{ REQUEST : \"reports\"\n    EQUIPMENT ||--o{ REQUEST : \"appears on\"\n    REQUEST ||--o| DISPATCH_JOB : \"creates\"\n    DISPATCH_JOB ||--o{ DISPATCH_OBSERVATION : \"has\"\n    ACCOUNT {\n        id account_id PK\n    }\n    EQUIPMENT {\n        code asset_code PK\n    }\n    REQUEST {\n        id request_id PK\n        id reporter_id FK\n        key operation_key\n        code asset_code FK\n        text description\n    }\n    DISPATCH_JOB {\n        id request_id PK, FK\n        code status\n        time accepted_at\n    }\n    DISPATCH_OBSERVATION {\n        id observation_id PK\n        id request_id FK\n        code outcome\n        ref evidence_ref\n    }",
+        "title": "Logical ER model of the workshop",
+        "description": "Employees and equipment are linked to requests. The dispatch job shares the request key. Observations reference the job and have their own keys."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The labels "
+          },
+          {
+            "kind": "code",
+            "text": "id"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "code"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "time"
+          },
+          {
+            "text": " describe domains of values. Composite uniqueness appears in the table above because marking one diagram column would fail to express it. Zero jobs is possible structurally, while a successful teaching registration leaves the request with one job. Provider acceptance changes the state when it is evidenced for that same job. Timing and retry conditions remain open under Q1 and Q2."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "1NF. Split lists into individual facts"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Consider a deliberately awkward workshop export. It combines a request with a list of observations in one cell. The sample label “Lathe No. 1” is included so we can expose an update anomaly. It is not part of the agreed contract."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Number"
+            }
+          ],
+          [
+            {
+              "text": "Employee and key"
+            }
+          ],
+          [
+            {
+              "text": "Equipment and label"
+            }
+          ],
+          [
+            {
+              "text": "Observations"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "R-101"
+              }
+            ],
+            [
+              {
+                "text": "staff-a, K-7"
+              }
+            ],
+            [
+              {
+                "text": "A-17, Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "Rejected before acceptance, E-01. Later acknowledged, E-02."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-102"
+              }
+            ],
+            [
+              {
+                "text": "staff-b, K-7"
+              }
+            ],
+            [
+              {
+                "text": "A-18, Mill No. 2"
+              }
+            ],
+            [
+              {
+                "text": "No observations."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-103"
+              }
+            ],
+            [
+              {
+                "text": "staff-b, K-8"
+              }
+            ],
+            [
+              {
+                "text": "A-17, Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "Reply lost, E-03."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " reuse the case identifiers. In this separate normalization exercise, "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " intentionally has no observations so you can test an optional relationship. The import exercise uses the original rows from the M4 brief. "
+          },
+          {
+            "kind": "code",
+            "text": "R-103"
+          },
+          {
+            "text": " and the labels are additional teaching inputs. First split “employee and key” and “equipment and label” into distinct columns. Keep one value at each row–column intersection when the program needs to use or check that value on its own. A description can remain one complete text value."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If you first flatten observations into one table, each observation gets a row. The number within a request is provisional here. The pair of request number and observation sequence number identifies one row of this export."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Request"
+            }
+          ],
+          [
+            {
+              "text": "Observation no."
+            }
+          ],
+          [
+            {
+              "text": "Employee"
+            }
+          ],
+          [
+            {
+              "text": "Key"
+            }
+          ],
+          [
+            {
+              "text": "Code"
+            }
+          ],
+          [
+            {
+              "text": "Label"
+            }
+          ],
+          [
+            {
+              "text": "Outcome"
+            }
+          ],
+          [
+            {
+              "text": "Evidence"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "R-101"
+              }
+            ],
+            [
+              {
+                "text": "1"
+              }
+            ],
+            [
+              {
+                "text": "staff-a"
+              }
+            ],
+            [
+              {
+                "text": "K-7"
+              }
+            ],
+            [
+              {
+                "text": "A-17"
+              }
+            ],
+            [
+              {
+                "text": "Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "Rejected before acceptance"
+              }
+            ],
+            [
+              {
+                "text": "E-01"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-101"
+              }
+            ],
+            [
+              {
+                "text": "2"
+              }
+            ],
+            [
+              {
+                "text": "staff-a"
+              }
+            ],
+            [
+              {
+                "text": "K-7"
+              }
+            ],
+            [
+              {
+                "text": "A-17"
+              }
+            ],
+            [
+              {
+                "text": "Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "Acknowledged"
+              }
+            ],
+            [
+              {
+                "text": "E-02"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-103"
+              }
+            ],
+            [
+              {
+                "text": "1"
+              }
+            ],
+            [
+              {
+                "text": "staff-b"
+              }
+            ],
+            [
+              {
+                "text": "K-8"
+              }
+            ],
+            [
+              {
+                "text": "A-17"
+              }
+            ],
+            [
+              {
+                "text": "Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "Reply lost"
+              }
+            ],
+            [
+              {
+                "text": "E-03"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "This exposes an insertion anomaly. Recording request "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " without observations requires a fabricated event or an empty part of the key. Deleting the only observation for "
+          },
+          {
+            "kind": "code",
+            "text": "R-103"
+          },
+          {
+            "text": " would also remove its request data from the flat log. We need independent rows."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "2NF. Separate attributes that depend on part of a key"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "functional dependency"
+          },
+          {
+            "text": " "
+          },
+          {
+            "kind": "code",
+            "text": "X → Y"
+          },
+          {
+            "text": " means that any valid state with one X value can have only one corresponding Y value. Justify the dependency with a business rule. Matching sample rows only suggests a rule to investigate. In the flat export the request number determines the employee, operation key, equipment and description. The pair of request number and observation sequence number determines the outcome and evidence. An observation sequence number such as “1” repeats across requests and determines neither on its own."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In second normal form every non-key attribute depends on the whole of each candidate key. No proper subset determines a non-key attribute. Separate request data from observation data. The left list can then hold "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " independently. Observations in this intermediate export still reference the request they concern."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Request after splitting"
+            }
+          ],
+          [
+            {
+              "text": "Observations after splitting"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "R-101, staff-a, K-7, A-17, Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "R-101/1 → rejection, E-01. R-101/2 → acknowledgement, E-02."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-102, staff-b, K-7, A-18, Mill No. 2"
+              }
+            ],
+            [
+              {
+                "text": "No observation rows for R-102."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "R-103, staff-b, K-8, A-17, Lathe No. 1"
+              }
+            ],
+            [
+              {
+                "text": "R-103/1 → lost reply, E-03."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Under R2 the employee–key pair is also an alternative request identifier. The flat export needs an observation number in addition to that pair. The split removes the same partial dependency for that alternative key. Adding a separate "
+          },
+          {
+            "kind": "code",
+            "text": "row_id"
+          },
+          {
+            "text": " to the flat table leaves the business rules and repeated values in place."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "3NF. Remove a dependency through a non-key attribute"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The draft request relation satisfies "
+          },
+          {
+            "kind": "code",
+            "text": "request_id → asset_code → asset_label"
+          },
+          {
+            "text": ". The request number determines an equipment code, which determines the current teaching label. If you rename "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " on "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " only, the report shows two different labels for one code. This is an update anomaly."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For this case, achieving 3NF means removing the dependency of one non-key fact on another. The formal check examines every nontrivial dependency. Its determinant must be a superkey or its right-hand attribute must be part of a candidate key. Here "
+          },
+          {
+            "kind": "code",
+            "text": "asset_code"
+          },
+          {
+            "text": " cannot identify the entire request row and the label is outside the request's candidate keys. Give the label to the teaching equipment directory and keep the reference code in the request. The minimal M4 projection keeps only the agreed code in its directory."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Relation"
+            }
+          ],
+          [
+            {
+              "text": "Example rows after separating the directory"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Request with a code"
+              }
+            ],
+            [
+              {
+                "text": "R-101 → A-17. R-102 → A-18. R-103 → A-17."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Teaching directory"
+              }
+            ],
+            [
+              {
+                "text": "A-17 → Lathe No. 1. A-18 → Mill No. 2."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Observations"
+              }
+            ],
+            [
+              {
+                "text": "R-101/1 → E-01. R-101/2 → E-02. R-103/1 → E-03."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Build the earlier view from these data. For an event report, join the jobs and observations by number. To list all requests, start with requests and include any associated observations as optional. That keeps "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " visible when nothing is found on the right. The dispatch job gets its own relation because of its state and lifecycle under R3. In the final model an observation references that job."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "logical-data-model.en.2",
+        "source": "flowchart TB\n    accTitle: From a flat log to three independent facts\n    accDescr: Turn the list into atomic observations, split request data from observation data by key dependency, then move the current label to the equipment directory.\n    A[\"Export with a list\"] --> B[\"1NF: one observation per row\"]\n    B --> C[\"2NF: requests and observations\"]\n    C --> D[\"3NF: move label to the directory\"]\n    D --> E[\"Rebuild the report using keys\"]",
+        "title": "From a flat log to three independent facts",
+        "description": "Turn the list into atomic observations, split request data from observation data by key dependency, then move the current label to the equipment directory."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "When duplicating a value can make sense"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The current equipment label is a mutable fact that needs a single owner. A historical “label at time of issue” could be a different field with a different meaning if the requirements called for it. Copying current values to speed up reading requires measured benefit, a source of truth, a synchronization rule and a check for stale copies. Q1 remains open, so denormalizing by itself demonstrates no required speedup. CR-01 about an external field still awaits clarification."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "A flat log gains "
+            },
+            {
+              "kind": "code",
+              "text": "row_id"
+            },
+            {
+              "text": ", yet equipment and description repeat across two observations for "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". Which dependency needs attention?"
+            }
+          ],
+          [
+            {
+              "text": "Could "
+            },
+            {
+              "kind": "code",
+              "text": "operation_key"
+            },
+            {
+              "text": " be the sole request key? Give two rows that answer the question."
+            }
+          ],
+          [
+            {
+              "text": "After separating the observations, a colleague replaces the directory with a column for the current label in each request. Where would the update anomaly appear when renaming "
+            },
+            {
+              "kind": "code",
+              "text": "A-17"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "text": "A report loses "
+            },
+            {
+              "kind": "code",
+              "text": "R-102"
+            },
+            {
+              "text": " after joining tables although its card was saved. Which fact is absent and which operation should you check?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Put the proposed determinant to the left of an arrow. Try two instances with the same determinant. Observations can differ. An attribute determined by the request number must have the same value."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for working through the cases"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Distinguish the key of an export row from the key of the request. In the example "
+              },
+              {
+                "kind": "code",
+                "text": "R-102"
+              },
+              {
+                "text": " has a card and has no evidence. First decide which set of rows the report should show."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after attempting the questions"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The request number determines the equipment code and description independently of observation number. The employee–key pair identifies one request. Both "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " can use "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ". In 3NF the current label depends on equipment code, so an edit goes to the directory. If "
+              },
+              {
+                "kind": "code",
+                "text": "R-102"
+              },
+              {
+                "text": " disappears, check for an inner join to observations. A report covering all requests needs all request rows, even when no event matches."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the flat export above and the "
+          },
+          {
+            "kind": "link",
+            "text": "M4 inputs",
+            "asset": "m4-brief"
+          },
+          {
+            "text": ". Add another observation for "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " in the exercise. Change the current label of A-17 in the report directory. Keep the agreed provider message."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to produce"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Write the candidate keys and dependencies for the export. Provide three sets of rows for 1NF, 2NF and 3NF. Draw relationships, label primary and foreign keys and specify the employee–key uniqueness rule. Give one observable action for each anomaly. Indicate which attribute only served the draft report and which facts belong to the agreed projection."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify it"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "When reassembling the report, recover the two original observations for "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and the new one with its own evidence. Keep "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": " in the list of requests. An update to one equipment label should affect both reported requests for A-17. An R2 walkthrough preserves two employees' independence and prevents a second request for the same pair. Verify R4 using the external message."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use a separate card for each request, equipment item and observation. For equal determinant values, mark the fact that may have only one value and explain why."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Delete one event from the flat list and then change an equipment label. If an associated request disappears or the label becomes inconsistent, locate the repeated dependency."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A request can exist before its first observation. The job number finds the history, and each observation has a key of its own. Check the employee and operation key together. Set the teaching report's current label once per equipment code. The physical model keeps approved fields and the code. A separate dispatch relation supports checking state and evidence for R3."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Apply the method to laboratory reservations. A flat list has a reservation, the room name and several access events. Identify a row key, two dependencies and a reservation without access events. Show where you would change the current room name and how the empty event history leaves the reservation intact. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson",
+            "lesson": "is-design-methods.physical-data-model"
+          }
+        ]
+      }
+    ]
+  }
+}

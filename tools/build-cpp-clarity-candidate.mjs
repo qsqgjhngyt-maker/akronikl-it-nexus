@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
+import {engineeringGeneration} from './academy-card-catalog.mjs';
 import {auditGuestPresentation} from './nexus-audit-guest.mjs';
 import {withEarlyIntro} from '../core/startup-intro-early-html.js';
 const out=path.resolve(process.env.NEXUS_FRONTEND_DIR||'cpp-clarity-evidence/frontend'),stage=await mkdtemp(path.join(tmpdir(),'cpp-clarity-build-'));
@@ -24,7 +25,7 @@ const generation=process.env.NEXUS_PREVIEW_GENERATION??('ui1a-cpp-clarity-'+sour
 if(!/^ui1a-[a-z0-9-]+$/.test(generation))throw Error('CANDIDATE_GENERATION_INVALID');
 const rootEntry=path.join(stage,'index.html');
 await writeFile(rootEntry,auditGuestPresentation(await readFile(rootEntry,'utf8'),entryOptions));
-const r=spawnSync(process.execPath,['tools/build-ui1a-release.mjs','--source',stage,'--out',out,'--generation',generation,'--version',config.version],{encoding:'utf8',timeout:180000,maxBuffer:4e6});process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');if(r.status!==0)process.exit(r.status||1);
+const r=spawnSync(process.execPath,['tools/build-ui1a-release.mjs','--source',stage,'--out',out,'--generation',generation,'--version',config.version,...(engineeringGeneration.test(generation)?['--engineering-release']:[])],{encoding:'utf8',timeout:180000,maxBuffer:4e6});process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');if(r.status!==0)process.exit(r.status||1);
 const built=JSON.parse(await readFile(path.join(out,'BUILD_MANIFEST.json')));
 if(built.files.some(f=>f.file.split('/').includes('node_modules')))throw Error('CANDIDATE_DEVELOPMENT_DEPENDENCIES_EXPOSED');
 // The gateway owns /account/entry/. Record this preview only in CLARITY_BUILD_SCOPE,

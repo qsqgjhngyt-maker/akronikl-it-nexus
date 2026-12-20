@@ -1,0 +1,268 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Nexus Service Desk workshop contract",
+    "version": "1.0.0",
+    "description": "Static teaching contract for fictional data. The local model receives actor context independently of the request fields. The example address has no running service."
+  },
+  "servers": [
+    {
+      "url": "https://workshop.example.invalid",
+      "description": "Illustrative address"
+    }
+  ],
+  "paths": {
+    "/requests": {
+      "post": {
+        "operationId": "registerRequest",
+        "summary": "Register a workshop request as an employee",
+        "description": "The operation key is scoped to the employee in the trusted context. Exact replay compares equipmentCode and description without transforming either field.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "K-7"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exact replay. Returns the existing request number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recorded"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The request and dispatch job have been saved together.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recorded"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "required": true,
+                "description": "Path to the saved resource.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/requests/R-101"
+              }
+            }
+          },
+          "400": {
+            "description": "Missing key or invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The supplied actor context does not allow registration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This employee already used the key with different request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The referenced equipment is unknown in the teaching dataset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The teaching model could not complete the joint save. No number is issued by this attempt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requests/{number}": {
+      "get": {
+        "operationId": "readRequest",
+        "summary": "Look up a saved request as a coordinator",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestNumber"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A saved request visible to the coordinator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestRecord"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The supplied actor context does not allow reading.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved request has this number.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RequestNumber": {
+        "type": "string",
+        "pattern": "^R-[0-9]+$",
+        "example": "R-101"
+      },
+      "RequestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "equipmentCode",
+          "description"
+        ],
+        "properties": {
+          "equipmentCode": {
+            "type": "string",
+            "minLength": 1,
+            "example": "A-17"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "example": "noise"
+          }
+        }
+      },
+      "Recorded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "#/components/schemas/RequestNumber"
+          }
+        }
+      },
+      "RequestRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "equipmentCode",
+          "description"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "#/components/schemas/RequestNumber"
+          },
+          "equipmentCode": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "Failure": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid-request",
+              "forbidden",
+              "key-conflict",
+              "unknown-equipment",
+              "save-failed",
+              "not-found"
+            ]
+          }
+        }
+      },
+      "ProviderPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestNumber"
+        ],
+        "properties": {
+          "requestNumber": {
+            "$ref": "#/components/schemas/RequestNumber"
+          }
+        }
+      }
+    }
+  }
+}

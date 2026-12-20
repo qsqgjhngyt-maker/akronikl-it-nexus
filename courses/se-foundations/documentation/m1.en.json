@@ -1,0 +1,345 @@
+{
+  "title": "First teaching release plan for Nexus Service Desk",
+  "subtitle": "Completed example · Software Engineering Foundations · M1 · revision 1.0",
+  "pages": [
+    {
+      "title": "Release goal and responsibilities",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A workshop employee submits an equipment fault request. In the first teaching release, the program validates reporter, equipment_code, and description and reports whether the input is ready to save. The demonstration uses synthetic data."
+        },
+        {
+          "type": "figure",
+          "topic": "engineering-responsibility",
+          "caption": "From an employee’s expectation to engineering evidence."
+        },
+        {
+          "type": "p",
+          "text": "The process owner approves the scope of the demonstration. The dispatcher prepares appropriate examples, the developer delivers a runnable slice, and the reviewer repeats the inputs. Whether two employees understand the messages remains to be checked during the scheduled walkthrough."
+        }
+      ]
+    },
+    {
+      "title": "Comparing development approaches",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A developer and dispatcher are available in the first week. One session with two employees is planned for the second. The input boundary is known. The team still needs to learn whether the rejection reason is clear. Compare time to feedback and the cost of making corrections."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Approach",
+            "First evidence",
+            "Cost of change and when to choose it"
+          ],
+          "rows": [
+            [
+              "Sequential stages",
+              "Agreed input and one shared acceptance demonstration.",
+              "Late feedback can require changes to code and teaching materials. Useful when conditions are stable and reviewers have only one acceptance window."
+            ],
+            [
+              "Refinement iterations",
+              "Repeat one rejection case with the original input after clarifying its message.",
+              "Requires a reviewer and a repeatable step. Useful when the team can learn quickly what the user misunderstood."
+            ],
+            [
+              "Increments in dependency order",
+              "Working validation now. Saving and a number in a future release.",
+              "Maintain checks for each slice. Useful when the team can verify and hand over each step independently."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Compare sequential preparation for one session with an early increment followed by refinement. A short cycle helps only when feedback arrives in time to affect the next step."
+        }
+      ]
+    },
+    {
+      "title": "The boundary of the working increment",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The first increment accepts one JSON object and returns an observable result. All three fields must contain non-empty text. A numeric equipment_code is invalid. If a request passes validation, the slice outputs ready_to_save and returns exit code 0."
+        },
+        {
+          "type": "figure",
+          "topic": "development-models",
+          "caption": "Clarifying a message is an iteration. Saving the request will be the next increment."
+        },
+        {
+          "type": "p",
+          "text": "The team can improve the error explanation with the same example and repeat the check. Saving a record and issuing its number require their own criteria and a separate run in the next module."
+        }
+      ]
+    },
+    {
+      "title": "Decision and review trigger",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The workshop chooses an early validation increment. In the first week, the dispatcher and developer compare ordinary and invalid input. In the second week, the reviewer demonstrates the run to two employees and asks them which field they would correct."
+        },
+        {
+          "type": "figure",
+          "topic": "choose-development-approach",
+          "caption": "The chosen approach follows the first observation that could change the plan."
+        },
+        {
+          "type": "p",
+          "text": "If either employee cannot identify the field, record where they struggled and plan a short message check using the same input. If the demonstration is cancelled, keep the technical observation in the log and defer the conclusion about clarity to a new session."
+        }
+      ]
+    },
+    {
+      "title": "Handoffs across the life cycle",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A handoff identifies the recipient, the teaching outcome, and the condition for proceeding. Participants compare the same expected outcome at every transition."
+        },
+        {
+          "type": "figure",
+          "topic": "product-lifecycle",
+          "caption": "How a requirement proceeds through design, implementation, verification, release, and maintenance."
+        },
+        {
+          "type": "p",
+          "text": "The developer receives the requirement and examples. The input and output contract accompanies the source code. The reviewer shares stdout and exit codes with the person approving the demonstration. Afterwards, the dispatcher maintains an observation log and directs questions about the next change to the owner."
+        }
+      ]
+    },
+    {
+      "title": "Observed local runs",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The slice ran in the artifacts/intake directory with Python 3.12.16. In Bash or cmd, use python main.py < fixtures/valid.json. In PowerShell, use Get-Content -Raw fixtures/valid.json | python main.py and read $LASTEXITCODE immediately."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Input",
+            "Status and error field",
+            "Exit"
+          ],
+          "rows": [
+            [
+              "Valid fixtures/valid.json",
+              "ready_to_save. No error fields.",
+              "0"
+            ],
+            [
+              "description = empty string",
+              "invalid. description, required_text.",
+              "2"
+            ],
+            [
+              "equipment_code = number 17",
+              "invalid. equipment_code, required_text.",
+              "2"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Exact stdout for valid input: {\"status\":\"ready_to_save\"}. For a blank description: {\"status\":\"invalid\",\"errors\":[{\"field\":\"description\",\"reason\":\"required_text\"}]}. For a numeric code: {\"status\":\"invalid\",\"errors\":[{\"field\":\"equipment_code\",\"reason\":\"required_text\"}]}."
+        },
+        {
+          "type": "p",
+          "text": "The command python -m unittest -v test_intake ran in the intake directory. Seven tests passed. In addition to the three manual runs, they cover missing fields, a submitted request number, malformed JSON, and a non-object input."
+        }
+      ]
+    },
+    {
+      "title": "Decision authority and teaching approval",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The reviewer hands over a record of observed runs. The process owner can approve the validation demonstration. The dispatcher records comments, where they came from, and who will repeat the check."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Entry",
+            "Authority and future evidence"
+          ],
+          "rows": [
+            [
+              "R1 · Approved requirement",
+              "Issue the number after a successful save. The coordinator retrieves the same record after a refresh. The developer prepares the next slice, the reviewer shows the record and number, and the process owner approves the demonstration."
+            ],
+            [
+              "Q1 · Open",
+              "The process owner and dispatcher agree on the measurement points, environment, and acceptable time to issue a number. The reviewer needs a working saving slice before measuring."
+            ],
+            [
+              "Q2 · Open",
+              "The process owner, dispatcher, and developer agree on waiting and retry policy. For an unknown outcome, reconcile the same dispatch before proceeding."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "R2–R4 remain obligations for later slices. The external ProviderPayload permits only requestNumber. CR-01 was returned for clarification and CR-02 remains under review. The local M1 run confirms validation of synthetic input. Production use requires separate evidence of storage, authorization, and real integration."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Software product teaching release plan",
+    "subtitle": "Editable template · M1 · [team, revision, date]",
+    "pages": [
+      {
+        "title": "Goal and boundaries",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Author, revision, date, and source location [enter]. Describe the synthetic data and the conditions given in your variant."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Item",
+              "Your entry"
+            ],
+            "rows": [
+              [
+                "Outcome for the user",
+                "[who, input, expected result]"
+              ],
+              [
+                "First slice boundary",
+                "[what the program does and what needs checking later]"
+              ],
+              [
+                "Constraint",
+                "[deadline or access to a reviewer or environment]"
+              ],
+              [
+                "Main risk",
+                "[uncertainty and how it influences the order of work]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Propose two ways to organize the work. Record the fact behind your choice."
+          }
+        ]
+      },
+      {
+        "title": "Approaches and decision",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Approach",
+              "Feedback",
+              "Cost of change",
+              "Decision condition"
+            ],
+            "rows": [
+              [
+                "[option A]",
+                "[who and when]",
+                "[affected work]",
+                "[observation]"
+              ],
+              [
+                "[option B]",
+                "[who and when]",
+                "[affected work]",
+                "[observation]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Our choice [enter]. First checkable outcome [enter]. We will review the plan if [observable trigger]. Observer [role]."
+          },
+          {
+            "type": "p",
+            "text": "Show where you refine an existing capability and where you add a working capability that can be demonstrated on its own."
+          }
+        ]
+      },
+      {
+        "title": "Handoffs and verification",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "From and to",
+              "Artifact",
+              "Handoff criterion"
+            ],
+            "rows": [
+              [
+                "[requirements → design]",
+                "[recorded outcome]",
+                "[what has been confirmed]"
+              ],
+              [
+                "[implementation → verification]",
+                "[code and command]",
+                "[checkable branches]"
+              ],
+              [
+                "[verification → release]",
+                "[run record]",
+                "[positive and negative observations]"
+              ],
+              [
+                "[release → maintenance]",
+                "[observation log]",
+                "[responsible person and next check]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record three inputs. Include the prediction, observed stdout and exit code for each. Record the environment version and command separately."
+          }
+        ]
+      },
+      {
+        "title": "Evidence and decision authority",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Entry",
+              "Status",
+              "Who decides and what remains"
+            ],
+            "rows": [
+              [
+                "[requirement]",
+                "[confirmed or planned]",
+                "[role and evidence]"
+              ],
+              [
+                "[open question]",
+                "[open]",
+                "[owner, information, and closure condition]"
+              ],
+              [
+                "[approval condition]",
+                "[decision and date]",
+                "[reviewer, approver, reference]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Confirm that someone can repeat the three observed runs using synthetic data. Mark the remaining limitations. Record the next change and review trigger separately."
+          }
+        ]
+      }
+    ]
+  }
+}

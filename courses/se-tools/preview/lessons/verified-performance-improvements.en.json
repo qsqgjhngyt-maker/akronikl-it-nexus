@@ -1,0 +1,1010 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.verified-performance-improvements",
+  "locale": "en",
+  "title": "Engineering optimization and regression checks",
+  "sourceSha256": "243d0e69e893a3466e341bdd07c6f2205c6b42be232b84f0115070a519e83a71",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Verify a fix for the teaching defect, locate repeated work in a profile, change the algorithm while preserving its contract, and write a report with your own before and after measurements."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " A separate copy of the Module 5 starter kit, PowerShell, and a verified Python 3.12 or later. The lab uses the Python standard library. VS Code can help you read and compare files."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide what must remain unchanged"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Optimize the summary once you can check its result. "
+          },
+          {
+            "kind": "strong",
+            "text": "Functional equivalence"
+          },
+          {
+            "text": " means that both implementations produce the same summary for the same input. Here, each record pairs a group with a readiness flag. The summary contains every group present in the input, including groups with zero ready items. Group names appear in sorted order, and empty input returns an empty dictionary."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The kit contains two tasks. In "
+          },
+          {
+            "kind": "code",
+            "text": "debug_report.py"
+          },
+          {
+            "text": ", status "
+          },
+          {
+            "kind": "code",
+            "text": "\" READY \""
+          },
+          {
+            "text": " incorrectly takes the "
+          },
+          {
+            "kind": "code",
+            "text": "review"
+          },
+          {
+            "text": " branch. In the starter "
+          },
+          {
+            "kind": "code",
+            "text": "equipment_summary.py"
+          },
+          {
+            "text": ", both implementations still scan records repeatedly. First demonstrate the cause and fix the branch. Then reduce the repeated work in the summary and verify its result."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Evidence"
+            }
+          ],
+          [
+            {
+              "text": "What it confirms"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "The same input and tests after the change"
+              }
+            ],
+            [
+              {
+                "text": "The case with spaces is handled, and the other checked rules still hold"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Matching summaries and group order"
+              }
+            ],
+            [
+              {
+                "text": "Both implementations produce the same result"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Call count for "
+              },
+              {
+                "kind": "code",
+                "text": "is_ready_in_group"
+              }
+            ],
+            [
+              {
+                "text": "Readiness was checked repeatedly for each record and group combination"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A timing series without the profiler"
+              }
+            ],
+            [
+              {
+                "text": "The measured time changed in this environment on this input"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "verified-performance-improvements.en",
+        "source": "flowchart TD\n    accTitle: How to verify the effect of a change\n    accDescr: Rerun tests and check that results match. Compare the function profiles and timing series. Record the observation and its limits.\n    S[\"Record input, versions, and expected result\"] --> R[\"Rerun tests and compare summaries\"]\n    R --> P[\"Compare function profiles\"]\n    P --> T[\"Compare timing series\"]\n    T --> F[\"Record the observation and its limits\"]",
+        "title": "How to verify the effect of a change",
+        "description": "Rerun tests and check that results match. Compare the function profiles and timing series. Record the observation and its limits."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Explain the repeated work"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The original "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": " first collects the group names. For each group it then scans every record again. With 80 groups and 4,000 records, the predicate runs 320,000 times. With 16,000 records and the same groups, it runs 1,280,000 times. Check these figures in the "
+          },
+          {
+            "kind": "code",
+            "text": "scan"
+          },
+          {
+            "text": " profile. The starter "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " calls the original function as a placeholder. The "
+          },
+          {
+            "kind": "code",
+            "text": "one_pass"
+          },
+          {
+            "text": " label in the CSV names the intended implementation. Use the profile to see what it actually does."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An alternative keeps the ready count for each group name. Each record updates just its own group's counter. Store a group with zero even when its first record is unready. After reading the records, sort the resulting pairs by group name. This leaves one pass over the records and a separate sort of the groups."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "verified-performance-improvements.en.2",
+        "source": "flowchart TD\n    accTitle: Each record updates one group\n    accDescr: Read the group and readiness flag. Start its count at zero, add one for a ready record, and sort the groups at the end.\n    A{\"Any unread record?\"} -->|Yes| B[\"Find or create the group counter\"]\n    B --> C{\"Is the record ready?\"}\n    C -->|Yes| D[\"Add one\"]\n    C -->|No| E[\"Keep the count\"]\n    D --> A\n    E --> A\n    A -->|No| G[\"Sort groups and return the summary\"]",
+        "title": "Each record updates one group",
+        "description": "Read the group and readiness flag. Start its count at zero, add one for a ready record, and sort the groups at the end."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Trace "
+          },
+          {
+            "kind": "code",
+            "text": "(\"B\", False), (\"A\", True), (\"A\", False)"
+          },
+          {
+            "text": " by hand. B stays at zero after the first record. A receives one ready item across its two records. The resulting pairs come in the order A, then B. Reordering the input preserves that result. Check empty input separately."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Compare the series and their limits"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For each size, "
+          },
+          {
+            "kind": "code",
+            "text": "dataset"
+          },
+          {
+            "text": " generates one input in advance. Both implementations receive that same input. Dataset preparation and result comparison happen outside the timer. The implementation order alternates. The script records nine individual measurements for each size and implementation. The "
+          },
+          {
+            "kind": "strong",
+            "text": "median"
+          },
+          {
+            "text": " is the middle value when the nine observations are sorted. "
+          },
+          {
+            "kind": "code",
+            "text": "elapsed_ns"
+          },
+          {
+            "text": " is in nanoseconds. Divide by 1,000,000 to obtain milliseconds. "
+          },
+          {
+            "kind": "link",
+            "text": "Python performance counter",
+            "external": "https://docs.python.org/3.12/library/time.html#time.perf_counter_ns"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In "
+          },
+          {
+            "kind": "code",
+            "text": "report.json"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "median_elapsed_ns"
+          },
+          {
+            "text": " comes from the series without the profiler. The "
+          },
+          {
+            "kind": "code",
+            "text": "profiles"
+          },
+          {
+            "text": " section comes from separate "
+          },
+          {
+            "kind": "code",
+            "text": "cProfile"
+          },
+          {
+            "text": " runs processed with "
+          },
+          {
+            "kind": "code",
+            "text": "pstats"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "calls"
+          },
+          {
+            "text": " is the call count. "
+          },
+          {
+            "kind": "code",
+            "text": "own_seconds"
+          },
+          {
+            "text": " covers time within the function itself, and "
+          },
+          {
+            "kind": "code",
+            "text": "cumulative_seconds"
+          },
+          {
+            "text": " includes functions it calls. Compare ordinary medians and use profiles to explain the work. The allocation peak in "
+          },
+          {
+            "kind": "code",
+            "text": "traced_python_peak_bytes"
+          },
+          {
+            "text": " refers to Python allocations observed by "
+          },
+          {
+            "kind": "code",
+            "text": "tracemalloc"
+          },
+          {
+            "text": ". Full process memory requires a separate measure. "
+          },
+          {
+            "kind": "link",
+            "text": "Python profilers",
+            "external": "https://docs.python.org/3.12/library/profile.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "tracemalloc documentation",
+            "external": "https://docs.python.org/3.12/library/tracemalloc.html"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If the profile shows fewer calls and the medians are close, recheck the input, interpreter, and variation across repeats. Read "
+          },
+          {
+            "kind": "code",
+            "text": "measurements.csv"
+          },
+          {
+            "text": " and record which conclusions the evidence supports. Check that results match separately. Faster execution with a wrong summary does not satisfy the lab criteria."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Both variants return an empty dictionary for empty input. How else would you verify zero totals and group order?"
+            }
+          ],
+          [
+            {
+              "text": "What repeated work goes away with one pass? How many times does the original implementation call "
+            },
+            {
+              "kind": "code",
+              "text": "is_ready_in_group"
+            },
+            {
+              "text": " for 4,000 records and 80 groups?"
+            }
+          ],
+          [
+            {
+              "text": "Why is it invalid to compare "
+            },
+            {
+              "kind": "code",
+              "text": "profile_seconds"
+            },
+            {
+              "text": " for one algorithm with a regular median for the other?"
+            }
+          ],
+          [
+            {
+              "text": "The summaries match and the call count fell, but the medians are close. What can you conclude and what evidence should you keep?"
+            }
+          ],
+          [
+            {
+              "text": "Where is the peak of observed Python allocations recorded? Does it support a conclusion about full process memory?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Review the idea"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Tests specify a contract you can verify. A profile explains where the work happens. A series of runs on identical input shows how timing changes in the chosen environment."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Match conclusions to evidence"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Check what the summary returned, how often the predicate ran, and where the timings came from. For memory, state the scope of the tool separately."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Check that a group without any ready items is present and that group order is preserved after reordering the inputs."
+                }
+              ],
+              [
+                {
+                  "text": "Scanning all the records for each group goes away. The original count is 80 × 4,000, or 320,000."
+                }
+              ],
+              [
+                {
+                  "text": "The profiler adds overhead. Draw timing conclusions from measurements collected in the same mode."
+                }
+              ],
+              [
+                {
+                  "text": "The predicate call count fell. A time improvement is still indistinguishable. Keep the input parameters, both profiles, raw series, and environment details."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "traced_python_peak_bytes"
+                },
+                {
+                  "text": " appears in each implementation profile in "
+                },
+                {
+                  "kind": "code",
+                  "text": "report.json"
+                },
+                {
+                  "text": ". Full process memory needs a different metric."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Debugging and performance investigation of a software project. Download the Module 5 starter in the materials section, extract it to a new training folder, and open PowerShell at its root. Keep the original archive for comparison. Use the brief and the editable report before opening the worked example."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Open the lab brief",
+            "asset": "m5-brief"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Open the editable engineering report",
+            "asset": "m5-template"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Collect the baseline evidence"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " to the full path to your verified Python from Module 4. Check the folder and run these commands. If a script or test cannot be found, locate the folder containing the starter files first."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\nTest-Path -LiteralPath './debug_report.py' -PathType Leaf\nTest-Path -LiteralPath './measure_equipment.py' -PathType Leaf\nTest-Path -LiteralPath './test_training.py' -PathType Leaf\n& $workspaceInterpreter -B --version\n& $workspaceInterpreter -B './debug_report.py' ' READY '\n& $workspaceInterpreter -B -m unittest -v test_training.py\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record "
+          },
+          {
+            "kind": "code",
+            "text": "review"
+          },
+          {
+            "text": ", zero ready out of three, and one expected failure out of six tests. Its name is "
+          },
+          {
+            "kind": "code",
+            "text": "test_spaces_and_case_are_normalized"
+          },
+          {
+            "text": ". If more tests fail or the tests cannot load, investigate that first."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the baseline experiment before changing the algorithm. The script creates a new directory. If "
+          },
+          {
+            "kind": "code",
+            "text": "measurement-first"
+          },
+          {
+            "text": " exists, choose a new name and use it in the later commands. Keep "
+          },
+          {
+            "kind": "code",
+            "text": "measurements.csv"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "report.json"
+          },
+          {
+            "text": ". Expect 36 sample rows in the CSV excluding its header, from 2 sizes × 2 implementations × 9 repeats."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './measure_equipment.py' './measurement-first' --sizes 4000 16000 --groups 80 --repeats 9\n(Import-Csv -LiteralPath './measurement-first/measurements.csv').Count",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prove the cause and fix the defect"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start "
+          },
+          {
+            "kind": "code",
+            "text": "pdb"
+          },
+          {
+            "text": " in the same folder. Line 12 contains "
+          },
+          {
+            "kind": "code",
+            "text": "normalized = normalize_status(raw)"
+          },
+          {
+            "text": ". If your earlier edits shifted the lines, find this assignment and use its current number. Record the input, current frame, returned value, and condition result. "
+          },
+          {
+            "kind": "link",
+            "text": "Python pdb manual",
+            "external": "https://docs.python.org/3.12/library/pdb.html"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m pdb debug_report.py",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Enter the commands one at a time at the "
+          },
+          {
+            "kind": "code",
+            "text": "(Pdb)"
+          },
+          {
+            "text": " prompt. "
+          },
+          {
+            "kind": "code",
+            "text": "s"
+          },
+          {
+            "text": " steps into the called function, "
+          },
+          {
+            "kind": "code",
+            "text": "r"
+          },
+          {
+            "text": " advances to its return, "
+          },
+          {
+            "kind": "code",
+            "text": "n"
+          },
+          {
+            "text": " steps to the next line, and "
+          },
+          {
+            "kind": "code",
+            "text": "q"
+          },
+          {
+            "text": " exits the session."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "b debug_report.py:12, raw != raw.strip()\nc\nwhere\np raw\ns\nn\nr\nretval\nn\np normalized == \"ready\"\nq",
+        "language": "text"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A separate run with quantity "
+          },
+          {
+            "kind": "code",
+            "text": "several"
+          },
+          {
+            "text": " raises an exception. Match the final traceback message to the "
+          },
+          {
+            "kind": "code",
+            "text": "make_summary"
+          },
+          {
+            "text": " frame where "
+          },
+          {
+            "kind": "code",
+            "text": "int(raw_count)"
+          },
+          {
+            "text": " runs."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './debug_report.py' 'ready' 'several'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Fix only the status normalization in your copy of "
+          },
+          {
+            "kind": "code",
+            "text": "debug_report.py"
+          },
+          {
+            "text": ". Rerun the original input and all six tests. Expect "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": " with three ready items and six passing tests. Explain why an invalid quantity still raises an exception."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './debug_report.py' ' READY '\n& $workspaceInterpreter -B -m unittest -v test_training.py\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Implement one pass and verify the contract"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": " as the unchanged reference. In "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " replace the placeholder call to the original function with your own counting loop. Write down how the dictionary changes after each of the three records in the example. Implement that rule and return the groups in sorted order. Rerun the same tests. If a group with zero ready items disappeared or the order changed, fix the summary before timing it."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m unittest -v test_training.py\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Rerun the experiment and record your conclusion"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the same parameters on the same Python and use a new directory name. For each input size, compare "
+          },
+          {
+            "kind": "code",
+            "text": "one_pass"
+          },
+          {
+            "text": " before and after. Use the unchanged "
+          },
+          {
+            "kind": "code",
+            "text": "scan"
+          },
+          {
+            "text": " as a control for the conditions. Report medians in one unit, the presence and count of predicate calls, result equality, and test results. Keep both CSV files. Record the Python version, system, architecture, sizes, number of groups, repeat count, and observed limitations."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './measure_equipment.py' './measurement-after' --sizes 4000 16000 --groups 80 --repeats 9\n(Import-Csv -LiteralPath './measurement-after/measurements.csv').Count\n$first = Get-Content -Encoding UTF8 -Raw -LiteralPath './measurement-first/report.json' | ConvertFrom-Json\n$after = Get-Content -Encoding UTF8 -Raw -LiteralPath './measurement-after/report.json' | ConvertFrom-Json\n$first.comparisons | ConvertTo-Json -Depth 9\n$after.comparisons | ConvertTo-Json -Depth 9",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Your report should let another learner reproduce the original mismatch, see its cause in the stack, distinguish the separate exception, check the fix, recreate the input, and get matching summaries. Draw the conclusion from what you measured. There is no minimum speedup to pass the lab."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Follow the input to the observation"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare "
+              },
+              {
+                "kind": "code",
+                "text": "raw"
+              },
+              {
+                "text": " with "
+              },
+              {
+                "kind": "code",
+                "text": "normalized"
+              },
+              {
+                "text": " and record the condition's result. After fixing it, check the input with spaces and plain "
+              },
+              {
+                "kind": "code",
+                "text": "ready"
+              },
+              {
+                "text": ". In the original profile, compare "
+              },
+              {
+                "kind": "code",
+                "text": "is_ready_in_group"
+              },
+              {
+                "text": " calls with the record and group counts."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Keep the group with zero"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Create a dictionary entry the first time you see a group. Increment its counter for a ready item. Sort the pairs after the pass and try an input where one group has no ready records."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the worked example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In the original copy the debugger shows "
+              },
+              {
+                "kind": "code",
+                "text": "' READY '"
+              },
+              {
+                "text": " as input and "
+              },
+              {
+                "kind": "code",
+                "text": "' ready '"
+              },
+              {
+                "text": " on return. The fix makes the input with spaces take the same branch as "
+              },
+              {
+                "kind": "code",
+                "text": "ready"
+              },
+              {
+                "text": ". With one pass, the profile of this path contains no "
+              },
+              {
+                "kind": "code",
+                "text": "is_ready_in_group"
+              },
+              {
+                "text": " calls. The original control still shows 320,000 and 1,280,000 at the two sizes. Use the medians from your own files. "
+              },
+              {
+                "kind": "link",
+                "text": "Open the completed report example",
+                "asset": "m5-example"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Create a synthetic book loan summary from pairs of departments and loan flags. Add a department with no loans, shuffle the records, and check order, zero totals, and matching results from both implementations. Time a short series on identical input. Describe your observation and identify conclusions that need a further check."
+          }
+        ]
+      }
+    ]
+  }
+}

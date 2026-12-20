@@ -1,0 +1,881 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.deployment-and-update",
+  "locale": "en",
+  "title": "Deploying and updating a software product",
+  "sourceSha256": "25d0691f10a822363845c78ccc1baeca36b9521efbd45e0d8352305c4d1ecaa2",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will install two Service Desk releases in a separate folder, identify the active version, and demonstrate that the updated release can read old requests and save new ones in the same SQLite file."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The workshop operator needs a quick answer to “Are any requests still awaiting dispatch?” Release "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " adds the operator command "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": ". The operator already has requests in the database. Before switching, they need evidence that the new release preserves access to those records and that the usual registration and lookup commands still work."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "You need the unpacked kit from the "
+          },
+          {
+            "kind": "link",
+            "text": "M5 workshop case",
+            "asset": "m5-brief"
+          },
+          {
+            "text": ", a local Python interpreter, and a separate folder for the teaching data. If archive verification is unfamiliar, return to "
+          },
+          {
+            "kind": "link",
+            "text": "Preparing a software product for release",
+            "lesson": "se-foundations.release-preparation"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Keep the package, active version, and data separate"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Installation"
+          },
+          {
+            "text": " places a checked release in the teaching workspace. "
+          },
+          {
+            "kind": "strong",
+            "text": "Activation"
+          },
+          {
+            "text": " selects the installed edition used by subsequent commands. The workspace "
+          },
+          {
+            "kind": "strong",
+            "text": "database"
+          },
+          {
+            "text": " holds the requests and stays in place when you switch releases. Record the active version and the filename in your test log. A program pointed at the wrong file can report zero requests even after an otherwise successful update."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Object"
+            }
+          ],
+          [
+            {
+              "text": "What changes from "
+            },
+            {
+              "kind": "code",
+              "text": "1.0.0"
+            },
+            {
+              "text": " to "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            }
+          ],
+          [
+            {
+              "text": "What to verify"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Installed release"
+              }
+            ],
+            [
+              {
+                "text": "A second edition becomes available in the same teaching workspace"
+              }
+            ],
+            [
+              {
+                "text": "You can select the earlier version again when the data are compatible"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Active version"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "activate 1.1.0"
+              },
+              {
+                "text": " selects the new release"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": " reports "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              },
+              {
+                "text": ", and the next run uses it"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Data"
+              }
+            ],
+            [
+              {
+                "text": "Operations continue to use "
+              },
+              {
+                "kind": "code",
+                "text": "data.sqlite3"
+              }
+            ],
+            [
+              {
+                "text": "The old request is readable, the new one gets its own number, and the old one remains intact"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Public commands"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " becomes available. Existing operations keep their interface"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " returns the expected result, and an exact replay returns the original number"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deployment-and-update.en",
+        "source": "flowchart TD\n    accTitle: Installing two versions with one teaching SQLite file\n    accDescr: Releases are installed separately, and commands after activation still use the same SQLite file\n    A[\"Install and select 1.0.0\"] --> B[\"Initialize the teaching database and save a request\"]\n    B --> C[\"Record the version, file, and issued number\"]\n    C --> D[\"Install and select 1.1.0\"]\n    D --> E{\"Same database and compatible release?\"}\n    E -->|Yes| F[\"Read the old record and save a new one\"]\n    E -->|No| G[\"Stop and investigate the discrepancy\"]\n    F --> H[\"Check both requests from new processes\"]",
+        "title": "Installing two versions with one teaching SQLite file",
+        "description": "Releases are installed separately, and commands after activation still use the same SQLite file"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Both releases here use the same SQLite schema. More complex updates can require transforming the stored data. Plan and test such a transition using a separate copy with data from the earlier release. A different number in the archive filename gives no evidence that the earlier program can read the transformed structure."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "deployment-and-update.en.2",
+        "source": "flowchart TD\n    accTitle: Compatibility of the program and the teaching database format\n    accDescr: Both working releases use schema 0. An unsupported schema stops activation and leaves the current release selected\n    A[\"1.0.0: register and find\"] --> C[\"SQLite user_version = 0\"]\n    B[\"1.1.0: the same commands plus inspect\"] --> C\n    D[\"Teaching copy with schema 1\"] --> E[\"Activation stops\"]\n    E --> F[\"Active release and database are preserved\"]",
+        "title": "Compatibility of the program and the teaching database format",
+        "description": "Both working releases use schema 0. An unsupported schema stops activation and leaves the current release selected"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Establish the first stored record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "smoke test"
+          },
+          {
+            "text": " is a short check that exposes major failures early. After installation, this one verifies version selection, the teaching database, and one complete path from write to read. Start in the folder containing "
+          },
+          {
+            "kind": "code",
+            "text": "release_lab.py"
+          },
+          {
+            "text": ". Use "
+          },
+          {
+            "kind": "code",
+            "text": "lab"
+          },
+          {
+            "text": " if it names a fresh teaching folder. If you have already run the exercise there, choose a new name and use it consistently."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python release_lab.py --lab lab verify packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run init",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Send the first request on standard input. The "
+          },
+          {
+            "kind": "code",
+            "text": "echo"
+          },
+          {
+            "text": " examples work in PowerShell and Bash. Each command starts a separate process."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "echo '{\"equipmentCode\":\"A-17\",\"description\":\"Check workbench\"}' | python release_lab.py --lab lab run register --employee staff-a --key M5-UP-A\npython release_lab.py --lab lab run find R-101",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After registration succeeds, read the issued number from its output. On a fresh file it should be "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". If you deliberately used another confirmed number, use your number in subsequent lookup commands. Record the status, number, equipment, and description. Keep the existing file when switching. The update check depends on the original request still being present."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check the old and new paths after activation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "First, write down your forecast. "
+          },
+          {
+            "kind": "code",
+            "text": "status"
+          },
+          {
+            "text": " will report "
+          },
+          {
+            "kind": "code",
+            "text": "1.1.0"
+          },
+          {
+            "text": " and the same database filename. The old request will be found. An exact replay of its registration will keep the number. The second operation with a new key will get its own number, and both pending dispatch jobs will remain in the count. If you encounter a discrepancy, stop and record the output before choosing the next step."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python release_lab.py --lab lab verify packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab activate 1.1.0\npython release_lab.py --lab lab status\npython release_lab.py --lab lab run find R-101",
+        "language": "sh"
+      },
+      {
+        "type": "code",
+        "text": "echo '{\"equipmentCode\":\"A-17\",\"description\":\"Check workbench\"}' | python release_lab.py --lab lab run register --employee staff-a --key M5-UP-A\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Inspect lamp\"}' | python release_lab.py --lab lab run register --employee staff-a --key M5-UP-B\npython release_lab.py --lab lab run find R-102\npython release_lab.py --lab lab run inspect",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a clean exercise, the first registration call after the update returns "
+          },
+          {
+            "kind": "code",
+            "text": "replay"
+          },
+          {
+            "text": " with "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and the second returns "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": " with "
+          },
+          {
+            "kind": "code",
+            "text": "R-102"
+          },
+          {
+            "text": ". With two distinct successful registrations, "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " should show "
+          },
+          {
+            "kind": "code",
+            "text": "requests"
+          },
+          {
+            "text": " equal to 2, "
+          },
+          {
+            "kind": "code",
+            "text": "pending"
+          },
+          {
+            "text": " equal to 2, and "
+          },
+          {
+            "kind": "code",
+            "text": "attention"
+          },
+          {
+            "text": " equal to "
+          },
+          {
+            "kind": "code",
+            "text": "true"
+          },
+          {
+            "text": ". If the results differ, compare the summary with the lookups run in separate processes. The summary and the underlying records need independent checks."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Make a decision after the smoke test"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A passing result covers the specified scenario, versions, state, and environment. To accept the M5 update, run the R1–R4 regression checks separately. They cover a write followed by read, replay and conflict, the distinction between dispatch state and simulated observation, and the projection with only "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". The later rollback scenario uses the same approach: confirm the active release and the database, then compare the old and new records."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If the old record is unavailable, first confirm that both runs use the same workspace. If "
+          },
+          {
+            "kind": "code",
+            "text": "status"
+          },
+          {
+            "text": " identifies the expected version and database, save the actual read failure as evidence. Hastily restoring an earlier backup can discard a record written after the update. Selecting previous software and restoring a data backup require separate decisions."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "An operator installs "
+            },
+            {
+              "kind": "code",
+              "text": "1.1.0"
+            },
+            {
+              "text": ", and "
+            },
+            {
+              "kind": "code",
+              "text": "status"
+            },
+            {
+              "text": " still reports "
+            },
+            {
+              "kind": "code",
+              "text": "1.0.0"
+            },
+            {
+              "text": ". How do you explain this and then verify the updated version?"
+            }
+          ],
+          [
+            {
+              "text": "Why look up the old request before registering another? What can separate lookups of both requests after registration prove?"
+            }
+          ],
+          [
+            {
+              "text": "The updated release starts but reports zero requests. Which two observations should you make before modifying any data?"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "inspect"
+            },
+            {
+              "text": " reports two requests and "
+            },
+            {
+              "kind": "code",
+              "text": "attention: true"
+            },
+            {
+              "text": ". What should you check about the old request number and description to prove preservation of the original record beyond the count?"
+            }
+          ],
+          [
+            {
+              "text": "In a different system, an update changes the data schema. What evidence would you require before letting the old program use the same database?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Installation places a release, activation selects the program for the next run, and SQLite stores the records. Compatibility checks cover both the existing interface and the data produced by the software."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Record the version and the database filename"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare observations in two runs from the same workspace. Then replace assumptions about the data with an actual lookup by the issued number."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Installation placed the files while the earlier release stayed active. Select "
+                },
+                {
+                  "kind": "code",
+                  "text": "1.1.0"
+                },
+                {
+                  "text": " using "
+                },
+                {
+                  "kind": "code",
+                  "text": "activate"
+                },
+                {
+                  "text": ", then confirm with "
+                },
+                {
+                  "kind": "code",
+                  "text": "status"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "text": "The first lookup shows that the old number survived the switch before a new write. The two later lookups show that both records exist and retain their data in the same file."
+                }
+              ],
+              [
+                {
+                  "text": "Compare the active releases and workspaces before and after. Then look up the previously issued number. An absence must be demonstrated against the same SQLite file."
+                }
+              ],
+              [
+                {
+                  "text": "Compare the number, equipment code, and description returned by the old "
+                },
+                {
+                  "kind": "code",
+                  "text": "find"
+                },
+                {
+                  "text": " before and after. Then repeat the exact input using the same key. Expect "
+                },
+                {
+                  "kind": "code",
+                  "text": "replay"
+                },
+                {
+                  "text": ", the original number, and an unchanged request count."
+                }
+              ],
+              [
+                {
+                  "text": "In an isolated copy, check that the older program supports the existing schema and reads both the old and new records. If compatibility fails, record a safe refusal and make a separate recovery plan."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Carry out the "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0 → 1.1.0"
+          },
+          {
+            "text": " transition in its own teaching folder. Record a sequence of observations a colleague can use to repeat the steps and verify both requests."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prepare the data and your prediction"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "editable update-plan template",
+            "asset": "m5-template"
+          },
+          {
+            "text": ". Before running commands, record the versions, workspace, two JSON inputs with different descriptions, and the keys. For each record, identify when it should appear and which fields its lookup should return. Set a clear stop condition, such as failure to find the original after activation."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Run the update and compare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Repeat the sequence in the explanation, using your planned workspace. Record the first actual lookup after activation. Register the second request and compare both lookups from separate processes. For the old input and key, confirm an exact replay with the original number."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prepare the handoff"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the active version, workspace path, request numbers, field comparison, and "
+          },
+          {
+            "kind": "code",
+            "text": "inspect"
+          },
+          {
+            "text": " output. For each check, keep the command, actual result, and exit code. Add one limit of the smoke test and name an action that would stop an update when the data are unsupported."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Compare before the first new write"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " fields under "
+              },
+              {
+                "kind": "code",
+                "text": "1.0.0"
+              },
+              {
+                "text": ". After selecting "
+              },
+              {
+                "kind": "code",
+                "text": "1.1.0"
+              },
+              {
+                "text": ", repeat the lookup in the same workspace. Verify that it found the exact saved request before writing the second one."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Keep the original replay exact"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use the same employee, key, equipment code, and description as in the first request. When replaying, compare the number and count. Use a different key for the new request and record its separate number."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "On a fresh workspace, expect "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " from the first release and "
+              },
+              {
+                "kind": "code",
+                "text": "R-102"
+              },
+              {
+                "text": " after the update. The fields of "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " agree, the replay introduces no third number, and "
+              },
+              {
+                "kind": "code",
+                "text": "inspect"
+              },
+              {
+                "text": " shows two "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " jobs. Compare against the "
+              },
+              {
+                "kind": "link",
+                "text": "worked verification record",
+                "asset": "m5-example"
+              },
+              {
+                "text": ". Record your actual paths and data if they differed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Propose a backward-compatible update to a local equipment calibration register with a new summary command. Plan one read of an old record, one new write after switching, and a replay check. Identify the observations showing that the two versions used the same file."
+          }
+        ]
+      }
+    ]
+  }
+}

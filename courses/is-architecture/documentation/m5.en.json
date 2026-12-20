@@ -1,0 +1,206 @@
+{
+  "title": "Quality, access and recovery",
+  "subtitle": "Nexus Service Desk | Module 5 | Worked engineering report",
+  "pages": [
+    {
+      "title": "Registration quality criteria",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "R8 measures the journey from registration start to a successful lookup. An eligible attempt is a valid registration by an employee, including attempts that end in an internal service error. Success requires a returned number, a record readable by the coordinator and elapsed time ≤ 200 ms. SLI is good attempts divided by eligible attempts. The exercise SLO is at least 90% over the specified window."
+        },
+        {
+          "type": "figure",
+          "topic": "quality-attributes",
+          "caption": "Q1 uses synthetic durations of 75, 100, 120, 150, 200 and 201 ms. The 200 ms threshold is inclusive."
+        },
+        {
+          "type": "p",
+          "text": "Q1 gives 5/6, about 83.3%. Q2 keeps a fast internal failure in the denominator and gives 4/6, about 66.7%. An empty window is recorded as no data. Both populated runs miss the target. These results describe prescribed inputs. They are separate from measurements of service performance."
+        }
+      ]
+    },
+    {
+      "title": "Boundaries and threat model",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "trust-boundaries",
+          "caption": "Server-side role checking and the minimal notification contract."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Role or party",
+            "Allowed action"
+          ],
+          "rows": [
+            [
+              "EMPLOYEE",
+              "Registers a request. Read access is denied by the M3 contract."
+            ],
+            [
+              "COORDINATOR",
+              "Reads the record and assigns a technician."
+            ],
+            [
+              "TECHNICIAN",
+              "Closes a request assigned to them using the expected version."
+            ],
+            [
+              "Provider",
+              "Receives requestNumber. Has no access to the request record or data store."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Assets include descriptions, equipment codes and record integrity. A role without read permission gets 403 before any record fields are returned. The model logs request.read and its outcome. External dispatch excludes descriptions and equipment codes. The origin of trusted role context is outside the model."
+        }
+      ]
+    },
+    {
+      "title": "Retries, signals and reconciliation",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "reliability-observability",
+          "caption": "Q6, confirmation during reconciliation completes the job without resending.",
+          "diagram": 2
+        },
+        {
+          "type": "p",
+          "text": "R9. After a definite rejection before acceptance, use at most three attempts at minutes 0, 5 and 15 after commit. An unknown outcome stops automatic retries and leaves PENDING. ADR-004 chooses reconciliation because I7 shows the risk of duplicate acceptance after a lost acknowledgement."
+        },
+        {
+          "type": "p",
+          "text": "R10. An alert at or past minute 20 calls for checking the job and provider outcome. Verify the request is readable, then check dispatch state and the last attempt outcome. Confirmed receipt moves the job to ACCEPTED. Until confirmed, keep PENDING and record the follow-up. An empty queue has no alert. An unavailable observation is recorded separately as no data."
+        }
+      ]
+    },
+    {
+      "title": "Results and evidence limits",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Scenario",
+            "Model observation"
+          ],
+          "rows": [
+            [
+              "Q3",
+              "EMPLOYEE received 403 with no card fields, COORDINATOR received 200. request.read recorded denied and ok."
+            ],
+            [
+              "Q4",
+              "Two definite rejections, acknowledgement at minute 15. The request stays CLOSED / tech-a / 3. The payload contains only R-101."
+            ],
+            [
+              "Q5",
+              "PENDING remains after reaching the cap. No alert at minute 19, alert at minute 20. An empty queue differs from unavailable observation."
+            ],
+            [
+              "Q6",
+              "An unknown outcome stopped automatic retries immediately. Reconciliation confirmed acceptance after one attempt."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Run from the repository root: node --test courses/is-architecture/artifacts/workshop-m5-model.mjs. The local model reproduces prescribed outcomes on synthetic data. Registration milliseconds and dispatch minutes use separate clocks. A deployed system needs dedicated access tests, load measurements and a provider trial. If a deduplication contract is introduced, rerun Q6 with a lost reply and compare accepted messages."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Quality report template",
+    "subtitle": "Nexus Service Desk | Module 5 | Working document",
+    "pages": [
+      {
+        "title": "Conditions and threat model",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Record the variant, author, date and start event. Define eligible attempts, the SLI formula, the SLO threshold and window. Add your chart with labelled axes, units and data origin."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Asset",
+              "Boundary and role",
+              "Decision",
+              "Check"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record which information stays in the log and which fields the external party receives."
+          }
+        ]
+      },
+      {
+        "title": "Incident and recovery",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Separate persistence, send attempt, unknown outcome and confirmed receipt. State when an alert fires, the operator response and conditions for retry."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Case",
+              "Input and environment",
+              "Observation",
+              "Action"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "ADR. Justify the retry decision, document trade-offs and define a revisit trigger. Mark which outcomes were modelled and which still need measurement."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1060 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.runtime-sdk-and-compatibility",
+  "locale": "en",
+  "title": "SDKs, runtimes, and development tools",
+  "sourceSha256": "26625c7e25c5146b9e82f4ff65ef47ebc753d6bedb305007e7e17e206e13194a",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Read a downloaded project's requirements, identify the Python executable actually running, measure Python and SQLite versions separately, and decide which component to check when startup fails."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " VS Code or a separate PowerShell window, the interpreter you verified in Module 1, and "
+          },
+          {
+            "kind": "code",
+            "text": "DEPENDENCIES.md"
+          },
+          {
+            "text": " from the approved Service Desk 1.1.2 archive. Read it in an archive viewer or extract it to a dedicated training copy. Your installed tools are enough for this lesson."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Separate build tools from execution tools"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Imagine the same training Service Desk archive starts on a colleague's computer but reports an error when you run it. Before editing its code, find out what runs it and which capabilities it expects. The word "
+          },
+          {
+            "kind": "strong",
+            "text": "version"
+          },
+          {
+            "text": " can refer to the language standard, a particular tool, the project, or one of its libraries."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "What to identify"
+            }
+          ],
+          [
+            {
+              "text": "Why it matters"
+            }
+          ],
+          [
+            {
+              "text": "Example"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Language version or mode"
+              }
+            ],
+            [
+              {
+                "text": "Determines the syntax and language rules available"
+              }
+            ],
+            [
+              {
+                "text": "Python 3.12, the C++17 standard"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Tool version"
+              }
+            ],
+            [
+              {
+                "text": "Identifies the implementation that runs or builds the code"
+              }
+            ],
+            [
+              {
+                "text": "The running CPython version, the GCC compiler version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Runtime"
+              }
+            ],
+            [
+              {
+                "text": "Provides the execution environment and components the program uses while running"
+              }
+            ],
+            [
+              {
+                "text": "The selected Python and its available SQLite library"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Software development kit, or SDK"
+              }
+            ],
+            [
+              {
+                "text": "Provides tools and resources to develop for a particular platform"
+              }
+            ],
+            [
+              {
+                "text": "Windows SDK supplies headers, libraries, and build tools for Windows"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Project or dependency version"
+              }
+            ],
+            [
+              {
+                "text": "Associates behavior with a particular release"
+              }
+            ],
+            [
+              {
+                "text": "Service Desk 1.1.2, the training package "
+              },
+              {
+                "kind": "code",
+                "text": "nexus-lab-units"
+              },
+              {
+                "text": " 1.0.0 or 2.0.0"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "interpreter"
+          },
+          {
+            "text": " executes a program in its environment. In CPython, source is first translated into internal bytecode, which the interpreter executes. A "
+          },
+          {
+            "kind": "strong",
+            "text": "compiler"
+          },
+          {
+            "text": " translates code from one representation to another. In a typical C++ build, the compiler produces object files and the linker combines them with the required libraries to make a program. Runtime libraries can also affect whether that program starts. Selecting C++17 and identifying the GCC version answer different questions. "
+          },
+          {
+            "kind": "link",
+            "text": "Python 3.12 glossary",
+            "external": "https://docs.python.org/3.12/glossary.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Language standards in GCC",
+            "external": "https://gcc.gnu.org/onlinedocs/gcc/Standards.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Windows SDK overview",
+            "external": "https://learn.microsoft.com/en-us/windows/apps/windows-sdk/"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "runtime-sdk-and-compatibility.en",
+        "source": "flowchart TD\n    accTitle: How project requirements relate to development tools\n    accDescr: The project documents specify versions. A command or explicit path selects the executable. The run exposes language and library versions to compare with the requirements.\n    R[\"Project requirements\"] --> A[\"Python and SQLite minima\"]\n    C[\"Command name or path\"] --> P[\"Python executable\"]\n    P --> V[\"Language version\"]\n    P --> S[\"SQLite version through sqlite3\"]\n    A --> K[\"Compatibility check\"]\n    V --> K\n    S --> K",
+        "title": "How project requirements relate to development tools",
+        "description": "The project documents specify versions. A command or explicit path selects the executable. The run exposes language and library versions to compare with the requirements."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Identify the project's libraries"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The "
+          },
+          {
+            "kind": "strong",
+            "text": "standard library"
+          },
+          {
+            "text": " is the collection of modules documented with the language or implementation. In Python, "
+          },
+          {
+            "kind": "code",
+            "text": "sys"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "json"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "pathlib"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " are standard library modules. The "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " module exposes the SQLite database library to Python. You can observe that library's version separately. Some Python builds omit SQLite support, so the interpreter's presence alone does not establish that the import works."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Project modules"
+          },
+          {
+            "text": " live in the project source. "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk"
+          },
+          {
+            "text": " belongs to the project. A "
+          },
+          {
+            "kind": "strong",
+            "text": "third-party package"
+          },
+          {
+            "text": " ships separately from the standard library and application source. In Module 4 two independent projects use different releases of the training package "
+          },
+          {
+            "kind": "code",
+            "text": "nexus-lab-units"
+          },
+          {
+            "text": ". The approved Service Desk 1.1.2 uses no additional package. Its "
+          },
+          {
+            "kind": "code",
+            "text": "DEPENDENCIES.md"
+          },
+          {
+            "text": " specifies Python 3.12 or newer and SQLite 3.37 or newer. Check the two versions independently. "
+          },
+          {
+            "kind": "link",
+            "text": "Python standard library modules",
+            "external": "https://docs.python.org/3.12/tutorial/stdlib.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Python sqlite3 and the SQLite version",
+            "external": "https://docs.python.org/3.12/library/sqlite3.html"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check which Python PowerShell runs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In VS Code, open "
+          },
+          {
+            "kind": "strong",
+            "text": "Terminal → New Terminal"
+          },
+          {
+            "text": " and use the PowerShell profile. First see what the shell finds for the short command "
+          },
+          {
+            "kind": "code",
+            "text": "python"
+          },
+          {
+            "text": ". To get your bearings, the second line prints the first five entries in "
+          },
+          {
+            "kind": "code",
+            "text": "PATH"
+          },
+          {
+            "text": ", the list of directories used to locate programs. It uses the separator supplied by the operating system. These commands read settings from the active process."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Command python -All -ErrorAction SilentlyContinue | Select-Object CommandType, Name, Source\n$env:Path -split [IO.Path]::PathSeparator | Select-Object -First 5",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If the first line shows nothing, the shell found no command by that name. If you get several matches, inspect "
+          },
+          {
+            "kind": "code",
+            "text": "CommandType"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "Source"
+          },
+          {
+            "text": ". A result may be an alias, an executable, or a launcher that selects an installation. A row shows that a command was found. Confirm a working Python by running it separately. "
+          },
+          {
+            "kind": "link",
+            "text": "Get-Command",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.core/get-command"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell environment variables",
+            "external": "https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_environment_variables"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the full path you confirmed in Module 1. In a new tab, set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " again to the full path to your chosen Python executable. Quote the path if you enter it in an assignment. Run the first line below. If the variable is empty, restore the path before running the file check. Confirm that it returns "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$workspaceInterpreter\nTest-Path -LiteralPath $workspaceInterpreter -PathType Leaf",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The "
+          },
+          {
+            "kind": "code",
+            "text": "&"
+          },
+          {
+            "text": " operator runs the program at the path stored in the variable, including paths with spaces. "
+          },
+          {
+            "kind": "code",
+            "text": "-B"
+          },
+          {
+            "text": " stops Python from writing bytecode files. "
+          },
+          {
+            "kind": "code",
+            "text": "-c"
+          },
+          {
+            "text": " passes a short Python snippet. The output shows the actual process path, implementation name, and language version. PowerShell then prints the exit code."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c 'import sys; print(sys.executable); print(sys.implementation.name); print(sys.version.split()[0])'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If a file exists but fails to run, compare the shell message with what "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Command"
+          },
+          {
+            "text": " found. If Python starts but its path differs from the expected installation, use "
+          },
+          {
+            "kind": "code",
+            "text": "sys.executable"
+          },
+          {
+            "text": " to check which installation you selected. For a shared report, record the environment label, implementation, and version. Keep the full personal path in your own notes. "
+          },
+          {
+            "kind": "link",
+            "text": "Python command-line options",
+            "external": "https://docs.python.org/3.12/using/cmdline.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "Python process information",
+            "external": "https://docs.python.org/3.12/library/sys.html"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Compare both versions with the requirements"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the same PowerShell tab, run a separate "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " import. The "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite_version"
+          },
+          {
+            "text": " attribute reports the SQLite library version used by this Python executable. Reading the attribute creates no database."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c 'import sqlite3; print(sqlite3.sqlite_version)'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If a number appears and the exit code is 0, the import worked. If the import fails, record the Python path and the error. Check whether your build includes SQLite support. If a separate approved installation is available, test it with the same commands. There is no need to edit "
+          },
+          {
+            "kind": "code",
+            "text": "PATH"
+          },
+          {
+            "text": " or install a package based only on a matching name."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Now compare the versions numerically. In the first result, "
+          },
+          {
+            "kind": "code",
+            "text": "sys.version_info[:2]"
+          },
+          {
+            "text": " takes two numbers, such as 3 and 12. In the second, "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite_version_info"
+          },
+          {
+            "text": " contains the SQLite version as numbers. The "
+          },
+          {
+            "kind": "code",
+            "text": ">="
+          },
+          {
+            "text": " compares a version against the minimum. Python 3.12 is newer than 3.9, even though alphabetic sorting can put those strings in a different order."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c 'import sys, sqlite3; print(sys.version_info[:2] >= (3, 12)); print(sqlite3.sqlite_version_info >= (3, 37, 0))'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": " results confirm both lower bounds on this computer. "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": " on the first line identifies the Python version and on the second identifies SQLite. Passing the comparison is a reason to proceed to actual project startup and regression checks in later lessons. For example, you can separately confirm that the Service Desk provider payload still contains only "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Map the roles to JavaScript and C++"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In JavaScript, Node.js can run programs outside the browser. npm uses the dependency declarations in "
+          },
+          {
+            "kind": "code",
+            "text": "package.json"
+          },
+          {
+            "text": ". In an applicable workflow, "
+          },
+          {
+            "kind": "code",
+            "text": "package-lock.json"
+          },
+          {
+            "text": " records the resolved dependency tree. In C++, a compiler builds source in the selected mode. CMake describes and configures the build. Its "
+          },
+          {
+            "kind": "code",
+            "text": "find_package"
+          },
+          {
+            "text": " command helps locate a package, while tools such as vcpkg manage C++ dependencies. For this lesson, you can check these roles in the documentation and work with your existing Python installation. "
+          },
+          {
+            "kind": "link",
+            "text": "Node.js",
+            "external": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "npm manifest",
+            "external": "https://docs.npmjs.com/cli/v11/configuring-npm/package-json"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "npm lockfile",
+            "external": "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json/"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "CMake find_package",
+            "external": "https://cmake.org/cmake/help/latest/command/find_package.html"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "link",
+            "text": "vcpkg versioning",
+            "external": "https://learn.microsoft.com/vcpkg/users/versioning"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "runtime-sdk-and-compatibility.en.2",
+        "source": "flowchart LR\n    accTitle: Dependencies and execution in Python, JavaScript, and C++\n    accDescr: Python imports modules from its selected environment. Node.js uses installed dependencies. C++ runs a separately built program.\n    PY[\"Python: import\"] --> V[\"Modules in the environment\"]\n    JS[\"Node.js: import\"] --> N[\"Project dependencies\"]\n    CC[\"C++: build\"] --> R[\"Program execution\"]",
+        "title": "Dependencies and execution in Python, JavaScript, and C++",
+        "description": "Python imports modules from its selected environment. Node.js uses installed dependencies. C++ runs a separately built program."
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The project documentation mentions C++17 and a GCC compiler version. What does each version identify?"
+            }
+          ],
+          [
+            {
+              "text": "You have an SDK, but the built program reports a missing component at startup. Which part of the environment should you inspect?"
+            }
+          ],
+          [
+            {
+              "text": "What are the sources of "
+            },
+            {
+              "kind": "code",
+              "text": "json"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "service_desk"
+            },
+            {
+              "text": ", and "
+            },
+            {
+              "kind": "code",
+              "text": "nexus-lab-units"
+            },
+            {
+              "text": "?"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "Get-Command"
+            },
+            {
+              "text": " found two entries for "
+            },
+            {
+              "kind": "code",
+              "text": "python"
+            },
+            {
+              "text": ". How do you measure the path and versions of the interpreter chosen for the project?"
+            }
+          ],
+          [
+            {
+              "text": "The project requires Python 3.12+ and SQLite 3.37+. You measure Python 3.12.4 and SQLite 3.36.0. Which minimum is met, which is missed, and what would you check next?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The project, the language, and the executable have their own versions. Search settings influence which file a command name resolves to. The running process can report its own path and the version of an imported library."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Check two independent values"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Identify what is executing the program. Then find a component that reports its own version. Compare both values with the stated requirements."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "C++17 identifies the language standard. The GCC version identifies a release of the compiler."
+                }
+              ],
+              [
+                {
+                  "text": "Check runtime requirements and the availability of the component. Having a development kit confirms availability of its tools."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "json"
+                },
+                {
+                  "text": " comes from the standard library. "
+                },
+                {
+                  "kind": "code",
+                  "text": "service_desk"
+                },
+                {
+                  "text": " ships with the project source. "
+                },
+                {
+                  "kind": "code",
+                  "text": "nexus-lab-units"
+                },
+                {
+                  "text": " is a separate package used in the other training projects."
+                }
+              ],
+              [
+                {
+                  "text": "Invoke the full path with "
+                },
+                {
+                  "kind": "code",
+                  "text": "& $workspaceInterpreter"
+                },
+                {
+                  "text": ", read "
+                },
+                {
+                  "kind": "code",
+                  "text": "sys.executable"
+                },
+                {
+                  "text": " and the Python version, and import SQLite separately to read its version."
+                }
+              ],
+              [
+                {
+                  "text": "Python meets the minimum. SQLite falls below its minimum. Check the SQLite library in the Python build that actually ran. If an appropriate installation is available, repeat both measurements with it."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Draft a compatibility record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read the requirements for the Service Desk 1.1.2 training package. Record the source and both lower bounds. Leave room for the measured value, outcome, and next action. Explain the Service Desk, Python, and SQLite versions in your own words."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Collect two observations on your computer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Find the short-command candidates, run the chosen Python by full path, and measure SQLite separately. Record the actual value and comparison result for each minimum. If you cannot obtain a version, write down why and choose one next diagnostic step. Use the installation label in shared notes."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Simulate a missed requirement without reinstalling anything"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Ask Python whether the first version component is 99. This is an intentionally unsuitable training condition. Predict the Boolean result and then the exit code. Explain both outputs."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c 'import sys; print(sys.version_info[0] == 99)'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Distinguish command completion from requirement satisfaction"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The exit code 0 says the program evaluated the expression. The word "
+              },
+              {
+                "kind": "code",
+                "text": "False"
+              },
+              {
+                "text": " says the condition inside that expression was false."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Start from a known path"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Reuse the selected "
+              },
+              {
+                "kind": "code",
+                "text": "$workspaceInterpreter"
+              },
+              {
+                "text": ". If "
+              },
+              {
+                "kind": "code",
+                "text": "Get-Command"
+              },
+              {
+                "text": " points elsewhere, check the actual "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": ". Read the SQLite version separately with the same Python executable."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "On the Windows test computer, the selected CPython reported version 3.12.16 and SQLite 3.53.1. Both comparisons returned "
+              },
+              {
+                "kind": "code",
+                "text": "True"
+              },
+              {
+                "text": ". The check for major version 99 printed "
+              },
+              {
+                "kind": "code",
+                "text": "False"
+              },
+              {
+                "text": " and exited with 0. Record the requirement source, your observations, and your decision. The next step is to test the project itself."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose another small training project with documentation you can read. Find where it states a tool version and requirements for one library. Write two commands or two verifiable actions to confirm the actual versions, and explain which observation would lead you to change the runtime. If the tool is unavailable on your computer, record that fact and keep the verification plan."
+          }
+        ]
+      }
+    ]
+  }
+}

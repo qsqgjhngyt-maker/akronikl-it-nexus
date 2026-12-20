@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="NexusDefinitions" targetNamespace="urn:nexus:design-methods:workshop">
+ <bpmn:collaboration id="Collaboration">
+  <bpmn:participant id="Workshop" name="Nexus Service Desk" processRef="Process"/>
+  <bpmn:participant id="Provider" name="Поставщик уведомлений"/>
+  <bpmn:messageFlow id="Message1" sourceRef="Dispatch" targetRef="Provider" name="Номер заявки"/>
+  <bpmn:messageFlow id="Message2" sourceRef="Provider" targetRef="Ack"/>
+  <bpmn:messageFlow id="Message3" sourceRef="Provider" targetRef="Rejected"/>
+ </bpmn:collaboration>
+ <bpmn:process id="Process" name="BPMN TO-BE · регистрация, поиск и отправка" isExecutable="false">
+  <bpmn:documentation>Повтор и конфликт идут отдельными ветвями. После совместной записи ответ о регистрации и отправка независимы. Диспетчер ждёт подтверждения, отказа до приёма или окончания ожидания. Поиск запускается отдельно.</bpmn:documentation>
+  <bpmn:laneSet id="LaneSet">
+  <bpmn:lane id="Employee" name="Сотрудник"><bpmn:flowNodeRef>Start</bpmn:flowNodeRef><bpmn:flowNodeRef>Submit</bpmn:flowNodeRef></bpmn:lane>
+  <bpmn:lane id="Service" name="Сервис"><bpmn:flowNodeRef>Match</bpmn:flowNodeRef><bpmn:flowNodeRef>Result</bpmn:flowNodeRef><bpmn:flowNodeRef>Replay</bpmn:flowNodeRef><bpmn:flowNodeRef>EndReplay</bpmn:flowNodeRef><bpmn:flowNodeRef>Conflict</bpmn:flowNodeRef><bpmn:flowNodeRef>EndConflict</bpmn:flowNodeRef><bpmn:flowNodeRef>Save</bpmn:flowNodeRef><bpmn:flowNodeRef>Independent</bpmn:flowNodeRef><bpmn:flowNodeRef>Reply</bpmn:flowNodeRef><bpmn:flowNodeRef>EndReply</bpmn:flowNodeRef></bpmn:lane>
+  <bpmn:lane id="Coordinator" name="Координатор"><bpmn:flowNodeRef>LookupStart</bpmn:flowNodeRef><bpmn:flowNodeRef>Lookup</bpmn:flowNodeRef><bpmn:flowNodeRef>LookupEnd</bpmn:flowNodeRef></bpmn:lane>
+  <bpmn:lane id="Dispatcher" name="Диспетчер"><bpmn:flowNodeRef>Dispatch</bpmn:flowNodeRef><bpmn:flowNodeRef>Wait</bpmn:flowNodeRef><bpmn:flowNodeRef>Ack</bpmn:flowNodeRef><bpmn:flowNodeRef>Rejected</bpmn:flowNodeRef><bpmn:flowNodeRef>Uncertain</bpmn:flowNodeRef><bpmn:flowNodeRef>Accepted</bpmn:flowNodeRef><bpmn:flowNodeRef>EndAck</bpmn:flowNodeRef><bpmn:flowNodeRef>Pending</bpmn:flowNodeRef><bpmn:flowNodeRef>EndPending</bpmn:flowNodeRef><bpmn:flowNodeRef>Reconcile</bpmn:flowNodeRef><bpmn:flowNodeRef>EndUncertain</bpmn:flowNodeRef></bpmn:lane>
+  </bpmn:laneSet>
+  <bpmn:startEvent id="Start" name=""><bpmn:outgoing>Sequence1</bpmn:outgoing></bpmn:startEvent>
+  <bpmn:task id="Submit" name="Подать заявку с ключом"><bpmn:incoming>Sequence1</bpmn:incoming><bpmn:outgoing>Sequence2</bpmn:outgoing></bpmn:task>
+  <bpmn:task id="Match" name="Сверить автора, ключ и поля"><bpmn:incoming>Sequence2</bpmn:incoming><bpmn:outgoing>Sequence3</bpmn:outgoing></bpmn:task>
+  <bpmn:exclusiveGateway id="Result" name="Какой результат?"><bpmn:incoming>Sequence3</bpmn:incoming><bpmn:outgoing>Sequence4</bpmn:outgoing><bpmn:outgoing>Sequence5</bpmn:outgoing><bpmn:outgoing>Sequence6</bpmn:outgoing></bpmn:exclusiveGateway>
+  <bpmn:task id="Replay" name="Вернуть прежний номер"><bpmn:incoming>Sequence4</bpmn:incoming><bpmn:outgoing>Sequence7</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndReplay" name=""><bpmn:incoming>Sequence7</bpmn:incoming></bpmn:endEvent>
+  <bpmn:task id="Conflict" name="Вернуть отказ без записи"><bpmn:incoming>Sequence5</bpmn:incoming><bpmn:outgoing>Sequence8</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndConflict" name=""><bpmn:incoming>Sequence8</bpmn:incoming></bpmn:endEvent>
+  <bpmn:task id="Save" name="Сохранить заявку и задачу PENDING"><bpmn:incoming>Sequence6</bpmn:incoming><bpmn:outgoing>Sequence9</bpmn:outgoing></bpmn:task>
+  <bpmn:parallelGateway id="Independent" name=""><bpmn:incoming>Sequence9</bpmn:incoming><bpmn:outgoing>Sequence10</bpmn:outgoing><bpmn:outgoing>Sequence14</bpmn:outgoing></bpmn:parallelGateway>
+  <bpmn:task id="Reply" name="Выдать номер заявки"><bpmn:incoming>Sequence10</bpmn:incoming><bpmn:outgoing>Sequence11</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndReply" name=""><bpmn:incoming>Sequence11</bpmn:incoming></bpmn:endEvent>
+  <bpmn:startEvent id="LookupStart" name=""><bpmn:outgoing>Sequence12</bpmn:outgoing></bpmn:startEvent>
+  <bpmn:task id="Lookup" name="Найти заявку по номеру"><bpmn:incoming>Sequence12</bpmn:incoming><bpmn:outgoing>Sequence13</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="LookupEnd" name=""><bpmn:incoming>Sequence13</bpmn:incoming></bpmn:endEvent>
+  <bpmn:task id="Dispatch" name="Отправить только номер"><bpmn:incoming>Sequence14</bpmn:incoming><bpmn:outgoing>Sequence15</bpmn:outgoing></bpmn:task>
+  <bpmn:eventBasedGateway id="Wait" name="Ждать исхода"><bpmn:incoming>Sequence15</bpmn:incoming><bpmn:outgoing>Sequence16</bpmn:outgoing><bpmn:outgoing>Sequence17</bpmn:outgoing><bpmn:outgoing>Sequence18</bpmn:outgoing></bpmn:eventBasedGateway>
+  <bpmn:intermediateCatchEvent id="Ack" name="Есть подтверждение"><bpmn:incoming>Sequence16</bpmn:incoming><bpmn:outgoing>Sequence19</bpmn:outgoing><bpmn:messageEventDefinition/></bpmn:intermediateCatchEvent>
+  <bpmn:intermediateCatchEvent id="Rejected" name="Отказ до приёма"><bpmn:incoming>Sequence17</bpmn:incoming><bpmn:outgoing>Sequence20</bpmn:outgoing><bpmn:messageEventDefinition/></bpmn:intermediateCatchEvent>
+  <bpmn:intermediateCatchEvent id="Uncertain" name="Время ожидания истекло"><bpmn:incoming>Sequence18</bpmn:incoming><bpmn:outgoing>Sequence21</bpmn:outgoing><bpmn:timerEventDefinition/></bpmn:intermediateCatchEvent>
+  <bpmn:task id="Accepted" name="Записать ACCEPTED"><bpmn:incoming>Sequence19</bpmn:incoming><bpmn:outgoing>Sequence22</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndAck" name=""><bpmn:incoming>Sequence22</bpmn:incoming></bpmn:endEvent>
+  <bpmn:task id="Pending" name="Оставить PENDING"><bpmn:incoming>Sequence20</bpmn:incoming><bpmn:outgoing>Sequence23</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndPending" name=""><bpmn:incoming>Sequence23</bpmn:incoming></bpmn:endEvent>
+  <bpmn:task id="Reconcile" name="PENDING: начать сверку"><bpmn:incoming>Sequence21</bpmn:incoming><bpmn:outgoing>Sequence24</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndUncertain" name=""><bpmn:incoming>Sequence24</bpmn:incoming></bpmn:endEvent>
+  <bpmn:sequenceFlow id="Sequence1" sourceRef="Start" targetRef="Submit"/>
+  <bpmn:sequenceFlow id="Sequence2" sourceRef="Submit" targetRef="Match"/>
+  <bpmn:sequenceFlow id="Sequence3" sourceRef="Match" targetRef="Result"/>
+  <bpmn:sequenceFlow id="Sequence4" sourceRef="Result" targetRef="Replay" name="Точный повтор"/>
+  <bpmn:sequenceFlow id="Sequence5" sourceRef="Result" targetRef="Conflict" name="Поля отличаются"/>
+  <bpmn:sequenceFlow id="Sequence6" sourceRef="Result" targetRef="Save" name="Новая операция"/>
+  <bpmn:sequenceFlow id="Sequence7" sourceRef="Replay" targetRef="EndReplay"/>
+  <bpmn:sequenceFlow id="Sequence8" sourceRef="Conflict" targetRef="EndConflict"/>
+  <bpmn:sequenceFlow id="Sequence9" sourceRef="Save" targetRef="Independent"/>
+  <bpmn:sequenceFlow id="Sequence10" sourceRef="Independent" targetRef="Reply"/>
+  <bpmn:sequenceFlow id="Sequence11" sourceRef="Reply" targetRef="EndReply"/>
+  <bpmn:sequenceFlow id="Sequence12" sourceRef="LookupStart" targetRef="Lookup"/>
+  <bpmn:sequenceFlow id="Sequence13" sourceRef="Lookup" targetRef="LookupEnd"/>
+  <bpmn:sequenceFlow id="Sequence14" sourceRef="Independent" targetRef="Dispatch"/>
+  <bpmn:sequenceFlow id="Sequence15" sourceRef="Dispatch" targetRef="Wait"/>
+  <bpmn:sequenceFlow id="Sequence16" sourceRef="Wait" targetRef="Ack"/>
+  <bpmn:sequenceFlow id="Sequence17" sourceRef="Wait" targetRef="Rejected"/>
+  <bpmn:sequenceFlow id="Sequence18" sourceRef="Wait" targetRef="Uncertain"/>
+  <bpmn:sequenceFlow id="Sequence19" sourceRef="Ack" targetRef="Accepted"/>
+  <bpmn:sequenceFlow id="Sequence20" sourceRef="Rejected" targetRef="Pending"/>
+  <bpmn:sequenceFlow id="Sequence21" sourceRef="Uncertain" targetRef="Reconcile"/>
+  <bpmn:sequenceFlow id="Sequence22" sourceRef="Accepted" targetRef="EndAck"/>
+  <bpmn:sequenceFlow id="Sequence23" sourceRef="Pending" targetRef="EndPending"/>
+  <bpmn:sequenceFlow id="Sequence24" sourceRef="Reconcile" targetRef="EndUncertain"/>
+ </bpmn:process>
+ <bpmndi:BPMNDiagram id="Diagram"><bpmndi:BPMNPlane id="Plane" bpmnElement="Collaboration">
+  <bpmndi:BPMNShape id="DI_Workshop" bpmnElement="Workshop" isHorizontal="true"><dc:Bounds x="18" y="32" width="1489" height="762"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Provider" bpmnElement="Provider" isHorizontal="true"><dc:Bounds x="18" y="838" width="1489" height="52"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Employee" bpmnElement="Employee" isHorizontal="true"><dc:Bounds x="49" y="32" width="1458" height="100"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Service" bpmnElement="Service" isHorizontal="true"><dc:Bounds x="49" y="132" width="1458" height="258"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Coordinator" bpmnElement="Coordinator" isHorizontal="true"><dc:Bounds x="49" y="390" width="1458" height="104"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Dispatcher" bpmnElement="Dispatcher" isHorizontal="true"><dc:Bounds x="49" y="494" width="1458" height="300"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Start" bpmnElement="Start"><dc:Bounds x="89" y="63" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Submit" bpmnElement="Submit"><dc:Bounds x="172" y="52" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Match" bpmnElement="Match"><dc:Bounds x="334" y="222" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Result" bpmnElement="Result"><dc:Bounds x="551" y="227" width="44" height="44"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Replay" bpmnElement="Replay"><dc:Bounds x="718" y="139" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndReplay" bpmnElement="EndReplay"><dc:Bounds x="898" y="150" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Conflict" bpmnElement="Conflict"><dc:Bounds x="718" y="210" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndConflict" bpmnElement="EndConflict"><dc:Bounds x="898" y="221" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Save" bpmnElement="Save"><dc:Bounds x="718" y="307" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Independent" bpmnElement="Independent"><dc:Bounds x="960" y="312" width="44" height="44"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Reply" bpmnElement="Reply"><dc:Bounds x="1090" y="307" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndReply" bpmnElement="EndReply"><dc:Bounds x="1294" y="318" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_LookupStart" bpmnElement="LookupStart"><dc:Bounds x="92" y="424" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Lookup" bpmnElement="Lookup"><dc:Bounds x="203" y="413" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_LookupEnd" bpmnElement="LookupEnd"><dc:Bounds x="414" y="424" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Dispatch" bpmnElement="Dispatch"><dc:Bounds x="906" y="599" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Wait" bpmnElement="Wait"><dc:Bounds x="1078" y="604" width="44" height="44"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Ack" bpmnElement="Ack"><dc:Bounds x="1197" y="519" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Rejected" bpmnElement="Rejected"><dc:Bounds x="1197" y="610" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Uncertain" bpmnElement="Uncertain"><dc:Bounds x="1197" y="722" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Accepted" bpmnElement="Accepted"><dc:Bounds x="1254" y="508" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndAck" bpmnElement="EndAck"><dc:Bounds x="1424" y="519" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Pending" bpmnElement="Pending"><dc:Bounds x="1254" y="599" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndPending" bpmnElement="EndPending"><dc:Bounds x="1424" y="610" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Reconcile" bpmnElement="Reconcile"><dc:Bounds x="1254" y="711" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndUncertain" bpmnElement="EndUncertain"><dc:Bounds x="1424" y="722" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNEdge id="DI_Sequence1" bpmnElement="Sequence1"><di:waypoint x="121" y="79"/><di:waypoint x="172" y="79"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence2" bpmnElement="Sequence2"><di:waypoint x="324" y="79"/><di:waypoint x="340" y="79"/><di:waypoint x="340" y="209"/><di:waypoint x="410" y="209"/><di:waypoint x="410" y="222"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence3" bpmnElement="Sequence3"><di:waypoint x="486" y="249"/><di:waypoint x="551" y="249"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence4" bpmnElement="Sequence4"><di:waypoint x="573" y="227"/><di:waypoint x="573" y="166"/><di:waypoint x="718" y="166"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence5" bpmnElement="Sequence5"><di:waypoint x="595" y="249"/><di:waypoint x="673" y="249"/><di:waypoint x="673" y="237"/><di:waypoint x="718" y="237"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence6" bpmnElement="Sequence6"><di:waypoint x="573" y="271"/><di:waypoint x="573" y="334"/><di:waypoint x="718" y="334"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence7" bpmnElement="Sequence7"><di:waypoint x="870" y="166"/><di:waypoint x="898" y="166"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence8" bpmnElement="Sequence8"><di:waypoint x="870" y="237"/><di:waypoint x="898" y="237"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence9" bpmnElement="Sequence9"><di:waypoint x="870" y="334"/><di:waypoint x="960" y="334"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence10" bpmnElement="Sequence10"><di:waypoint x="1004" y="334"/><di:waypoint x="1090" y="334"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence11" bpmnElement="Sequence11"><di:waypoint x="1242" y="334"/><di:waypoint x="1294" y="334"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence12" bpmnElement="Sequence12"><di:waypoint x="124" y="440"/><di:waypoint x="203" y="440"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence13" bpmnElement="Sequence13"><di:waypoint x="355" y="440"/><di:waypoint x="414" y="440"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence14" bpmnElement="Sequence14"><di:waypoint x="982" y="356"/><di:waypoint x="982" y="599"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence15" bpmnElement="Sequence15"><di:waypoint x="1058" y="626"/><di:waypoint x="1078" y="626"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence16" bpmnElement="Sequence16"><di:waypoint x="1100" y="604"/><di:waypoint x="1100" y="535"/><di:waypoint x="1197" y="535"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence17" bpmnElement="Sequence17"><di:waypoint x="1122" y="626"/><di:waypoint x="1197" y="626"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence18" bpmnElement="Sequence18"><di:waypoint x="1100" y="648"/><di:waypoint x="1100" y="738"/><di:waypoint x="1197" y="738"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence19" bpmnElement="Sequence19"><di:waypoint x="1229" y="535"/><di:waypoint x="1254" y="535"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence20" bpmnElement="Sequence20"><di:waypoint x="1229" y="626"/><di:waypoint x="1254" y="626"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence21" bpmnElement="Sequence21"><di:waypoint x="1229" y="738"/><di:waypoint x="1254" y="738"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence22" bpmnElement="Sequence22"><di:waypoint x="1406" y="535"/><di:waypoint x="1424" y="535"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence23" bpmnElement="Sequence23"><di:waypoint x="1406" y="626"/><di:waypoint x="1424" y="626"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence24" bpmnElement="Sequence24"><di:waypoint x="1406" y="738"/><di:waypoint x="1424" y="738"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Message1" bpmnElement="Message1"><di:waypoint x="982" y="653"/><di:waypoint x="982" y="838"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Message2" bpmnElement="Message2"><di:waypoint x="1492" y="838"/><di:waypoint x="1492" y="505"/><di:waypoint x="1213" y="505"/><di:waypoint x="1213" y="519"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Message3" bpmnElement="Message3"><di:waypoint x="1478" y="838"/><di:waypoint x="1478" y="585"/><di:waypoint x="1213" y="585"/><di:waypoint x="1213" y="610"/></bpmndi:BPMNEdge>
+ </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

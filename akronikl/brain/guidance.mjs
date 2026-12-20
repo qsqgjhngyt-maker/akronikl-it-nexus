@@ -1,5 +1,6 @@
 import {completeExcerpt} from '../tutor/evidence.js';
 import {lessonHelpRoute} from '../experience/lesson-help.js';
+import {isEngineeringPreviewLesson} from '../../core/engineering-preview-access.mjs';
 
 const COURSES = new Set(['cpp','c','onec','1c-enterprise','python']);
 const LOCALES = new Set(['ru','en']);
@@ -19,7 +20,7 @@ function lessonHash(courseId,lessonId,locale,stage='explanation',anchor) {
 function source({label,courseId,lessonId,locale,revision,fragment,sourcePath,stage,anchor,text}) {
   return {
     title:label,label,courseId,lessonId,locale,revision,contentVersion:revision,fragment,sourcePath,text,
-    sectionId:stage==='practice'?'practice':'overview',hash:lessonHash(courseId,lessonId,locale,stage,anchor)
+    sectionId:stage==='explanation'?'overview':stage,hash:lessonHash(courseId,lessonId,locale,stage,anchor)
   };
 }
 function reply(text,sources=[],next) {
@@ -164,8 +165,11 @@ function recommendation({intent,courseId,lessonId,locale,graph,profile,reference
         : t('Начните с правила текущего урока и проверьте его на одном случае.','Start with the current lesson’s rule and check it with one case.');
   } else {
     const following=current?topics[topics.indexOf(current)+1]:topics[0];
-    if (!following) return reply(t('Вы дошли до последней темы программы. Для повторения можно выбрать правило текущего урока.',
-      'You are at the last topic in this course. You can revisit the current lesson’s rule.'));
+    if (!following) return reply(isEngineeringPreviewLesson(courseId,lessonId)
+      ? t('Это последняя тема курса в локальной Академии. Можно вернуться к предыдущей теме или повторить текущую.',
+        'This is the last topic in the course in the local Academy. You can revisit the previous or current topic.')
+      : t('Вы дошли до последней темы программы. Для повторения можно выбрать правило текущего урока.',
+        'You are at the last topic in this course. You can revisit the current lesson’s rule.'));
     const prerequisites=pre(following);
     const revisionReview=prerequisites.find(topic=>statuses.get(topic.id)==='review');
     const pending=prerequisites.find(topic=>statuses.get(topic.id)==='studied');
@@ -188,8 +192,10 @@ function recommendation({intent,courseId,lessonId,locale,graph,profile,reference
   }
   const label=excerpt(target.title,230);
   if (!label) return null;
-  const item=source({label,courseId,lessonId:target.id,locale,revision:graph.revision,fragment:'topic:'+target.id,
-    sourcePath:reference?'core/reference-course-routes.mjs':'courses/'+courseId+'/curriculum.json',stage});
+  const engineering=isEngineeringPreviewLesson(courseId,target.id);
+  const item=source({label,courseId,lessonId:target.id,locale,revision:engineering?target.revision:graph.revision,
+    fragment:engineering?'L1':'topic:'+target.id,
+    sourcePath:engineering?target.sourcePath:reference?'core/reference-course-routes.mjs':'courses/'+courseId+'/curriculum.json',stage});
   return reply(label+'\n\n'+why,[item],{label,hash:item.hash});
 }
 
@@ -200,9 +206,26 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
   const en=locale==='en', t=(ru,english)=>en?english:ru;
   const unavailable=()=>reply(t('Нужен открытый урок с доступными материалами. Откройте его, чтобы получить подсказку по теме.',
     'Open a lesson with available materials to get help grounded in that topic.'));
-  if (!COURSES.has(courseId) || !LOCALES.has(locale) || !LOCALES.has(courseLocale) || !STAGES.has(stage)) return unavailable();
+  const engineering=isEngineeringPreviewLesson(courseId,lessonId);
+  if (!(COURSES.has(courseId)||engineering) || !LOCALES.has(locale) || !LOCALES.has(courseLocale) || !STAGES.has(stage)) return unavailable();
+  let preview, loadPreview;
+  if (engineering) {
+    const {loadEngineeringBrainLesson}=await import('./engineering-preview.mjs');
+    loadPreview=topic=>loadEngineeringBrainLesson({course:courseId,lesson:topic,locale:courseLocale},{signal}).catch(error=>{
+      if (signal?.aborted) throw error;
+      return null;
+    });
+    preview=await loadPreview(lessonId);
+    if (!preview) return unavailable();
+  }
   if (intent==='repeat' || intent==='next') {
-    return recommendation({intent,courseId,lessonId,locale:courseLocale,graph,profile,reference,en}) ?? unavailable();
+    const result=recommendation({intent,courseId,lessonId,locale:courseLocale,graph,profile,reference,en});
+    const target=result?.sources[0];
+    if (engineering && target) {
+      const targetArticle=target.lessonId===lessonId?preview:await loadPreview(target.lessonId);
+      if (targetArticle?.record.title!==target.label) return unavailable();
+    }
+    return result ?? unavailable();
   }
   const context=lessonHelpRoute({courseId,lessonId,stage},courseLocale);
   if (!context) return unavailable();
@@ -218,7 +241,7 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
   }
   let article;
   try {
-    article=await canonicalLesson(context,signal,loadLesson);
+    article=preview??await canonicalLesson(context,signal,loadLesson);
   } catch(error) {
     if (signal?.aborted) throw error;
     return unavailable();
@@ -230,12 +253,16 @@ export async function answerBrain({intent,courseId,lessonId,stage='explanation',
     if (!field) continue;
     const quote=excerpt(field.value,limit);
     if (!quote) continue;
+    const provenance=engineering?article.record.sourceFragments[field.fragment]:null;
     const evidence=source({label:article.record.title,courseId,lessonId,locale:courseLocale,revision:article.revision,
-      fragment:field.fragment,sourcePath:article.sourcePath,stage:field.stage,anchor:field.anchor,text:quote});
+      fragment:provenance?.fragment??field.fragment,sourcePath:article.sourcePath,
+      stage:provenance?.stage??field.stage,anchor:engineering?undefined:field.anchor,text:quote});
     const pythonDiagnostic = courseId==='python'&&intent==='diagnostic'&&
       ['SyntaxError','IndentationError','NameError','TypeError','ValueError','EOFError','ZeroDivisionError',
         'IndexError','KeyError','UnboundLocalError'].includes(diagnostic);
-    const lead = pythonDiagnostic ? t('При запуске Python сообщил ', 'The Python run reported ') + diagnostic + '.\n\n' : '';
+    const lead = pythonDiagnostic ? t('При запуске Python сообщил ', 'The Python run reported ') + diagnostic + '.\n\n' :
+      engineering ? t('Разбираем учебную модель мастерской. Реальное исполнение заявки проверяется отдельно.',
+        'This explains the workshop teaching model. The live request workflow requires separate verification.') + '\n\n' : '';
     return reply(lead+helpText(intent,quote,mode,stage,en),[evidence]);
   }
   return unavailable();

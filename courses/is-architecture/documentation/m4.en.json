@@ -1,0 +1,225 @@
+{
+  "title": "Data model and consistency",
+  "subtitle": "Nexus Service Desk | Module 4 | Worked engineering document",
+  "pages": [
+    {
+      "title": "Logical model",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The model preserves both the repair request and the intent to notify through a provider outage. A lookup by request number exposes repair state. Dispatch has its own state. All example records are fictional."
+        },
+        {
+          "type": "figure",
+          "topic": "data-relationships",
+          "caption": "ER model for accounts, equipment, requests and dispatch jobs."
+        },
+        {
+          "type": "p",
+          "text": "Each request has one reporter and one equipment item. A reporter or equipment item can relate to many requests. The assignee is added on transition to ASSIGNED. The primary key dispatch_job.request_id limits the relation to one dispatch job per request. The joint transaction guarantees the job is created on registration."
+        }
+      ]
+    },
+    {
+      "title": "Data dictionary and constraints",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Entity and fields",
+            "Constraint and purpose"
+          ],
+          "rows": [
+            [
+              "account.account_id, role",
+              "Primary key. Role must be EMPLOYEE, COORDINATOR or TECHNICIAN."
+            ],
+            [
+              "equipment.asset_code",
+              "Primary key. The trigger prevents code changes even for equipment with no requests."
+            ],
+            [
+              "request.request_id, reporter_id, operation_key",
+              "Primary key and reporter foreign key. UNIQUE(reporter_id, operation_key) scopes exact replay."
+            ],
+            [
+              "request.asset_code, description",
+              "Equipment foreign key and required text description."
+            ],
+            [
+              "request.status, assignee_id, version",
+              "NEW, ASSIGNED or CLOSED. An assignee references account. It is absent in NEW and mandatory otherwise. Integer version ≥ 1."
+            ],
+            [
+              "dispatch_job.request_id, status, accepted_at",
+              "The request key is both primary and foreign. PENDING has no acceptance timestamp. ACCEPTED requires one."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The first sample is R-101 / A-17 / staff-a / K-7 / NEW / 1. Job R-101 is PENDING with no accepted_at value. Replay compares the exact values of equipmentCode and description."
+        }
+      ]
+    },
+    {
+      "title": "Persistence and state transitions",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Operation",
+            "Condition and result"
+          ],
+          "rows": [
+            [
+              "Register",
+              "After checking the reporter/key pair, one transaction inserts the request and its job. The number is returned after COMMIT. If the second insert fails, ROLLBACK leaves neither row."
+            ],
+            [
+              "Assign",
+              "A coordinator chooses a technician. UPDATE requires NEW and the expected version, sets ASSIGNED and increments version by 1."
+            ],
+            [
+              "Close",
+              "The assigned technician moves ASSIGNED to CLOSED with the expected version and increments version. Zero rows changed represents a state, version or assignee conflict after role checks."
+            ],
+            [
+              "Acknowledge dispatch",
+              "Provider acknowledgement updates only the PENDING dispatch_job. The provider receives requestNumber. Repair status and version stay unchanged."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "ADR-003. Two lifecycles keep the request readable during a provider delay. One field would force combinations of states and could lose the repair state on a dispatch update. D1 checks joint persistence and D6 checks independent states. Multiple recipients would reopen the cardinality and retry decisions."
+        }
+      ]
+    },
+    {
+      "title": "Verification record and sources",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "Case",
+            "SQLite observation"
+          ],
+          "rows": [
+            [
+              "D1",
+              "Second insert rejected, rollback left 0 requests and 0 jobs. A fresh attempt created R-101 / NEW / 1."
+            ],
+            [
+              "D2–D3",
+              "Exact replay returned R-101, changed data conflicted. Another reporter received R-102. An unknown asset failed the foreign key."
+            ],
+            [
+              "D4–D5",
+              "Repeating assignment and closing with an old version preserved ASSIGNED / tech-a / 2. Another technician was refused. The assignee closed at version 3."
+            ],
+            [
+              "D6–D7",
+              "The acknowledgement changed dispatch only. The trigger rejected changing A-18, and STRICT rejected a fractional version."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Run from the repository root: node --test courses/is-architecture/artifacts/workshop-m4-model.mjs. The model enables SQLite foreign keys using enableForeignKeyConstraints and runs workshop-m4-schema.sql in memory. The data-lab-example journal records sequential work against one database. Concurrent writes and PostgreSQL transaction isolation require a separate run."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Data model design template",
+    "subtitle": "Nexus Service Desk | Module 4 | Working document",
+    "pages": [
+      {
+        "title": "Entities and constraints",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Enter the assigned variant, author and date. Describe the identifier users look up. Attach your editable ER diagram and give its filename."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Entity and fields",
+              "Type and key",
+              "Cardinality and check"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "For each relationship explain what happens when the parent is missing. State which rule is enforced by the database and which is enforced by the role-aware operation."
+          }
+        ]
+      },
+      {
+        "title": "Changes and verification",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Describe transaction boundaries, version changes, and behavior when the second insert fails. Compare the state before and after replay."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Scenario and input",
+              "Expected",
+              "Observed",
+              "Environment"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "ADR. Record the context, choice, alternative, observation and revisit trigger. List unverified checks separately."
+          }
+        ]
+      }
+    ]
+  }
+}

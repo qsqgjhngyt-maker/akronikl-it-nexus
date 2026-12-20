@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "id": "example",
+  "locale": "en",
+  "title": "Worked portfolio · Workshop request service",
+  "sourceSha256": "aeec53036251782bba43f48b77083a27ff7f9f8fc51d5b6ac324d571f3e50339",
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Model"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The team owns the browser interface, requests API, PostgreSQL and dispatcher. Employees register requests and coordinators look them up by number. The provider receives the number. The remaining request data stays in the store. The "
+        },
+        {
+          "kind": "link",
+          "text": "C1 view",
+          "lesson": "is-architecture.system-context"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "kind": "link",
+          "text": "C2 view",
+          "lesson": "is-architecture.container-responsibilities"
+        },
+        {
+          "text": " represent the same boundary."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "C1 relationship"
+          }
+        ],
+        [
+          {
+            "text": "Corresponding path on C2"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Employee → service"
+            }
+          ],
+          [
+            {
+              "text": "Employee → web interface → API → store"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Coordinator → service"
+            }
+          ],
+          [
+            {
+              "text": "Coordinator → web interface → API → store"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Service → provider"
+            }
+          ],
+          [
+            {
+              "text": "Dispatcher → provider"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "ADR-001 · Return the number after recording the request"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Status."
+        },
+        {
+          "text": " Accepted in the teaching model."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Conditions."
+        },
+        {
+          "text": " The number acknowledges a saved record and helps the user continue. The provider can be unavailable. A retry after a lost response should preserve the original number. See R1–R4 in the "
+        },
+        {
+          "kind": "link",
+          "text": "project brief",
+          "asset": "brief"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Alternatives."
+        },
+        {
+          "text": " In A, the server saves and then waits for the provider. This simplifies the first path, but a timeout delays the number and lost dispatch work needs separate recovery. In B, a transaction commits both the request and its job, and a background process handles sending."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Decision."
+        },
+        {
+          "text": " Use B so provider unavailability does not stop the user getting a number. Uniqueness of the employee–key pair is enforced in the store. The only request field shared with the provider is the number. Record provider acceptance after its acknowledgement."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "kind": "strong",
+          "text": "Consequences."
+        },
+        {
+          "text": " Dispatch jobs can be retried. A separate process, dispatch delay and duplicate-notification risk after a lost acknowledgement now need attention. Track the age of the oldest pending job. Revisit the decision if there is a measurable delivery deadline or provider acknowledgement must precede returning the number."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Walkthrough"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The model starts with empty tables. The first number is "
+        },
+        {
+          "kind": "code",
+          "text": "R-101"
+        },
+        {
+          "text": ". Each resubmission keeps the same description."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Case"
+          }
+        ],
+        [
+          {
+            "text": "Action"
+          }
+        ],
+        [
+          {
+            "text": "Result under the model's rules"
+          }
+        ],
+        [
+          {
+            "text": "Requirement"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "F1"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "staff-a"
+            },
+            {
+              "text": " files "
+            },
+            {
+              "kind": "code",
+              "text": "A-17"
+            },
+            {
+              "text": " with "
+            },
+            {
+              "kind": "code",
+              "text": "K-7"
+            },
+            {
+              "text": ", and the coordinator reopens it"
+            }
+          ],
+          [
+            {
+              "text": "One number "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". Lookup works. Dispatch is pending"
+            }
+          ],
+          [
+            {
+              "text": "R1"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "F2"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "staff-a"
+            },
+            {
+              "text": " retries the same operation"
+            }
+          ],
+          [
+            {
+              "text": "The same "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". There is still one request and one job"
+            }
+          ],
+          [
+            {
+              "text": "R2"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "F3"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "staff-a"
+            },
+            {
+              "text": " sends "
+            },
+            {
+              "kind": "code",
+              "text": "A-18"
+            },
+            {
+              "text": " with "
+            },
+            {
+              "kind": "code",
+              "text": "K-7"
+            }
+          ],
+          [
+            {
+              "text": "Explicit conflict. "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": " still records "
+            },
+            {
+              "kind": "code",
+              "text": "A-17"
+            }
+          ],
+          [
+            {
+              "text": "R2"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "F4"
+            }
+          ],
+          [
+            {
+              "text": "The provider reports unavailable while dispatching "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". The coordinator opens it"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": " is readable and dispatch is pending"
+            }
+          ],
+          [
+            {
+              "text": "R1, R3"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "F5"
+            }
+          ],
+          [
+            {
+              "text": "The next cycle receives an acceptance acknowledgement"
+            }
+          ],
+          [
+            {
+              "text": "Provider receives "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". One request remains and dispatch is accepted"
+            }
+          ],
+          [
+            {
+              "text": "R3, R4"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "This checks an execution model. When a provider reply goes missing, the log still says “pending”. A second send could duplicate a message. Verifying safe retries after a timeout requires a contract and a test with that provider."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Transfer to classroom booking"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "An operation retry is scoped to the instructor–key pair. Scheduling also needs a separate overlap check for bookings of the same room. Confirm a booking to the instructor after it commits in the system that owns the room schedule."
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,28 @@ const go=async(page,id,locale='ru',stage='explanation')=>{
  await lesson.locator('[data-r3-panel="'+stage+'"]:visible').waitFor();
  return lesson;
 };
+// Оба прогноза NATS про владение самостоятельны. Порядок, код и разбор
+// сверяем с авторской редакцией и при запуске без сети.
+async function verifyPredictions(lesson,l){
+ const sections=l.sections.filter(s=>s.prediction);
+ const codes=sections.map(s=>s.prediction.join('\n'));
+ assert.equal(sections.length,l.id==='cpp.lifetime-ownership'?2:1,l.id);
+ if(l.id==='cpp.lifetime-ownership')assert.deepEqual(sections.map(s=>s.id),['concept-1','example-2']);
+ assert.equal(new Set(codes).size,codes.length);
+ const blocks=lesson.locator('.prediction-code');
+ assert.deepEqual(await blocks.evaluateAll(nodes=>nodes.map(n=>n.closest('section')?.id)),sections.map(s=>s.id));
+ assert.deepEqual(await blocks.locator('code').allTextContents(),codes);
+ for(const s of sections){
+  const reveal=lesson.locator('section#'+s.id+' > details.prediction-reveal');
+  assert.equal(await reveal.count(),1);
+  assert.equal(await reveal.locator(':scope > summary').textContent(),s.reveal.title);
+  assert.equal(await reveal.getAttribute('open'),null);
+  assert.deepEqual(await reveal.locator(':scope > p:not(.table-scroll-note,.program-build)').allTextContents(),s.reveal.paragraphs);
+  const layout=reveal.locator('.example-layout');
+  assert.equal(await layout.locator('pre code').textContent(),s.reveal.code.source);
+  assert.equal(await layout.locator('[data-expected-output]').textContent(),s.reveal.code.output);
+ }
+}
 const fileMap=locator=>locator.evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[n.dataset.programFile,n.textContent])));
 const anchor=async(locator)=>locator.evaluate(el=>{
  const bar=document.querySelector('.lesson-context');
@@ -38,6 +60,7 @@ try{
  await p.setViewportSize({width:1366,height:900});
  for(const id of GOLD_STRUCTURED_LESSONS)for(const locale of ['ru','en']){
   const {g,l}=await b1Lesson(id,locale),lesson=await go(p,id,locale);
+  await verifyPredictions(lesson,l);
   const explanation=lesson.locator('[data-r3-panel="explanation"]');
   assert.equal(await lesson.getAttribute('data-authored'),'true');
   for(const [i,example] of g.workedExamples.entries()){
@@ -221,7 +244,7 @@ try{
   await cold.locator('#psNewProject').waitFor();
   for(const id of GOLD_STRUCTURED_LESSONS)for(const locale of ['ru','en']){
    const lesson=await go(cold,id,locale);
-   assert.equal(await lesson.locator('.prediction-code').count(),1);
+   await verifyPredictions(lesson,(await b1Lesson(id,locale)).l);
   }
   const files=await go(cold,'cpp.files','ru','practice'),ref=files.locator('[data-lab-reference]');
   await ref.locator(':scope > summary').click();

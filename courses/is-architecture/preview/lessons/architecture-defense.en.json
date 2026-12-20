@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.architecture-defense",
+  "locale": "en",
+  "title": "Defend a decision under change",
+  "sourceSha256": "c4546211e9291a541d8ec2e83bc0db113d86cd025a2511d5793a18203a45e94c",
+  "lab": true,
+  "practiceTitle": "Capstone",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Present an architecture decision, demonstrate a failure and respond to a change in the brief. Prepare "
+          },
+          {
+            "kind": "link",
+            "text": "the evidence map",
+            "lesson": "is-architecture.traceability-review"
+          },
+          {
+            "text": " and choose a "
+          },
+          {
+            "kind": "link",
+            "text": "capstone option",
+            "asset": "m6-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Build the presentation around a decision"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start with the problem and the people who need the outcome. Show one complete journey and identify where the system can confirm success. Name two design options and one selection criterion. In the workshop, compare confirming after a joint commit with waiting for the provider. The workshop prioritizes readback of the issued request number during a notification outage."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Show two checks in the same environment, one allowed path and one failure. On failure, state the starting condition, action, observed result and evidence. One well-explained chain is enough for the presentation. Keep the complete registry and replay commands in the appendix."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "A defense excerpt · Atomic registration and job creation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Situation."
+          },
+          {
+            "text": " A coordinator must find the saved request by its number. If writing the dispatch job fails, the client must never receive a number for a partially saved request. This walkthrough covers the current schema, before the requirements in your capstone change."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Choice."
+          },
+          {
+            "text": " We could commit the request and create the job in a second operation. A stop between operations would then require recovery for missing jobs. We can instead write both rows in one transaction and issue the number after commit. Choose the second option for R7 and explain it through ADR-003. The trade-off is that a job insert failure also rolls back the request. The provider call happens later, outside the transaction."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "architecture-defense.en",
+        "source": "flowchart TB\n    accTitle: Defending R7 · Two branches in D1\n    accDescr: An invalid job status rolls back both inserts. The corrected attempt stores R-101 and its PENDING job.\n    B[\"Before the write · 0 requests, 0 jobs\"]\n    F[\"Invalid job status · rollback\"]\n    P[\"Valid PENDING status · commit\"]\n    N[\"After failure · 0 and 0\"]\n    Y[\"After success · R-101 and PENDING\"]\n    B --> F --> N\n    N --> P --> Y",
+        "title": "Defending R7 · Two branches in D1",
+        "description": "An invalid job status rolls back both inserts. The corrected attempt stores R-101 and its PENDING job."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Case in the same process"
+            }
+          ],
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "D1 observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Negative"
+              }
+            ],
+            [
+              {
+                "text": "Start in empty SQLite, create R-101 and try to write job status INVALID"
+              }
+            ],
+            [
+              {
+                "text": "A CHECK constraint rejects the job insert. Rollback leaves zero requests and zero jobs"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Allowed"
+              }
+            ],
+            [
+              {
+                "text": "Retry with the valid PENDING status after rollback"
+              }
+            ],
+            [
+              {
+                "text": "CREATED with number R-101. The request is NEW at version 1, with a linked PENDING job"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Reviewer."
+          },
+          {
+            "text": " A foreign key already links the rows. Why is that not enough? "
+          },
+          {
+            "kind": "strong",
+            "text": "Answer."
+          },
+          {
+            "text": " It prevents a job for a nonexistent request. It cannot roll back an independently committed request when the job insert fails. In the negative branch both tables are empty after the second insert is rejected. The allowed branch shows that D1 exercises a working path too, rather than a system that rejects every input."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A weak argument is “transactions are always more reliable.” Defend a specific claim: “The transaction preserves consistency between two rows if job insertion is rejected in the teaching SQLite model.” Add the "
+          },
+          {
+            "kind": "link",
+            "text": "D1 log",
+            "asset": "m4-example"
+          },
+          {
+            "text": " and the command "
+          },
+          {
+            "kind": "code",
+            "text": "node --test courses/is-architecture/artifacts/workshop-m4-model.mjs"
+          },
+          {
+            "text": " to your appendix. That in-memory result cannot establish concurrent behavior, live HTTP behavior or the provider's behavior."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Which artifacts change for a new requirement"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Take a separate change for this worked example. After 48 hours of waiting, an operator hands the notification over for manual review. The saved request remains readable. The provider's acceptance is still unknown. Clarify where to start the clock. Here we choose the job commit. If you store a separate status for manual review, revisit the dispatch state diagram and the SQL constraint on allowed states. Put a job signal in the queue and leave record access under the existing rule. Record the choice and alternative in the ADR. A derived flag without a new status still needs a reliable time from which to calculate it."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Plan checks at 47:59 and 48:00. The record remains readable in both, and automatic retry after an unknown outcome stays paused. At the boundary, verify the state transition or manual-review flag. Test late confirmation separately. If the change introduces a new stored state, try reverting the previous build against data written by the new one. This is a planned teaching experiment. The completed D1 run supports the current contract, which has no 48-hour handoff."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Respond to the change"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The requester needs two independent notification recipients. The job's current primary key is "
+          },
+          {
+            "kind": "code",
+            "text": "request_id"
+          },
+          {
+            "text": ", the request number. It permits one dispatch row per request. Compare one shared job with recipient states and two separate records. Consider joint commit, independent retries and queue handling. Plan a check in which one recipient has acknowledged acceptance and the other outcome is uncertain."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The defense includes a future teaching release plan. State the version, checks and an observable rollback trigger. In the workshop, stop a trial if a rejected job insert leaves a request without its dispatch row. Before returning to the old build, verify that it can read new records. For incompatible data, describe recovery on a teaching copy and verify retained requests."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Which facts would let a reviewer reproduce a run?"
+            }
+          ],
+          [
+            {
+              "text": "What do you say if the requester asks to report the 90% exercise target as observed availability?"
+            }
+          ],
+          [
+            {
+              "text": "What needs checking before returning to an older build after a storage change?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Tie each claim to a revision, input, expected result and observation. Check both the software version and stored state in the rollback plan."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Compare the branches"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose two inputs that differ in one condition. Name the record you can observe after each one and the claim that remains unverified."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the revision, conditions, command and observation. Ninety percent is the exercise goal. Report the observed share from the chosen window when measurement exists. Data compatibility and recovery need their own checks before reverting the build."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "defense template",
+            "asset": "m6-template"
+          },
+          {
+            "text": ". Choose an option, run the checks and prepare your response to the change. In the workshop, audit the package from the repository root with "
+          },
+          {
+            "kind": "code",
+            "text": "node --test courses/is-architecture/artifacts/workshop-m6-review.mjs"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A defense package for the selected variant: change context, option comparison, linked architecture views, a success and refusal log, and a release and rollback plan."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A reviewer can follow one identifier from requirement to decision and observation. The refusal case shows post-action state. The rollback plan includes a stop condition and a check on the data after rollback."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First-step hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down one requirement, one starting state and one observable outcome. Find the artifact that explains the transition. Build the defense around that chain."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Check coverage"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before comparing, verify that the failure scenario shows the stored state after the action. Name the documents you will rebuild for the new requirement."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare your work with the "
+              },
+              {
+                "kind": "link",
+                "text": "worked Nexus Service Desk defense",
+                "asset": "m6-example"
+              },
+              {
+                "text": ". Review the selected alternative, evidence boundaries and rollback plan."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Save editable documents, diagrams, the log and commands in your portfolio. Before the defense, ask someone to verify one claim from its revision, command and observation. State where the result comes from a model and where a check is still planned. Name the condition that would stop the trial and how you would verify readback after a rollback."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

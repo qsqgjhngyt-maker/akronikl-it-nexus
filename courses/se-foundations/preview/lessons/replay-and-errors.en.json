@@ -1,0 +1,953 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.replay-and-errors",
+  "locale": "en",
+  "title": "Replays, conflicts and errors",
+  "sourceSha256": "b83691bb3cdd769427c9bdb481548b6ade4a2c4f91e42bb7009e759ea5f73e94",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will predict a replay outcome from the employee, operation key and input. You will verify what remains in a SQLite file after a lost response, a conflict and a simulated dispatch refusal."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An employee reported a noisy control panel and closed the terminal without seeing a number. They submitted the same details again. How many requests should remain? Write a prediction for two cases before reading. In the first case the description is unchanged. In the second the employee provides a different equipment code."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Operation key and input"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Recall "
+          },
+          {
+            "kind": "code",
+            "text": "COMMIT"
+          },
+          {
+            "text": ", rollback and the related dispatch job from the previous lesson. You will use "
+          },
+          {
+            "kind": "code",
+            "text": "register"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "observe"
+          },
+          {
+            "text": ". Find R2 and R3 in the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": ". The examples use synthetic employees "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b"
+          },
+          {
+            "text": ", the key "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": ", and equipment "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Idempotency here means that an exact replay of a completed registration returns the original number and leaves one request and one dispatch job. An operation key is scoped to the employee. "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a + K-7"
+          },
+          {
+            "text": " identifies one operation, while "
+          },
+          {
+            "kind": "code",
+            "text": "staff-b + K-7"
+          },
+          {
+            "text": " identifies another. The program looks up the saved "
+          },
+          {
+            "kind": "code",
+            "text": "reporter_id + operation_key"
+          },
+          {
+            "text": " pair and then compares the equipment code and description. The comparison is exact. An extra trailing space in a nonblank description, for example, changes the content."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In "
+          },
+          {
+            "kind": "code",
+            "text": "store.py"
+          },
+          {
+            "text": ", looking up the saved pair and creating new rows happen inside a transaction. "
+          },
+          {
+            "kind": "code",
+            "text": "UNIQUE (reporter_id, operation_key)"
+          },
+          {
+            "text": " protects the pair in the database. The replay branch returns the number from the existing row. The conflict branch finishes the command with the original record intact."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "replay-and-errors.en",
+        "source": "flowchart TD\n    accTitle: Replay decision for a registration\n    accDescr: The program compares the input for one employee and operation key, then chooses registration, replay or conflict\n    IN[\"Employee, key and validated input\"] --> LOOK{\"Pair already exists?\"}\n    LOOK -->|no| NEW[\"Create request and dispatch job\"]\n    NEW --> SAVE[\"COMMIT\"]\n    SAVE --> OUT[\"Registered, new number\"]\n    LOOK -->|yes| MATCH{\"Code and description match?\"}\n    MATCH -->|yes| OLD[\"Replay, original number\"]\n    MATCH -->|no| CLASH[\"Conflict, original record intact\"]",
+        "title": "Replay decision for a registration",
+        "description": "The program compares the input for one employee and operation key, then chooses registration, replay or conflict"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use one teaching database file to check the sequence. The first row assumes an empty database after "
+          },
+          {
+            "kind": "code",
+            "text": "init"
+          },
+          {
+            "text": ". The description is "
+          },
+          {
+            "kind": "code",
+            "text": "A panel is making noise"
+          },
+          {
+            "text": ". Change one input at a time in the following rows."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Step"
+            }
+          ],
+          [
+            {
+              "text": "Input"
+            }
+          ],
+          [
+            {
+              "text": "CLI output and exit code"
+            }
+          ],
+          [
+            {
+              "text": "Total requests and jobs"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "1"
+              }
+            ],
+            [
+              {
+                "text": "staff-a, K-7, A-17, original description"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "registered"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": ", exit 0"
+              }
+            ],
+            [
+              {
+                "text": "1 and 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "2"
+              }
+            ],
+            [
+              {
+                "text": "Exact replay of step 1"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "replay"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": ", exit 0"
+              }
+            ],
+            [
+              {
+                "text": "1 and 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "3"
+              }
+            ],
+            [
+              {
+                "text": "staff-a, K-7, A-18, original description"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "key_conflict"
+              },
+              {
+                "text": ", exit 2, no "
+              },
+              {
+                "kind": "code",
+                "text": "number"
+              },
+              {
+                "text": " field"
+              }
+            ],
+            [
+              {
+                "text": "1 and 1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "4"
+              }
+            ],
+            [
+              {
+                "text": "staff-b, K-7, A-17, original description"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "registered"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "R-102"
+              },
+              {
+                "text": ", exit 0"
+              }
+            ],
+            [
+              {
+                "text": "2 and 2"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If the row count changes in step 3 or "
+          },
+          {
+            "kind": "code",
+            "text": "find R-101"
+          },
+          {
+            "text": " shows "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": ", inspect the decision before the write. It should finish the conflict branch before allocating a new number. If step 4 returns "
+          },
+          {
+            "kind": "code",
+            "text": "replay"
+          },
+          {
+            "text": ", check whether the lookup and uniqueness constraint include the employee."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Lost responses and simulated observations"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A client may lose the response after a successful "
+          },
+          {
+            "kind": "code",
+            "text": "COMMIT"
+          },
+          {
+            "text": ". In the test, the first process registers the request and its output is discarded. The next process uses the original employee, key and JSON. The predicted result is "
+          },
+          {
+            "kind": "code",
+            "text": "replay"
+          },
+          {
+            "text": " with the same number and one pair of rows. A new key would identify a separate operation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Check the dispatch state separately from registration. "
+          },
+          {
+            "kind": "code",
+            "text": "observe R-101 REJECTED_BEFORE_ACCEPTANCE"
+          },
+          {
+            "text": " records a simulated pre-acceptance refusal, while "
+          },
+          {
+            "kind": "code",
+            "text": "observe R-101 UNKNOWN"
+          },
+          {
+            "text": " records an outcome without confirmation. The job remains "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " in both cases, and "
+          },
+          {
+            "kind": "code",
+            "text": "find R-101"
+          },
+          {
+            "text": " still finds the record. "
+          },
+          {
+            "kind": "code",
+            "text": "UNKNOWN"
+          },
+          {
+            "text": " leaves both possibilities open: the recipient might or might not have accepted it. The teaching command records the observation. It performs no sending or automatic dispatch retry."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Symptom"
+            }
+          ],
+          [
+            {
+              "text": "What to inspect"
+            }
+          ],
+          [
+            {
+              "text": "Next action"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "The first process returned "
+              },
+              {
+                "kind": "code",
+                "text": "storage_error"
+              },
+              {
+                "text": " without a number"
+              }
+            ],
+            [
+              {
+                "text": "The "
+              },
+              {
+                "kind": "code",
+                "text": "request"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "dispatch_job"
+              },
+              {
+                "text": " rows and where the failure occurred relative to "
+              },
+              {
+                "kind": "code",
+                "text": "COMMIT"
+              }
+            ],
+            [
+              {
+                "text": "Check rollback in a new teaching file, then repeat after fixing the cause"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The local process finished and its output was lost"
+              }
+            ],
+            [
+              {
+                "text": "The saved employee and key pair"
+              }
+            ],
+            [
+              {
+                "text": "Replay the same input under the same key"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Same key, different description or equipment"
+              }
+            ],
+            [
+              {
+                "text": "The original record and the absence of new rows"
+              }
+            ],
+            [
+              {
+                "text": "Confirm the intended change before starting a separate operation"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dispatch observation is "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              }
+            ],
+            [
+              {
+                "text": "The request, "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " and the observation itself"
+              }
+            ],
+            [
+              {
+                "text": "Keep the outcome open until there is confirmation"
+              }
+            ]
+          ]
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why does an exact replay after lost output return the same number across two separate processes?"
+            }
+          ],
+          [
+            {
+              "text": "What happens if the same employee and key are used with a letter changed to uppercase in the description? What will a later lookup show?"
+            }
+          ],
+          [
+            {
+              "text": "Which table step detects a lookup keyed only by the operation key?"
+            }
+          ],
+          [
+            {
+              "text": "What evidence distinguishes a failed write inside the transaction from a simulated dispatch refusal after commit?"
+            }
+          ],
+          [
+            {
+              "text": "Why should "
+            },
+            {
+              "kind": "code",
+              "text": "UNKNOWN"
+            },
+            {
+              "text": " be stored as a separate observation while the job remains "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Identify the scope of the key first. Exact input returns the existing number. A conflict leaves the original code and description in the database. The dispatch outcome refers to an already saved request and its related job."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Compare three results"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each question, name the command output, the row count, and what lookup would show in the next process. For "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": ", also state which observation was recorded."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "After "
+                },
+                {
+                  "kind": "code",
+                  "text": "COMMIT"
+                },
+                {
+                  "text": ", the new process reads the same employee and key pair from the file. The number comes from the saved row."
+                }
+              ],
+              [
+                {
+                  "text": "The input is compared exactly. A case change results in "
+                },
+                {
+                  "kind": "code",
+                  "text": "key_conflict"
+                },
+                {
+                  "text": ". Lookup returns the original description."
+                }
+              ],
+              [
+                {
+                  "text": "Step 4. A different employee using the same key should get a separate request."
+                }
+              ],
+              [
+                {
+                  "text": "A failed write leaves zero rows of each kind in an empty database and returns "
+                },
+                {
+                  "kind": "code",
+                  "text": "storage_error"
+                },
+                {
+                  "text": ". A simulated dispatch refusal retains the saved rows and adds an observation."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "PENDING"
+                },
+                {
+                  "text": " describes the job. The observation records why acceptance is still unconfirmed."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Predict the effects"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the workshop brief and prepare two versions of the synthetic JSON. In the second, change only the equipment code to "
+          },
+          {
+            "kind": "code",
+            "text": "A-18"
+          },
+          {
+            "text": ". Predict three results after registration: an exact replay, a conflict, and a submission by another employee."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Check a file-backed database"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use a new teaching file and the commands in the ZIP instructions. The manual exercise needs a completed "
+          },
+          {
+            "kind": "code",
+            "text": "register"
+          },
+          {
+            "text": ". Run the commands separately and compare the results with the table. Then run the automated checks from the "
+          },
+          {
+            "kind": "code",
+            "text": "artifacts"
+          },
+          {
+            "text": " directory."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "python -B -m unittest discover -s service_desk/tests -v",
+        "language": "sh"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Add one observation after commit to the log. Compare "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " before and after "
+          },
+          {
+            "kind": "code",
+            "text": "observe"
+          },
+          {
+            "text": ". Record which output describes the job state and which supports persistence of the request."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Restore the original input"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Keep the original employee, key, code and description. Change a field only in the conflict check. For the other employee, restore the original JSON while keeping the key value."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Read the saved row in a new process"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the output of "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " before and after the negative case. Check the linked row counts in the corresponding test. For a simulated refusal or "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": ", observe the request independently of the dispatch job."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "After the exact replay, one number still identifies "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a + K-7"
+              },
+              {
+                "text": ". Changing the equipment under the same key triggers a conflict. The other employee receives a separate number. "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " is retained as an observation while the related job remains "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": ". Record any difference from your prediction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A workshop accepts tool bookings. Two employees choose the same local key, and one resubmits after losing the response. Define the scope of a key and two fields to compare. Design a conflict check and a check that shows the original record survives a restart."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What comes next"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Now connect the requirement to working code. In the next lesson, you will implement the registration branches in the starter and demonstrate the outcome with commands and tests."
+          }
+        ]
+      }
+    ]
+  }
+}

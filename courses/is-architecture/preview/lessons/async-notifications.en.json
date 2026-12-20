@@ -1,0 +1,901 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.async-notifications",
+  "locale": "en",
+  "title": "How to handle an integration failure",
+  "sourceSha256": "a9e907756cbf3e1d205e4d86eb6d819f81dccdd8b75b235807750b58770bf22d",
+  "lab": true,
+  "practiceTitle": "Independent lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A workshop employee submits a repair request and receives number "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ". The notification is late. The coordinator needs to know whether work can start. The duty engineer needs to decide what to do with the pending dispatch. They are looking at the same request, but each needs to verify a different outcome."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will explain when to issue a number, distinguish two failures that look the same from the workshop, and justify the next action. Before starting, recall why a client reuses the same key when it retries registration. See the "
+          },
+          {
+            "kind": "link",
+            "text": "project brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": ", the "
+          },
+          {
+            "kind": "link",
+            "text": "lesson on retries",
+            "lesson": "is-architecture.integration-retries"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "ADR-001",
+            "asset": "example"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Which results are needed, and when"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Registration is "
+          },
+          {
+            "kind": "strong",
+            "text": "synchronous"
+          },
+          {
+            "text": " from the client's perspective. Within the current call, the client waits for the save result before showing the number. Background dispatch is "
+          },
+          {
+            "kind": "strong",
+            "text": "asynchronous"
+          },
+          {
+            "text": ". A separate process handles it after the request is saved. If the client response waited for the external provider, a provider outage would also hold up the coordinator's work. R3 lets the coordinator begin work with the saved number while dispatch is still pending."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Consider two separate actions: save the request and record the intent to send a notification. The service could stop between them. If it saves only the request, the record is available, but the dispatcher has no job to pick up. Saving the request and job in one "
+          },
+          {
+            "kind": "strong",
+            "text": "transaction"
+          },
+          {
+            "text": " means that both records are committed together or neither is. This way of recording the intent to send is called a "
+          },
+          {
+            "kind": "strong",
+            "text": "transactional outbox"
+          },
+          {
+            "text": ". The joint save does not call the external provider."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "async-notifications.en",
+        "source": "flowchart TB\n    accTitle: Request and job are committed together\n    accDescr: After commitment, the client gets the number and the dispatcher picks up the job later. A rollback leaves neither record.\n    REQ[\"New request\"]\n    SAVE[\"One transaction\"]\n    ROWS[\"Commit<br/>Two records\"]\n    OUT[\"201 and number<br/>PENDING job\"]\n    CANCEL[\"Rollback<br/>0 records\"]\n    REQ --> SAVE\n    SAVE --> ROWS\n    SAVE -.-> CANCEL\n    ROWS --> OUT",
+        "title": "Request and job are committed together",
+        "description": "After commitment, the client gets the number and the dispatcher picks up the job later. A rollback leaves neither record."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Joint save at the workshop."
+          },
+          {
+            "text": " A "
+          },
+          {
+            "kind": "code",
+            "text": "201"
+          },
+          {
+            "text": " response reports that the request was created after commitment. The dispatcher can pick up the saved job regardless of whether the client received that response. After a rollback, there is nothing for the dispatcher to send. Case I5 checks this outcome."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "acknowledgement"
+          },
+          {
+            "text": " is the provider's response confirming acceptance, which the dispatcher can associate with a particular attempt. In the model, "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " means the dispatcher has yet to receive that response. "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": " means the dispatcher received it. A person reading the notification is a separate event."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Scenario A · The provider never receives the request"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "At the start of I6, the coordinator can already find request "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", and it has one "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " job. The dispatcher builds the payload and starts the first attempt. In this simulated failure, the provider becomes unavailable before the request reaches it. The model's log allows us to verify one dispatch attempt and zero provider acceptances separately."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "async-notifications.en.2",
+        "source": "flowchart TB\n    accTitle: I6, failure before acceptance\n    accDescr: The dispatcher makes an attempt for R-101. The request never reaches the provider. With no acknowledgement, the job stays PENDING.\n    JOB[\"Job R-101 · PENDING\"]\n    SEND[\"Dispatcher makes an attempt\"]\n    STOP[\"Request never arrives\"]\n    RESULT[\"No acknowledgement · PENDING\"]\n    JOB --> SEND\n    SEND --> STOP\n    STOP --> RESULT",
+        "title": "I6, failure before acceptance",
+        "description": "The dispatcher makes an attempt for R-101. The request never reaches the provider. With no acknowledgement, the job stays PENDING."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Failure before acceptance."
+          },
+          {
+            "text": " The duty engineer can see that the dispatcher tried. Zero acceptances are known because the check can observe both sides of the simulation. A timeout at the dispatcher alone is insufficient evidence for that conclusion."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Once the provider recovers, the dispatcher can make another attempt with the same job. If the provider acknowledges it, the model will show one acceptance and the job will move to "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". There is no need to register the request again. The coordinator continues working with "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Scenario B · The provider accepts the request and the acknowledgement is lost"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "I7 starts with the same request, job and first attempt. This time the provider accepts the message carrying the number "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", but its reply never reaches the dispatcher. From the workshop's perspective there is still no acknowledgement. The job stays "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "async-notifications.en.3",
+        "source": "flowchart TB\n    accTitle: I7, acknowledgement lost after acceptance\n    accDescr: The provider accepts the request for R-101. The acknowledgement is lost on the way back. The job stays PENDING.\n    JOB[\"Job R-101 · PENDING\"]\n    SEND[\"Dispatcher makes an attempt\"]\n    PROVIDER[\"Provider accepts R-101\"]\n    LOST[\"Acknowledgement is lost\"]\n    RESULT[\"No acknowledgement · PENDING\"]\n    JOB --> SEND\n    SEND --> PROVIDER\n    PROVIDER -.-> LOST\n    LOST --> RESULT",
+        "title": "I7, acknowledgement lost after acceptance",
+        "description": "The provider accepts the request for R-101. The acknowledgement is lost on the way back. The job stays PENDING."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Lost reply."
+          },
+          {
+            "text": " The model already shows one acceptance, even though the workshop record looks the same as in scenario A. After a second attempt that receives an acknowledgement, the acceptance count rises to two. The workshop still has one request and one job, now marked "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". The dispatcher skips that job on its next run."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Immediately after a timeout, keep "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " and record “no acknowledgement received.” In the lab, run the one specified retry and compare outcomes. In a real integration, retry policy depends on the cost of a missed notification and that of a duplicate. This contract offers no provider status lookup or duplicate detection. A single-acceptance guarantee requires a separate, verifiable agreement with the provider about how it recognizes another attempt for the same message. In "
+          },
+          {
+            "kind": "link",
+            "text": "scenario Q6",
+            "lesson": "is-architecture.reliability-observability"
+          },
+          {
+            "text": ", we will examine when to pause automatic retries for reconciliation."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "What to compare after the first attempt"
+            }
+          ],
+          [
+            {
+              "text": "A · Request never arrived"
+            }
+          ],
+          [
+            {
+              "text": "B · Reply was lost"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Workshop observation"
+              }
+            ],
+            [
+              {
+                "text": "One attempt, no acknowledgement"
+              }
+            ],
+            [
+              {
+                "text": "One attempt, no acknowledgement"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Workshop state"
+              }
+            ],
+            [
+              {
+                "text": "Request exists, job is "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "Request exists, job is "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Provider acceptances in the exercise"
+              }
+            ],
+            [
+              {
+                "text": "0"
+              }
+            ],
+            [
+              {
+                "text": "1"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Acceptances after an acknowledged second attempt"
+              }
+            ],
+            [
+              {
+                "text": "1"
+              }
+            ],
+            [
+              {
+                "text": "2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Inference from the workshop log alone"
+              }
+            ],
+            [
+              {
+                "text": "Acceptance count is unknown"
+              }
+            ],
+            [
+              {
+                "text": "Acceptance count is unknown"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Where the guarantees stop"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare the two boundaries using the "
+          },
+          {
+            "kind": "link",
+            "text": "API and payload specification",
+            "file": "artifacts/workshop-interface.openapi.json"
+          },
+          {
+            "text": ". At the first, the same employee retries registration with the same key and field values. An exact retry after commitment returns the existing number with status "
+          },
+          {
+            "kind": "code",
+            "text": "200"
+          },
+          {
+            "text": " and creates no additional job. At the second, the dispatcher retries a message for the existing job. The registration agreement does not extend to the external provider."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "R4 allows the dispatcher to send one field. The dispatcher builds a fresh object "
+          },
+          {
+            "kind": "code",
+            "text": "{\"requestNumber\":\"R-101\"}"
+          },
+          {
+            "text": ". The equipment code, fault description, role and registration key remain within the service. The request record can gain a new field while the outgoing object retains the same shape. In the lab, checking the exact set of outgoing keys and matching the number verifies the payload shape without logging the full request."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Diagnose a mistake."
+          },
+          {
+            "text": " After a timeout, a student records “zero provider acceptances” and changes "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " to "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": " after the next attempt even if no reply arrives. The first claim exceeds the available evidence. The second hides unfinished dispatch work. Record what the dispatcher actually sees, then use an acknowledgement as the basis for switching to "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "After "
+            },
+            {
+              "kind": "code",
+              "text": "201"
+            },
+            {
+              "text": ", the coordinator refreshes the page while the provider is unavailable. Do you expect to find "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": "? Name an observation that would test your prediction."
+            }
+          ],
+          [
+            {
+              "text": "The duty engineer sees one attempt, "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": ", and no reply. Reconstruct two possible histories. In each, predict the acceptance count after an acknowledged second attempt."
+            }
+          ],
+          [
+            {
+              "text": "After losing the registration response, the client retries the original request. Separately, the dispatcher retries a notification. For which retry does the contract guarantee no second record at the workshop? What would guarantee one acceptance by the provider?"
+            }
+          ],
+          [
+            {
+              "text": "Suggest a check for R4 after a new note field is added to the request. Name the allowed payload keys and what you would compare."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1 · Separate the observations"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each step, note who sees it: the client, the store, the dispatcher, or the provider. Distinguish an attempt, an acceptance, and receipt of the reply."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Fill in the first row"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before dispatch, the store holds one request and one job. Begin the uncertain branch with “acceptances unknown.” Then fill in the two histories that fit that observation and add one acceptance for the successful second attempt."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The coordinator searches for "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " and gets the saved record with "
+              },
+              {
+                "kind": "code",
+                "text": "200"
+              },
+              {
+                "text": " through the read client. After the first attempt, the exercise can have 0 or 1 provider acceptance. The acknowledged second attempt brings those counts to 1 and 2 respectively. An exact registration retry with the same employee, key and values preserves one request and one job. To guarantee one provider acceptance, the provider needs to recognize repeated messages under an agreed contract. For R4, compare the set of keys to the single allowed "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " key and check that its value is "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Copy the "
+            },
+            {
+              "kind": "link",
+              "text": "blank observation log",
+              "asset": "m3-template"
+            },
+            {
+              "text": ". First predict results for I1–I8, including response codes, counts of requests and jobs, and provider acceptances."
+            }
+          ],
+          [
+            {
+              "text": "For I5, I6 and I7, record the initial state, the action and what each side can observe. In I7, predict the outcome of each dispatch cycle before running it. Include the cycle after "
+            },
+            {
+              "kind": "code",
+              "text": "ACCEPTED"
+            },
+            {
+              "text": "."
+            }
+          ],
+          [
+            {
+              "text": "Follow the cases on paper or run the local Node.js model from the instructions. This is a sequential exercise with fictional in-memory data. It uses no real network, provider, or database. Save your notes and explain at least one difference between your prediction and the result, or why they matched."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Completion criterion."
+          },
+          {
+            "text": " Your log explains why the request remains readable during a provider outage, how you know the acceptance count, when "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": " is justified, and which field crosses the boundary. For I5, also show that there is nothing to dispatch before a successful save."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An I1–I8 log and a diagram of one delivery cycle showing the request commit. On paper, identify the observations supplied by the exercise. If you run the model, include the command and output for one case."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare I5 and I7 using two columns: whether the request exists and whether provider acceptance is known. The log shows why those answers cannot be reduced to a single status."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Split the sheet into three areas: user-visible result, request storage, and provider observations. Place the records for one cycle in the appropriate areas."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Mark the point in I7 where the response is lost. After it, distinguish known state from the fact that still needs confirmation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked example after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the "
+              },
+              {
+                "kind": "link",
+                "text": "worked log and explanations",
+                "asset": "m3-example"
+              },
+              {
+                "text": " to compare each saved prediction, observation and conclusion. For I7, use both the job state and the simulated provider's records to support your conclusion."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer · Classroom booking"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An instructor books a classroom. An external calendar receives a notification after the booking is saved. The duty engineer sees a timeout and does not know whether the calendar accepted the message. State what confirms the booking, how pending dispatch is recorded, and the minimum field the calendar can receive. Show two possible outcomes and one additional contract condition that would make a repeat safe. Explain how cancelling a booking differs from a notification failing to arrive."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Transfer hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Name the system that decides whether the classroom is occupied. Separate the booking state, the calendar dispatch state, and any observation of acceptance on the external side."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Transfer example after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The booking service issues a number after committing the booking and the dispatch job. The calendar receives only the agreed booking identifier. No acknowledgement leaves dispatch pending and does not in itself cancel the booking or release the classroom. If the calendar contract uses that identifier to recognize a repeated message, a repeat with the same identity can return the previous outcome. Without such an agreement, one booking may result in two acceptances."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Sources"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "AWS Prescriptive Guidance. The *Issues and considerations* section discusses how rollback affects dispatch and why duplicate delivery is possible. "
+            },
+            {
+              "kind": "link",
+              "text": "Transactional outbox pattern",
+              "external": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Back to the course outline",
+            "outline": true
+          }
+        ]
+      }
+    ]
+  }
+}

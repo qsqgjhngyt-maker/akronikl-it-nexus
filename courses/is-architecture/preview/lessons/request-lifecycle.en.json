@@ -1,0 +1,877 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.request-lifecycle",
+  "locale": "en",
+  "title": "How a request changes state",
+  "sourceSha256": "a67dec627e253ecd3fc0718c9441e420de794db2cf8eaa0b04b0814b1ebe23d3",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Describe a state, event and transition condition, then check whether a failed operation preserves history. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "ER model",
+            "lesson": "is-architecture.data-relationships"
+          },
+          {
+            "text": " and R5–R7 from the "
+          },
+          {
+            "kind": "link",
+            "text": "module brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator sees “assigned” while the dispatcher is still waiting for acceptance. Both statements are true. One describes the repair and the other describes a separate dispatch job. They correspond to different rows in the ER model."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "state"
+          },
+          {
+            "text": " identifies the current stage. An "
+          },
+          {
+            "kind": "strong",
+            "text": "event"
+          },
+          {
+            "text": " starts a transition attempt, such as a closure request. A "
+          },
+          {
+            "kind": "strong",
+            "text": "transition condition"
+          },
+          {
+            "text": " is evaluated against current state. A successful action changes the record. A rejected action preserves it. This view uses UML state diagram ideas in a simplified Mermaid notation."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "request-lifecycle.en",
+        "source": "stateDiagram-v2\n    accTitle: Repair request states\n    accDescr: Registration creates a NEW request. The coordinator assigns a technician. The assigned technician completes and closes the repair.\n    [*] --> NEW: registered\n    NEW --> ASSIGNED: assign [coordinator and technician selected]\n    ASSIGNED --> CLOSED: close [assigned technician]",
+        "title": "Repair request states",
+        "description": "Registration creates a NEW request. The coordinator assigns a technician. The assigned technician completes and closes the repair."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Action"
+            }
+          ],
+          [
+            {
+              "text": "Current data"
+            }
+          ],
+          [
+            {
+              "text": "Condition and new result"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Register"
+              }
+            ],
+            [
+              {
+                "text": "Employee, existing equipment, new key"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "NEW"
+              },
+              {
+                "text": ", no assignee, version 1 and a pending dispatch"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Assign"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "NEW"
+              },
+              {
+                "text": ", expected version matches"
+              }
+            ],
+            [
+              {
+                "text": "A coordinator chooses a technician. "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED"
+              },
+              {
+                "text": ", version increments"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Close"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "ASSIGNED"
+              },
+              {
+                "text": ", expected version matches"
+              }
+            ],
+            [
+              {
+                "text": "The assigned technician closes the request. "
+              },
+              {
+                "kind": "code",
+                "text": "CLOSED"
+              },
+              {
+                "text": ", assignee kept, version increments"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sender receives an acknowledgement of acceptance"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " dispatch"
+              }
+            ],
+            [
+              {
+                "text": "Dispatch becomes "
+              },
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": ". Request state and version stay the same"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A closed request stays in history and has no outgoing repair transitions. For cancellation or reopening, add requirements and observable checks first. The diagram gives transition conditions. The operation also checks the expected version from R6."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace dispatch separately"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "request-lifecycle.en.2",
+        "source": "stateDiagram-v2\n    accTitle: Dispatch job states\n    accDescr: A job remains PENDING after rejection or when acknowledgement is lost. It becomes ACCEPTED once acceptance is acknowledged.\n    [*] --> PENDING: saved with the request\n    PENDING --> PENDING: rejected or acknowledgement missing\n    PENDING --> ACCEPTED: provider acceptance confirmed",
+        "title": "Dispatch job states",
+        "description": "A job remains PENDING after rejection or when acknowledgement is lost. It becomes ACCEPTED once acceptance is acknowledged."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Dispatch state changes in "
+          },
+          {
+            "kind": "code",
+            "text": "dispatch_job"
+          },
+          {
+            "text": ". After an uncertain result, the job stays "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " even if the provider has accepted the message. Compare this with "
+          },
+          {
+            "kind": "link",
+            "text": "the lost acknowledgement in module 3",
+            "lesson": "is-architecture.async-notifications"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": " means the sender has received an acknowledgement of acceptance. Read repair state from "
+          },
+          {
+            "kind": "code",
+            "text": "request"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Follow two histories for the same request number"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep two rows for R-101. For each step, identify the actor, the row they may change and the available evidence."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Step"
+            }
+          ],
+          [
+            {
+              "text": "Request row for R-101"
+            }
+          ],
+          [
+            {
+              "text": "Dispatch row for R-101"
+            }
+          ],
+          [
+            {
+              "text": "Observation"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Registration completes"
+              }
+            ],
+            [
+              {
+                "text": "NEW, version 1, no assignee"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The number is returned after commitment"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Coordinator assigns tech-a"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "A fresh read shows the assignee and version"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "tech-b attempts to close"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "Rejection preserves both rows"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Provider accepts, acknowledgement is lost"
+              }
+            ],
+            [
+              {
+                "text": "ASSIGNED, version 2, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The worker observes a timeout; the model knows acceptance occurred"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "tech-a closes using version 2"
+              }
+            ],
+            [
+              {
+                "text": "CLOSED, version 3, tech-a"
+              }
+            ],
+            [
+              {
+                "text": "PENDING"
+              }
+            ],
+            [
+              {
+                "text": "The closed repair remains in history"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If a genuine acknowledgement arrives later, only the dispatch row changes. If one field stored both life cycles, setting it to ACCEPTED would erase the fact that the repair is closed. Module 5 covers the retry policy under uncertainty."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict what a new reassignment rule would require. Define an authorized role, a transition condition, a version change, evidence of the decision and a negative case for the previous technician. The current model has no reassignment transition."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace a rejected action"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " is assigned to "
+          },
+          {
+            "kind": "code",
+            "text": "tech-a"
+          },
+          {
+            "text": " at version 2. "
+          },
+          {
+            "kind": "code",
+            "text": "tech-b"
+          },
+          {
+            "text": " knows its number and proposes closing it. Predict whether the transition succeeds. Then identify the values that remain and what evidence would show the permission check worked. Check permission in the service operation using current data, even if a button is hidden in the interface."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Common mistake."
+          },
+          {
+            "text": " A single status covers both repair and notification. Provider acceptance overwrites "
+          },
+          {
+            "kind": "code",
+            "text": "CLOSED"
+          },
+          {
+            "text": " with "
+          },
+          {
+            "kind": "code",
+            "text": "ACCEPTED"
+          },
+          {
+            "text": ". Use the diagram to separate the events into two lifecycles."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The provider accepts the notification after the repair closes. What changes when the sender receives the acknowledgement? What stays the same if the acknowledgement is lost?"
+            }
+          ],
+          [
+            {
+              "text": "Who can close a request assigned to "
+            },
+            {
+              "kind": "code",
+              "text": "tech-a"
+            },
+            {
+              "text": "? Which three fields should you compare before and after?"
+            }
+          ],
+          [
+            {
+              "text": "What extra rule would you need if the manager wants to allow reassignment?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Group events by the row they update. Identify the state before the transition, the actor and the condition. Check that the version belongs to the request."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for the walkthrough"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Take the last row of the table and mark the one column that an acknowledgement may change. Check who initiates the change."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "An acknowledgement changes the dispatch job alone to "
+              },
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": ". A lost acknowledgement leaves it "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": ". "
+              },
+              {
+                "kind": "code",
+                "text": "tech-a"
+              },
+              {
+                "text": " can close the assigned request with a matching version. Rejection of "
+              },
+              {
+                "kind": "code",
+                "text": "tech-b"
+              },
+              {
+                "text": " preserves "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED"
+              },
+              {
+                "text": ", assignee "
+              },
+              {
+                "kind": "code",
+                "text": "tech-a"
+              },
+              {
+                "text": " and version 2. A successful closure uses version 3, state "
+              },
+              {
+                "kind": "code",
+                "text": "CLOSED"
+              },
+              {
+                "text": " and the same assignee. For reassignment, specify who initiates it, which states allow it, what the former assignee should see and how the version changes."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Draw separate transitions for repair and dispatch. Record five events in order: registration, assignment, refusal to close, a lost confirmation, and receipt of confirmation during reconciliation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Start with no history for R-101. The coordinator assigns "
+          },
+          {
+            "kind": "code",
+            "text": "tech-a"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "tech-b"
+          },
+          {
+            "text": " attempts to close the request with current version 2. The provider then accepts the notification but the confirmation is lost. For the final row, suppose a controlled exercise reconciliation gives the sender valid confirmation without sending again."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two state diagrams and five log rows. Record the input, actor, request state and version before and after, separate dispatch status, and evidence for each transition."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A refused closure preserves the assignee, version, and both records. Confirmation changes only the dispatch record. The sequence introduces no automated resend after an unknown outcome."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Split the sheet into request and dispatch columns. For each event, mark only the row the actor is allowed to change."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before the refusal row, record the current assignee and version. Reread and compare the same fields afterwards, even if the error code matched the prediction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked main task after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Registration produces "
+              },
+              {
+                "kind": "code",
+                "text": "NEW / 1"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": ", and assignment produces "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": ". Refusing "
+              },
+              {
+                "kind": "code",
+                "text": "tech-b"
+              },
+              {
+                "text": " preserves them. A timeout leaves "
+              },
+              {
+                "kind": "code",
+                "text": "PENDING"
+              },
+              {
+                "text": " because the sender lacks confirmation. Valid confirmation during reconciliation moves dispatch to "
+              },
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": ", leaving "
+              },
+              {
+                "kind": "code",
+                "text": "ASSIGNED / 2 / tech-a"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer: Room schedule"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Determine whether notification changes a saved booking. Separately propose one permitted operation that would change the schedule."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the transfer after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Acceptance of a booking message changes the dispatch job. The booking stays in the timetable with the same version. Cancellation or rescheduling uses a separate authorized operation on the booking. When an action is rejected, compare both rows before and after as well as reading the error."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson · Check atomicity and stale updates",
+            "lesson": "is-architecture.atomic-updates"
+          }
+        ]
+      }
+    ]
+  }
+}

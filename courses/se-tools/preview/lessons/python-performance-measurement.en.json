@@ -1,0 +1,842 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.python-performance-measurement",
+  "locale": "en",
+  "title": "Measuring performance and profiling",
+  "sourceSha256": "cc379084830d56513e8b7c3e7aef2323d3d6db2a601d6e759310c284956966fa",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Measure the report baseline, check how repeatable the timings are, and read a function profile. Keep the raw data for comparison with your own implementation in the next lesson."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " The extracted Module 5 starter, PowerShell, a verified Python 3.12 or newer, and a CSV viewer. Run commands from the starter root with "
+          },
+          {
+            "kind": "code",
+            "text": "equipment_summary.py"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "measure_equipment.py"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Ask a measurable question"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The training report counts ready equipment by group. The starter offers two entry points. "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": " walks all records again for each group, and "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " currently calls "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": ". Measure both paths to establish the baseline. In the next lesson you will replace the delegation with your own one-pass count and compare it against these observations. Identical records must produce the same groups and counts, including a group with zero ready units."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Elapsed time"
+          },
+          {
+            "text": " expresses how long an operation takes. "
+          },
+          {
+            "kind": "strong",
+            "text": "Profiling"
+          },
+          {
+            "text": " shows where calls and time are spent. A "
+          },
+          {
+            "kind": "strong",
+            "text": "regression check"
+          },
+          {
+            "text": " verifies that results still match. Confirm equivalence before comparing measurements. Tests for empty input, zero counts, and group order can catch a contract change."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-performance-measurement.en",
+        "source": "flowchart TD\n    accTitle: Checks before and after a measurement\n    accDescr: Both variants use one prepared dataset. Results are checked across repeated measurements, while profiling runs separately.\n    A[\"Prepare identical records\"] --> B[\"Compare the results\"]\n    B --> C[\"Repeat timings for both functions\"]\n    B --> D[\"Capture separate profiles\"]\n    C --> E[\"Compare medians\"]\n    D --> F[\"Inspect calls and function times\"]",
+        "title": "Checks before and after a measurement",
+        "description": "Both variants use one prepared dataset. Results are checked across repeated measurements, while profiling runs separately."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Isolate the operation and repeat the measurement"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "perf_counter_ns()"
+          },
+          {
+            "text": " returns a high-resolution clock reading in nanoseconds. The difference between two readings represents elapsed time. The script builds the input and computes the expected result before timing. It compares outputs after stopping the timer. File I/O, dataset preparation, cProfile, and tracemalloc stay outside the timed interval. Both functions run once for each size before measurement, and their order alternates across rounds. "
+          },
+          {
+            "kind": "link",
+            "text": "Python performance counter",
+            "external": "https://docs.python.org/3.12/library/time.html#time.perf_counter_ns"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell in the starter root. In a new terminal set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " to the verified executable path from Module 1. If "
+          },
+          {
+            "kind": "code",
+            "text": "measurement-first"
+          },
+          {
+            "text": " already exists, choose a new directory and use its name consistently in the following commands. Expect two passing summary tests and a message reporting 36 measurements."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m unittest -v test_training.EquipmentSummaryTest\n& $workspaceInterpreter -B './measure_equipment.py' './measurement-first' --sizes 4000 16000 --groups 80 --repeats 9\nImport-Csv -LiteralPath './measurement-first/measurements.csv' | Group-Object records,implementation | Select-Object Name,Count\n$report = Get-Content -Raw -LiteralPath './measurement-first/report.json' | ConvertFrom-Json\n$report.comparisons | Select-Object records,same_result,median_elapsed_ns | ConvertTo-Json -Depth 5",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two sizes of 4,000 and 16,000 records, 80 groups, two implementations, and nine repeats of each produce 36 data rows. Each of the four size and implementation combinations has nine observations. "
+          },
+          {
+            "kind": "code",
+            "text": "round"
+          },
+          {
+            "text": " is the round number for that size. "
+          },
+          {
+            "kind": "code",
+            "text": "elapsed_ns"
+          },
+          {
+            "text": " is measured in nanoseconds. Divide by 1,000,000 to obtain milliseconds. Compare the "
+          },
+          {
+            "kind": "strong",
+            "text": "median"
+          },
+          {
+            "text": ", the middle value of the ordered measurements, and look at the spread before generalizing."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Records"
+            }
+          ],
+          [
+            {
+              "text": "Groups"
+            }
+          ],
+          [
+            {
+              "text": "Repeated scan median, ms"
+            }
+          ],
+          [
+            {
+              "text": "Single pass median, ms"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "4,000"
+              }
+            ],
+            [
+              {
+                "text": "80"
+              }
+            ],
+            [
+              {
+                "text": "18.3080"
+              }
+            ],
+            [
+              {
+                "text": "0.4692"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "16,000"
+              }
+            ],
+            [
+              {
+                "text": "80"
+              }
+            ],
+            [
+              {
+                "text": "79.8333"
+              }
+            ],
+            [
+              {
+                "text": "1.8594"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The table comes from a separate verification run using the completed one-pass implementation on Windows with CPython 3.12.16. In the downloaded starter, "
+          },
+          {
+            "kind": "code",
+            "text": "one_pass"
+          },
+          {
+            "text": " names the future implementation. Both paths currently run repeated scans. Expect the same amount of work, with some elapsed-time variation. Keep your own baseline CSV. The next lesson lets you implement the improvement before opening the worked reference."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the profile separately from elapsed time"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "cProfile"
+          },
+          {
+            "text": " records statistics for function calls. "
+          },
+          {
+            "kind": "code",
+            "text": "pstats"
+          },
+          {
+            "text": " sorts and displays them. "
+          },
+          {
+            "kind": "strong",
+            "text": "Own time"
+          },
+          {
+            "text": " counts time spent in the function body excluding its subcalls. "
+          },
+          {
+            "kind": "strong",
+            "text": "Cumulative time"
+          },
+          {
+            "text": " also counts work in subcalls. Use "
+          },
+          {
+            "kind": "code",
+            "text": "ncalls"
+          },
+          {
+            "text": " to examine the structure of work. For recursive functions, the slash separates total and primitive call counts. "
+          },
+          {
+            "kind": "link",
+            "text": "Python profilers",
+            "external": "https://docs.python.org/3.12/library/profile.html"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "python-performance-measurement.en.2",
+        "source": "flowchart LR\n    accTitle: Two kinds of time in a function profile\n    accDescr: Own time belongs to the running function body. Cumulative time includes own time and work in called functions.\n    A[\"summarize_scan\"] --> B[\"Builds the group set\"]\n    A --> C[\"Calls sum and a predicate\"]\n    B --> D[\"Own time\"]\n    B --> E[\"Cumulative time\"]\n    C --> E",
+        "title": "Two kinds of time in a function profile",
+        "description": "Own time belongs to the running function body. Cumulative time includes own time and work in called functions."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run a separate starter profile for 4,000 records. The data is created before the profiler starts. For each function, print the table sorted by cumulative time. Both starter profiles should show 320,000 calls to "
+          },
+          {
+            "kind": "code",
+            "text": "is_ready_in_group"
+          },
+          {
+            "text": ". In the second profile, look for the nested "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": " call from "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": ". Instrumentation takes time. Use the CSV to compare ordinary elapsed time."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "@'\nimport cProfile\nimport pstats\nfrom equipment_summary import summarize_once, summarize_scan\nfrom measure_equipment import dataset\n\nrecords = dataset(4000, 80)\nexpected = summarize_once(records)\nfor summary in (summarize_scan, summarize_once):\n    profiler = cProfile.Profile()\n    observed = profiler.runcall(summary, records)\n    if observed != expected:\n        raise SystemExit(\"outputs differ\")\n    print(summary.__name__)\n    pstats.Stats(profiler).strip_dirs().sort_stats(\"cumulative\").print_stats(8)\n'@ | & $workspaceInterpreter -B -",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read "
+          },
+          {
+            "kind": "code",
+            "text": "tottime"
+          },
+          {
+            "text": " (own time), "
+          },
+          {
+            "kind": "code",
+            "text": "cumtime"
+          },
+          {
+            "text": " (cumulative time), and "
+          },
+          {
+            "kind": "code",
+            "text": "ncalls"
+          },
+          {
+            "text": " (call count). The script's JSON fields are "
+          },
+          {
+            "kind": "code",
+            "text": "own_seconds"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "cumulative_seconds"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "calls"
+          },
+          {
+            "text": ". Adding cumulative time across a call chain double-counts work already included by the caller. For 16,000 records and 80 groups, "
+          },
+          {
+            "kind": "code",
+            "text": "report.json"
+          },
+          {
+            "text": " shows 1,280,000 predicate calls in each starter path, or "
+          },
+          {
+            "kind": "code",
+            "text": "16,000 × 80"
+          },
+          {
+            "text": ". After the next lesson's implementation, the one-pass path will no longer need this predicate."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Examine assumptions about memory and variation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "traced_python_peak_bytes"
+          },
+          {
+            "text": " reports the peak of traced Python allocations after "
+          },
+          {
+            "kind": "code",
+            "text": "tracemalloc"
+          },
+          {
+            "text": " starts. The script constructs the input first. This separate run covers the function's work and its object allocations. RSS is memory the operating system counts as resident for the process. An OS-level measurement is needed to estimate it. Compare Python peaks under the same procedure and document its scope. "
+          },
+          {
+            "kind": "link",
+            "text": "Tracing Python memory allocations",
+            "external": "https://docs.python.org/3.12/library/tracemalloc.html"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "If a repeat gives noticeably different numbers, first check dataset size, group count, repeat count, Python version, and background load. Compare the sample groups, medians, and extreme values. Confirm that "
+          },
+          {
+            "kind": "code",
+            "text": "same_result"
+          },
+          {
+            "text": " is "
+          },
+          {
+            "kind": "code",
+            "text": "true"
+          },
+          {
+            "text": " in every case. Measurements taken before that check do not establish preservation of the contract."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why do the empty input and zero-count group checks come before elapsed-time comparisons?"
+            }
+          ],
+          [
+            {
+              "text": "How many CSV observations result from two sizes, two functions, and nine repeats?"
+            }
+          ],
+          [
+            {
+              "text": "What might large "
+            },
+            {
+              "kind": "code",
+              "text": "cumtime"
+            },
+            {
+              "text": " and small "
+            },
+            {
+              "kind": "code",
+              "text": "tottime"
+            },
+            {
+              "text": " say about a function?"
+            }
+          ],
+          [
+            {
+              "text": "Why should you keep time from a cProfile run separate from the CSV median?"
+            }
+          ],
+          [
+            {
+              "text": "What evidence do you need to make a claim about the whole process's memory use?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Elapsed time measures duration. A profile helps explain the structure of work. Call counts test a repeat-work hypothesis with unchanged inputs."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Count observations by group"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "One CSV group contains observations with the same size and implementation. A separate profiling run adds no rows to that group."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Both are boundaries of the summary contract. Different outputs describe different computations."
+                }
+              ],
+              [
+                {
+                  "text": "There are 36 rows, nine in each of four groups."
+                }
+              ],
+              [
+                {
+                  "text": "Much of its work may be in subcalls. Inspect those calls and their profile."
+                }
+              ],
+              [
+                {
+                  "text": "cProfile introduces overhead that depends on the call structure."
+                }
+              ],
+              [
+                {
+                  "text": "tracemalloc follows Python allocations. RSS needs a comparable OS-level observation."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Build a table from the four sample groups"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the first experiment with the starter. For every group in "
+          },
+          {
+            "kind": "code",
+            "text": "measurements.csv"
+          },
+          {
+            "text": ", record the minimum, median, maximum, units, and sample count. Compare your medians with "
+          },
+          {
+            "kind": "code",
+            "text": "median_elapsed_ns"
+          },
+          {
+            "text": ". In "
+          },
+          {
+            "kind": "code",
+            "text": "report.json"
+          },
+          {
+            "text": ", compare "
+          },
+          {
+            "kind": "code",
+            "text": "profiles.scan.functions"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "profiles.one_pass.functions"
+          },
+          {
+            "text": ". Record the "
+          },
+          {
+            "kind": "code",
+            "text": "is_ready_in_group"
+          },
+          {
+            "text": " call count for both labels at each size and explain why those counts match."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Repeat in a new directory"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Keep the first directory for comparison. Run the benchmark in a new directory with the same parameters. Check "
+          },
+          {
+            "kind": "code",
+            "text": "same_result"
+          },
+          {
+            "text": ", whether the call counts stayed the same, and variation in the medians. Record how elapsed time varies when the amount of work stays the same."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B './measure_equipment.py' './measurement-repeat' --sizes 4000 16000 --groups 80 --repeats 9\n$first = Get-Content -Raw -LiteralPath './measurement-first/report.json' | ConvertFrom-Json\n$repeat = Get-Content -Raw -LiteralPath './measurement-repeat/report.json' | ConvertFrom-Json\n$first.comparisons | Select-Object records,same_result,median_elapsed_ns | ConvertTo-Json -Depth 5\n$repeat.comparisons | Select-Object records,same_result,median_elapsed_ns | ConvertTo-Json -Depth 5",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "State a conclusion with limits"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Include the baseline conditions and observations: dataset size, group count, number of repeats, both medians, and at least two checks that support your conclusion. If you compare "
+          },
+          {
+            "kind": "code",
+            "text": "traced_python_peak_bytes"
+          },
+          {
+            "text": ", label what the tool observed. Keep both CSV and JSON reports for evaluating your implementation in the next lesson."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Establish comparability first"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start by grouping CSV rows by "
+              },
+              {
+                "kind": "code",
+                "text": "records"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "implementation"
+              },
+              {
+                "text": ". Confirm nine observations, the same parameters, and "
+              },
+              {
+                "kind": "code",
+                "text": "same_result"
+              },
+              {
+                "text": ". Then compare medians and calls."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Connect the profile to the loop"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "How many times does the group-match predicate run during one full scan? How many scans does "
+              },
+              {
+                "kind": "code",
+                "text": "summarize_scan"
+              },
+              {
+                "text": " make?"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For 16,000 records and 80 groups, both starter paths make 1,280,000 predicate calls and return the same summary. The times can differ because the second includes a short wrapper and both are affected by the environment. The 1.8594 ms median in the table comes from the completed single-pass verification run. Compare it with your own work after the next lesson's implementation, allowing for your environment's timing."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a simple report, such as counts of checked-out books by branch. Define a testable question, a synthetic dataset, an equality check for two implementations, and the operation to time. Design a case that would show the new version dropping a group with zero events."
+          }
+        ]
+      }
+    ]
+  }
+}

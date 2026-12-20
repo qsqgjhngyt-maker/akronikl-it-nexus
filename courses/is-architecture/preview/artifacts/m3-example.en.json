@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "id": "m3-example",
+  "locale": "en",
+  "title": "Worked log · Workshop contract under failure",
+  "sourceSha256": "828ed8ab02a59ecaee3a9c5dbdbd37caa4bf2162869b365bfb14c79e12b5801f",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Cases start independently. Registration, fields and roles come from the "
+        },
+        {
+          "kind": "link",
+          "text": "template",
+          "asset": "m3-template"
+        },
+        {
+          "text": ". The checks cover response shapes and steps in the model."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Case"
+          }
+        ],
+        [
+          {
+            "text": "Recorded result"
+          }
+        ],
+        [
+          {
+            "text": "What it supports"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "I1"
+            }
+          ],
+          [
+            {
+              "text": "Creation returns 201 and "
+            },
+            {
+              "kind": "code",
+              "text": "Location: /requests/R-101"
+            },
+            {
+              "text": ". Coordinator readback returns 200 with the number and two original fields. 1 request and 1 pending job"
+            }
+          ],
+          [
+            {
+              "text": "R1. A number confirms the stored result and lookup reads that record"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I2"
+            }
+          ],
+          [
+            {
+              "text": "The exact retry after a lost reply returns 200 and "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            },
+            {
+              "text": ". Field order changed. 1 request and 1 job remain"
+            }
+          ],
+          [
+            {
+              "text": "R2. Field values match and the operation stored one result"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I3"
+            }
+          ],
+          [
+            {
+              "text": "Changed equipment and a trailing space in the description each cause 409 "
+            },
+            {
+              "kind": "code",
+              "text": "key-conflict"
+            },
+            {
+              "text": ". Original fields remain, with 1 request and 1 job"
+            }
+          ],
+          [
+            {
+              "text": "R2. One actor-key pair represents one original set of values"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I4"
+            }
+          ],
+          [
+            {
+              "text": "Employee "
+            },
+            {
+              "kind": "code",
+              "text": "staff-b"
+            },
+            {
+              "text": " receives 201 and "
+            },
+            {
+              "kind": "code",
+              "text": "R-102"
+            },
+            {
+              "text": ". 2 requests and 2 jobs"
+            }
+          ],
+          [
+            {
+              "text": "R2. The same key under a different employee has a different scope"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I5"
+            }
+          ],
+          [
+            {
+              "text": "503 "
+            },
+            {
+              "kind": "code",
+              "text": "save-failed"
+            },
+            {
+              "text": ", 0 requests, 0 jobs and lookup 404. No provider attempts. After recovery the exact retry returns 201 and "
+            },
+            {
+              "kind": "code",
+              "text": "R-101"
+            }
+          ],
+          [
+            {
+              "text": "R1, R3. There is no number to issue or job to send before joint commitment"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I6"
+            }
+          ],
+          [
+            {
+              "text": "Provider unavailable. Readback 200, 1 request and 1 "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": " job. One attempt and zero acceptances. Shape "
+            },
+            {
+              "kind": "code",
+              "text": "{\"requestNumber\":\"R-101\"}"
+            }
+          ],
+          [
+            {
+              "text": "R1, R3, R4. Request lookup is independent of the provider call"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I7"
+            }
+          ],
+          [
+            {
+              "text": "After lost acknowledgement, 1 acceptance with the job still "
+            },
+            {
+              "kind": "code",
+              "text": "PENDING"
+            },
+            {
+              "text": ". After another attempt, 2 acceptances with one "
+            },
+            {
+              "kind": "code",
+              "text": "ACCEPTED"
+            },
+            {
+              "text": " job. The third cycle skips the accepted job. Both sent payloads hold the number alone"
+            }
+          ],
+          [
+            {
+              "text": "R3, R4. One workshop job can result in two provider acceptances"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "I8"
+            }
+          ],
+          [
+            {
+              "text": "Coordinator registration returns 403. Extra field and empty key each return 400. Unknown equipment returns 422. No records result from these inputs. After valid creation, employee reads of an existing and absent number give identical 403 replies. An authorized missing read gives 404. 1 request and 1 job remain"
+            }
+          ],
+          [
+            {
+              "text": "R1 boundary. Inputs are checked before writing, and role determines read access"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Interpretation"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The retry in I5 eventually creates a record, but the failed attempt could issue no number. In I2 the client confirms a prior commitment and gets the old number. To claim absence of duplicate provider acceptance in I7, you would need an additional observable agreement with the provider."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "In the extra-field experiment the "
+        },
+        {
+          "kind": "code",
+          "text": "ProviderPayload"
+        },
+        {
+          "text": " schema rejects the first outgoing message. I6 and I7 then fail even though registration and lookup keep their earlier results. Restore the message with its one allowed field."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The evidence covers ordering in a sequential model with specified failures. Under simultaneous requests, atomicity depends on the store. "
+        },
+        {
+          "kind": "link",
+          "text": "M4",
+          "asset": "m4-brief"
+        },
+        {
+          "text": " continues that discussion."
+        }
+      ]
+    }
+  ]
+}

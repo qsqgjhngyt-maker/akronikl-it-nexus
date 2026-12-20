@@ -1,0 +1,664 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.defects-diagnosis-regression",
+  "locale": "en",
+  "title": "Defects, diagnosis and regression",
+  "sourceSha256": "74c0f1c49a40fb9435adfb43763dfbeee1665e0b3342db143555dc5316ef9a07",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will reproduce a defect, distinguish the symptom from its root cause and prove a fix using the test that exposed the fault. You will then check the surrounding scenarios."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After registering a tenth request, the operator searches by the number issued and sees “Request not found.” The nine previous requests were all found. Before editing the program, decide how to test two explanations. The record may have failed to persist, or the search may have used a different number."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Describe what happened"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "failure"
+          },
+          {
+            "text": " is an observed departure from expected behaviour. Here, search returned "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": ". A "
+          },
+          {
+            "kind": "strong",
+            "text": "defect"
+          },
+          {
+            "text": " is a flaw in the program that causes the failure. Its "
+          },
+          {
+            "kind": "strong",
+            "text": "root cause"
+          },
+          {
+            "text": " is the specific decision, condition or missing check that explains how the defect arose and why the failure repeats. When the screen message is all you have seen, a lost record is still a hypothesis."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A reproducible report lets another developer follow your steps and get the same result. Record the source version, environment, input, initial database state, command sequence, expected result and actual result. If a failure requires earlier actions, those actions and their order belong in the reproduction steps. “Search does not work for me” leaves all this work to the next person."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Question"
+            }
+          ],
+          [
+            {
+              "text": "What to do"
+            }
+          ],
+          [
+            {
+              "text": "What the check can establish"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Does the record exist?"
+              }
+            ],
+            [
+              {
+                "text": "Compare the issued number with its row in the same training database file"
+              }
+            ],
+            [
+              {
+                "text": "The request persisted if its number and contents agree"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Does the problem depend on the number?"
+              }
+            ],
+            [
+              {
+                "text": "Search just below and at "
+              },
+              {
+                "kind": "code",
+                "text": "R-110"
+              },
+              {
+                "text": " in the same file"
+              }
+            ],
+            [
+              {
+                "text": "The observable boundary matters if the two results differ under the same conditions"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Does earlier history matter?"
+              }
+            ],
+            [
+              {
+                "text": "Use two requests to compare standalone "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              },
+              {
+                "text": " with rejection followed by "
+              },
+              {
+                "kind": "code",
+                "text": "UNKNOWN"
+              }
+            ],
+            [
+              {
+                "text": "Operation order affects the result if the reported outcomes differ"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare program versions using separate fresh files prepared with the same scenario. When repeating a search, open the same file in another process. Separate files remove data left by earlier runs. A new process tests whether the record survives reopening."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Find the cause"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Follow one identifier through registration output, the search argument, the actual lookup key and the result. The stored row and a "
+          },
+          {
+            "kind": "code",
+            "text": "not_found"
+          },
+          {
+            "text": " result can both exist in the teaching copy. If the evidence agrees up to the command argument and diverges afterwards, narrow the investigation to how the number is transformed and how the lookup is performed. For each hypothesis, write down which observation would disprove it."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Another kind of failure begins with inputs that look identical. Under "
+          },
+          {
+            "kind": "code",
+            "text": "R2"
+          },
+          {
+            "text": ", descriptions are compared exactly. Make the trailing space visible in a code representation such as "
+          },
+          {
+            "kind": "code",
+            "text": "\"Noise \""
+          },
+          {
+            "text": ", then check the row after the conflict. Counting rows alone misses an incorrect "
+          },
+          {
+            "kind": "code",
+            "text": "replay"
+          },
+          {
+            "text": "; you also need the reported status and evidence that the original description stayed intact."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For the sequence rejection → "
+          },
+          {
+            "kind": "code",
+            "text": "UNKNOWN"
+          },
+          {
+            "text": ", keep three values separate: the command response, the latest history record and the dispatch task's "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " state. If history stores "
+          },
+          {
+            "kind": "code",
+            "text": "UNKNOWN"
+          },
+          {
+            "text": " while the response repeats the earlier rejection, trace how the response is formed. Changing "
+          },
+          {
+            "kind": "code",
+            "text": "PENDING"
+          },
+          {
+            "text": " would conceal the symptom and break agreed behaviour."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Assess severity and priority"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Severity captures the impact of a failure when it occurs. Priority captures how soon to act, taking frequency, deadlines, workarounds and dependencies into account. Repairing search before a demonstration with a batch of requests is reasonable. A demonstration with one request is less likely to trigger the problem, but an operator holding an unreadable request number experiences the same impact."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For M4-D03, consider the decision an operator might make after seeing a confirmed rejection in place of an unknown outcome. In the teaching copy, the immediate impact is an incorrect decision based on a report. If the system later sends real notifications, assess that impact against the new contract."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Go from red to proven"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "defects-diagnosis-regression.en",
+        "source": "flowchart TD\n    accTitle: Engineering workflow for fixing a defect\n    accDescr: Reproduce the failure, prove it with a new test, fix its cause, then rerun the target test and the regression checks\n    A[\"Failure with reproduction conditions\"] --> B[\"Expected behaviour from the requirement\"]\n    B --> C[\"RED: the test fails for the observed reason\"]\n    C --> D[\"Smallest fix at the root cause\"]\n    D --> E[\"GREEN: the same test passes\"]\n    E --> F[\"REGRESSION: previously working scenarios\"]\n    F --> G[\"Report with versions and results\"]",
+        "title": "Engineering workflow for fixing a defect",
+        "description": "Reproduce the failure, prove it with a new test, fix its cause, then rerun the target test and the regression checks"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A red result is a failure of the assertion you deliberately added. If Python will not start, an import is missing or the file still contains earlier test data, repair the setup first. Rerun the same test after changing the program. Replacing the expected value or deleting an awkward assertion destroys the comparison."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A regression is a new failure in something that worked before the change. After fixing search, check existing and absent numbers, both sides of the boundary and a reopened file. After fixing comparison, check the conflict and exact replay with the original number. After fixing the response, check both standalone observations and their sequence. The 15 M3 checks protect the earlier agreements, including persistence, rollback and provider projection. They support the observations they exercised and help locate remaining gaps."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "A response to "
+            },
+            {
+              "kind": "code",
+              "text": "find R-110"
+            },
+            {
+              "text": " says "
+            },
+            {
+              "kind": "code",
+              "text": "not_found"
+            },
+            {
+              "text": ". What two independent observations would distinguish a missing row from a faulty lookup?"
+            }
+          ],
+          [
+            {
+              "text": "What must the reproduction include when standalone "
+            },
+            {
+              "kind": "code",
+              "text": "UNKNOWN"
+            },
+            {
+              "text": " is correct but the response is wrong after a known rejection?"
+            }
+          ],
+          [
+            {
+              "text": "Which parts of the test must remain the same between RED and GREEN? Why does a missing module error fail to prove the search defect?"
+            }
+          ],
+          [
+            {
+              "text": "Why does “the database still contains one request” fall short for a same-key conflict caused by one additional space?"
+            }
+          ],
+          [
+            {
+              "text": "Your new lookup test passes after the fix, but searching for a genuinely absent number now returns the first record. What happened, and what should you do with the defect report?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A symptom records the observation. A hypothesis offers an explanation. To tell them apart, change one condition and preserve the initial database, operation order and exact input."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Find an independent observation"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For each question, consider where the relevant fact survives independently of the command response. Find two neighbouring scenarios and identify one you still need to run after a successful fix."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare answers after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Independently check the stored row for the issued number in the same file, then run "
+                },
+                {
+                  "kind": "code",
+                  "text": "find"
+                },
+                {
+                  "text": " for that number in another process."
+                }
+              ],
+              [
+                {
+                  "text": "Record the initial state, a "
+                },
+                {
+                  "kind": "code",
+                  "text": "REJECTED_BEFORE_ACCEPTANCE"
+                },
+                {
+                  "text": " observation for the same request, then "
+                },
+                {
+                  "kind": "code",
+                  "text": "UNKNOWN"
+                },
+                {
+                  "text": ". Compare the response, history and dispatch task state."
+                }
+              ],
+              [
+                {
+                  "text": "Preserve the test, input, database setup, command and expectation. A setup error shows the desired behaviour was never reached."
+                }
+              ],
+              [
+                {
+                  "text": "An incorrect replay can also leave one row. Assert "
+                },
+                {
+                  "kind": "code",
+                  "text": "key_conflict"
+                },
+                {
+                  "text": ", absence of a new number and exact preservation of the original description."
+                }
+              ],
+              [
+                {
+                  "text": "This is a search regression. Keep the fix under review, add an absent-number check and continue investigating until both cases pass."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Reproduce M4-D01 in a separate teaching copy of Service Desk. Establish whether the tenth request exists in the file, then check which number the search receives. Record the expected and actual results before editing."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Write reproduction steps"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop case",
+            "asset": "m4-brief"
+          },
+          {
+            "text": ". Start with a fresh training database. Record the conditions for two numbers issued by successful registrations. Compare search output for the ninth and tenth requests. Add a control that searches for a number absent from the file. Specify which assertion should fail on the starter."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Test a hypothesis"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Find the first layer where the issued, received and looked-up numbers diverge. Describe a minimal correction and neighbouring regression cases. Assess severity and priority separately by explaining the operator's experience and when the fix is needed before checking a batch of requests."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Follow the number across each boundary"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start with the issued number, check its row in the same file and compare the command argument with the value actually used to read the database."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Compare neighbouring numbers that exist"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The ninth request gives you a working case right before the boundary. Add a search for an unused number to ensure the change still recognises a missing request."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with a worked example after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In a fresh file, show "
+              },
+              {
+                "kind": "code",
+                "text": "found"
+              },
+              {
+                "text": " for the saved ninth request. In M4-D01, the reported new "
+              },
+              {
+                "kind": "code",
+                "text": "R-110"
+              },
+              {
+                "text": " exists in the same file but the starter replies "
+              },
+              {
+                "kind": "code",
+                "text": "not_found"
+              },
+              {
+                "text": ". A mismatch between the lookup key and the original number identifies the cause. Forwarding the exact number should restore "
+              },
+              {
+                "kind": "code",
+                "text": "found"
+              },
+              {
+                "text": " for "
+              },
+              {
+                "kind": "code",
+                "text": "R-110"
+              },
+              {
+                "text": " and preserve "
+              },
+              {
+                "kind": "code",
+                "text": "not_found"
+              },
+              {
+                "text": " for an unused number. Compare the structure with the "
+              },
+              {
+                "kind": "link",
+                "text": "worked evidence report",
+                "asset": "m4-example"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A lab's sample label with the first number of a new batch no longer appears in the catalogue. Use synthetic data to describe the last existing number in the previous batch, the first of the new batch and an absent number. Name an independent source of evidence that the record persisted and an observation that would disprove data loss."
+          }
+        ]
+      }
+    ]
+  }
+}

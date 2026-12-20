@@ -1,4 +1,4 @@
-import {createLazyAssistantBridge,assistantPageMarkup} from '../akronikl/context.js';
+import {createLazyAssistantBridge,assistantPageMarkup,setAkroniklContext} from '../akronikl/context.js';
 import {cppProgramProgress} from '../core/storage.js';
 import {codeStudioHomeMarkup,bindCodeStudioHome} from '../project-studio/code-studio-home.js';
 import {accountHomePresentation} from '../core/account-home-presentation.js';
@@ -15,6 +15,7 @@ import {createLearningResume,continuationNote,recentProjectsMarkup} from '../cor
 import {bindNexusOrbit} from '../effects/nexus-solar-system.js';
 import {languageLabel} from '../sandbox/languages.js';
 import {academyCatalogMarkup,bindAcademyCatalog} from '../core/academy-catalog.js';
+import {ENGINEERING_PREVIEW_COURSES,engineeringPreviewHref,isEngineeringPreview,engineeringEnabled,isEngineeringRelease,loadEngineeringPreviewCurriculum} from '../core/engineering-preview-access.mjs';
 import {programmingHubMarkup} from '../core/code-hub-presentation.js';
 import {bindLanguageJourneys} from '../core/nexus-language-journey.js';
 import {bindLearningDiscovery,discoveryPageMarkup,focusLearningSection} from '../core/nexus-learning-discovery.js';
@@ -40,6 +41,12 @@ import {exerciseCopy,learningState,rememberLearningWorkspace,markTask} from './o
 import {graphicsWorkshopMarkup,bindGraphicsWorkshop} from '../effects/nexus-graphics-workshop.js';
 import {localGraphicsAdapter} from './offline-graphics.js';
 const host=document.querySelector('#offlineShell'),store=createVaultStore();
+const entryURL=new URL(location.href);
+if(isEngineeringPreview(entryURL)&&entryURL.searchParams.get('academyPreview')==='engineering'){
+ entryURL.searchParams.delete('academyPreview');
+ entryURL.hash=engineeringPreviewHref(entryURL.hash.slice(1)||'view=academy');
+ history.replaceState(history.state,'',entryURL);
+}
 const preferenceKey='akronikl:it-nexus:prefs:v1',publicKeys=['uiLocale','courseLocale','mentorLocale','sidebarCollapsed','focusReading','effectsQuality','rightRailCollapsed','nexusAppearance'];
 let storedPrefs={};try{storedPrefs=JSON.parse(localStorage.getItem(preferenceKey)||'{}')||{}}catch{}
 const prefs={uiLocale:'ru',courseLocale:'ru',mentorLocale:'ru',sidebarCollapsed:false,focusReading:false,effectsQuality:'auto',...Object.fromEntries(publicKeys.filter(k=>Object.hasOwn(storedPrefs,k)).map(k=>[k,storedPrefs[k]]))};
@@ -228,7 +235,18 @@ async function compiler(){
  button.disabled=false;
 }
 async function render(){
- if((!new URLSearchParams(location.hash.slice(1)).has('copy')||new URLSearchParams(location.hash.slice(1)).get('copy')===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;if(clarityController&&!await clarityController.prepareNavigation())return;clarityController?.dispose();clarityController=null;
+ if(!course)return; // Bootstrap renders the current route once the shell is ready.
+ const requestedCopy=new URLSearchParams(location.hash.slice(1)).get('copy');
+ if((requestedCopy===null||requestedCopy===session?.id)&&await clarityController?.handleRoute?.(location.hash,locale))return;
+ if(clarityController&&!await clarityController.prepareNavigation()){
+  if(clarityController.restoreRouteOnSaveFailure&&root.dataset.akroniklRoute)history.replaceState(null,'',root.dataset.akroniklRoute);
+  return;
+ }
+ clarityController?.dispose();clarityController=null;
+ const route=new URLSearchParams(location.hash.slice(1));
+ if(isEngineeringPreview()&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))&&route.has('locale')){
+  route.delete('locale');history.replaceState(history.state,'',engineeringPreviewHref(route));
+ }
  const renderHash=location.hash,seq=++renderSequence;delete root.dataset.akroniklRoute;assistantBridge.invalidate();
  await renderCurrent(seq);
  if(seq===renderSequence&&renderHash===location.hash){root.dataset.akroniklRoute=renderHash;if(!root.querySelector('[data-akronikl-open],#askAkronikl')){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.akroniklOpen='';b.textContent='Akronikl';root.prepend(b);}}
@@ -237,16 +255,34 @@ async function renderCurrent(seq){
  await graphics?.flush();graphics=null;await settled();if(seq!==renderSequence)return;studio=null;const route=new URLSearchParams(location.hash.slice(1));
  disposeTerms?.();disposeTerms=null;disposeOrbit?.();disposeOrbit=null;
  updateChrome(route);
- // hashchange может прийти во время начальной загрузки метаданных. Bootstrap
- // повторит render для текущего hash; локальную копию и её данные не изменяем.
- if(!course){root.innerHTML='<p role="status">Подготавливаем учебные материалы…</p>';return}
+ const preview=isEngineeringPreview();
+ if(preview){
+  for(const link of document.querySelectorAll('#appShell a[href="#view=academy"]'))link.href=engineeringPreviewHref({view:'academy'});
+ }
  if(route.get('view')==='course-final')return cppFinalPreview(route,seq);
  if(['labs','practices'].includes(route.get('view'))){root.innerHTML=discoveryPageMarkup({kind:route.get('view'),course,contentFor:id=>(locale==='en'?course.lessonsEn:course.lessonsRu).lessons.find(l=>l.id===id),projects:Object.values(data?.projects||{}),state:data?.state.courses?.cpp||{},t,locale:prefs.uiLocale,materialLocale:locale});bindLearningDiscovery(t);return}
  if(route.get('view')==='programming'){
   root.innerHTML=views().programmingHub();
   bindLanguageJourneys({tracks:programming.tracks,course,t,locale:prefs.uiLocale});const recent=root.querySelector('[data-recent-list]');if(recent){recent.removeAttribute('role');recent.innerHTML=recentProjectListMarkup(Object.values(data?.projects||{}).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,3),t,prefs.uiLocale)}bindLearningDiscovery(t);bindNexusLearningUi(t);return;
  }
- if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){const academyViewFilter={category:'all',availability:'all',query:''};root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon});bindAcademyCatalog({prefs,t,academyViewFilter});return}
+ if(route.get('view')==='academy'&&!route.has('focus')&&!route.has('tab')){
+  const hash=location.hash;
+  const previewModules=preview?new Map((await Promise.all(ENGINEERING_PREVIEW_COURSES.map(id=>
+   loadEngineeringPreviewCurriculum(id).then(result=>[id,result.modules],()=>null)))).filter(Boolean)):undefined;
+  if(seq!==renderSequence||hash!==location.hash)return;
+  const academyViewFilter={category:'all',availability:'all',query:''};
+  root.innerHTML=academyCatalogMarkup({catalog,cpp:course,prefs,t,academyViewFilter,visualIcon,previewModules});
+  bindAcademyCatalog({prefs,t,academyViewFilter});return;
+ }
+ if(engineeringEnabled()&&ENGINEERING_PREVIEW_COURSES.includes(route.get('course'))){
+  const hash=location.hash,active=()=>seq===renderSequence&&hash===location.hash;
+  const {mountEngineeringPreview}=await import('../core/engineering-academy-preview.mjs');
+  if(!active())return;
+  const mounted=await mountEngineeringPreview(root,{route,locale:isEngineeringRelease()&&['ru','en'].includes(route.get('locale'))?route.get('locale'):locale,isCurrent:active,
+    onLesson:setAkroniklContext,openAssistant:button=>assistantBridge.open(button)});
+  if(!active()){mounted.dispose();return;}
+  clarityController=mounted;return;
+ }
  if(route.get('view')==='home'){root.innerHTML=views().home();const section=document.createElement('section');section.className='visual-section blog-preview';section.dataset.blogPreview='';section.innerHTML=blogPreviewMarkup(BLOG_DRAFTS);root.querySelector('.visual-account-area')?.before(section);disposeOrbit=bindNexusOrbit({catalog,locale:prefs.uiLocale,translate:t,languageCatalog:getProgrammingLanguages,languageName:id=>languageLabel(id,prefs.uiLocale),quality:()=>prefs.effectsQuality,openCategory:()=>{location.hash='#view=academy'}});return}
  if(route.get('view')==='blog'){root.innerHTML=blogPageMarkup({article:route.has('article')});const feed=root.querySelector('[data-blog-feed]'),slug=route.get('article'),post=BLOG_DRAFTS.find(p=>p.slug===slug);feed.innerHTML=slug?(post?blogArticleMarkup(post,{snapshot:true}):'<p>Статья не входит в подготовленные публичные материалы.</p>'):blogIndexMarkup(BLOG_DRAFTS,{snapshot:true});bindBlogSections(feed);return}
  if(route.get('view')==='akronikl'){root.innerHTML=assistantPageMarkup(prefs.mentorLocale||prefs.uiLocale);return}
@@ -374,15 +410,53 @@ function bindKnowledge(item,state){
  root.querySelectorAll('.benchmark-check').forEach(button=>button.onclick=()=>{const card=button.closest('.knowledge-card'),picked=card.querySelector('input:checked'),fb=card.querySelector('.knowledge-feedback');if(!picked){fb.textContent='Выберите вариант.';return}const ok=Number(picked.value)===Number(button.dataset.answer);fb.className='knowledge-feedback '+(ok?'ok':'bad');fb.textContent=(ok?'Верно. ':'Пока нет. ')+(button.dataset.explain||'')});
 }
 
-document.querySelector('#lockLocal').onclick=async()=>{if(clarityController&&!await clarityController.prepareNavigation())return;clarityController?.dispose();clarityController=null;delete root.dataset.akroniklRoute;assistantBridge.invalidate();await graphics?.flush();graphics=null;await settled();await session?.lock();session=null;data=null;saved.textContent='Локальная копия закрыта.';document.querySelector('#lockLocal').hidden=true;document.querySelector('[data-local-name]').textContent='Открыть личную копию';document.querySelector('[data-local-avatar]').textContent='А';location.hash='#view=unlock'};
-function connection(){document.querySelector('#connection').textContent=navigator.onLine?'Сеть доступна. Перенос в аккаунт и Cloud выполняются только явно.':'Нет подключения. Академия и открытая локальная копия работают на устройстве.'}
+document.querySelector('#lockLocal').onclick=async()=>{if(clarityController&&!await clarityController.prepareNavigation())return;clarityController?.dispose();clarityController=null;delete root.dataset.akroniklRoute;assistantBridge.invalidate();await graphics?.flush();graphics=null;await settled();await session?.lock();session=null;data=null;saved.textContent=t('offline.copyClosed');document.querySelector('#lockLocal').hidden=true;document.querySelector('[data-local-name]').textContent=t('offline.openCopy');document.querySelector('[data-local-avatar]').textContent=t('offline.avatar');location.hash='#view=unlock'};
+function connection(){document.querySelector('#connection').textContent=t(navigator.onLine?'offline.connectionOnline':'offline.connectionOffline')}
 addEventListener('online',connection);addEventListener('offline',connection);connection();
 addEventListener('hashchange',()=>{void render().catch(error=>{saved.textContent=error.message})});
 addEventListener('beforeunload',event=>{if(pending||saveFailed){event.preventDefault();event.returnValue=''}});
-addEventListener('pagehide',()=>{clarityController?.dispose();clarityController=null;disposeTerms?.();disposeTerms=null;document.querySelector('[data-local-name]').textContent='Открыть личную копию';document.querySelector('[data-local-avatar]').textContent='А';root.replaceChildren();data=null;void session?.lock();session=null});
+addEventListener('pagehide',()=>{clarityController?.dispose();clarityController=null;disposeTerms?.();disposeTerms=null;document.querySelector('[data-local-name]').textContent=t('offline.openCopy');document.querySelector('[data-local-avatar]').textContent=t('offline.avatar');root.replaceChildren();data=null;void session?.lock();session=null});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 registerUpdateParticipant({isDirty:()=>saveFailed,isPending:()=>pending>0,flush:async()=>{if(clarityController&&!await clarityController.prepareNavigation())throw Error('R3_SAVE_REQUIRED');await graphics?.flush();await settled()}});
 mountInterfaceUpdate();
 root.innerHTML='<p role="status">'+(prefs.uiLocale==='en'?'Preparing the lesson materials…':'Подготавливаем учебные материалы…')+'</p>';
-try{await ensureVerifiedRuntime();[course,catalog,programming]=await Promise.all([getCppCourse(),getCatalog(),getProgrammingLanguages()]);await render()}
-catch{root.textContent=prefs.uiLocale==='en'?'The lesson files could not be prepared. Check your connection and reload the page.':'Не удалось подготовить учебные материалы. Проверьте подключение и обновите страницу.'}
+
+const shellReloadAttempt='nexus.offline.shell-reload-attempt.v1';
+async function recoverUncontrolledReload(){
+ const worker=navigator.serviceWorker;
+ const navigation=performance.getEntriesByType('navigation')[0];
+ if(!worker||worker.controller||navigation?.type!=='reload')return false;
+ const registration=await worker.getRegistration().catch(()=>null);
+ if(worker.controller||registration?.active?.state!=='activated')return false;
+
+ // A hard refresh can bypass a registered worker for this document.
+ // Reload once in the ordinary mode to rejoin its scope and run the existing proof.
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ status.textContent=t('offline.reloadRecovery');
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='btn primary';
+ button.textContent=t('offline.reloadPage');
+ button.onclick=()=>location.reload();
+ root.replaceChildren(status,button);
+
+ if(navigator.onLine){
+  try{
+   if(!sessionStorage.getItem(shellReloadAttempt)){
+    sessionStorage.setItem(shellReloadAttempt,'pending');
+    if(sessionStorage.getItem(shellReloadAttempt)==='pending')location.reload();
+   }
+  }catch{} // The explicit button remains available if session storage is blocked.
+ }
+ return true;
+}
+
+try{
+ if(!await recoverUncontrolledReload()){
+  await ensureVerifiedRuntime();
+  try{sessionStorage.removeItem(shellReloadAttempt)}catch{}
+  [course,catalog,programming]=await Promise.all([getCppCourse(),getCatalog(),getProgrammingLanguages()]);
+  await render();
+ }
+}catch{root.textContent=prefs.uiLocale==='en'?'The lesson files could not be prepared. Check your connection and reload the page.':'Не удалось подготовить учебные материалы. Проверьте подключение и обновите страницу.'}

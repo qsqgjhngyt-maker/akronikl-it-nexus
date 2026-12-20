@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.architecture-package",
+  "locale": "en",
+  "title": "Assemble an architecture package",
+  "sourceSha256": "0f52790173d22afd2e29f6f678b8672616fe032fd7dbb367c7dcc140a46d9203",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Assemble documents for three readers and explain why one diagram needs another view. Start with "
+          },
+          {
+            "kind": "link",
+            "text": "module 5 results",
+            "asset": "m5-example"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "the capstone brief",
+            "asset": "m6-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "One service, different questions"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The requester wants to know whether the coordinator can continue during a notification outage. The developer needs to know where registration ends and who retries dispatch. The reviewer wants the failure, the data before and after it, and the limits of the result. All three are concerned with the same request. Each opens a different set of documents."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "An "
+          },
+          {
+            "kind": "strong",
+            "text": "architecture view"
+          },
+          {
+            "text": " answers a set of questions about the system. Context shows people and external systems. Containers explain which parts perform the work. Components expand one part. A sequence gives the order of actions. ER and state diagrams show what persists between them."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Reader"
+            }
+          ],
+          [
+            {
+              "text": "Documents to open"
+            }
+          ],
+          [
+            {
+              "text": "How to check that they answer the question"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Requester"
+              }
+            ],
+            [
+              {
+                "kind": "link",
+                "text": "C4 context",
+                "lesson": "is-architecture.system-context"
+              },
+              {
+                "text": " and R3"
+              }
+            ],
+            [
+              {
+                "text": "Identify the service boundary and the outcome preserved during provider failure"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Developer"
+              }
+            ],
+            [
+              {
+                "kind": "link",
+                "text": "Containers",
+                "lesson": "is-architecture.container-responsibilities"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "link",
+                "text": "components",
+                "lesson": "is-architecture.component-boundaries"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "link",
+                "text": "states",
+                "lesson": "is-architecture.request-lifecycle"
+              }
+            ],
+            [
+              {
+                "text": "Each operation and record has an owner"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reviewer"
+              }
+            ],
+            [
+              {
+                "kind": "link",
+                "text": "OpenAPI",
+                "file": "artifacts/workshop-interface.openapi.json"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "link",
+                "text": "ER and constraints",
+                "lesson": "is-architecture.data-relationships"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "link",
+                "text": "Q log",
+                "asset": "m5-example"
+              }
+            ],
+            [
+              {
+                "text": "A scenario ties an expected outcome to an observation"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check one journey"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Follow the request number from creation to readback. One transaction commits the request and the dispatch job. The API then returns the number. The worker uses it in a separate message. If the provider acknowledgement is lost after commit, the repair and its dispatch still occupy separate states. The resulting description should give the same responsibilities to the same participants across views."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the version, author, scope, editable sources and review criteria. Title each diagram, explain its boundary and label relationship directions. "
+          },
+          {
+            "kind": "link",
+            "text": "ADR-003",
+            "asset": "m4-example"
+          },
+          {
+            "text": " records the rationale for separate states. State what event would lead to revisiting it."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Build a small package for R3"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The provider does not answer and the coordinator needs saved request R-101. Start with one statement on the requirements map: “Request readback remains available during a dispatch failure.” Identify two outcomes, a readable record and a pending dispatch. If one status represents both outcomes, a reviewer cannot tell what completed."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "architecture-package.en",
+        "source": "flowchart TB\n    accTitle: One R3 case across three views\n    accDescr: Context locates the external provider. The operation view separates registration and dispatch. The I6 and Q6 logs show observations from two model runs.\n    R[\"R3 · Readback survives a dispatch failure\"]\n    C[\"Context · Provider outside the service\"]\n    D[\"Operations · Registration and dispatch are separate\"]\n    Q[\"Check · Record readable, dispatch PENDING\"]\n    R --> C\n    R --> D\n    C --> Q\n    D --> Q",
+        "title": "One R3 case across three views",
+        "description": "Context locates the external provider. The operation view separates registration and dispatch. The I6 and Q6 logs show observations from two model runs."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Package part"
+            }
+          ],
+          [
+            {
+              "text": "What to record for R-101"
+            }
+          ],
+          [
+            {
+              "text": "How to cross-check"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Context"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator contacts the service. The provider receives data from the service through a separate relationship"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator looks up the record where it is managed"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sequence and data"
+              }
+            ],
+            [
+              {
+                "text": "The API returns the number after commit. The worker handles the saved job"
+              }
+            ],
+            [
+              {
+                "text": "The ER source shows two related records, and the sequence separates commit from acceptance"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Log"
+              }
+            ],
+            [
+              {
+                "text": "The record is readable after a known rejection. Automatic retry stops after an unknown outcome"
+              }
+            ],
+            [
+              {
+                "text": "I6 observes readback in the failure model. Q6 observes reconciliation and the unchanged request. Neither result is a live run"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Fix a contradiction in the package"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A draft says the API “sends the notification” while a separate diagram gives sending to the queue worker. Check what “sends” means in each view. If one view means job creation, label it accordingly. If both promise an external call, check the ADR and the runnable model, fix the editable source and rebuild the diagram. To verify the coordinator's access, add an observation of readback while the provider is unavailable."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "How would you explain to the requester that the record remains readable during an outage?"
+            }
+          ],
+          [
+            {
+              "text": "Which documents identify the version check during closure?"
+            }
+          ],
+          [
+            {
+              "text": "One diagram shows sending in the API and another in the worker. What should you check first?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start from the question and select a view. Then find the document that identifies the owner of the action."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Compare the verbs"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write down the action labels. Recording a job and calling the provider leave different observations."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Show the boundary and the readable record under R3. Look at the state diagram, SQL and D4 for the version check. For the discrepancy, check the view scopes first. The API may record a job while the worker handles delivery. If both captions promise delivery, fix the responsibilities in the editable diagrams and decision."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Fill in the first part of the "
+          },
+          {
+            "kind": "link",
+            "text": "template",
+            "asset": "m6-template"
+          },
+          {
+            "text": ". Check context, components, data and failure along one journey. Record one discrepancy and which document helped resolve it."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Try a small package for a library. The checkout service saves a loan and gives the reader a number. One draft waits for an external email provider. Another returns the number immediately after saving. Name the rule that decides the outcome, the source file you would check first, and the observation you would present after simulating an email failure. A complete package answers the three readers' questions about the same loan number."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A small package with four views of one path: context, component responsibilities, data, and a failure sequence. Add a discrepancy row with a decision source and a verification source."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The four views refer to the same operation and agree on the commit point. The log states who verified the outcome, what was read, and whether delivery was confirmed."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose one checkout number. Mark on each view the point after which the number can be given to the reader."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Give an imagined customer, developer, and reviewer different questions. If they identify different boundaries for the same operation, record the discrepancy."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the small package after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The library requirement and the decision on the transaction boundary determine when to issue the number. Context needs only the independent email provider and its service relationship. The sequence must distinguish the save from the email call. The log should show readback by loan number and unconfirmed delivery. Reconcile discrepancies by comparing the editable sequence with the accepted decision and the model observation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson · Review traceability before the defense",
+            "lesson": "is-architecture.traceability-review"
+          }
+        ]
+      }
+    ]
+  }
+}

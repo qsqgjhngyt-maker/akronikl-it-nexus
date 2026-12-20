@@ -1,0 +1,878 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-foundations",
+  "lessonId": "se-foundations.srs-to-code",
+  "locale": "en",
+  "title": "From SRS requirements to program code",
+  "sourceSha256": "d306320216ae3a74be8dbc5167874041f8c78e4fdd19d2685032c6d1d58a5689",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Trace a requirement from the design documents to an executable action, find the decision in code, and explain the result using the interface and stored data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Find the source of the commitment"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A dispatcher opens a request by the number an employee received at registration. If the program issued the number immediately after validating the form, the dispatcher might search for a record that has yet to be saved. In M1, "
+          },
+          {
+            "kind": "code",
+            "text": "intake"
+          },
+          {
+            "text": " ended at validation and reported "
+          },
+          {
+            "kind": "code",
+            "text": "ready_to_save"
+          },
+          {
+            "text": ". In M3, registration must confirm the write, and a separate command must find the record after the first process has exited. Another learner can repeat that check."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Recall the difference between valid input and a saved request. You need to be able to read one JSON record and recognize a function name. The examples use an isolated local learning directory with synthetic data."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Translate the SRS into a map of decisions"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "SRS stands for software requirements specification. It records the behavior a user or caller can expect. A contract states the allowed input, observable output, and errors. The engineer then chooses where to validate the data and where to create a durable record. A good map links each implementation choice to a requirement and an experiment."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "srs-to-code.en",
+        "source": "flowchart TD\n    accTitle: From an approved SRS to execution\n    accDescr: JSON input passes through the command interface and validation. Storage saves the record. Separate checks read the data and review the output.\n    S[\"SRS and criteria\"] --> C[\"CLI: input and output\"]\n    C --> V[\"Intake validation\"]\n    V --> D[\"SQLite storage\"]\n    D --> C\n    D --> T[\"File database checks\"]",
+        "title": "From an approved SRS to execution",
+        "description": "JSON input passes through the command interface and validation. Storage saves the record. Separate checks read the data and review the output."
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Level"
+            }
+          ],
+          [
+            {
+              "text": "Where to look"
+            }
+          ],
+          [
+            {
+              "text": "Question it answers"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Agreed behavior"
+              }
+            ],
+            [
+              {
+                "text": "R1–R4 and P01–P08 in the workshop brief"
+              }
+            ],
+            [
+              {
+                "text": "Which outcomes and boundaries must be observable"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Command interface"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "service_desk/__main__.py"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "read_request"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "emit"
+              }
+            ],
+            [
+              {
+                "text": "How to read JSON, name the outcome, and exit"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reused validation"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "intake/main.py"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "review_request"
+              }
+            ],
+            [
+              {
+                "text": "Whether the required synthetic fields are admissible"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Storage and queries"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "service_desk/store.py"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "register"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "lookup"
+              },
+              {
+                "text": ", and "
+              },
+              {
+                "kind": "code",
+                "text": "provider_payload"
+              }
+            ],
+            [
+              {
+                "text": "When saving is confirmed, which record is returned, and which fields are projected"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Physical schema"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "service_desk/data/workshop-data-model.sql"
+              }
+            ],
+            [
+              {
+                "text": "Which constraints protect the state and the projection"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Executable evidence"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "service_desk/tests/test_file_storage.py"
+              }
+            ],
+            [
+              {
+                "text": "What the process returned and what survived in the file"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Trace one run"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The educational registration body has exactly two fields. Their names, "
+          },
+          {
+            "kind": "code",
+            "text": "equipmentCode"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "description"
+          },
+          {
+            "text": ", follow the agreed OpenAPI description from the earlier discipline. The command interface accepts the synthetic employee and operation key through "
+          },
+          {
+            "kind": "code",
+            "text": "--employee"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "--key"
+          },
+          {
+            "text": ". It passes data to "
+          },
+          {
+            "kind": "code",
+            "text": "review_request"
+          },
+          {
+            "text": " in the internal form "
+          },
+          {
+            "kind": "code",
+            "text": "reporter"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "equipment_code"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "description"
+          },
+          {
+            "text": ". A "
+          },
+          {
+            "kind": "code",
+            "text": "ready_to_save"
+          },
+          {
+            "text": " result allows the command to pass the input to storage. Choosing an employee in the local command establishes no identity in a live system."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "With a fresh database containing employee "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": " and equipment "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ", this is the educational input for registration."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "{\"equipmentCode\":\"A-17\",\"description\":\"A panel is making noise\"}",
+        "language": "json"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Using "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk/examples/valid.json"
+          },
+          {
+            "text": ", the command "
+          },
+          {
+            "kind": "code",
+            "text": "register --employee staff-a --key K-7"
+          },
+          {
+            "text": " returns JSON with "
+          },
+          {
+            "kind": "code",
+            "text": "status=registered"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "number=R-101"
+          },
+          {
+            "text": " after the write. That number is expected in a fresh learning database. In a new process, run "
+          },
+          {
+            "kind": "code",
+            "text": "find R-101"
+          },
+          {
+            "text": " to find the same equipment and description. Exit code 0 means the named operation succeeded. The command interface maps a write exception to "
+          },
+          {
+            "kind": "code",
+            "text": "storage_error"
+          },
+          {
+            "text": ", exit code 2, and no number. This lets the caller distinguish registration from input validation."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check the boundaries of the local implementation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Compare two checks. Incomplete JSON should yield "
+          },
+          {
+            "kind": "code",
+            "text": "invalid_request"
+          },
+          {
+            "text": " before the database is reached, and a fresh database should still have no request or dispatch job. When valid registration returns a number, a separate "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " run confirms the saved state. JSON output alone does not show the state of the file after the process exits."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For R4, compare the internal record with "
+          },
+          {
+            "kind": "code",
+            "text": "payload R-101"
+          },
+          {
+            "text": ". The record has an equipment code and a description. The projection command returns a "
+          },
+          {
+            "kind": "code",
+            "text": "status=projected"
+          },
+          {
+            "text": " envelope containing a "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " object with one field, "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". The "
+          },
+          {
+            "kind": "code",
+            "text": "number"
+          },
+          {
+            "text": " field belongs to the registration result. These names belong to different outputs. The slice performs no external delivery. The local commands register and search records without HTTP requests or live server authorization. Q1/Q2 remain open and CR-01/CR-02 are unimplemented proposals."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "How do you trace R1 to an observation in a separate process?"
+            }
+          ],
+          [
+            {
+              "text": "Where would you begin if invalid JSON reached the write? What evidence would direct you to the storage layer?"
+            }
+          ],
+          [
+            {
+              "text": "Why does "
+            },
+            {
+              "kind": "code",
+              "text": "ready_to_save"
+            },
+            {
+              "text": " from "
+            },
+            {
+              "kind": "code",
+              "text": "intake"
+            },
+            {
+              "text": " fail to establish that "
+            },
+            {
+              "kind": "code",
+              "text": "find"
+            },
+            {
+              "text": " will retrieve a record?"
+            }
+          ],
+          [
+            {
+              "text": "The CLI returns "
+            },
+            {
+              "kind": "code",
+              "text": "number"
+            },
+            {
+              "text": ", while the provider projection has "
+            },
+            {
+              "kind": "code",
+              "text": "requestNumber"
+            },
+            {
+              "text": ". How would you check R4 and which object should you compare?"
+            }
+          ],
+          [
+            {
+              "text": "Can "
+            },
+            {
+              "kind": "code",
+              "text": "--employee staff-a"
+            },
+            {
+              "text": " establish server authorization? What has actually been verified?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The SRS sets the expected behavior, the contract identifies the input and outcome, and the code implements the transition. A check can observe JSON, the exit code, and file state across different processes."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Start with the action in the requirement"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Underline “after saving” in R1. Name one operation that could save the request and a separate read that could verify it."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your reasoning after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "R1 connects "
+              },
+              {
+                "kind": "code",
+                "text": "register"
+              },
+              {
+                "text": " and a subsequent "
+              },
+              {
+                "kind": "code",
+                "text": "find"
+              },
+              {
+                "text": " in the same file database. Check format errors at "
+              },
+              {
+                "kind": "code",
+                "text": "read_request"
+              },
+              {
+                "text": " and inspect records by reading them separately. "
+              },
+              {
+                "kind": "code",
+                "text": "ready_to_save"
+              },
+              {
+                "text": " describes admissible input. R4 checks the exact keys inside "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": ", and synthetic local employee context supports a scenario and key-scope check."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Task and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": " and find R1 and R4. In the educational "
+          },
+          {
+            "kind": "code",
+            "text": "artifacts"
+          },
+          {
+            "text": " directory, read the instructions in "
+          },
+          {
+            "kind": "code",
+            "text": "service_desk/README.md"
+          },
+          {
+            "text": " and initialize a fresh database at a separate path. Predict a valid registration, the next "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": ", and "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " before running them. Repeat the check against a second fresh file with deliberately incomplete JSON and compare the output with your prediction. Record actual observations after execution."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to produce"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Write three rows linking a requirement, function, and observation. Record the input, command, exit code, and part of the JSON result. For R4, check the exact set of field names in the nested object. Then diagnose a hypothetical case in which registration reported success and a separate lookup found no record. State what you would need to observe before changing anything."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Find the first transition"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Follow where the fields come from in "
+              },
+              {
+                "kind": "code",
+                "text": "read_request"
+              },
+              {
+                "text": " and which outcome passes them to "
+              },
+              {
+                "kind": "code",
+                "text": "store.register"
+              },
+              {
+                "text": ". Open each later function as you follow one input."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Compare three independent observations"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Record the process exit code, its "
+              },
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": ", and the state observed in the next read separately. For R4, compare only the keys of the "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": " object."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "After saving valid input, a fresh database returns "
+              },
+              {
+                "kind": "code",
+                "text": "registered"
+              },
+              {
+                "text": " with "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": ", and a separate lookup finds the record. Incomplete JSON gives "
+              },
+              {
+                "kind": "code",
+                "text": "invalid_request"
+              },
+              {
+                "text": ", exit code 2, and no new record. The "
+              },
+              {
+                "kind": "code",
+                "text": "payload"
+              },
+              {
+                "text": " object with "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " traces to R4. For an unexpected result, check that the commands use the same database path. Then check the commit boundary, input, and exact number returned."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For a reservation system, write three rows linking a condition, module responsibility, and observation. A saved reservation must be retrievable by number, and the public timetable should receive only the time and number. Name the outcome each recipient sees and propose one independent persistence check."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What comes next"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Next you will compare a successful save with an error on the second write. You will need to inspect both tables after the process exits."
+          }
+        ]
+      }
+    ]
+  }
+}

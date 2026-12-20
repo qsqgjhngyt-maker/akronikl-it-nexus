@@ -1,0 +1,1055 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.debugger-first-steps",
+  "locale": "en",
+  "title": "Fundamentals of debugging program code",
+  "sourceSha256": "2c8e99acd412decb8278ef9e94fd2b90973e32688ed8efb721dd8acc0e77d5f7",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Reproduce an incorrect result, pause the program at the relevant line, trace a value, and prove why a request took the wrong branch."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Catch the value before the program takes the wrong branch"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two runs of the equipment report exit with code 0. One counts three units as ready. The other sends the same three units for review. The second operator typed a few extra spaces. Can you demonstrate the moment those spaces change what the report does?"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use an extracted copy of the M5 starter, including "
+          },
+          {
+            "kind": "code",
+            "text": "debug_report.py"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "test_training.py"
+          },
+          {
+            "text": ", plus PowerShell and a working Python 3.12 or later. VS Code can display the source. Python's built-in debugger, "
+          },
+          {
+            "kind": "code",
+            "text": "pdb"
+          },
+          {
+            "text": ", is enough to complete the exercise in a terminal. "
+          },
+          {
+            "kind": "link",
+            "text": "M5 workshop brief",
+            "asset": "m5-brief"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Reproduce the difference"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell in the extracted starter folder. Use the full path to your chosen Python in "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": ", as in M4. Set it again if you opened a new shell. If either file check returns "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ", correct the folder or the interpreter path before running the program. "
+          },
+          {
+            "kind": "link",
+            "text": "Checking an environment in M4",
+            "lesson": "se-tools.reproducible-dependency-environments"
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "Get-Location\nTest-Path -LiteralPath './debug_report.py' -PathType Leaf\nTest-Path -LiteralPath $workspaceInterpreter -PathType Leaf\n& $workspaceInterpreter -B './debug_report.py' 'ready'\n$LASTEXITCODE\n& $workspaceInterpreter -B './debug_report.py' ' READY '\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The quotes preserve the spaces in a single argument. The "
+          },
+          {
+            "kind": "code",
+            "text": "-B"
+          },
+          {
+            "text": " option prevents writing Python bytecode caches. Under the exercise rules, both inputs should produce "
+          },
+          {
+            "kind": "code",
+            "text": "{\"branch\": \"ready\", \"ready\": 3, \"total\": 3}"
+          },
+          {
+            "text": ". The starter does that for "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ". For "
+          },
+          {
+            "kind": "code",
+            "text": "' READY '"
+          },
+          {
+            "text": " it prints "
+          },
+          {
+            "kind": "code",
+            "text": "{\"branch\": \"review\", \"ready\": 0, \"total\": 3}"
+          },
+          {
+            "text": ". Both processes exit normally. You can check the contract by reading the JSON and comparing it with the expected report."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A test makes the discrepancy repeatable. Diagnosis narrows down the conditions and location. A debugger lets you inspect the values at a particular point in a running call. The same module later uses profiling to study how much work a program does."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "debugger-first-steps.en",
+        "source": "flowchart TD\n    accTitle: From reproducing a problem to checking a fix\n    accDescr: Compare the expected and observed outputs for one input, pause inside the program, inspect its value and condition, and repeat the original test after the change.\n    I[\"One recorded input\"] --> C[\"Expectation and observation\"]\n    C --> B[\"Pause before the branch decision\"]\n    B --> E[\"Value and condition result\"]\n    E --> T[\"Change and repeat the original check\"]",
+        "title": "From reproducing a problem to checking a fix",
+        "description": "Compare the expected and observed outputs for one input, pause inside the program, inspect its value and condition, and repeat the original test after the change."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Pause where the evidence will be"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open "
+          },
+          {
+            "kind": "code",
+            "text": "debug_report.py"
+          },
+          {
+            "text": " and find "
+          },
+          {
+            "kind": "code",
+            "text": "make_summary"
+          },
+          {
+            "text": ". Line 12 in the original starter passes "
+          },
+          {
+            "kind": "code",
+            "text": "raw"
+          },
+          {
+            "text": " to "
+          },
+          {
+            "kind": "code",
+            "text": "normalize_status"
+          },
+          {
+            "text": ". Pause there for inputs whose outer whitespace changes when you call "
+          },
+          {
+            "kind": "code",
+            "text": "strip()"
+          },
+          {
+            "text": ". The function parameter "
+          },
+          {
+            "kind": "code",
+            "text": "raw"
+          },
+          {
+            "text": " is already available at that point. The call to normalize it has yet to execute."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m pdb debug_report.py",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "With no arguments, the starter supplies "
+          },
+          {
+            "kind": "code",
+            "text": "\" READY \""
+          },
+          {
+            "text": " and the quantity "
+          },
+          {
+            "kind": "code",
+            "text": "\"3\""
+          },
+          {
+            "text": ". Enter each line below at the "
+          },
+          {
+            "kind": "code",
+            "text": "(Pdb)"
+          },
+          {
+            "text": " prompt. If your copy has changed, find each expression in the editor and use its current line number."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "b debug_report.py:12, raw != raw.strip()\nc\np raw\nwhere",
+        "language": "text"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "c"
+          },
+          {
+            "text": " continues the program until the next stop. "
+          },
+          {
+            "kind": "code",
+            "text": "p raw"
+          },
+          {
+            "text": " shows the quoted representation, including the spaces. In the "
+          },
+          {
+            "kind": "code",
+            "text": "where"
+          },
+          {
+            "text": " output, "
+          },
+          {
+            "kind": "code",
+            "text": ">"
+          },
+          {
+            "text": " marks the selected frame. A frame carries the local state of one call. The relevant frames show "
+          },
+          {
+            "kind": "code",
+            "text": "main"
+          },
+          {
+            "text": " calling "
+          },
+          {
+            "kind": "code",
+            "text": "make_summary"
+          },
+          {
+            "text": " and the stop in "
+          },
+          {
+            "kind": "code",
+            "text": "make_summary"
+          },
+          {
+            "text": ". If the breakpoint cannot find the file, quit with "
+          },
+          {
+            "kind": "code",
+            "text": "q"
+          },
+          {
+            "text": ", confirm the working folder, and restart. If a variable referenced in the condition is unavailable, check that the line belongs to the function where the variable is in scope."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Collect three observations"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Predict the return value from "
+          },
+          {
+            "kind": "code",
+            "text": "normalize_status"
+          },
+          {
+            "text": " for the padded argument. Then follow the call and see whether your prediction holds."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "s\np raw\nn\nr\nretval\nn\npp {\"raw\": raw, \"normalized\": normalized}",
+        "language": "text"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Here "
+          },
+          {
+            "kind": "code",
+            "text": "s"
+          },
+          {
+            "text": " (Step Into) enters "
+          },
+          {
+            "kind": "code",
+            "text": "normalize_status"
+          },
+          {
+            "text": ". The "
+          },
+          {
+            "kind": "code",
+            "text": "n"
+          },
+          {
+            "text": " command (Step Over) runs the current line and advances within the frame or stops at its return. The "
+          },
+          {
+            "kind": "code",
+            "text": "r"
+          },
+          {
+            "text": " command (Step Out) continues to the current function's return. Use "
+          },
+          {
+            "kind": "code",
+            "text": "retval"
+          },
+          {
+            "text": " to see that value. Once you return to "
+          },
+          {
+            "kind": "code",
+            "text": "make_summary"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "pp"
+          },
+          {
+            "text": " displays the two strings together."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "b debug_report.py:16\nc\np normalized == \"ready\"\nn\nq",
+        "language": "text"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Your evidence should show three things. The raw input is "
+          },
+          {
+            "kind": "code",
+            "text": "' READY '"
+          },
+          {
+            "text": ". The return value is "
+          },
+          {
+            "kind": "code",
+            "text": "' ready '"
+          },
+          {
+            "text": ". The comparison at line 16 evaluates to "
+          },
+          {
+            "kind": "code",
+            "text": "False"
+          },
+          {
+            "text": ", and the next stop is line 18 in the "
+          },
+          {
+            "kind": "code",
+            "text": "review"
+          },
+          {
+            "text": " branch. The "
+          },
+          {
+            "kind": "code",
+            "text": "q"
+          },
+          {
+            "text": " command ends the debugger session before the JSON prints. Use the regular run whenever you need to capture the final output. "
+          },
+          {
+            "kind": "link",
+            "text": "Python pdb command reference",
+            "external": "https://docs.python.org/3.12/library/pdb.html"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "debugger-first-steps.en.2",
+        "source": "flowchart LR\n    accTitle: Follow the value to the branch\n    accDescr: Compare raw in make_summary with the value returned by normalization. Then check the comparison and the next executed line.\n    A[\"make_summary · raw\"] --> B[\"normalize_status · return value\"]\n    B --> C[\"make_summary · normalized\"]\n    C --> D[\"Comparison and next line\"]",
+        "title": "Follow the value to the branch",
+        "description": "Compare raw in make_summary with the value returned by normalization. Then check the comparison and the next executed line."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the VS Code debugger, Variables, Watch, and Call Stack let you record the same evidence. If Python Debugger is already available for the training folder, open the source and set the breakpoint at line 12. Add "
+          },
+          {
+            "kind": "code",
+            "text": "raw"
+          },
+          {
+            "text": " to Watch and wait until the assignment runs before evaluating "
+          },
+          {
+            "kind": "code",
+            "text": "normalized == \"ready\""
+          },
+          {
+            "text": ". You can complete the activity with "
+          },
+          {
+            "kind": "code",
+            "text": "pdb"
+          },
+          {
+            "text": " in a restricted workspace. For a shared report, include the line numbers, synthetic values, and frames. "
+          },
+          {
+            "kind": "link",
+            "text": "Debugging Python in VS Code",
+            "external": "https://code.visualstudio.com/docs/python/debugging"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Workspace Trust",
+            "external": "https://code.visualstudio.com/docs/editing/workspaces/workspace-trust"
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What does exit code 0 tell you? What do you still need to check in the report?"
+            }
+          ],
+          [
+            {
+              "text": "Why can you use "
+            },
+            {
+              "kind": "code",
+              "text": "raw"
+            },
+            {
+              "text": " in a condition at line 12? What happens at the start of the file?"
+            }
+          ],
+          [
+            {
+              "text": "You are paused before the call to "
+            },
+            {
+              "kind": "code",
+              "text": "normalize_status"
+            },
+            {
+              "text": ". Where will "
+            },
+            {
+              "kind": "code",
+              "text": "s"
+            },
+            {
+              "text": " take you? Where will "
+            },
+            {
+              "kind": "code",
+              "text": "n"
+            },
+            {
+              "text": " take you?"
+            }
+          ],
+          [
+            {
+              "text": "How can you see the function's return value and confirm which branch executes?"
+            }
+          ],
+          [
+            {
+              "text": "What happens before the branch comparison if the quantity is "
+            },
+            {
+              "kind": "code",
+              "text": "several"
+            },
+            {
+              "text": "?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "First hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "List the four operations in their execution order: receive the inputs, normalize the status, convert the quantity, and choose the report branch. Identify the frame where each value is available."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check after working it out"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Exit code 0 describes the process result. Check the report's contents separately. At line 12, "
+              },
+              {
+                "kind": "code",
+                "text": "make_summary"
+              },
+              {
+                "text": " already has the local parameter "
+              },
+              {
+                "kind": "code",
+                "text": "raw"
+              },
+              {
+                "text": ". The "
+              },
+              {
+                "kind": "code",
+                "text": "s"
+              },
+              {
+                "text": " command enters "
+              },
+              {
+                "kind": "code",
+                "text": "normalize_status"
+              },
+              {
+                "text": ". The "
+              },
+              {
+                "kind": "code",
+                "text": "n"
+              },
+              {
+                "text": " command runs the call and in this session stops at the next line of "
+              },
+              {
+                "kind": "code",
+                "text": "make_summary"
+              },
+              {
+                "text": ". From "
+              },
+              {
+                "kind": "code",
+                "text": "normalize_status"
+              },
+              {
+                "text": ", use "
+              },
+              {
+                "kind": "code",
+                "text": "r"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "retval"
+              },
+              {
+                "text": " to inspect the returned value. At the comparison, evaluate the condition and use "
+              },
+              {
+                "kind": "code",
+                "text": "n"
+              },
+              {
+                "text": " to check the next line. With "
+              },
+              {
+                "kind": "code",
+                "text": "several"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "int(raw_count)"
+              },
+              {
+                "text": " raises "
+              },
+              {
+                "kind": "code",
+                "text": "ValueError"
+              },
+              {
+                "text": " before the branch comparison."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Replay the successful control"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Record the two runs, stack, return value, and selected branch. Start a new debugger session with "
+          },
+          {
+            "kind": "code",
+            "text": "ready"
+          },
+          {
+            "text": ". Set only the conditional breakpoint at line 12. After "
+          },
+          {
+            "kind": "code",
+            "text": "c"
+          },
+          {
+            "text": ", the script should print the expected JSON without stopping on that line. If "
+          },
+          {
+            "kind": "code",
+            "text": "pdb"
+          },
+          {
+            "text": " restarts at the top of the file, enter "
+          },
+          {
+            "kind": "code",
+            "text": "q"
+          },
+          {
+            "text": " to return to PowerShell."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m pdb debug_report.py ready",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Correct one cause"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the tests in a separate copy of the starter. Save the result showing one failing normalization test and three passing checks. Change only the status transformation, then repeat both original runs and the same tests. Observe the existing rules for "
+          },
+          {
+            "kind": "code",
+            "text": "pending"
+          },
+          {
+            "text": ", negative quantities, and nonnumeric quantities."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m unittest -v test_training.DebugReportTest\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Look at the quoted input and return value. Identify which characters changed and which survived."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "One string method changes case and another removes outer whitespace. Look for the step that prepares the value for the test."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The starter uses "
+              },
+              {
+                "kind": "code",
+                "text": "raw.lower()"
+              },
+              {
+                "text": " and keeps the spaces. In the corrected training copy, "
+              },
+              {
+                "kind": "code",
+                "text": "raw.strip().lower()"
+              },
+              {
+                "text": " returns "
+              },
+              {
+                "kind": "code",
+                "text": "'ready'"
+              },
+              {
+                "text": " for "
+              },
+              {
+                "kind": "code",
+                "text": "' READY '"
+              },
+              {
+                "text": ". The comparison selects "
+              },
+              {
+                "kind": "code",
+                "text": "ready"
+              },
+              {
+                "text": ". All four tests pass, including the established review and quantity error cases."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer to another report"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Save this example as "
+          },
+          {
+            "kind": "code",
+            "text": "dispatch_lane.py"
+          },
+          {
+            "text": " in a separate folder. Under the exercise rules, "
+          },
+          {
+            "kind": "code",
+            "text": "rush"
+          },
+          {
+            "text": " and its padded variants take the "
+          },
+          {
+            "kind": "code",
+            "text": "express"
+          },
+          {
+            "text": " lane, and "
+          },
+          {
+            "kind": "code",
+            "text": "hold"
+          },
+          {
+            "text": " takes the "
+          },
+          {
+            "kind": "code",
+            "text": "standard"
+          },
+          {
+            "text": " lane."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "import sys\n\ndef dispatch_lane(raw):\n    normalized = raw.upper()\n    return \"express\" if normalized == \"RUSH\" else \"standard\"\n\nprint(dispatch_lane(sys.argv[1]))",
+        "language": "python"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Pick one failing input and two controls. Predict the actual output. Find the line where you can inspect "
+          },
+          {
+            "kind": "code",
+            "text": "raw"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "normalized"
+          },
+          {
+            "text": " together, and record the expression that distinguishes the branches. Make a minimal fix and verify all three outputs."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check the transfer after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The starter prints "
+              },
+              {
+                "kind": "code",
+                "text": "standard"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "express"
+              },
+              {
+                "text": ", and "
+              },
+              {
+                "kind": "code",
+                "text": "standard"
+              },
+              {
+                "text": " for "
+              },
+              {
+                "kind": "code",
+                "text": "' rush '"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "rush"
+              },
+              {
+                "text": ", and "
+              },
+              {
+                "kind": "code",
+                "text": "hold"
+              },
+              {
+                "text": ". At the "
+              },
+              {
+                "kind": "code",
+                "text": "return"
+              },
+              {
+                "text": " line, compare the values and evaluate "
+              },
+              {
+                "kind": "code",
+                "text": "normalized == \"RUSH\""
+              },
+              {
+                "text": ". With "
+              },
+              {
+                "kind": "code",
+                "text": "raw.strip().upper()"
+              },
+              {
+                "text": ", the first run prints "
+              },
+              {
+                "kind": "code",
+                "text": "express"
+              },
+              {
+                "text": ". The two controls retain their original outputs."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

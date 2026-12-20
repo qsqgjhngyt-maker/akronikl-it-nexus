@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-design-methods",
+  "lessonId": "is-design-methods.data-flow-models",
+  "locale": "en",
+  "title": "Data-flow diagrams: boundary, detail and balance",
+  "sourceSha256": "84037447df1d6188b0220e21b57db525409e5d23a1c2591afad59700a3196aa4",
+  "lab": false,
+  "practiceTitle": "Portfolio practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Draw a software boundary, decompose it into processes, and reconcile its external flows. Find where a saved request lives and how to check the provider payload. Start with the "
+          },
+          {
+            "kind": "link",
+            "text": "target workflow",
+            "lesson": "is-design-methods.to-be-process"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Choose a question and a boundary"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The coordinator asks whether they can find a request while the provider has yet to reply. An employee wants to know whether replay will create a second entry. A process lane alone gives too little information. Identify who sends the data, who reads it, and which record survives a single operation."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A data-flow diagram, or DFD, shows information moving through a system. An external entity is beyond the selected boundary, a process transforms or forwards information, a store retains it between actions, and an arrow carries a named set of data. The diagram below bounds the Service Desk software. The employee, coordinator and dispatcher remain outside the program even though they work in one workshop."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop's current process",
+            "asset": "m2-brief"
+          },
+          {
+            "text": ", the coordinator assigns a number manually in the paper log. Here we model the target software flow. Keep the current diagram alongside it. Replacing the paper log with a registry without marking the target view would distort the observation about how numbers are assigned today."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "data-flow-models.en",
+        "source": "flowchart TD\n    accTitle: Service Desk data-flow context\n    accDescr: The employee, coordinator, dispatcher and provider exchange eight named flows with the program. The outbound request data to the provider is limited to the request number.\n    E[Employee] -->|F1 · Request and key| P[Service Desk]\n    P -->|F2 · Number or conflict| E\n    C[Coordinator] -->|F3 · Lookup by number| P\n    P -->|F4 · Request card| C\n    O[Dispatcher] -->|F5 · Status query by number| P\n    P -->|F6 · Dispatch status| O\n    P -->|F7 · Request number| V[Provider]\n    V -->|F8 · Acceptance or explicit rejection| P",
+        "title": "Service Desk data-flow context",
+        "description": "The employee, coordinator, dispatcher and provider exchange eight named flows with the program. The outbound request data to the provider is limited to the request number."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decompose the software into processes"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Separate recording, lookup and dispatch. P1 compares the employee input with the registry and reports the registration result. P2 reads a saved request by number. P3 handles dispatch and its status separately from the request card. Both stores in the diagram represent logical collections of data. A later agreed design can place them together or separately."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "data-flow-models.en.2",
+        "source": "flowchart TD\n    accTitle: Service Desk flow decomposition\n    accDescr: The recording process saves a card in the registry and passes its number to dispatch. Lookup reads the registry. Dispatch uses its own log and sends the provider only the request number.\n    E[Employee] -->|F1 · Request and key| P1[P1 · Registration]\n    P1 -->|F2 · Number or conflict| E\n    P1 -->|Employee and key pair| D1[(D1 · Request registry)]\n    D1 -->|Saved fields and number| P1\n    P1 -->|New saved request| D1\n    C[Coordinator] -->|F3 · Lookup by number| P2[P2 · Lookup]\n    P2 -->|Number to read| D1\n    D1 -->|Matching record| P2\n    P2 -->|F4 · Request card| C\n    P1 -->|New request number| P3[P3 · Dispatch and status]\n    O[Dispatcher] -->|F5 · Status query by number| P3\n    P3 -->|F6 · Dispatch status| O\n    P3 -->|Number and status| D2[(D2 · Dispatch log)]\n    D2 -->|Dispatch record| P3\n    P3 -->|F7 · Request number| V[Provider]\n    V -->|F8 · Acceptance or explicit rejection| P3",
+        "title": "Service Desk flow decomposition",
+        "description": "The recording process saves a card in the registry and passes its number to dispatch. Lookup reads the registry. Dispatch uses its own log and sends the provider only the request number."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Check balance on concrete inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Balance"
+          },
+          {
+            "text": " means that decomposition preserves data and recipients at the external boundary. Internal flows and stores appear in the detailed view. Walk through F1–F8 and compare direction, data and recipient. Mark where each external flow enters or leaves a process."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Context flows"
+            }
+          ],
+          [
+            {
+              "text": "Process in the detailed view"
+            }
+          ],
+          [
+            {
+              "text": "What to check in the example"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "F1, F2"
+              }
+            ],
+            [
+              {
+                "text": "P1 · Registration"
+              }
+            ],
+            [
+              {
+                "text": "An exact replay by the same employee returns the original number. A changed code or description under the same key produces a conflict."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F3, F4"
+              }
+            ],
+            [
+              {
+                "text": "P2 · Lookup"
+              }
+            ],
+            [
+              {
+                "text": "The coordinator reads the same card by R-101 while dispatch awaits acknowledgement."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F5, F6"
+              }
+            ],
+            [
+              {
+                "text": "P3 · Status"
+              }
+            ],
+            [
+              {
+                "text": "The dispatcher reads the dispatch state by number. It is kept separately from the card."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "F7, F8"
+              }
+            ],
+            [
+              {
+                "text": "P3 · Provider exchange"
+              }
+            ],
+            [
+              {
+                "text": "The request number is the only request field sent. An explicit reply and an absent reply are recorded differently."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Trace "
+          },
+          {
+            "kind": "code",
+            "text": "staff-a"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and “Unusual noise”. F1 carries the entered fields and key. The program knows the employee identity from the operation context. P1 uses the employee and key pair to find saved fields and a number in D1. Matching fields return the earlier number. Changed data from the same employee produce a conflict. A second employee uses their own "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": " independently. The DFD arrow gives no check ordering. Scenario conditions describe those alternatives."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Drawing a “full request card” from D1 straight to the provider introduces two defects. The data store is shown sending information on its own, and the payload exceeds the agreed F7 field set. Route the flow through P3 and label the exact field "
+          },
+          {
+            "kind": "code",
+            "text": "requestNumber"
+          },
+          {
+            "text": ". Then ask the reviewer to inspect the actual field list accepted by the provider in the teaching model. Arrow colour alone conveys no payload."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A DFD answers “what moves and between whom?” A workflow shows work order, choices and pending events. A sequence diagram specifies interaction order for one case. Clarify Q2 before putting a timer on the DFD. A timeout, an explicit rejection and a confirmed acceptance each require distinct evidence. For an unknown outcome, the teaching rule suspends automatic retries until reconciliation. F7 and F8 describe the data involved in that branch."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "The detail adds a new outbound “request description” to the provider. Find the difference from the context and name where to inspect the payload."
+            }
+          ],
+          [
+            {
+              "text": "The provider sends an explicit rejection in F8. Show where the coordinator reads the saved card and where the dispatcher sees status."
+            }
+          ],
+          [
+            {
+              "text": "The employee and coordinator receive the same number. Identify the difference between F2 and F4 and explain why they are distinct flows."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Pick one arrow and record its sender, recipient and data. Find the same external boundary in the other view."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for the comparison"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use the F1–F8 identifiers. First find the store for the card, then find the separate store for dispatch state."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "F7 permits only the number from the request data. Inspect the field list accepted by the provider. P2 reads the card from D1 and P3 reads status from D2. F2 informs the employee of the registration or retry outcome. F4 returns the saved card to the coordinator after lookup by number."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Take the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop's current and target workflows",
+            "asset": "m2-brief"
+          },
+          {
+            "text": ". For saved request "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", the provider has explicitly reported unavailability. The coordinator must open the request, the dispatcher sees dispatch state, and the only request field available at the provider boundary is the number."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Mark four external roles and their flows in the context view. In the detail show P1–P3 and two logical stores. Add one “context → detail” row per external flow. Mark which flows remain available during the outage."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Select F4, F6 and F7. For each, name the input or record used by the process, who observes the outcome, and how to verify it. External arrows match at both levels. Long labels can go into the table while short IDs remain on the diagram. Keep an absent reply distinct from acceptance or rejection."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Begin with what the coordinator reads after refreshing. Route the external request into a process, then find the source of the returned record."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For F7 write down the message field names separately. For F8 distinguish a reply you observe from an outcome when a reply is still missing."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your own attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "F4 goes from P2 to the coordinator, using D1. F6 goes from P3 to the dispatcher, using D2. F7 goes from P3 to the provider and carries only "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": ". During provider unavailability, lookup by number and status inspection remain available. In the teaching run, explicit rejection leaves dispatch pending. With a missing reply, the provider's acceptance remains unconfirmed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Transfer this method to requesting a certificate. The context gives an outside print service the document ID. The detailed diagram incorrectly sends the applicant's entire profile. Mark the direction and extra fields. Specify an observation at the print boundary to test the fix. "
+          },
+          {
+            "kind": "link",
+            "text": "Next lesson",
+            "lesson": "is-design-methods.user-scenarios"
+          }
+        ]
+      }
+    ]
+  }
+}

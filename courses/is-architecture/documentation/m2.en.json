@@ -1,0 +1,249 @@
+{
+  "title": "Architecture structure decision",
+  "subtitle": "Module 2 · Nexus Service Desk · Comparison, component map and ADR · v1.0",
+  "pages": [
+    {
+      "title": "Constraints and comparison",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The workshop repair service retains requirements R1–R4 from M1. The comparison assumes one team, a shared release for the API and dispatcher, and a store that commits the request and job together. S1 adds a second lookup client. S2 models provider unavailability during registration."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Option",
+            "S1. Two clients",
+            "S2. Dispatch failure",
+            "Trade-off"
+          ],
+          "rows": [
+            [
+              "A. Shared layers",
+              "Each handler explicitly calls the shared operation and permission check.",
+              "Request and job commit together. Dispatch runs in the background.",
+              "Fewer interfaces. A handler can accidentally copy or skip a rule."
+            ],
+            [
+              "B. Module boundaries, common release",
+              "Both clients use one Requests module operation with shared rules.",
+              "The same transaction records the request and job. The dispatcher processes the queue independently.",
+              "Explicit internal contracts need maintenance. Components share a release."
+            ],
+            [
+              "C. Independent services and stores",
+              "Both clients use the request service. Notifications release independently.",
+              "Request and intent to publish commit at the source. The other store has a job only after receiving the event.",
+              "Independent releases. More delivery, replay and monitoring work."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "For S1, test authorized reads and consistent denial from both clients. For S2, follow the returned number and job state separately. These observations provide the same comparison criteria without arbitrary scores."
+        }
+      ]
+    },
+    {
+      "title": "Release boundaries and data",
+      "blocks": [
+        {
+          "type": "table",
+          "headers": [
+            "A. Shared layers",
+            "B. Module boundaries"
+          ],
+          "rows": [
+            [
+              "Client → handler → operations layer → transaction. The dispatcher picks up the job after commitment.",
+              "Both clients → shared Requests module → persistence contract. The dispatcher uses its part of the common store."
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "architectural-styles",
+          "caption": "Option C. Event delivery crosses an independent release boundary."
+        },
+        {
+          "type": "p",
+          "text": "Before delivery in C, a request already has a number and the notification service may have no job. Observe event transfer and sending separately. In A and B the job exists after joint commitment. Before selecting C, test that the new dispatcher understands events from both old and new API versions."
+        }
+      ]
+    },
+    {
+      "title": "Option B component map",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "component-boundaries",
+          "caption": "C4 Component. The dispatcher and store are neighboring containers."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Component",
+            "Responsibility"
+          ],
+          "rows": [
+            [
+              "HTTP adapter",
+              "Converts the request and verified context to an operation call. Converts its result to an HTTP response."
+            ],
+            [
+              "Operations and rules",
+              "An operation coordinates registration or lookup. The rules decide permission and replay eligibility."
+            ],
+            [
+              "Contract and SQL adapter",
+              "The contract defines reading and joint commitment. The SQL adapter implements it and handles queries and transactions."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The SQL adapter's static dependency points to the contract it implements. At runtime the operation calls the implementation through that contract. The dispatcher reads jobs and sends only the number to the provider."
+        }
+      ]
+    },
+    {
+      "title": "ADR-002. Explicit components, one release",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Status — accepted in the teaching model. Option B gives both clients shared checks and preserves registration during a provider outage. Monitor dependency directions and dispatch delay."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Case",
+            "Observation in the model",
+            "What it checks"
+          ],
+          "rows": [
+            [
+              "A1",
+              "Both clients follow the same path to operations and rules. R-101 is readable with equal permission.",
+              "Shared lookup and permission check."
+            ],
+            [
+              "A2",
+              "An exact replay preserves one number and job. An outage leaves the job pending. Only the number is sent on recovery.",
+              "R1–R4 in one scenario."
+            ],
+            [
+              "A3",
+              "A client → table edge bypasses the shared check. Restore the path through HTTP and the operation.",
+              "Integrity of the shared operation boundary."
+            ],
+            [
+              "A4",
+              "Rules → HTTP completes a cycle. Place HTTP response conversion back in the adapter.",
+              "Transport-independent rules."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Review trigger — separate dispatch ownership and evidence of an independent release need. Verify old and new event delivery, detection of delays and safe repeated processing. Authoring sources — workshop-structure-case.en.md, structure-lab-example.en.md (ADR-002) and module views. A1–A4 are a model walkthrough. Network failures and independent releases need implementation evidence."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Architecture structure decision template",
+    "subtitle": "Module 2 · Independent practice · v1.0",
+    "pages": [
+      {
+        "title": "Conditions and options",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Author and version — [enter]. Requirements to keep — [list IDs]. Change and failure — [describe]. Release and data constraints — [specify]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Option",
+              "Second client path",
+              "Failure behavior",
+              "Cost"
+            ],
+            "rows": [
+              [
+                "[A]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[B]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[C]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Figure 1. [Compare the boundaries of the three options. Show where a job is created and where the release boundary lies.]"
+          }
+        ]
+      },
+      {
+        "title": "Components and rationale",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Figure 2. [Insert a component map for the selected option. Label contracts and dependency directions.]"
+          },
+          {
+            "type": "p",
+            "text": "ADR [number and title]. Status — [enter]. Preferred option and rationale — [explain]. Consequences and observable review trigger — [describe]."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Case",
+              "Initial condition and action",
+              "Prediction",
+              "Actual observation"
+            ],
+            "rows": [
+              [
+                "[A1]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[A2]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[A3]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ],
+              [
+                "[A4]",
+                "[enter]",
+                "[enter]",
+                "[enter]"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

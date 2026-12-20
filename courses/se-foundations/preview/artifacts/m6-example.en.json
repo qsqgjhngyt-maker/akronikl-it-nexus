@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "id": "m6-example",
+  "locale": "en",
+  "title": "Worked Service Desk dossier for comparison after an attempt",
+  "sourceSha256": "1ef5b8844557d3549b320b48cdfe49801ee3553214359038bd6c651b716abca1",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Compare the order of evidence with your own work. This reference demonstrates a local Service Desk summary using accepted teaching data. Your project retains the decisions and inputs of its chosen domain."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Goal and scope"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The operator needs totals for selected equipment. REF-01 defines a local read of request and pending-job counts for one code. Known equipment with no requests produces zero counts. An unknown code returns "
+        },
+        {
+          "kind": "code",
+          "text": "unknown_equipment"
+        },
+        {
+          "text": " with exit code 2. Registration, exact replay, and the external "
+        },
+        {
+          "kind": "code",
+          "text": "ProviderPayload"
+        },
+        {
+          "text": " remain under the accepted contract."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "The summary is a separate command over the same file. That preserves the established registration path and makes the observed summary independently checkable. Materials in "
+        },
+        {
+          "kind": "code",
+          "text": "appendices/"
+        },
+        {
+          "text": " connect requirements, process models, data design, the prototype and prior decisions. Protocols in "
+        },
+        {
+          "kind": "code",
+          "text": "evidence/"
+        },
+        {
+          "text": " refer to identified local runs."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Clean start and REF-01 verification"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Extract the reference to a new directory. Run the commands from "
+        },
+        {
+          "kind": "code",
+          "text": "examples/nexus-service-desk/"
+        },
+        {
+          "text": ". Use Python 3.12 or later with SQLite 3.37 or later. The example creates the independent database "
+        },
+        {
+          "kind": "code",
+          "text": "lab/data.sqlite3"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab verify packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab install packages/service-desk-1.0.0.zip\npython release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab run init\necho '{\"equipmentCode\":\"A-17\",\"description\":\"Capstone A\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-a\npython capstone_report.py --db lab/data.sqlite3 --equipment A-18\npython release_lab.py --lab lab backup before-capstone-update\npython release_lab.py --lab lab install packages/service-desk-1.1.0.zip\npython release_lab.py --lab lab activate 1.1.0\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Capstone B\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-b\npython capstone_report.py --db lab/data.sqlite3 --equipment A-17\npython capstone_report.py --db lab/data.sqlite3 --equipment A-99",
+      "language": "sh"
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Control"
+          }
+        ],
+        [
+          {
+            "text": "Expected on a clean database"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Known "
+            },
+            {
+              "kind": "code",
+              "text": "A-18"
+            },
+            {
+              "text": " before the second request"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=reported"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "requests=0"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "pending=0"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Selected "
+            },
+            {
+              "kind": "code",
+              "text": "A-17"
+            },
+            {
+              "text": " with requests on two machines"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=reported"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "requests=1"
+            },
+            {
+              "text": ", "
+            },
+            {
+              "kind": "code",
+              "text": "pending=1"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Unknown "
+            },
+            {
+              "kind": "code",
+              "text": "A-99"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "status=unknown_equipment"
+            },
+            {
+              "text": ", exit code 2"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Read the actual values from your run and preserve the version, file and exit codes. Verify the summary with a separate request readback and evidence that the file stayed unchanged. The other machine's request exposes the plausible defect of using a global total."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Rollback and separate recovery"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "text": "python release_lab.py --lab lab activate 1.0.0\npython release_lab.py --lab lab run find R-101\npython release_lab.py --lab lab run find R-102\necho '{\"equipmentCode\":\"A-18\",\"description\":\"Capstone B\"}' | python release_lab.py --lab lab run register --employee staff-a --key capstone-b\npython release_lab.py --lab lab restore before-capstone-update\npython capstone_report.py --db lab/restored/before-capstone-update.sqlite3 --equipment A-18\npython capstone_report.py --db lab/data.sqlite3 --equipment A-18\npython -m unittest discover -s checks -v\npython -m unittest discover -s capstone_checks -v",
+      "language": "sh"
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Expect "
+        },
+        {
+          "kind": "code",
+          "text": "R-101"
+        },
+        {
+          "text": " and "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": " in the active database. Exact replay of "
+        },
+        {
+          "kind": "code",
+          "text": "capstone-b"
+        },
+        {
+          "text": " returns "
+        },
+        {
+          "kind": "code",
+          "text": "R-102"
+        },
+        {
+          "text": ". In the separately restored copy, "
+        },
+        {
+          "kind": "code",
+          "text": "A-18"
+        },
+        {
+          "text": " shows no requests because the snapshot predates the second request. The same query on the active file still gives one request and one pending job."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        {
+          "text": "Additional release evidence"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "Use accepted M5 protocols for the README change and incompatible schema. Establish that they apply to the same versions and package content. In a separate M5 incident, the operator summary defect appears after one registration. The log records "
+        },
+        {
+          "kind": "code",
+          "text": "1.1.0 → 1.1.1-lab.1 → 1.1.0 → 1.1.2"
+        },
+        {
+          "text": ". With the same database, "
+        },
+        {
+          "kind": "code",
+          "text": "attention"
+        },
+        {
+          "text": " follows "
+        },
+        {
+          "kind": "code",
+          "text": "true → false → true → true"
+        },
+        {
+          "text": ". Dedicated REF-01 checks measure zero counts, isolation across two equipment codes, and absence of writes during readback."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "header": [
+        [
+          {
+            "text": "Claim"
+          }
+        ],
+        [
+          {
+            "text": "Evidence to present"
+          }
+        ]
+      ],
+      "rows": [
+        [
+          [
+            {
+              "text": "Integrity and reproducibility"
+            }
+          ],
+          [
+            {
+              "kind": "code",
+              "text": "SHA256SUMS.txt"
+            },
+            {
+              "text": ", two builds, and a separate check of a changed copy"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Execution quality"
+            }
+          ],
+          [
+            {
+              "text": "32 accepted M5 methods, new REF-01 checks, and a separate repeat count"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Data preservation"
+            }
+          ],
+          [
+            {
+              "text": "Both records after rollback, exact replay, and readback of two separate files"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "text": "Scope"
+            }
+          ],
+          [
+            {
+              "text": "Local CLI, synthetic SQLite, simulated dispatch, and R1–R4"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": [
+        {
+          "text": "During the defense, show the run for "
+        },
+        {
+          "kind": "code",
+          "text": "A-17"
+        },
+        {
+          "text": " and explain how it would detect totals across all equipment. Show both databases after program rollback. State the limitations and give the decision for the specific archive edition under test."
+        }
+      ]
+    }
+  ]
+}

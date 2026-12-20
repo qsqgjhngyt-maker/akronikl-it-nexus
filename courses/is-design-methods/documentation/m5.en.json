@@ -1,0 +1,710 @@
+{
+  "title": "Designing the Nexus Service Desk interface",
+  "subtitle": "Module 5. Worked example. Edition 1.0",
+  "pages": [
+    {
+      "title": "Purpose and scope",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The employee registers a request and can replay the operation. The coordinator finds the original saved record. The dispatcher checks the separate delivery status. The design uses interviews U1–U4, acceptance criteria AC-01–AC-04, use cases UC-01 and UC-02 and the models from Modules 2–4."
+        },
+        {
+          "type": "figure",
+          "topic": "requirements-ui",
+          "caption": "Connect the requirement to a route, an interface and the evidence needed to check the outcome."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Demo role",
+            "Available actions"
+          ],
+          "rows": [
+            [
+              "Employee",
+              "Enter the equipment code, fault description and operation key. Obtain the request number or correct the form."
+            ],
+            [
+              "Coordinator",
+              "Find the saved record by number. Read its saved values and dispatch status."
+            ],
+            [
+              "Dispatcher",
+              "Choose a saved request, inspect dispatch and simulate an outcome for that request."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Switch roles to exercise the teaching model. A live system would need server-side authorization. The scope uses R1–R4. Q1 on response time, Q2 on waiting and retrying, and CR-01 on the message fields remain open."
+        }
+      ]
+    },
+    {
+      "title": "Screen map and levels of detail",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Start with the route for each role. Use the wireframe to check field order, message placement and recovery. The mockup defines components and visual priorities. The clickable HTML prototype lets you follow transitions and verify that a rejected submission retains valid input."
+        },
+        {
+          "type": "figure",
+          "topic": "prototype-fidelity",
+          "caption": "Artifacts of one iteration, from screen layout and visual detail to an executable transition."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Screen",
+            "Action and next step"
+          ],
+          "rows": [
+            [
+              "S-01. Register",
+              "The employee submits the form. It returns a number on success or lets the employee correct the input."
+            ],
+            [
+              "S-02. Search",
+              "The coordinator enters a request number. A match appears in the result area S-03."
+            ],
+            [
+              "S-03. Card",
+              "The coordinator checks the number, equipment code, description and dispatch status. An unmatched search can be corrected."
+            ],
+            [
+              "S-04. Dispatch",
+              "The dispatcher selects a number, checks the outgoing fields and simulates the dispatch outcome."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fields and component specification",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Keep a visible label beside each field after typing. Give every screen one main action. A secondary action helps the learner recover or switch to the search role. Use a single reading flow for fields and actions at narrow widths."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Field",
+            "Source and check",
+            "Interface response"
+          ],
+          "rows": [
+            [
+              "Equipment code",
+              "Required. The synthetic catalog includes A-17 and A-18.",
+              "Identify the field when the code is unknown. Keep other input visible."
+            ],
+            [
+              "Description",
+              "Required text. Compare it with the original during replay.",
+              "On an empty submission, identify the missing value. Keep entered values visible after a conflict."
+            ],
+            [
+              "Operation key",
+              "Required. Cases use K-7. It is unique within the employee's scope.",
+              "An exact replay returns the earlier number. Another employee can use the same key independently."
+            ],
+            [
+              "Search number",
+              "Saved requestNumber, such as R-101.",
+              "If no match is found, show a message and a way to correct the number."
+            ]
+          ]
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Component",
+            "Behavior"
+          ],
+          "rows": [
+            [
+              "Action button",
+              "Name the action. Distinguish role selection and secondary actions visually."
+            ],
+            [
+              "Feedback",
+              "Identify the field or outcome in text. Errors and status remain understandable without color."
+            ],
+            [
+              "Request card",
+              "Read the number, code and description separately from the dispatch status."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "States and recovery",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The registration form reports success once the teaching model contains the record. If a loading indicator appears, it explains the wait. Its timing cannot settle Q1."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Event",
+            "Feedback",
+            "Preservation and next step"
+          ],
+          "rows": [
+            [
+              "Exact replay",
+              "Earlier number and a replay message.",
+              "The record count stays the same. The coordinator can find the original card."
+            ],
+            [
+              "Conflict",
+              "The input differs under the same key.",
+              "The saved record stays intact. The entered data remain available for correction."
+            ],
+            [
+              "Rejected before receipt",
+              "PENDING with a separate message on the confirmed rejection.",
+              "The saved card remains available. Further actions depend on the Q2 decision."
+            ],
+            [
+              "Acknowledgement lost",
+              "PENDING with an indeterminate outcome.",
+              "Reconcile this dispatch. Automatic retries stop on this path."
+            ],
+            [
+              "ACK received",
+              "ACCEPTED for the selected request after the acknowledgement.",
+              "Provider acceptance is recorded. A human reading the message would require separate evidence."
+            ],
+            [
+              "Number absent",
+              "The search finds no card.",
+              "Correct the number and retry the search. It creates no new record."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The outgoing provider message carries a single field, requestNumber. The code and description appear in the internal teaching card. CR-01 has no effect on the message in this version."
+        }
+      ]
+    },
+    {
+      "title": "Wide-screen design",
+      "blocks": [
+        {
+          "type": "prototype",
+          "view": "desktop",
+          "caption": "The employee registers a request for A-17. The form shows the saved number R-101."
+        },
+        {
+          "type": "p",
+          "text": "Compare the layout with the wireframe. Find the active role and screen heading first, then the primary action. Allow room for a longer error message. Match the visual order to keyboard navigation."
+        }
+      ]
+    },
+    {
+      "title": "Narrow-screen design",
+      "blocks": [
+        {
+          "type": "prototype",
+          "view": "mobile",
+          "caption": "The coordinator finds R-101 and sees the saved record. Dispatch remains PENDING."
+        },
+        {
+          "type": "p",
+          "text": "Check reflow at 320 and 390 CSS px. Field labels remain legible and the focused action is visible. Use vertical scrolling to reach the same controls. Repeat an error that wraps onto several lines."
+        }
+      ]
+    },
+    {
+      "title": "Traceability and acceptance criteria",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Read each row from the interview and requirement to the interaction on screen. The Module 4 model identifies what counts as evidence."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement and process",
+            "Model and screen",
+            "Criterion and check"
+          ],
+          "rows": [
+            [
+              "U1/U2 → R1. UC-01, UC-02. F1–F4.",
+              "request. S-01 returns a number. S-02 and S-03 retrieve it.",
+              "AC-01. The saved number finds the original equipment and description. UX-01, UX-07."
+            ],
+            [
+              "U1 → R2. UC-01. F1/F2.",
+              "The reporter_id and operation_key pair. S-01 replays or reports a conflict.",
+              "AC-02. An exact replay keeps the number, a conflict preserves the record, and another employee has an independent scope. UX-04–06."
+            ],
+            [
+              "U3 → R3. UC-02. F3–F6 and F8.",
+              "request, dispatch_job, dispatch_observation. S-03 and S-04 show separate outcomes.",
+              "AC-03. The card remains available during a failure. ACCEPTED requires proof for that dispatch. UX-08–10."
+            ],
+            [
+              "U4 → R4. Dispatch. F7.",
+              "The provider_request projection. S-04 shows the outgoing fields.",
+              "AC-04. The message has one field, requestNumber. UX-11."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Checks for blank and unknown values, roles and keyboard navigation supplement the criteria. The Academy draft is checked separately from the demo form."
+        }
+      ]
+    },
+    {
+      "title": "Selecting design tools",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The main route is local and free. Text diagrams, HTML and editable documents fit an ordinary project folder. Agree on source formats and check generated exports separately."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Tool",
+            "Purpose and formats",
+            "Collaboration and limits"
+          ],
+          "rows": [
+            [
+              "Mermaid (MIT)",
+              "Routes, states and ER explanations. .mmd source and SVG image.",
+              "Track source changes in Git. For BPMN semantics use the original BPMN XML from Module 2."
+            ],
+            [
+              "draw.io Desktop (GPL-3.0)",
+              "Visual models, wireframes and manual layout. .drawio source and SVG/PDF exports.",
+              "Runs locally. The editor core uses Apache-2.0. Store the editable file in the history along with any exports."
+            ],
+            [
+              "Penpot (MPL-2.0)",
+              "Components, mockups and transitions in a .penpot file. SVG, PNG and PDF exports.",
+              "Collaborate on a service or a self-hosted server. Server setup is only needed for the self-hosted route."
+            ],
+            [
+              "HTML/CSS/JavaScript",
+              "Self-contained prototype with working actions and semantic forms.",
+              "Open locally and compare source changes in Git. Live behavior would require a separate server contract."
+            ],
+            [
+              "LibreOffice Writer and Git",
+              "Editable ODT/DOCX and PDF. Keep requirement text or tables in Markdown or CSV.",
+              "Writer uses MPL-2.0 and component-specific licenses. Git uses GPLv2. After converting DOCX, check the contents and tables."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Use a desktop editor or Penpot for visual alternatives. Check licensing, access conditions and version limits against the official references in the topic library."
+        }
+      ]
+    },
+    {
+      "title": "Prototype check plan",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Record the starting state, role and evidence. Start from a reset scenario where the number of records matters. The following observations are expected outcomes."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "ID",
+            "Action",
+            "Expected observation"
+          ],
+          "rows": [
+            [
+              "UX-01",
+              "As staff-a, register A-17 with K-7. Find it.",
+              "R-101 opens the same saved record."
+            ],
+            [
+              "UX-02",
+              "Leave a required field empty.",
+              "The error identifies the field. Valid input remains."
+            ],
+            [
+              "UX-03",
+              "Enter the unknown equipment code A-99.",
+              "An error appears and no number is issued."
+            ],
+            [
+              "UX-04",
+              "Replay the same fields with K-7 as staff-a.",
+              "The existing number is returned without another record."
+            ],
+            [
+              "UX-05",
+              "Change the description and retry with K-7.",
+              "The form shows a conflict. The original card is intact."
+            ],
+            [
+              "UX-06",
+              "Use K-7 as staff-b.",
+              "A separate request receives its own number."
+            ],
+            [
+              "UX-07",
+              "Search for an absent number.",
+              "There is no card. The number can be corrected."
+            ],
+            [
+              "UX-08",
+              "Simulate a confirmed rejection before receipt.",
+              "The card is still available. Dispatch is PENDING."
+            ],
+            [
+              "UX-09",
+              "Simulate a lost acknowledgement.",
+              "PENDING with reconciliation and no automatic replay."
+            ],
+            [
+              "UX-10",
+              "Acknowledge the selected dispatch.",
+              "This request becomes ACCEPTED. The other one is unchanged."
+            ],
+            [
+              "UX-11",
+              "Inspect the message for the provider.",
+              "One field, requestNumber."
+            ],
+            [
+              "UX-12",
+              "Switch the teaching roles.",
+              "Each role exposes its own actions."
+            ],
+            [
+              "UX-13",
+              "Follow the workflow by keyboard.",
+              "The focus is visible and actions are reachable."
+            ],
+            [
+              "UX-14",
+              "Repeat at 320, 390 and 1366 CSS px.",
+              "All actions remain available and the form reflows."
+            ],
+            [
+              "UX-15",
+              "Reload the prototype and open the Academy draft.",
+              "The simulation resets. The draft returns."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Review log and handoff",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Distinguish an observation about the current version from a change proposal. Record the relevant trace and the follow-up check. The cases below show how to document a decision during a review."
+        },
+        {
+          "type": "figure",
+          "topic": "prototype-validation",
+          "caption": "Move from a recorded observation to a proposed change and a repeatable check."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Issue",
+            "Decision and follow-up"
+          ],
+          "rows": [
+            [
+              "The UI reports dispatch success after a lost reply.",
+              "Show the card and indeterminate PENDING separately. Repeat UX-09 and UX-10."
+            ],
+            [
+              "An error clears the description.",
+              "Keep the entered data. Repeat UX-02 and UX-05."
+            ],
+            [
+              "A proposal would send the equipment code.",
+              "Link CR-01. Wait for agreement and repeat AC-04 with the current version."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Archive appendix. Open prototype/service-desk.en.html in a browser without a connection. Editable sources and models are included. Refreshing the HTML starts a new teaching run. The Academy stores its lab draft separately. Record the version and distinguish findings from claims about a live system."
+        }
+      ]
+    },
+    {
+      "title": "Appendix. Two-screen wireframe",
+      "blocks": [
+        {
+          "type": "figure",
+          "topic": "prototype-fidelity",
+          "diagram": 3,
+          "caption": "Wireframe. On a wide screen the result sits beside the form. On a phone the saved card follows lookup."
+        },
+        {
+          "type": "p",
+          "text": "Compare the wireframe with the captures on pages 6 and 7. The wireframe establishes field order and the result area. The mockup specifies sizing and contrast. The interactive version also lets you check which fields are retained after an error and how you return to the saved card."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Interface specification and check plan",
+    "subtitle": "Module 5. Editable template for independent work",
+    "pages": [
+      {
+        "title": "Rationale, scope and roles",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Record the version, domain and requirements source. Identify the observable actions and the points that are still open."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Source",
+              "Required action",
+              "Boundary and open point"
+            ],
+            "rows": [
+              [
+                "[requirement and version]",
+                "[observable outcome]",
+                "[constraint or question]"
+              ],
+              [
+                "[scenario]",
+                "[observable outcome]",
+                "[constraint or question]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Role",
+              "Goal",
+              "Actions on screen"
+            ],
+            "rows": [
+              [
+                "[participant 1]",
+                "[goal]",
+                "[actions]"
+              ],
+              [
+                "[participant 2]",
+                "[goal]",
+                "[actions]"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Routes and forms",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Attach editable files for the screen map, wireframe and mockup. Mark the role, entry point, response and recovery path. Locate the fields, messages and actions at both wide and narrow widths."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Screen",
+              "Action and transition",
+              "Observable response"
+            ],
+            "rows": [
+              [
+                "[ID and name]",
+                "[action and destination]",
+                "[content or save behavior]"
+              ],
+              [
+                "[ID and name]",
+                "[error and recovery]",
+                "[state after the error]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Requiredness and check",
+              "How errors are communicated"
+            ],
+            "rows": [
+              [
+                "[name]",
+                "[rule]",
+                "[message and focus]"
+              ],
+              [
+                "[name]",
+                "[rule]",
+                "[message and focus]"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "title": "States and tools",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Attach a link or a relative path to the standalone HTML and its source. Identify the purpose of the wide and narrow screenshots. Check that each component has an accessible action."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Event",
+              "State and data",
+              "Available next step"
+            ],
+            "rows": [
+              [
+                "[waiting]",
+                "[what is visible and preserved]",
+                "[action]"
+              ],
+              [
+                "[success]",
+                "[what is visible and preserved]",
+                "[action]"
+              ],
+              [
+                "[error or uncertainty]",
+                "[what is visible and preserved]",
+                "[recovery]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Tool and version",
+              "Chosen format",
+              "Access and limits"
+            ],
+            "rows": [
+              [
+                "[diagrams]",
+                "[source and export]",
+                "[why it fits]"
+              ],
+              [
+                "[prototype]",
+                "[source and export]",
+                "[why it fits]"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Traceability and runs",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Requirement",
+              "Process and data",
+              "Screen, action and criterion"
+            ],
+            "rows": [
+              [
+                "[ID]",
+                "[model and field]",
+                "[expected observation]"
+              ],
+              [
+                "[ID]",
+                "[model and field]",
+                "[expected observation]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Test ID",
+              "Prediction",
+              "Actual result and evidence"
+            ],
+            "rows": [
+              [
+                "[positive]",
+                "[expected]",
+                "[observed]"
+              ],
+              [
+                "[negative]",
+                "[expected]",
+                "[observed]"
+              ],
+              [
+                "[replay and conflict]",
+                "[expected]",
+                "[observed]"
+              ],
+              [
+                "[keyboard and narrow screen]",
+                "[expected]",
+                "[observed]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Record the language, width, browser version and starting state for each run. Record Academy draft behavior separately."
+          }
+        ]
+      },
+      {
+        "title": "Review log and transfer to another domain",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Issue and evidence",
+              "Decision and owner",
+              "When and how to retest"
+            ],
+            "rows": [
+              [
+                "[ID and observation]",
+                "[action]",
+                "[follow-up scenario]"
+              ],
+              [
+                "[ID and observation]",
+                "[action]",
+                "[follow-up scenario]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Choose another domain and define a new goal, identifying field and negative check. Describe the changes it calls for in the route, form and acceptance criterion. State the limits of your conclusions from the teaching run."
+          }
+        ]
+      }
+    ]
+  }
+}

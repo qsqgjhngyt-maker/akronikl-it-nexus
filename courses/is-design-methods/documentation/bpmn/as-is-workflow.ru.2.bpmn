@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="NexusDefinitions" targetNamespace="urn:nexus:design-methods:workshop">
+ <bpmn:collaboration id="Collaboration">
+  <bpmn:participant id="Workshop" name="Nexus Service Desk" processRef="Process"/>
+  <bpmn:participant id="Provider" name="Поставщик уведомлений"/>
+  <bpmn:messageFlow id="Message1" sourceRef="Send" targetRef="Provider" name="Номер заявки"/>
+ </bpmn:collaboration>
+ <bpmn:process id="Process" name="BPMN AS-IS · ручная регистрация и отправка" isExecutable="false">
+  <bpmn:documentation>Три дорожки мастерской и внешний пул. Координатор ведёт бумажный журнал, диспетчер фиксирует ответ или отсутствие ответа.</bpmn:documentation>
+  <bpmn:laneSet id="LaneSet">
+  <bpmn:lane id="Employee" name="Сотрудник"><bpmn:flowNodeRef>Start</bpmn:flowNodeRef><bpmn:flowNodeRef>Report</bpmn:flowNodeRef></bpmn:lane>
+  <bpmn:lane id="Coordinator" name="Координатор"><bpmn:flowNodeRef>Log</bpmn:flowNodeRef><bpmn:flowNodeRef>Assign</bpmn:flowNodeRef></bpmn:lane>
+  <bpmn:lane id="Dispatcher" name="Диспетчер"><bpmn:flowNodeRef>Send</bpmn:flowNodeRef><bpmn:flowNodeRef>Reply</bpmn:flowNodeRef><bpmn:flowNodeRef>NoteAck</bpmn:flowNodeRef><bpmn:flowNodeRef>NoteFailure</bpmn:flowNodeRef><bpmn:flowNodeRef>EndReply</bpmn:flowNodeRef><bpmn:flowNodeRef>EndFailure</bpmn:flowNodeRef></bpmn:lane>
+  </bpmn:laneSet>
+  <bpmn:startEvent id="Start" name=""><bpmn:outgoing>Sequence1</bpmn:outgoing></bpmn:startEvent>
+  <bpmn:task id="Report" name="Сообщить код и описание"><bpmn:incoming>Sequence1</bpmn:incoming><bpmn:outgoing>Sequence2</bpmn:outgoing></bpmn:task>
+  <bpmn:task id="Log" name="Внести заявку в журнал"><bpmn:incoming>Sequence2</bpmn:incoming><bpmn:outgoing>Sequence3</bpmn:outgoing></bpmn:task>
+  <bpmn:task id="Assign" name="Назначить номер"><bpmn:incoming>Sequence3</bpmn:incoming><bpmn:outgoing>Sequence4</bpmn:outgoing></bpmn:task>
+  <bpmn:task id="Send" name="Передать номер поставщику"><bpmn:incoming>Sequence4</bpmn:incoming><bpmn:outgoing>Sequence5</bpmn:outgoing></bpmn:task>
+  <bpmn:exclusiveGateway id="Reply" name="Есть ответ?"><bpmn:incoming>Sequence5</bpmn:incoming><bpmn:outgoing>Sequence6</bpmn:outgoing><bpmn:outgoing>Sequence7</bpmn:outgoing></bpmn:exclusiveGateway>
+  <bpmn:task id="NoteAck" name="Отметить ответ"><bpmn:incoming>Sequence6</bpmn:incoming><bpmn:outgoing>Sequence8</bpmn:outgoing></bpmn:task>
+  <bpmn:task id="NoteFailure" name="Отметить сбой или ожидание"><bpmn:incoming>Sequence7</bpmn:incoming><bpmn:outgoing>Sequence9</bpmn:outgoing></bpmn:task>
+  <bpmn:endEvent id="EndReply" name=""><bpmn:incoming>Sequence8</bpmn:incoming></bpmn:endEvent>
+  <bpmn:endEvent id="EndFailure" name=""><bpmn:incoming>Sequence9</bpmn:incoming></bpmn:endEvent>
+  <bpmn:sequenceFlow id="Sequence1" sourceRef="Start" targetRef="Report"/>
+  <bpmn:sequenceFlow id="Sequence2" sourceRef="Report" targetRef="Log"/>
+  <bpmn:sequenceFlow id="Sequence3" sourceRef="Log" targetRef="Assign"/>
+  <bpmn:sequenceFlow id="Sequence4" sourceRef="Assign" targetRef="Send"/>
+  <bpmn:sequenceFlow id="Sequence5" sourceRef="Send" targetRef="Reply"/>
+  <bpmn:sequenceFlow id="Sequence6" sourceRef="Reply" targetRef="NoteAck" name="Да"/>
+  <bpmn:sequenceFlow id="Sequence7" sourceRef="Reply" targetRef="NoteFailure" name="Нет"/>
+  <bpmn:sequenceFlow id="Sequence8" sourceRef="NoteAck" targetRef="EndReply"/>
+  <bpmn:sequenceFlow id="Sequence9" sourceRef="NoteFailure" targetRef="EndFailure"/>
+ </bpmn:process>
+ <bpmndi:BPMNDiagram id="Diagram"><bpmndi:BPMNPlane id="Plane" bpmnElement="Collaboration">
+  <bpmndi:BPMNShape id="DI_Workshop" bpmnElement="Workshop" isHorizontal="true"><dc:Bounds x="18" y="32" width="1199" height="420"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Provider" bpmnElement="Provider" isHorizontal="true"><dc:Bounds x="18" y="493" width="1199" height="52"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Employee" bpmnElement="Employee" isHorizontal="true"><dc:Bounds x="49" y="32" width="1168" height="110"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Coordinator" bpmnElement="Coordinator" isHorizontal="true"><dc:Bounds x="49" y="142" width="1168" height="110"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Dispatcher" bpmnElement="Dispatcher" isHorizontal="true"><dc:Bounds x="49" y="252" width="1168" height="200"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Start" bpmnElement="Start"><dc:Bounds x="89" y="69" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Report" bpmnElement="Report"><dc:Bounds x="168" y="58" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Log" bpmnElement="Log"><dc:Bounds x="374" y="166" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Assign" bpmnElement="Assign"><dc:Bounds x="554" y="166" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Send" bpmnElement="Send"><dc:Bounds x="713" y="276" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_Reply" bpmnElement="Reply"><dc:Bounds x="899" y="281" width="44" height="44"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_NoteAck" bpmnElement="NoteAck"><dc:Bounds x="977" y="258" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_NoteFailure" bpmnElement="NoteFailure"><dc:Bounds x="977" y="364" width="152" height="54"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndReply" bpmnElement="EndReply"><dc:Bounds x="1164" y="269" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="DI_EndFailure" bpmnElement="EndFailure"><dc:Bounds x="1164" y="375" width="32" height="32"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNEdge id="DI_Sequence1" bpmnElement="Sequence1"><di:waypoint x="121" y="85"/><di:waypoint x="168" y="85"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence2" bpmnElement="Sequence2"><di:waypoint x="320" y="85"/><di:waypoint x="353" y="85"/><di:waypoint x="353" y="193"/><di:waypoint x="374" y="193"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence3" bpmnElement="Sequence3"><di:waypoint x="526" y="193"/><di:waypoint x="554" y="193"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence4" bpmnElement="Sequence4"><di:waypoint x="706" y="193"/><di:waypoint x="709" y="193"/><di:waypoint x="709" y="303"/><di:waypoint x="713" y="303"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence5" bpmnElement="Sequence5"><di:waypoint x="865" y="303"/><di:waypoint x="899" y="303"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence6" bpmnElement="Sequence6"><di:waypoint x="943" y="303"/><di:waypoint x="958" y="303"/><di:waypoint x="958" y="285"/><di:waypoint x="977" y="285"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence7" bpmnElement="Sequence7"><di:waypoint x="921" y="325"/><di:waypoint x="921" y="391"/><di:waypoint x="977" y="391"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence8" bpmnElement="Sequence8"><di:waypoint x="1129" y="285"/><di:waypoint x="1164" y="285"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Sequence9" bpmnElement="Sequence9"><di:waypoint x="1129" y="391"/><di:waypoint x="1164" y="391"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="DI_Message1" bpmnElement="Message1"><di:waypoint x="789" y="330"/><di:waypoint x="789" y="493"/></bpmndi:BPMNEdge>
+ </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

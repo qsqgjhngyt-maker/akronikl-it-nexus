@@ -3,6 +3,7 @@ import {readFile,realpath} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import {staticMime} from '../pwa/static-mime.js';
+import {ENGINEERING_PROTOTYPE_SANDBOX, isEngineeringPrototypeFrame} from '../pwa/engineering-prototype-frame.mjs';
 
 const [buildDirectory,portArgument='47791',listenAddress='127.0.0.1',publicPort=portArgument]=process.argv.slice(2);
 const port=Number(portArgument);
@@ -14,13 +15,18 @@ const root=await realpath(buildDirectory);
 const manifest=JSON.parse(await readFile(resolve(root,'BUILD_MANIFEST.json'),'utf8'));
 const generation=manifest.assetGeneration;
 const known=new Map(manifest.files.map(file=>[file.file,file]));
+const engineeringPreview=generation.startsWith('ui1a-engineering-preview-');
+if(engineeringPreview&&(listenAddress!=='127.0.0.1'||portArgument!==publicPort||
+  !known.has(manifest.prefix+'courses/is-architecture/preview/lessons/system-context.ru.json'))) {
+  throw Error('Engineering preview requires its built lesson and a loopback server');
+}
 if(!/^ui1a-[a-z0-9-]+$/.test(generation)||!known.has('offline.html')||
     !known.has(manifest.prefix+'courses/python/manifest.json')) {
   throw Error('A built Python Foundation preview is required');
 }
 const host='127.0.0.1:'+publicPort;
 const origin='http://'+host;
-const route='/offline.html#course=python&locale=ru';
+const route=engineeringPreview?'/offline.html#view=academy&academyPreview=engineering':'/offline.html#course=python&locale=ru';
 const deny=(response,status)=>response.writeHead(status,{'cache-control':'no-store'}).end();
 
 async function serve(request,response) {
@@ -48,6 +54,8 @@ async function serve(request,response) {
     'content-type':staticMime(file),
     'cache-control':file==='service-worker.js'?'no-store':'public, max-age=0',
     'x-content-type-options':'nosniff',
+    ...(engineeringPreview && isEngineeringPrototypeFrame(pathname) ?
+      {'content-security-policy':ENGINEERING_PROTOTYPE_SANDBOX} : {}),
   });
   if(request.method==='HEAD') return response.end();
   const stream=createReadStream(diskPath);

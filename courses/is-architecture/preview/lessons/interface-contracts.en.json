@@ -1,0 +1,946 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.interface-contracts",
+  "locale": "en",
+  "title": "Component contracts and API boundaries",
+  "sourceSha256": "b95f22e6363899b6c91f3166dd5b74bdad2375f4721444006cf41ba49cd6ad52",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Describe a boundary that two clients can use consistently and tell from a response what happened to a request. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "M2 component map",
+            "lesson": "is-architecture.component-boundaries"
+          },
+          {
+            "text": " and the "
+          },
+          {
+            "kind": "link",
+            "text": "workshop brief",
+            "asset": "m3-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "One operation with more than one caller"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The web client already saves requests. A teammate adds a coordinator client and proposes reading the table by number. A direct read would give the clients different places to check access and different ways to interpret errors. Put shared rules behind the request operations interface. The HTTP representation belongs to the adapter."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A "
+          },
+          {
+            "kind": "strong",
+            "text": "contract"
+          },
+          {
+            "text": " lists what a boundary accepts, what it returns and what changes it guarantees. It covers success and rejection. An "
+          },
+          {
+            "kind": "strong",
+            "text": "API"
+          },
+          {
+            "text": " (Application Programming Interface) describes operations another component may use. HTTP defines the exchange of messages. The workshop contract defines their meaning for a request. An "
+          },
+          {
+            "kind": "strong",
+            "text": "adapter"
+          },
+          {
+            "text": " translates between the exchange format and an operation call. The separation keeps request rules independent of the client and message format."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "interface-contracts.en",
+        "source": "flowchart TB\n    accTitle: Two clients use the same API boundary\n    accDescr: Create and read requests arrive at the same HTTP adapter. Operations use trusted actor context and reach the store through the contract.\n    W[\"Employee\"]\n    C[\"Coordinator\"]\n    H[\"HTTP adapter\"]\n    A[\"Request operations\"]\n    P[\"Contract\"]\n    S[\"SQL adapter\"]\n    D[(\"Store\")]\n    W -->|POST| H\n    C -->|GET| H\n    H --> A\n    A --> P\n    S -->|Implements| P\n    S --> D",
+        "title": "Two clients use the same API boundary",
+        "description": "Create and read requests arrive at the same HTTP adapter. Operations use trusted actor context and reach the store through the contract."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The first two arrows are sample messages. A coordinator can use the shared operation from either client. The operation receives parsed fields and trusted actor context. The HTTP adapter maps each outcome to its agreed status. The SQL adapter implements readback and the joint write of the request and job. A client only needs the number and agreed response shapes to read a record."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Read the exchange in pieces"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Part"
+            }
+          ],
+          [
+            {
+              "text": "Teaching example"
+            }
+          ],
+          [
+            {
+              "text": "What to check"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Method and path"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "POST /requests"
+              }
+            ],
+            [
+              {
+                "text": "Registration uses the shared operation"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Header"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "Idempotency-Key: K-7"
+              }
+            ],
+            [
+              {
+                "text": "The client keeps the value with the original intent"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "JSON"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "{\"equipmentCode\":\"A-17\",\"description\":\"noise\"}"
+              }
+            ],
+            [
+              {
+                "text": "The system supplies the role and number. The form carries two fields"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Successful save"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "201 Created"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "Location: /requests/R-101"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "{\"number\":\"R-101\"}"
+              }
+            ],
+            [
+              {
+                "text": "The number follows the joint commit"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Read"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "GET /requests/R-101"
+              }
+            ],
+            [
+              {
+                "text": "A coordinator can read the saved record after refreshing the client"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "201"
+          },
+          {
+            "text": " identifies a created resource. In our contract "
+          },
+          {
+            "kind": "code",
+            "text": "Location"
+          },
+          {
+            "text": " points to the record. "
+          },
+          {
+            "kind": "code",
+            "text": "403"
+          },
+          {
+            "text": " reports a role-based refusal. An authorized lookup of a missing number returns "
+          },
+          {
+            "kind": "code",
+            "text": "404"
+          },
+          {
+            "text": ". Well-formed content with unknown equipment returns "
+          },
+          {
+            "kind": "code",
+            "text": "422"
+          },
+          {
+            "text": " under this teaching contract. The "
+          },
+          {
+            "kind": "link",
+            "text": "OpenAPI example",
+            "file": "artifacts/workshop-interface.openapi.json"
+          },
+          {
+            "text": " records response and input shapes. Separate scenarios must check the joint write and retry rules."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Follow each request from its input to the resulting state"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Create."
+          },
+          {
+            "text": " The employee passes equipment "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": " and description “noise” in the body. Key "
+          },
+          {
+            "kind": "code",
+            "text": "K-7"
+          },
+          {
+            "text": " arrives in a header. The role comes from verified context supplied separately in the teaching model. The adapter passes the operation and parsed fields. The operation checks permission, validates the shape and checks the equipment. Only then does the store commit the request and job, and the adapter returns "
+          },
+          {
+            "kind": "code",
+            "text": "201"
+          },
+          {
+            "text": " with a path in "
+          },
+          {
+            "kind": "code",
+            "text": "Location"
+          },
+          {
+            "text": ". An empty store now has two records: the request and its job."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Read."
+          },
+          {
+            "text": " The coordinator opens "
+          },
+          {
+            "kind": "code",
+            "text": "GET /requests/R-101"
+          },
+          {
+            "text": ". The operation checks permission before looking up the record. An allowed search returns the record with "
+          },
+          {
+            "kind": "code",
+            "text": "200"
+          },
+          {
+            "text": ", or "
+          },
+          {
+            "kind": "code",
+            "text": "404"
+          },
+          {
+            "text": " if the number does not exist. Reading changes neither the request nor the job."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "interface-contracts.en.2",
+        "source": "flowchart TB\n    accTitle: Check order when reading a request\n    accDescr: The operation checks permission from trusted context first. It returns 403 without reading if denied. If allowed, it looks up the number and returns either 200 with a record or 404.\n    R[\"GET by number\"]\n    A{\"Read allowed?\"}\n    F[\"403<br/>No lookup\"]\n    S{\"Number found?\"}\n    OK[\"200<br/>Record\"]\n    NONE[\"404<br/>Missing\"]\n    R --> A\n    A -->|No| F\n    A -->|Yes| S\n    S -->|Yes| OK\n    S -->|No| NONE",
+        "title": "Check order when reading a request",
+        "description": "The operation checks permission from trusted context first. It returns 403 without reading if denied. If allowed, it looks up the number and returns either 200 with a record or 404."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Denial happens before lookup."
+          },
+          {
+            "text": " An actor without permission receives the same "
+          },
+          {
+            "kind": "code",
+            "text": "403"
+          },
+          {
+            "text": " for existing "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": " and missing "
+          },
+          {
+            "kind": "code",
+            "text": "R-909"
+          },
+          {
+            "text": ". Only an authorized coordinator can distinguish the two through this operation. Compare the visible responses and identify where the teaching operation stopped."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Changed one input"
+            }
+          ],
+          [
+            {
+              "text": "Response in the teaching model"
+            }
+          ],
+          [
+            {
+              "text": "Work already performed"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "An employee adds a "
+              },
+              {
+                "kind": "code",
+                "text": "role"
+              },
+              {
+                "text": " field to a valid create request"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "400 invalid-request"
+              }
+            ],
+            [
+              {
+                "text": "Shape validation stops the operation before writing. The field does not change the role."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "An employee sends a valid string "
+              },
+              {
+                "kind": "code",
+                "text": "A-99"
+              },
+              {
+                "text": " absent from the teaching dataset"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "422 unknown-equipment"
+              }
+            ],
+            [
+              {
+                "text": "The form was parsed, but the domain rule failed and no records were added."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "An employee without read permission tries "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": " or "
+              },
+              {
+                "kind": "code",
+                "text": "R-909"
+              }
+            ],
+            [
+              {
+                "text": "Same "
+              },
+              {
+                "kind": "code",
+                "text": "403 forbidden"
+              },
+              {
+                "text": " both times"
+              }
+            ],
+            [
+              {
+                "text": "The operation did not look up either number."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The coordinator tries "
+              },
+              {
+                "kind": "code",
+                "text": "R-909"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "404 not-found"
+              }
+            ],
+            [
+              {
+                "text": "Lookup ran and found no record with that number."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Correct the order."
+          },
+          {
+            "text": " Looking at existence first can make the two forbidden results differ. Test permission before lookup. Invalid request shape must also stop before a write. Read the teaching operation to check that order. Model cases I1 and I8 show the observable responses and store changes."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Examine a proposed change"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The second client wants to display dispatch state. Decide whether to extend the read operation, who should see the field and how the current client would handle it. The current request record leaves out job state. Before changing the response shape, check the old parser. It may ignore extra fields or enforce a strict schema."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Typical error."
+          },
+          {
+            "text": " A developer adds "
+          },
+          {
+            "kind": "code",
+            "text": "role: \"coordinator\""
+          },
+          {
+            "text": " to the body and uses that value for authorization. The operation needs trusted actor context. The extra field causes a form error in this workshop model."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The existing "
+          },
+          {
+            "kind": "code",
+            "text": "RequestRecord"
+          },
+          {
+            "text": " uses "
+          },
+          {
+            "kind": "code",
+            "text": "additionalProperties: false"
+          },
+          {
+            "text": ". Adding dispatch state therefore changes the current schema even if one client happens to ignore unknown fields. Check an old strict client against the original response and one with the extra field. If a new view is needed, keep the current contract working and agree on a separate representation for the appropriate role. The existing teaching API keeps its current public fields."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "If error formatting changes, should the request operation itself switch to different HTTP statuses? Explain the boundary."
+            }
+          ],
+          [
+            {
+              "text": "The coordinator looks up a number from an old tab. Which results distinguish a denial by role from a number absent from saved records?"
+            }
+          ],
+          [
+            {
+              "text": "The request is readable, but the equipment code is absent from the catalogue. Which layer reports the problem, which returns the HTTP status, and which rows should be checked?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Separate message shape, operation rules and store state. Find who owns each part."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Name the stopping point"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before checking a number, the operation needs to know whether the actor can read. For registration, first ask whether shape validation passed before discussing any record changes."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The operation reports an outcome. The adapter maps it to an HTTP status and body. Here a role-based refusal gives 403 and an authorized lookup of a missing number gives 404. Permission is checked first, so a forbidden read reveals no fact about existence."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The application operation rejects the content, and the HTTP adapter responds with "
+              },
+              {
+                "kind": "code",
+                "text": "422"
+              },
+              {
+                "text": ". There is no new request or dispatch job. A separate check confirms that permitted content produces "
+              },
+              {
+                "kind": "code",
+                "text": "201"
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Make a four-row matrix for creation and lookup. For each row record input, role, result, the check's owner and whether a record changes. Transfer the idea to equipment checkout. What outcome must a second client see, and which inventory fields can stay inside the boundary?"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A four-case matrix: permitted creation, invalid content, lookup without the required permission, and permitted lookup of an unknown number. Include a compatible response shape for the second client and a separate check for the existing client."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Each row states the expected status, observable body, and whether data changed. The two lookup refusals identify their stopping points. The field needed by the new client leaves the agreed response to the existing client intact."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Choose a positive control row. Change just one condition in each following row and mark whether the request reached a read or write."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Separate the role from whether the record exists. First decide whether this session may look up the number at all, then decide the status and body."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked main task after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A permitted creation produces "
+              },
+              {
+                "kind": "code",
+                "text": "201"
+              },
+              {
+                "text": " and one request with its job. Invalid content produces "
+              },
+              {
+                "kind": "code",
+                "text": "422"
+              },
+              {
+                "text": " with no new rows. Lookup stops at "
+              },
+              {
+                "kind": "code",
+                "text": "403"
+              },
+              {
+                "text": " for insufficient permission, and a permitted lookup of an unknown number returns "
+              },
+              {
+                "kind": "code",
+                "text": "404"
+              },
+              {
+                "text": ". Compare the response bodies with the machine-readable contract."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer · Two checkout clients"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A warehouse wants a second client to see the issued kit number and its checkout state. The first client validates every response field and hides the card when the shape differs. Predict its behavior if the response gains a "
+          },
+          {
+            "kind": "code",
+            "text": "warehouseNote"
+          },
+          {
+            "text": " field. Propose a change that gives the second client the needed outcome and preserves the first client's behavior."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Transfer hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Write two rows: what the existing client accepts and what the new client needs to know. Decide separately whether anyone needs the internal note."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The strict client rejects an unknown field. Keep its existing response shape. A separately agreed view can expose only the kit number and an allowed checkout state. Check the old and new clients separately, and test refusal for an actor without permission."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Sources"
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          [
+            {
+              "text": "IETF, RFC 9110. Read the meanings of a created resource, forbidden access, a missing record and invalid content. "
+            },
+            {
+              "kind": "link",
+              "text": "HTTP Semantics, § 15",
+              "external": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15"
+            }
+          ],
+          [
+            {
+              "text": "OpenAPI Initiative. Find the relationship between an operation, its responses and the body description. "
+            },
+            {
+              "kind": "link",
+              "text": "OpenAPI 3.1.2, Operation Object",
+              "external": "https://spec.openapis.org/oas/v3.1.2.html#operation-object"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next · What happens when a request is retried",
+            "lesson": "is-architecture.integration-retries"
+          }
+        ]
+      }
+    ]
+  }
+}

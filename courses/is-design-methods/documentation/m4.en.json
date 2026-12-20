@@ -1,0 +1,804 @@
+{
+  "title": "Designing the Nexus Service Desk data model",
+  "subtitle": "Module 4 · Worked example · Edition 1.0",
+  "pages": [
+    {
+      "title": "Scope and conceptual model",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Start with interviews U1–U4, the agreed assignment and SRS, and the processes from Module 2. The model explains how data support a saved request number, exact replays, lookup while dispatch is interrupted, and the provider payload boundary."
+        },
+        {
+          "type": "figure",
+          "topic": "conceptual-data-model",
+          "caption": "A participant files requests about equipment. Dispatch and its observations have separate roles in the process."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Entity",
+            "What it distinguishes"
+          ],
+          "rows": [
+            [
+              "Account and equipment",
+              "Who filed a request and which object they reported."
+            ],
+            [
+              "Request",
+              "A saved repair request. Each number identifies one record."
+            ],
+            [
+              "Dispatch job",
+              "Current state of work associated with a single request."
+            ],
+            [
+              "Dispatch observation",
+              "The recorded evidence about a particular dispatch and its outcome."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A provider response can occur during different attempts or reconciliations. The model records each observation under a distinct identifier."
+        }
+      ]
+    },
+    {
+      "title": "Logical model and relationships",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "One employee may file multiple requests, and each request has one reporter. Multiple requests may concern a piece of equipment. Each request in this case specifies one equipment code."
+        },
+        {
+          "type": "figure",
+          "topic": "logical-data-model",
+          "caption": "The observation log references a dispatch job, which references a request."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Relationship",
+            "Cardinality and meaning"
+          ],
+          "rows": [
+            [
+              "Account → request",
+              "0..N requests; every reporter exists."
+            ],
+            [
+              "Equipment → request",
+              "0..N requests; each request references existing equipment."
+            ],
+            [
+              "Request → dispatch job",
+              "0..1 by structure; the registration transaction records both rows together."
+            ],
+            [
+              "Dispatch job → observation",
+              "0..N observations; each observation belongs to one dispatch."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "An N:M relationship would use a linking entity. R1–R4 specify one equipment code per request. Multi-equipment requests remain outside this worked example."
+        }
+      ]
+    },
+    {
+      "title": "Normalize the draft log",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Consider a draft export that repeats equipment codes and descriptions across observations. The equipment label serves as a teaching attribute for normalization. The provider payload stays within the scope of R1–R4."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Step",
+            "Example row",
+            "Check the transformation"
+          ],
+          "rows": [
+            [
+              "Before 1NF",
+              "R-101, A-17, Lathe, {rejected; acknowledged}",
+              "A list hides individual observations and makes checks harder."
+            ],
+            [
+              "1NF",
+              "R-101 / 1 / A-17 / Lathe / rejected; R-101 / 2 / A-17 / Lathe / acknowledged",
+              "One row per observation. The draft key combines the request number with an observation number."
+            ],
+            [
+              "2NF",
+              "Request R-101 → A-17. Observations (R-101, 1), (R-101, 2).",
+              "The equipment code depends on the request number alone, so keep it with the request."
+            ],
+            [
+              "3NF",
+              "Equipment A-17 → Lathe. Request R-101 references A-17.",
+              "Equipment code determines the label. Changing it once in the catalog avoids conflicting copies."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "In the flat table, adding equipment without a request is awkward. Renaming equipment takes several updates, and removing the last event may erase its only entry. After decomposition, join the request and its observations to check that the recorded facts survive."
+        },
+        {
+          "type": "p",
+          "text": "The physical projection uses observation_id to identify a recorded observation. The request number and equipment code come from the domain. The pair reporter_id and operation_key forms an alternate composite key. Consider denormalization after measuring a need and deciding who owns the copy and how it stays current."
+        }
+      ]
+    },
+    {
+      "title": "Physical schema in SQLite",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The teaching database stores a projection of the agreed case. The number in request.request_id corresponds to the purpose of requestNumber in OpenAPI. The reporter and operation key scope replays. The equipment code is a reference."
+        },
+        {
+          "type": "figure",
+          "topic": "physical-data-model",
+          "caption": "Tables and relationships in the physical model. The composite UNIQUE constraint complements the request number key."
+        },
+        {
+          "type": "p",
+          "text": "Registration inserts request and dispatch_job in one transaction. The primary and foreign key in dispatch_job limit the relation to one job per request. The registration path is responsible for creating both rows."
+        },
+        {
+          "type": "p",
+          "text": "Use request_id to look up a number. The request(asset_code) index supports lookups by equipment code. Establish its benefit with a representative workload and a measurement. The column order of the composite constraint supports lookup within the reporter's scope."
+        }
+      ]
+    },
+    {
+      "title": "Data dictionary",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Check the format and permitted values against the accompanying SQL. Exact replay uses the agreed comparison of the code and description, including spelling, case and spaces."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Table",
+            "Column",
+            "SQLite type",
+            "Purpose and meaning"
+          ],
+          "rows": [
+            [
+              "account",
+              "account_id",
+              "TEXT",
+              "PK. Account key, for example staff-a."
+            ],
+            [
+              "equipment",
+              "asset_code",
+              "TEXT",
+              "PK. Equipment code, for example A-17."
+            ],
+            [
+              "request",
+              "request_id",
+              "TEXT",
+              "PK. Saved request number, for example R-101."
+            ],
+            [
+              "request",
+              "reporter_id",
+              "TEXT",
+              "FK → account. Required reporter."
+            ],
+            [
+              "request",
+              "operation_key",
+              "TEXT",
+              "Key scoped to the reporter, for example K-7."
+            ],
+            [
+              "request",
+              "asset_code",
+              "TEXT",
+              "FK → equipment. Required equipment code."
+            ],
+            [
+              "request",
+              "description",
+              "TEXT",
+              "Required description used for exact comparison."
+            ],
+            [
+              "dispatch_job",
+              "request_id",
+              "TEXT",
+              "PK and FK → request. Shared identifier for request and job."
+            ],
+            [
+              "dispatch_job",
+              "status",
+              "TEXT",
+              "PENDING or ACCEPTED. Dispatch state."
+            ],
+            [
+              "dispatch_job",
+              "accepted_at",
+              "TEXT",
+              "Time of verified acknowledgement. NULL while PENDING."
+            ],
+            [
+              "dispatch_observation",
+              "observation_id",
+              "INTEGER",
+              "PK. Distinct observation identifier."
+            ],
+            [
+              "dispatch_observation",
+              "request_id",
+              "TEXT",
+              "FK → dispatch_job. The job the record refers to."
+            ],
+            [
+              "dispatch_observation",
+              "outcome",
+              "TEXT",
+              "One of the agreed teaching outcomes."
+            ],
+            [
+              "dispatch_observation",
+              "evidence_ref",
+              "TEXT",
+              "Nonblank reference to teaching evidence."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Outcome values are REJECTED_BEFORE_ACCEPTANCE, UNKNOWN, and ACKNOWLEDGED. Provider acceptance and reading by a person are distinct events."
+        }
+      ]
+    },
+    {
+      "title": "Constraint catalog",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "For each constraint, choose a test that would detect if it were missing. A constraint error and a defined replay response are different observations."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Rule",
+            "Expression or location",
+            "Observable effect"
+          ],
+          "rows": [
+            [
+              "Unique request number",
+              "PK request_id",
+              "Lookups by the same number cannot return different request records."
+            ],
+            [
+              "Existing reporter and equipment",
+              "FK and NOT NULL in request",
+              "A missing reporter, unknown equipment or NULL is rejected."
+            ],
+            [
+              "Unique reporter and key pair",
+              "UNIQUE(reporter_id, operation_key)",
+              "A second insert for the pair fails. Two reporters can each use K-7."
+            ],
+            [
+              "One dispatch per request",
+              "PK and FK dispatch_job.request_id",
+              "A second job or a job with no request fails."
+            ],
+            [
+              "Valid state and timestamp",
+              "CHECK on status and accepted_at",
+              "PENDING with a timestamp and ACCEPTED without one fail."
+            ],
+            [
+              "History belongs to a job",
+              "FK and outcome domain",
+              "An observation with no job or an unknown outcome code fails."
+            ],
+            [
+              "Evidence warrants acceptance",
+              "A trigger requires ACKNOWLEDGED for the same job",
+              "UNKNOWN and rejection are insufficient to mark ACCEPTED."
+            ],
+            [
+              "Restricted provider payload",
+              "The provider_request view",
+              "Only requestNumber reaches the modeled provider."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Set and verify PRAGMA foreign_keys on the current connection before starting a transaction. History triggers allow inserts and reject replacement, updates and deletes. Verify the evidence_ref separately when reconciling the provider response."
+        }
+      ]
+    },
+    {
+      "title": "CRUD matrix",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "C means create, R read, U update, and D delete. The matrix describes process operations. Design and verify server permissions separately."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Operation",
+            "Account",
+            "Equipment",
+            "Request",
+            "Dispatch",
+            "Observation"
+          ],
+          "rows": [
+            [
+              "New registration",
+              "R",
+              "R",
+              "C",
+              "C",
+              "—"
+            ],
+            [
+              "Exact replay or conflict",
+              "R",
+              "—",
+              "R",
+              "—",
+              "—"
+            ],
+            [
+              "Look up the saved request",
+              "—",
+              "—",
+              "R",
+              "—",
+              "—"
+            ],
+            [
+              "Send the number (F7)",
+              "—",
+              "—",
+              "R",
+              "R",
+              "—"
+            ],
+            [
+              "Rejection or unknown outcome",
+              "—",
+              "—",
+              "R",
+              "R",
+              "C"
+            ],
+            [
+              "Acknowledgement for that job",
+              "—",
+              "—",
+              "—",
+              "R, U",
+              "C"
+            ],
+            [
+              "Reconcile dispatch state",
+              "—",
+              "—",
+              "R",
+              "R",
+              "R"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Deletion and retention are outside R1–R4. Updating a job state preserves its earlier observations. Flow F7 reads the request number, even though the source record contains other fields."
+        }
+      ]
+    },
+    {
+      "title": "Traceability matrix",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Read across the row. Interviews and approved documents supply the requirement, the process explains the operation, the data model identifies its supporting elements, and the check produces an observation."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement and source",
+            "Module 2 process",
+            "Physical model link",
+            "Criterion and check"
+          ],
+          "rows": [
+            [
+              "R1 · U1/U2 · assignment/SRS",
+              "UC-01, UC-02 · F1–F4",
+              "request_id and committing the request along with its job",
+              "AC-01 · S1"
+            ],
+            [
+              "R2 · U1 · assignment/SRS",
+              "UC-01 · F1/F2",
+              "Unique pair. The service compares equipmentCode and description exactly.",
+              "AC-02 · S2a/S2b/S3"
+            ],
+            [
+              "R3 · U3 · assignment/SRS",
+              "UC-02 · F3–F6/F8",
+              "Separate request and dispatch_job. The log keeps outcomes.",
+              "AC-03 · S4 and separate reconciliation in S6"
+            ],
+            [
+              "R4 · U4 · assignment/SRS",
+              "Message · F7",
+              "Output projection with requestNumber only",
+              "AC-04 · S5"
+            ]
+          ]
+        },
+        {
+          "type": "figure",
+          "topic": "data-model-verification",
+          "caption": "Trace the check back from the observation through the model to the originating requirement."
+        },
+        {
+          "type": "p",
+          "text": "Changes to AC-04 also call for review of F7, SRS approval and the allowed fields. CR-01 leaves the agreed baseline intact."
+        }
+      ]
+    },
+    {
+      "title": "Positive and negative checks",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Use staff-a, staff-b, A-17, A-18 and K-7 as teaching data. Record a prediction before the test. After a failed attempt, read the initial rows again to confirm they are intact."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Scenario",
+            "Input or action",
+            "Expected outcome"
+          ],
+          "rows": [
+            [
+              "MD-01 · Registration and lookup",
+              "staff-a, K-7, A-17. Create R-101 and its job in one transaction.",
+              "Look up the numbered record. Dispatch is PENDING."
+            ],
+            [
+              "MD-01 · Replay scope",
+              "Repeat the input, change the description, use K-7 from staff-b.",
+              "Original number, conflict without a change, independent registration."
+            ],
+            [
+              "MD-02 / MD-03 / MD-04 / MD-05",
+              "Use an unknown code, a duplicate pair, a missing required value or an invalid state.",
+              "The write fails. Saved rows remain intact."
+            ],
+            [
+              "MD-06 · Rejection before acceptance",
+              "Add a rejection observation for R-101.",
+              "The request is visible and dispatch stays PENDING."
+            ],
+            [
+              "MD-06 and MD-09 · Unknown outcome",
+              "Add UNKNOWN and try to record acceptance without acknowledgement.",
+              "Wait for reconciliation in PENDING. Earlier observations are present."
+            ],
+            [
+              "MD-06 · Acknowledgement",
+              "Add ACKNOWLEDGED for R-101 and mark acceptance.",
+              "ACCEPTED with all earlier observations retained."
+            ],
+            [
+              "MD-07 · Payload boundary",
+              "Read the modeled message and its field list.",
+              "The model exposes only requestNumber."
+            ],
+            [
+              "MD-08 · Before and after",
+              "Compare flat data and the teaching import into a constrained schema.",
+              "Facts and relationships survive. Invalid rows are detected."
+            ],
+            [
+              "MD-09 · Rollback",
+              "Cancel registration when the second write fails.",
+              "The transaction leaves no request without a job."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Compare the flat schema with the constrained model using the same inputs. Look for repeated reporter/key pairs or a history overwritten by a later observation. Save commands, actual outcomes, coverage and limitations."
+        }
+      ]
+    },
+    {
+      "title": "Change approval and appendices",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Q1 about time to issue a number and Q2 about waiting and retry conditions remain open. CR-01 requires clarification. The provider payload in this projection remains the agreed one-field message."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Review step",
+            "What to record"
+          ],
+          "rows": [
+            [
+              "Assess the proposal",
+              "Requester, intended outcome, affected rules and data, decision owner."
+            ],
+            [
+              "Review model and contracts",
+              "Consistency of ER, DDL, the assignment/SRS, F7 and OpenAPI. Affected checks and data."
+            ],
+            [
+              "Verify a transformation on a copy",
+              "Load synthetic rows from the old schema. Check links, constraints and history. Retain an initial copy."
+            ],
+            [
+              "Record the decision",
+              "Evidence, limitations, version and the decision. Apply a proposal to the next baseline after approval."
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "In the source archive, sql/workshop-data-model.sql defines the schema, sql/workshop-data-fixture.sql supplies the rows, sql/workshop-flat-model.sql defines the starting draft, and sql/workshop-data-checks.py runs the checks. In the sql folder, run python workshop-data-checks.py. The bundle also contains diagram SVGs, editable models and four CSV tables."
+        },
+        {
+          "type": "p",
+          "text": "The teaching run executes sequentially in SQLite. Concurrent registration, message delivery, and other properties of a live service need separate evidence. The existing architecture documents and OpenAPI remain the reference contracts."
+        }
+      ]
+    }
+  ],
+  "template": {
+    "title": "Data model design template",
+    "subtitle": "Module 4 · Nexus Service Desk · Working edition",
+    "pages": [
+      {
+        "title": "Scope and conceptual model",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Record your name, model revision, source requirements and one use case. Add a conceptual ER diagram with cardinality and optionality on the relationships."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Entity or event",
+              "How to distinguish instances",
+              "Rule and source"
+            ],
+            "rows": [
+              [
+                "[name]",
+                "[identifier]",
+                "[requirement or interview]"
+              ],
+              [
+                "[name]",
+                "[identifier]",
+                "[requirement or interview]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Relationship",
+              "Cardinality and optionality",
+              "Purpose"
+            ],
+            "rows": [
+              [
+                "[relationship]",
+                "[min..max at both ends]",
+                "[process or scenario]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Mark questions for the domain expert. Indicate where you stored the editable model."
+          }
+        ]
+      },
+      {
+        "title": "Logical model and transformation",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Attach a logical ER diagram and a small dataset. Show what happens on insert, update and delete in the initial draft."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Stage",
+              "Rows before and after",
+              "Dependency or anomaly"
+            ],
+            "rows": [
+              [
+                "[initial form]",
+                "[two rows]",
+                "[what goes wrong]"
+              ],
+              [
+                "[1NF]",
+                "[rows]",
+                "[repeating group]"
+              ],
+              [
+                "[2NF]",
+                "[rows]",
+                "[partial dependency]"
+              ],
+              [
+                "[3NF]",
+                "[rows]",
+                "[transitive dependency]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Candidate key",
+              "Selected use",
+              "Why it identifies one row"
+            ],
+            "rows": [
+              [
+                "[columns]",
+                "[role]",
+                "[evidence]"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Physical model and dictionary",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Record the chosen database and attach the DDL. Indicate which rules belong to the database, process or application."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Field",
+              "Type and requiredness",
+              "Key or rule",
+              "Example"
+            ],
+            "rows": [
+              [
+                "[table and field]",
+                "[type and NULL]",
+                "[PK/FK/CHECK/UNIQUE]",
+                "[value]"
+              ],
+              [
+                "[table and field]",
+                "[type and NULL]",
+                "[rule]",
+                "[value]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Index or constraint",
+              "Purpose",
+              "How to verify"
+            ],
+            "rows": [
+              [
+                "[expression]",
+                "[operation or rule]",
+                "[positive and negative cases]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "List the synthetic data and test commands in the appendix. Record a success and a controlled rejection separately."
+          }
+        ]
+      },
+      {
+        "title": "CRUD, traceability and decision",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Operation",
+              "Entity 1",
+              "Entity 2",
+              "Entity 3"
+            ],
+            "rows": [
+              [
+                "[action]",
+                "[C/R/U/D/—]",
+                "[C/R/U/D/—]",
+                "[C/R/U/D/—]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Source and requirement",
+              "Process",
+              "Model and constraint",
+              "Check"
+            ],
+            "rows": [
+              [
+                "[ID]",
+                "[scenario or flow]",
+                "[entity, field and rule]",
+                "[ID and expectation]"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Test",
+              "Prediction",
+              "Actual result"
+            ],
+            "rows": [
+              [
+                "[positive]",
+                "[expected]",
+                "[output]"
+              ],
+              [
+                "[negative]",
+                "[expected]",
+                "[output]"
+              ],
+              [
+                "[before/after]",
+                "[expected]",
+                "[output]"
+              ]
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Describe the transfer to a different domain, including how the boundary, keys and a negative example change. Record the decision, limitations and review questions."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -61,7 +61,7 @@
       "id": "call-return",
       "title": "Recurse down, then return",
       "paragraphs": [
-        "Predict the total cost of a stepped fence with three levels."
+        "Level zero needs zero slats. At a positive level, its own contribution is twice its level number. Before running, fill in two columns: the argument passed to each call and the result that call returns."
       ],
       "code": {
         "source": "def fence(level):\n    if level == 0:\n        return 0\n    return 2 * level + fence(level - 1)\n\nprint(fence(3))\n",
@@ -72,8 +72,8 @@
         "language": "python"
       },
       "steps": [
-        "fence(3) holds six while waiting for fence(2). fence(2) holds four and fence(1) holds two.",
-        "fence(0) immediately returns zero. As the calls return, the results are 2, 6 and 12."
+        "The arguments are 3, 2, 1, and 0 before the first return. The calls for 3, 2, and 1 wait for the result from the next level.",
+        "For 0, the function returns 0 immediately. The waiting calls finish in order: 2 + 0 = 2, then 4 + 2 = 6, then 6 + 6 = 12."
       ],
       "trace": [
         [
@@ -100,7 +100,7 @@
       "id": "prefix",
       "title": "Recursing without copying the list",
       "paragraphs": [
-        "The count parameter selects the remaining prefix of the same list."
+        "The count parameter is the length of the prefix in the same list. With [3, 0, -2] and count = 2, add the elements at indices 0 and 1. Compare that with the full list. The contract accepts counts from zero through the list length."
       ],
       "code": {
         "source": "def prefix_sum(values, count):\n    if count == 0:\n        return 0\n    return prefix_sum(values, count - 1) + values[count - 1]\n\nrows = [3, 0, -2]\nprint(prefix_sum(rows, 2))\nprint(prefix_sum(rows, len(rows)))\nprint(prefix_sum([], 0))\n",
@@ -141,8 +141,8 @@
       "id": "diagnostics",
       "title": "Why the result differs",
       "paragraphs": [
-        "For RecursionError, check the base and argument sequence. With a base n == 0, n + 1 cannot reach it from a positive value.",
-        "If count=0 raises IndexError or accesses position -1, move the base test before reading a list item."
+        "If a positive argument grows and you get RecursionError, write down the first three arguments. A sequence of 2, 3, 4 with a base of 0 shows the step going in the wrong direction. RecursionError can also happen when reaching a valid base takes too many calls.",
+        "At count = 0, expect the function to return 0 before reading any item. Evaluating values[count - 1] in that branch uses index -1. It reads the last item in a nonempty list and raises IndexError on an empty list."
       ]
     },
     {
@@ -173,9 +173,9 @@
         "n"
       ],
       "feedback": [
-        "It decreases toward the base.",
-        "It moves away from zero.",
-        "The problem is unchanged."
+        "Calling with n - 1 moves a nonnegative value one step toward zero. The base is reached after n steps.",
+        "The argument grows on each call. Starting above zero, that sequence never reaches zero.",
+        "The problem stays the same size. Each call waits for another call with the very same argument."
       ],
       "recall": "idea"
     },
@@ -208,7 +208,7 @@
     ]
   },
   "teaching": {
-    "scene": "A stepped fence uses two extra slats per level. Its three-level cost is the slats used at the top plus the count for the two levels below.",
+    "scene": "A stepped fence uses two slats on level one, four on level two, and six on level three. To find the total starting at level three, add its six slats to the same calculation for the two levels below. Trace where the first result is ready to return.",
     "predict": {
       "prompt": "Which fence call returns first, and for what argument?",
       "answer": "fence(0) first returns zero, and each waiting call uses the result in order."

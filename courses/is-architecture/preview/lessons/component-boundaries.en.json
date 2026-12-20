@@ -1,0 +1,624 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-architecture",
+  "lessonId": "is-architecture.component-boundaries",
+  "locale": "en",
+  "title": "Map components and dependency directions",
+  "sourceSha256": "ab878d7aa1ffbcbf747c48cbb1d3a6d6bce07f86cdc85d4e942819777b1014a8",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Zoom into one C4 container and identify permitted dependencies. Bring the "
+          },
+          {
+            "kind": "link",
+            "text": "container view",
+            "lesson": "is-architecture.container-responsibilities"
+          },
+          {
+            "text": " and your comparison of alternatives."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Open up the requests API"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A C4 container describes an executable application or store. A "
+          },
+          {
+            "kind": "strong",
+            "text": "component"
+          },
+          {
+            "text": " describes part of an application with a responsibility and an interface. Open the requests API container. The dispatcher stays outside it as a neighboring container. Its internal design can have a separate view."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "component-boundaries.en",
+        "source": "flowchart TB\n    accTitle: Requests API components and neighboring containers\n    accDescr: The API contains an HTTP adapter, request operations, rules, a persistence contract and a SQL adapter. The web client calls the API. SQL and dispatch use the store, and the dispatcher passes the number to the provider.\n    W[\"Web client\"]\n    D[(\"Store\")]\n    J[\"Dispatcher\"]\n    N[\"External provider\"]\n    subgraph A[\"Requests API\"]\n        H[\"HTTP adapter\"]\n        R[\"Operations\"]\n        P[\"Rules\"]\n        C[\"Write contract\"]\n        S[\"SQL adapter\"]\n    end\n    W -->|HTTP| H\n    H --> R\n    R --> P\n    R --> C\n    S -->|Implements| C\n    S --> D\n    J -->|Jobs| D\n    J -->|Number| N",
+        "title": "Requests API components and neighboring containers",
+        "description": "The API contains an HTTP adapter, request operations, rules, a persistence contract and a SQL adapter. The web client calls the API. SQL and dispatch use the store, and the dispatcher passes the number to the provider."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Responsibility map."
+          },
+          {
+            "text": " The API frame shows which components translate the request, check access and retries, and perform persistence. The HTTP adapter passes actor context to operations. The SQL adapter reads and commits records. Outside the API, the dispatcher reads pending jobs and passes only the number to the external provider. The two views below separate dependencies from calls."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Component"
+            }
+          ],
+          [
+            {
+              "text": "Input and output"
+            }
+          ],
+          [
+            {
+              "text": "Boundary"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "HTTP adapter"
+              }
+            ],
+            [
+              {
+                "text": "Request fields and verified actor context. Number or a check result"
+              }
+            ],
+            [
+              {
+                "text": "Translates the request and delegates the decision"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Request operations"
+              }
+            ],
+            [
+              {
+                "text": "Create or lookup command. Saved number, found record or rejection"
+              }
+            ],
+            [
+              {
+                "text": "Calls rules and persistence contract and owns the operation result"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Access and retry rules"
+              }
+            ],
+            [
+              {
+                "text": "Actor, action and current data. Permission or retry decision"
+              }
+            ],
+            [
+              {
+                "text": "Holds policy shared by both clients"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Persistence contract"
+              }
+            ],
+            [
+              {
+                "text": "Required data and joint-commit condition. Commitment or failure"
+              }
+            ],
+            [
+              {
+                "text": "Specifies behavior the implementation must provide"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "SQL adapter"
+              }
+            ],
+            [
+              {
+                "text": "Data required by the contract. Read or commit result"
+              }
+            ],
+            [
+              {
+                "text": "Owns query and transaction details"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Inside the API, arrows show which code uses which contract. At runtime the operation invokes an implementation through that contract. The SQL adapter depends on the contract definition it implements. Application wiring connects them. Store and provider arrows show interactions across container boundaries."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Cohesion"
+          },
+          {
+            "text": " is stronger when a component groups decisions for one responsibility. "
+          },
+          {
+            "kind": "strong",
+            "text": "Coupling"
+          },
+          {
+            "text": " shows up when changes in one part force changes elsewhere. If a provider response change forces changes to request registration, check why the operation depends on delivery details. In the chosen design, the provider remains a dependency of the dispatcher."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Replace persistence while keeping the operation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The team wants to check operations quickly without SQL in its teaching model. It prepares a second implementation of the same contract. Follow three distinct steps."
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "kind": "strong",
+              "text": "Source code."
+            },
+            {
+              "text": " The operation knows the contract: which fields to save and what it means to commit the request and job together. The SQL adapter knows the same contract because it implements it. The operation source code has no direct dependency on the SQL adapter."
+            }
+          ],
+          [
+            {
+              "kind": "strong",
+              "text": "Wiring at startup."
+            },
+            {
+              "text": " The application creates an implementation and passes it to the operation. A normal run uses the SQL adapter. A teaching check can supply an implementation in memory. Wiring happens when the operation is created, so each request does not need to select an adapter again."
+            }
+          ],
+          [
+            {
+              "kind": "strong",
+              "text": "Runtime."
+            },
+            {
+              "text": " Once wired, the operation calls the same command through the contract. One run invokes SQL and the other invokes the in-memory implementation. Both must report the same number and joint-save outcome for the specified inputs. A sequential in-memory check provides no evidence about SQL locks or concurrent transactions."
+            }
+          ]
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "component-boundaries.en.2",
+        "source": "flowchart TB\n    accTitle: Source dependency directions\n    accDescr: Request operations and the SQL adapter both refer to the persistence contract. The operation source has no direct dependency on the adapter.\n    O[\"Request operations\"]\n    S[\"SQL adapter\"]\n    C[\"Persistence contract\"]\n    O -->|Uses| C\n    S -->|Implements| C",
+        "title": "Source dependency directions",
+        "description": "Request operations and the SQL adapter both refer to the persistence contract. The operation source has no direct dependency on the adapter."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Source code."
+          },
+          {
+            "text": " Both arrows point towards the contract. A change to the SQL query leaves the operation intact as long as the contract still holds."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "component-boundaries.en.3",
+        "source": "flowchart TB\n    accTitle: Runtime call after selecting an implementation\n    accDescr: Application wiring supplies an implementation. A normal run uses the SQL adapter and a separate teaching run can use an implementation in memory.\n    O[\"Request operation\"]\n    C[\"Call via the contract\"]\n    SQL[\"Normal run<br/>SQL adapter\"]\n    MEM[\"Teaching run<br/>In memory\"]\n    O --> C\n    C --> SQL\n    C --> MEM",
+        "title": "Runtime call after selecting an implementation",
+        "description": "Application wiring supplies an implementation. A normal run uses the SQL adapter and a separate teaching run can use an implementation in memory."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Two runs."
+          },
+          {
+            "text": " The diagram compares distinct runs, each with exactly one adapter. The arrow to the selected adapter denotes a runtime call. Its direction is consistent with a source map in which the adapter depends on the contract definition."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "What changes"
+            }
+          ],
+          [
+            {
+              "text": "What should be observable"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "An in-memory adapter replaces SQL in a check"
+              }
+            ],
+            [
+              {
+                "text": "Runtime reaches another implementation while the check stays within the same boundary and the response shape stays the same."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The SQL adapter switches queries and keeps the contract"
+              }
+            ],
+            [
+              {
+                "text": "The operation still issues a number after joint commitment. Verify that with the selected SQL store."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The operation imports SQL to perform a special query"
+              }
+            ],
+            [
+              {
+                "text": "Source now has a direct dependency and swapping in a test implementation can no longer isolate the operation. SQL changes will affect operation verification."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Diagnose a faulty edge"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A new client developer wants to read the request table directly. Mark the proposed edge. Which shared check would it bypass, and how would it make changes to the schema harder? Give the second client an allowed route to the lookup operation."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why do request operations use the persistence contract and why does the SQL adapter refer to that same contract?"
+            }
+          ],
+          [
+            {
+              "text": "Who turns a provider failure into a pending job? Which parts need verification if the provider changes?"
+            }
+          ],
+          [
+            {
+              "text": "A second client needs to read a matching card, with no change in storage. What single check shows that the new route preserves the access boundary?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Find the owner of the durable rule first. Separate that rule from how a table is read or a provider is called."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2 · Mark when the choice is made"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "List the definitions that the source refers to, the implementation supplied at startup and the component that handles the call. Start with one save operation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The contract defines the conditions and the adapter implements them. The operation uses the contract. The dispatcher handles provider failure and preserves pending state. A provider change calls for checking the payload, response and retry rule. Both clients still use HTTP and the request operation."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Repeat the permitted lookup with a trusted session belonging to an actor without the necessary role. Both clients must receive a refusal without the card. Confirm that the shared application operation made the decision before reading the record."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Draw a component map, label arrow types and mark the API boundary. Add the second client. Identify an allowed direction, a direct access edge that would bypass a rule and a reverse dependency that would create a cycle."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A source dependency map and a separate execution trace for one read. Show how the old and new clients share a single access check."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to verify"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Source dependencies and runtime calls are labeled distinctly. The map shows which two elements would form a cycle and where the chosen route preserves the access decision."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Before selecting an adapter implementation, list the types the application operation knows. Show that on the map."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Start the trace with a user who has no right to see the record. Find the common access check, and make sure execution stops there."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Worked main task after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "In source code, the operation and the SQL adapter both use the read contract. At runtime, web and mobile clients go through HTTP and the access check in the shared operation before the selected adapter is called. Depending on the concrete SQL adapter from the operation while the adapter depends on the operation's types can create a cycle. Application wiring selects the adapter without changing the access rule."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer · Classroom availability"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A booking app used to read a table directly. Now an external catalog provides some of the data. Predict what changes if a new client reads the catalog directly and what will stay the same if it uses the shared lookup operation. Draw an arrow map for source and another for a request after the catalog adapter is wired in. Show where read permission is checked."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Transfer hint"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Focus on one outcome: can a client that lacks permission learn about the booking? Then change only how the data is obtained."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after your attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "With direct reads, the client needs storage details and may bypass the common rule. Route both clients through the shared lookup. It receives verified actor context, applies the rule and calls through the contract. In source, the catalog adapter implements that contract. At runtime, the call reaches the selected adapter and the permission check stays in the operation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "link",
+            "text": "Next lesson · Justify the structure and verify boundaries",
+            "lesson": "is-architecture.structure-verification"
+          }
+        ]
+      }
+    ]
+  }
+}

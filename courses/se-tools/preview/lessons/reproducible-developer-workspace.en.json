@@ -1,0 +1,767 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.reproducible-developer-workspace",
+  "locale": "en",
+  "title": "Preparing a reproducible development workspace",
+  "sourceSha256": "9d56be1394fadfeadd586b79caa3b8175219fee4c214a19605acad61e7025e41",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Verify the downloaded kit, prepare an independent extraction, and record the environment so another developer can begin verifying Service Desk 1.1.2."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "What you need."
+          },
+          {
+            "text": " The downloaded Module 6 starter and its separate SHA-256 file from Documents and templates. Use PowerShell, VS Code, and a verified Python. The commands are for Windows. Report results for the environment that you actually checked."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Decide what another person must reproduce"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Two developers received the same ZIP. One sees Service Desk help, the other gets an import error. What would you ask them to check before changing the code? Start with the working directory and the selected Python. A workspace record lets a colleague verify the same inputs, prepare their own environment, and compare results."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Task"
+            }
+          ],
+          [
+            {
+              "text": "Evidence to collect"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Reproducible artifact build"
+              }
+            ],
+            [
+              {
+                "text": "Two independent builds with specified inputs, tools, and settings produce the same bytes. Matching SHA-256 values are a common check."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reproducible workspace"
+              }
+            ],
+            [
+              {
+                "text": "A colleague uses the record to create a separate directory and environment. Tool versions and local dependencies meet the project requirements."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Reproducible execution result"
+              }
+            ],
+            [
+              {
+                "text": "Identical inputs produce outputs that match the verification criteria. The synthetic request number and fields might match. For elapsed time, agree in advance on how to compare repeated measurements."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The accepted ZIP hash helps verify the received file against the published value. Reproducibility of the build requires the repeated builds themselves. Matching Python versions and pinned packages reduce differences in the environment. Results on other operating systems and architectures need separate checks."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-developer-workspace.en",
+        "source": "flowchart TD\n    accTitle: Three distinct questions about reproducibility\n    accDescr: Compare bytes for builds, verify tool and dependency requirements for the environment, and repeat fixed inputs for execution results.\n    R[\"What must a colleague repeat?\"] --> A[\"Build: compare artifacts\"]\n    R --> B[\"Environment: check requirements\"]\n    R --> C[\"Execution: compare results\"]",
+        "title": "Three distinct questions about reproducibility",
+        "description": "Compare bytes for builds, verify tool and dependency requirements for the environment, and repeat fixed inputs for execution results."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Verify the archive before extracting"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In Documents and templates, download the starter for your language and choose Download starter SHA-256. The first checksum-file line contains 64 hexadecimal characters, a space, and the archive name. Obtain both files from the known Academy section. A checksum establishes a match with the given value. Verify trust in the source separately."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open PowerShell in a separate teaching directory where an extraction folder can be created. At the prompts, paste the two full download paths without surrounding quotes. The block compares the name and SHA-256, extracts into a new folder after the checks pass, and moves the terminal to that folder. A missing, blank, or invalid checksum line, a wrong name, or a hash mismatch stops preparation. For a repeat from the same parent directory, pick a different unused name in place of "
+          },
+          {
+            "kind": "code",
+            "text": "m6 clean run"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell file hashes",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "ZIP extraction",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$archive = Get-Item -LiteralPath (Read-Host 'Starter ZIP path') -ErrorAction Stop\n$checksumPath = Read-Host 'Downloaded SHA-256 text file path'\n$firstLine = Get-Content -LiteralPath $checksumPath -TotalCount 1 -ErrorAction Stop\nif ([string]::IsNullOrWhiteSpace($firstLine)) { throw 'The checksum file is empty.' }\n$row = $firstLine.Trim() -split '\\s+', 2\nif ($archive.PSIsContainer -or $row.Count -ne 2 -or\n    $row[0] -notmatch '^[0-9a-fA-F]{64}$' -or $row[1] -ne $archive.Name) {\n    throw 'Check the ZIP name and its companion checksum file.'\n}\n$zipHash = (Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256 -ErrorAction Stop).Hash\nif ($zipHash -ne $row[0]) { throw 'Archive SHA-256 mismatch.' }\n$destination = Join-Path (Get-Location).Path 'm6 clean run'\nif (Test-Path -LiteralPath $destination) { throw 'Choose a new extraction folder name.' }\nExpand-Archive -LiteralPath $archive.FullName -DestinationPath $destination -ErrorAction Stop\nSet-Location -LiteralPath $destination\nGet-ChildItem -Name",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In VS Code choose File → Open Folder and select the new extraction root. Open "
+          },
+          {
+            "kind": "code",
+            "text": "START.en.md"
+          },
+          {
+            "text": " in Explorer and locate the three variant folders. The example below uses A. B has the Module 4 teaching wheels. C has the initial Module 5 program for diagnosis and measurement. Compare the improved implementation with the worked reference after trying it yourself. Leave Restricted Mode active if it is already on. The terminal route only needs PowerShell and Python. "
+          },
+          {
+            "kind": "link",
+            "text": "Opening a workspace in the IDE",
+            "lesson": "se-tools.ide-first-workspace"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "reproducible-developer-workspace.en.2",
+        "source": "flowchart TD\n    accTitle: Clean extraction and a separate Service Desk environment\n    accDescr: The verified ZIP and checksum stay outside the extracted directory. Inside are a start guide and three variants. Environment A is created alongside the variants.\n    Z[\"Downloaded ZIP and SHA-256\"] --> C[\"New m6 clean run folder\"]\n    C --> S[\"START.en.md and SHA256.json\"]\n    C --> A[\"A: Service Desk\"]\n    C --> B[\"B: packages and versions\"]\n    C --> D[\"C: diagnosis and measurements\"]\n    C --> V[\".venv-a: separate environment for A\"]",
+        "title": "Clean extraction and a separate Service Desk environment",
+        "description": "The verified ZIP and checksum stay outside the extracted directory. Inside are a start guide and three variants. Environment A is created alongside the variants."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Confirm requirements and select the correct Python"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "From the extraction root, verify one nested artifact and read its requirements. "
+          },
+          {
+            "kind": "code",
+            "text": "SHA256.json"
+          },
+          {
+            "text": " contains relative paths and file checksums. This block checks variant A's "
+          },
+          {
+            "kind": "code",
+            "text": "packages/service-desk-1.1.2.zip"
+          },
+          {
+            "text": ". The complete manifest is useful when handing over the kit. Verification of a nested ZIP is separate from verification of the outer archive."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$manifest = Get-Content -LiteralPath './SHA256.json' -Raw -Encoding UTF8 | ConvertFrom-Json\n$file = './variant-a-service-desk/packages/service-desk-1.1.2.zip'\n$entry = @($manifest.files | Where-Object path -eq $file.Substring(2))\nif ($entry.Count -ne 1) { throw 'Expected one manifest record for Service Desk 1.1.2.' }\n$deskHash = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash\nif ($deskHash -ne $entry[0].sha256) { throw 'Nested ZIP SHA-256 mismatch.' }\n$deskHash\nGet-Content -LiteralPath './variant-a-service-desk/DEPENDENCIES.md' -Encoding UTF8",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Service Desk 1.1.2 requires Python 3.12+ and SQLite 3.37+. Read the SQLite version through the chosen Python's "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": " module so that the probe reports the library used by that process. If you opened a new PowerShell instance, set "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " to the full path of the verified interpreter from Module 1. Record the observed output and working directory separately in the passport. "
+          },
+          {
+            "kind": "link",
+            "text": "Selecting the interpreter",
+            "lesson": "se-tools.local-workspace-and-versions"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "SQLite version in Python",
+            "external": "https://docs.python.org/3.12/library/sqlite3.html#sqlite3.sqlite_version"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$PSVersionTable.PSVersion.ToString()\n& $workspaceInterpreter -B -c 'import platform, sqlite3, sys; print(sys.executable); print(platform.system(), platform.machine()); print(platform.python_version()); print(sqlite3.sqlite_version); print(sys.version_info >= (3, 12) and sqlite3.sqlite_version_info >= (3, 37))'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": " on the line checking both minimum versions and exit code 0. If the interpreter path is unexpected, the version check fails, or Python cannot import "
+          },
+          {
+            "kind": "code",
+            "text": "sqlite3"
+          },
+          {
+            "text": ", first compare the observed path and versions with "
+          },
+          {
+            "kind": "code",
+            "text": "DEPENDENCIES.md"
+          },
+          {
+            "text": ". Locate a suitable available Python or record what is missing. Use the evidence to select the next check."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Prepare isolation and the environment record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Variant A uses the standard library for Service Desk. Create "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": " at the kit root alongside the variant folder, without installing pip. Use the full path of its interpreter from PowerShell. Direct invocation does not require activation or a PowerShell policy change. "
+          },
+          {
+            "kind": "link",
+            "text": "Virtual environments in Module 4",
+            "lesson": "se-tools.python-virtual-environments"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "link",
+            "text": "venv options",
+            "external": "https://docs.python.org/3.12/library/venv.html"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "if (Test-Path -LiteralPath './.venv-a') { throw 'Use a fresh extracted workspace.' }\n& $workspaceInterpreter -m venv --without-pip './.venv-a'\nif ($LASTEXITCODE -ne 0) { throw 'Check the Python interpreter and destination permissions.' }\n$deskPython = (Resolve-Path -LiteralPath './.venv-a/Scripts/python.exe' -ErrorAction Stop).Path\n& $deskPython -B -c 'import importlib.metadata as m, sqlite3, sys; print(sys.executable); print(sys.prefix != sys.base_prefix); print(sqlite3.sqlite_version); print([dist.name for dist in m.distributions()])'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect a path to "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a/Scripts/python.exe"
+          },
+          {
+            "text": ", the isolation flag "
+          },
+          {
+            "kind": "code",
+            "text": "True"
+          },
+          {
+            "text": ", a SQLite version meeting requirements, the empty external distribution list "
+          },
+          {
+            "kind": "code",
+            "text": "[]"
+          },
+          {
+            "text": ", and exit code 0. In the next lesson you will run Service Desk with this interpreter. Keep the extracted root separate from the downloads. Record the commands to create and check a virtual environment so that a colleague can recreate it in their own extraction."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Record field"
+            }
+          ],
+          [
+            {
+              "text": "What to record"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Kit"
+              }
+            ],
+            [
+              {
+                "text": "Outer ZIP name and SHA-256, variant A, Service Desk version, and verified nested ZIP SHA-256"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Environment"
+              }
+            ],
+            [
+              {
+                "text": "OS, architecture, PowerShell, Python, SQLite, and the confirmed interpreter path relative to the workspace"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Preparation"
+              }
+            ],
+            [
+              {
+                "text": "Name of the clean extraction, "
+              },
+              {
+                "kind": "code",
+                "text": ".venv-a"
+              },
+              {
+                "text": " creation command, isolation result, and exit code"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Scope"
+              }
+            ],
+            [
+              {
+                "text": "Checks already performed, conditions to repeat on another machine, and results still to be confirmed"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Exclude logins, tokens, contents of other people's files, and personal absolute paths from a shared record. A relative path, an environment label, and interpreter selection instructions are sufficient. For automating the record, revisit "
+          },
+          {
+            "kind": "link",
+            "text": "the Module 2 checks",
+            "lesson": "se-tools.terminal-automation"
+          },
+          {
+            "text": ". To interpret failures, use "
+          },
+          {
+            "kind": "link",
+            "text": "diagnosis in Module 5",
+            "lesson": "se-tools.python-error-diagnostics"
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "What does a match between the downloaded ZIP hash and the published value demonstrate?"
+            }
+          ],
+          [
+            {
+              "text": "Why does verifying an archive alone tell you nothing about whether its build can be repeated?"
+            }
+          ],
+          [
+            {
+              "text": "Which output shows that the SQLite version came from the chosen Python?"
+            }
+          ],
+          [
+            {
+              "text": "Where is "
+            },
+            {
+              "kind": "code",
+              "text": ".venv-a"
+            },
+            {
+              "text": " and why create it anew for an independent check?"
+            }
+          ],
+          [
+            {
+              "text": "What record fields help a colleague investigate when workspace preparation passes but the execution result differs?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Artifact verification, environment confirmation, and repeatable execution answer different questions. Tie each conclusion in the record to its observation."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Separate inputs from results"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Lay out the record as “archive → requirements → interpreter → observation.” Does each entry have a specific check?"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "The received ZIP checksum matches the published value for the named artifact."
+                }
+              ],
+              [
+                {
+                  "text": "To check a build, independently create the artifacts under the same conditions and compare their bytes."
+                }
+              ],
+              [
+                {
+                  "text": "Check "
+                },
+                {
+                  "kind": "code",
+                  "text": "sys.executable"
+                },
+                {
+                  "text": " and "
+                },
+                {
+                  "kind": "code",
+                  "text": "sqlite3.sqlite_version"
+                },
+                {
+                  "text": " printed by the same process."
+                }
+              ],
+              [
+                {
+                  "text": "It sits in the extraction root alongside the variant. Creating a new environment from a verified Python lets a colleague repeat the step on their own computer."
+                }
+              ],
+              [
+                {
+                  "text": "Record the exact command, working directory, version, interpreter, input, expected and observed outputs, and exit code."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Make a clean extraction and folder map"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the separate SHA-256 file to check the downloaded ZIP and its name. Extract after verification. Open the new root in VS Code. In the record, mark the start guide, A/B/C folders, manifest file, and location for the separate environment."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Check variant A's requirements"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Confirm the nested artifact SHA-256, locate the requirements in "
+          },
+          {
+            "kind": "code",
+            "text": "DEPENDENCIES.md"
+          },
+          {
+            "text": ", and check the running Python and SQLite versions. Create "
+          },
+          {
+            "kind": "code",
+            "text": ".venv-a"
+          },
+          {
+            "text": " and record all five observations from the environment probe. To repeat, return to the parent directory and make a separate extraction. Compare the input file hashes and the evidence of isolation."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Hand off the record for an initial check"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Give a colleague the record and a link to the source kit. They should be able to verify the download, locate the extraction root, and confirm tool versions. Mark the functional Service Desk run for the next lesson."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Start with observations"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Check the extraction root's file list and confirm that "
+              },
+              {
+                "kind": "code",
+                "text": "sys.executable"
+              },
+              {
+                "text": " names the Python that printed the SQLite version. Record the working directory and the command that produced your observations."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Scope your conclusion"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Matching the download hash and versions verifies the input artifact and environment conditions. To establish an execution result, use a fixed input, run the program, and compare its observed output."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with an example after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "The baseline record contains a verified download, version 1.1.2, two matching checksum pairs, OS and architecture, tool versions, and isolation of "
+              },
+              {
+                "kind": "code",
+                "text": ".venv-a"
+              },
+              {
+                "text": " without external packages. A functional Service Desk run and data checks require separate evidence."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a small teaching project without external services. Split its record into kit provenance, environment preparation, and execution result. Propose one independent check for each section and name an observation that would make it pass."
+          }
+        ]
+      }
+    ]
+  }
+}

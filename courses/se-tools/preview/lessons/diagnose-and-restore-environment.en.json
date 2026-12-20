@@ -1,0 +1,652 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.diagnose-and-restore-environment",
+  "locale": "en",
+  "title": "Diagnosing and restoring the environment",
+  "sourceSha256": "d928cf0777ccaa64c8899c91110e5ccb247b8c3f6152524042a34dff6d9892ce",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Locate a failure from observable evidence, restore a training workspace, and rerun the same check under controlled conditions."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A missing tool, a command run from the wrong place, and faulty data handling all leave the learner with a stopped task. If you change the path, packages, and code at the same time, a successful retry cannot tell you which change mattered. Start with the cheapest observation and vary one condition at a time."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Record the failure before changing anything"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In a fresh training directory, capture the command, working directory, interpreter, input, expected and actual result, stdout, stderr, and exit code. In PowerShell, read "
+          },
+          {
+            "kind": "code",
+            "text": "$LASTEXITCODE"
+          },
+          {
+            "text": " immediately after the external program exits. If the input is a downloaded file, record its name and the source of the expected checksum. A colleague can use that record to replay the failure on a copy. "
+          },
+          {
+            "kind": "link",
+            "text": "Terminal exit codes",
+            "lesson": "se-tools.terminal-streams-and-exits"
+          },
+          {
+            "text": " · "
+          },
+          {
+            "kind": "link",
+            "text": "Reading Python diagnostics",
+            "lesson": "se-tools.python-error-diagnostics"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "diagnose-and-restore-environment.en",
+        "source": "flowchart TD\n    accTitle: Follow a symptom to its next check\n    accDescr: Check the required files and working directory, then the interpreter and packages, then the values and tests.\n    S[\"Keep the failing run\"] --> F{\"Are the file and project present?\"}\n    F -->|no| W[\"Verify the working directory and artifact\"]\n    F -->|yes| I{\"Expected Python and package?\"}\n    I -->|no| E[\"Restore the matching environment\"]\n    I -->|yes| T[\"Inspect values with a test and debugger\"]\n    W --> R[\"Repeat the original check\"]\n    E --> R\n    T --> R",
+        "title": "Follow a symptom to its next check",
+        "description": "Check the required files and working directory, then the interpreter and packages, then the values and tests."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Let the symptom guide your next check"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Observation"
+            }
+          ],
+          [
+            {
+              "text": "What to check"
+            }
+          ],
+          [
+            {
+              "text": "Expected recovery"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Service Desk reports "
+              },
+              {
+                "kind": "code",
+                "text": "No module named service_desk"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "Get-Location"
+              },
+              {
+                "text": ", the "
+              },
+              {
+                "kind": "code",
+                "text": "service_desk"
+              },
+              {
+                "text": " folder, and the Python path"
+              }
+            ],
+            [
+              {
+                "text": "Enter variant A and repeat the same command with the same interpreter"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Project A reports "
+              },
+              {
+                "kind": "code",
+                "text": "wrong_environment"
+              }
+            ],
+            [
+              {
+                "text": "Which "
+              },
+              {
+                "kind": "code",
+                "text": "python.exe"
+              },
+              {
+                "text": " ran and which package version it loaded"
+              }
+            ],
+            [
+              {
+                "text": "Run project A with its own interpreter"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "A package is missing or the wheel fails its hash check"
+              }
+            ],
+            [
+              {
+                "text": "Local wheel, pinned requirements, and selected environment"
+              }
+            ],
+            [
+              {
+                "text": "Restore verified inputs, recreate an isolated environment, and repeat the pinned install"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The program runs and a test fails"
+              }
+            ],
+            [
+              {
+                "text": "The failing test input and the value after normalization"
+              }
+            ],
+            [
+              {
+                "text": "Fix the cause in your working copy, rerun the failing case and the complete suite"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For variant A, run the help command from the extraction root and then from "
+          },
+          {
+            "kind": "code",
+            "text": "variant-a-service-desk"
+          },
+          {
+            "text": ". Resolve the interpreter path before moving. The clean trial produced exit code 1 from the first directory and 0 from the second. If both succeed on your machine, check whether Python found a different module and inspect your environment configuration. "
+          },
+          {
+            "kind": "link",
+            "text": "Verifying Service Desk",
+            "lesson": "se-tools.deploy-existing-project"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Distinguish a missing package from a version mismatch"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In "
+          },
+          {
+            "kind": "code",
+            "text": "variant-b-packages"
+          },
+          {
+            "text": ", use the two environments from the previous exercise. Run A's script using B's installed interpreter."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "$projectBPython = (Resolve-Path -LiteralPath './.venv-project-b/Scripts/python.exe' -ErrorAction Stop).Path\n& $projectBPython -B 'project-a/app.py'\n$LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect "
+          },
+          {
+            "kind": "code",
+            "text": "wrong_environment"
+          },
+          {
+            "text": " and exit code 3. Rerun exactly the same script with A's Python and look for version "
+          },
+          {
+            "kind": "code",
+            "text": "1.0.0"
+          },
+          {
+            "text": ", value "
+          },
+          {
+            "kind": "code",
+            "text": "2500"
+          },
+          {
+            "text": ", and exit code 0. To observe a missing dependency separately, use "
+          },
+          {
+            "kind": "code",
+            "text": "venv"
+          },
+          {
+            "text": " to create a third empty environment in a new directory and rerun the command. Read its output before deciding what to fix. When you need a replacement, keep the failed environment for comparison, create a fresh one, and install from the local wheelhouse with "
+          },
+          {
+            "kind": "code",
+            "text": "--no-index --require-hashes"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "Installing pinned local dependencies",
+            "lesson": "se-tools.reproducible-dependency-environments"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "diagnose-and-restore-environment.en.2",
+        "source": "flowchart LR\n    accTitle: Recovery in a fresh directory\n    accDescr: Keep the failure, restore verified inputs, recreate the environment, and rerun the same scenario before handoff.\n    A[\"Failure record\"] --> B[\"Verified inputs and hashes\"]\n    B --> C[\"Fresh directory and environment\"]\n    C --> D[\"Replay with the same input\"]\n    D --> E[\"Check neighboring cases\"]",
+        "title": "Recovery in a fresh directory",
+        "description": "Keep the failure, restore verified inputs, recreate the environment, and rerun the same scenario before handoff."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Inspect the data when the environment works"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In variant C, run "
+          },
+          {
+            "kind": "code",
+            "text": "python -B -m unittest -q test_training.py"
+          },
+          {
+            "text": " with the verified interpreter. The starter has one expected failure among six tests. Read the expected and actual values. Run "
+          },
+          {
+            "kind": "code",
+            "text": "python -B -m pdb debug_report.py"
+          },
+          {
+            "text": " and trace the flag through normalization. Use the line number in your own working copy. In the starter, converting to lowercase changes the letters while the surrounding spaces remain on either side of "
+          },
+          {
+            "kind": "code",
+            "text": "READY"
+          },
+          {
+            "text": ". After you have made a fix, rerun all six tests. "
+          },
+          {
+            "kind": "link",
+            "text": "Debugger commands",
+            "lesson": "se-tools.debugger-first-steps"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After fixing the flag, prepare a second implementation. In the starter "
+          },
+          {
+            "kind": "code",
+            "text": "equipment_summary.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " delegates to "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": ". That control run verifies the shape of the report while both measurement labels still call the same algorithm. Keep "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_scan"
+          },
+          {
+            "text": " as the control. In your working copy, implement "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " with a single pass through the records. Keep a total for every group you encounter, including groups with zero ready items, and increment it for each ready record. Return the groups in the original key order. Before measuring, check empty input and a group whose total is zero."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run a small trial with "
+          },
+          {
+            "kind": "code",
+            "text": "measure_equipment.py trial --sizes 4000 --repeats 3"
+          },
+          {
+            "text": ". Check the six CSV rows and "
+          },
+          {
+            "kind": "code",
+            "text": "same_result"
+          },
+          {
+            "text": " in "
+          },
+          {
+            "kind": "code",
+            "text": "report.json"
+          },
+          {
+            "text": ". Then compare function profiles. With 80 groups, the repeated scan calls "
+          },
+          {
+            "kind": "code",
+            "text": "is_ready_in_group"
+          },
+          {
+            "text": " 320,000 times. The one-pass implementation does not call that function. If both profiles include it, inspect "
+          },
+          {
+            "kind": "code",
+            "text": "summarize_once"
+          },
+          {
+            "text": " and check which implementation ran. Timing depends on the machine and its load. "
+          },
+          {
+            "kind": "link",
+            "text": "Checking equivalence before comparing time",
+            "lesson": "se-tools.verified-performance-improvements"
+          },
+          {
+            "text": "."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Which two observations distinguish a wrong working directory from a failing test inside the project?"
+            }
+          ],
+          [
+            {
+              "text": "How would you distinguish a missing package from an installed but incompatible version?"
+            }
+          ],
+          [
+            {
+              "text": "What should you keep before creating a replacement environment?"
+            }
+          ],
+          [
+            {
+              "text": "When is it meaningful to compare execution times?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Establish the inputs, environment, and code that actually ran. Then compare the observation with what you expect under those conditions."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Check the current directory and the actual diagnostic. An import error can occur before any test runs."
+                }
+              ],
+              [
+                {
+                  "text": "Examine the diagnostic, interpreter path, and installed package version."
+                }
+              ],
+              [
+                {
+                  "text": "Keep the failing command, conditions, output, and unchanged inputs. Create the replacement in a fresh directory."
+                }
+              ],
+              [
+                {
+                  "text": "First confirm the tests pass and both implementations return equal results under the same input."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Reproduce one failure"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Choose a failure from variant A, B, or C. Predict the diagnostic first. Reproduce it in a training workspace or a copy, then record the observation and exit code."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Correct one confirmed cause"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Select the next check by using the symptom table. Make one corrective change and use the same input to repeat the run. Explain which observation confirms recovery."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Test a neighboring case"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For A, repeat the lookup and check the "
+          },
+          {
+            "kind": "code",
+            "text": "payload"
+          },
+          {
+            "text": " fields. For B, verify that both project versions still run in their own environments. For C, run the full suite and compare the output and function profiles of the original scan and the one-pass implementation you wrote."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Locate the boundary"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Did the command stop before import, during the version check, or at a test assertion? Find the last state you can confirm."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Keep the control"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Hold the input, requirement files, and command arguments steady. A single well-chosen change helps you connect the result to the correction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Variant A recovers in the correct project directory. Variant B recovers when you use the project's own Python. Variant C recovers when the flag normalization handles whitespace. Support the diagnosis with your own observations from the failing and recovered runs."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

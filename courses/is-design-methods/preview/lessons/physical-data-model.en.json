@@ -1,0 +1,837 @@
+{
+  "schemaVersion": 1,
+  "courseId": "is-design-methods",
+  "lessonId": "is-design-methods.physical-data-model",
+  "locale": "en",
+  "title": "Move to a physical data model",
+  "sourceSha256": "53dbacb1b78bbcfec67e4da5de49668611e3f56d7652a090193411eb2764882c",
+  "lab": false,
+  "practiceTitle": "Practice",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " Translate the "
+          },
+          {
+            "kind": "link",
+            "text": "logical model",
+            "lesson": "is-design-methods.logical-data-model"
+          },
+          {
+            "text": " into SQLite tables. Explain your types, constraints and index. Check one valid row and several invalid examples, then identify which rules belong to the registration service. Run every operation in a new local teaching database using the "
+          },
+          {
+            "kind": "link",
+            "text": "M4 brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Choose how to store each concept"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A physical model explains how a chosen database stores values and checks constraints. DDL is the set of commands that defines that structure. Start with a data dictionary. For each field, record its meaning, an example, its type, whether a missing value is allowed and the requirement it comes from. Decide what values must survive storage before choosing how to represent them."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Concept"
+            }
+          ],
+          [
+            {
+              "text": "Physical choice"
+            }
+          ],
+          [
+            {
+              "text": "Reason"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Saved request number"
+              }
+            ],
+            [
+              {
+                "text": "Text primary key "
+              },
+              {
+                "kind": "code",
+                "text": "request.request_id"
+              }
+            ],
+            [
+              {
+                "text": "Lookup and the outgoing "
+              },
+              {
+                "kind": "code",
+                "text": "requestNumber"
+              },
+              {
+                "text": " both use the complete value "
+              },
+              {
+                "kind": "code",
+                "text": "R-101"
+              },
+              {
+                "text": "."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Equipment code"
+              }
+            ],
+            [
+              {
+                "text": "Text key "
+              },
+              {
+                "kind": "code",
+                "text": "equipment.asset_code"
+              },
+              {
+                "text": " and a required reference in the request"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "A-17"
+              },
+              {
+                "text": " already identifies equipment in the teaching catalog. The reference prevents an unknown code."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Employee operation key"
+              }
+            ],
+            [
+              {
+                "text": "Text fields "
+              },
+              {
+                "kind": "code",
+                "text": "reporter_id"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "operation_key"
+              },
+              {
+                "text": " with a constraint on the pair"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " may use "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": " independently. Two individual uniqueness constraints would express a different rule."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Description"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "TEXT NOT NULL"
+              }
+            ],
+            [
+              {
+                "text": "A missing description is rejected. Exact replay compares the original value, including spaces. "
+              },
+              {
+                "kind": "code",
+                "text": "NOT NULL"
+              },
+              {
+                "text": " alone permits an empty string."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Dispatch outcome"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "status"
+              },
+              {
+                "text": " and optional "
+              },
+              {
+                "kind": "code",
+                "text": "accepted_at"
+              }
+            ],
+            [
+              {
+                "text": "While the outcome is unknown, there is no acceptance time. "
+              },
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": " requires one. The dictionary should state the teaching timestamp format."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The equipment code is a natural key here because it already identifies the object. If the business can rename the code, discuss using a separate stable identifier. A technical "
+          },
+          {
+            "kind": "code",
+            "text": "observation_id"
+          },
+          {
+            "text": " suits dispatch observations because consecutive events for one dispatch may have the same outcome. Making the outcome a key would remove the ability to store several such observations."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Connect the tables and define the transaction boundary"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "physical-data-model.en",
+        "source": "erDiagram\n    %%{init: {\"er\":{\"minEntityHeight\":35,\"minEntityWidth\":80,\"entityPadding\":5,\"nodeSpacing\":25,\"rankSpacing\":35}}}%%\n    accTitle: Physical tables in the SQLite exercise\n    accDescr: Each request has one employee and one equipment item. A request number identifies at most one dispatch job. Each job may have zero or more observations.\n    ACCOUNT ||--o{ REQUEST : \"reporter_id\"\n    EQUIPMENT ||--o{ REQUEST : \"asset_code\"\n    REQUEST ||--o| DISPATCH_JOB : \"request_id\"\n    DISPATCH_JOB ||--o{ DISPATCH_OBSERVATION : \"request_id\"\n    ACCOUNT {\n        TEXT account_id PK\n    }\n    EQUIPMENT {\n        TEXT asset_code PK\n    }\n    REQUEST {\n        TEXT request_id PK\n        TEXT reporter_id FK\n        TEXT operation_key\n        TEXT asset_code FK\n        TEXT description\n    }\n    DISPATCH_JOB {\n        TEXT request_id PK, FK\n        TEXT status\n        TEXT accepted_at\n    }\n    DISPATCH_OBSERVATION {\n        INTEGER observation_id PK\n        TEXT request_id FK\n        TEXT outcome\n        TEXT evidence_ref\n    }",
+        "title": "Physical tables in the SQLite exercise",
+        "description": "Each request has one employee and one equipment item. A request number identifies at most one dispatch job. Each job may have zero or more observations."
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "code",
+            "text": "dispatch_job.request_id"
+          },
+          {
+            "text": " serves two purposes. Its foreign key ensures that the request exists. Its primary key restricts the request to one job. A request can exist without its job at the table level, so this relationship is one to zero or one. The teaching registration workflow writes both rows in one transaction and issues the number after commit. Failed insertion of a job calls for rolling back the entire registration. A foreign key and unique constraint alone do not create that transaction."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Composite uniqueness on "
+          },
+          {
+            "kind": "code",
+            "text": "(reporter_id, operation_key)"
+          },
+          {
+            "text": " helps find the original operation. For a new input with the same pair, the service compares "
+          },
+          {
+            "kind": "code",
+            "text": "asset_code"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "description"
+          },
+          {
+            "text": ". An exact match returns the prior number. Changed fields yield an explicit conflict and leave the existing row intact. A "
+          },
+          {
+            "kind": "code",
+            "text": "UNIQUE"
+          },
+          {
+            "text": " error on a direct insert shows that the second row is forbidden. The error alone cannot say which replay response the caller needs."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Test one constraint at a time"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Enable foreign keys on each SQLite connection before starting a transaction. Verify the setting. When the setting is 0, a test with an unknown reference may succeed and give the wrong impression about the schema."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "PRAGMA foreign_keys = ON;\nPRAGMA foreign_keys;\nSELECT request_id, asset_code\nFROM request\nWHERE request_id = 'R-101';",
+        "language": "sql"
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Rule"
+            }
+          ],
+          [
+            {
+              "text": "Minimal invalid input"
+            }
+          ],
+          [
+            {
+              "text": "Expected observation in the corrected schema"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Foreign key"
+              }
+            ],
+            [
+              {
+                "text": "Known employee and unknown equipment code"
+              }
+            ],
+            [
+              {
+                "text": "Insertion is rejected."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Pair uniqueness"
+              }
+            ],
+            [
+              {
+                "text": "A second insert with a fresh number and the original employee and key pair"
+              }
+            ],
+            [
+              {
+                "text": "Insertion is rejected. The same key is allowed for a different employee when all other fields are valid."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Required and allowed values"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "description = NULL"
+              },
+              {
+                "text": " in one check and an invalid job status in another"
+              }
+            ],
+            [
+              {
+                "text": "Each is rejected by its own constraint."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Row consistency"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "ACCEPTED"
+              },
+              {
+                "text": " without an acceptance time"
+              }
+            ],
+            [
+              {
+                "text": "The row is rejected. Evidence for the same job needs a separate check."
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Rejection of one statement does not always roll back the transaction. To check atomicity, roll back explicitly after the error and search for the number again. Start each negative case with known inputs. A bad reference could hide a failure to enforce the "
+          },
+          {
+            "kind": "code",
+            "text": "CHECK"
+          },
+          {
+            "text": " you meant to exercise. A SQLite "
+          },
+          {
+            "kind": "code",
+            "text": "CHECK"
+          },
+          {
+            "text": " can permit an expression that evaluates to "
+          },
+          {
+            "kind": "code",
+            "text": "NULL"
+          },
+          {
+            "text": ". Required fields therefore need "
+          },
+          {
+            "kind": "code",
+            "text": "NOT NULL"
+          },
+          {
+            "text": ", and the rule linking status to time calls for explicit "
+          },
+          {
+            "kind": "code",
+            "text": "IS NULL"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "IS NOT NULL"
+          },
+          {
+            "text": " conditions. "
+          },
+          {
+            "kind": "code",
+            "text": "STRICT"
+          },
+          {
+            "text": " checks type representation. Valid states and business rules need their own definitions."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Add an index for a query and measure separately"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Lookup by number uses the primary key. Identify a second query, such as finding requests for a given "
+          },
+          {
+            "kind": "code",
+            "text": "asset_code"
+          },
+          {
+            "text": ". Consider an index on "
+          },
+          {
+            "kind": "code",
+            "text": "request(asset_code)"
+          },
+          {
+            "text": " for that query. An index costs storage and extra work on writes. Keep uniqueness of the employee and key pair as a constraint because it protects the rule independently of query frequency."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "EXPLAIN QUERY PLAN\nSELECT request_id\nFROM request\nWHERE asset_code = 'A-17';\n\nPRAGMA foreign_key_check;",
+        "language": "sql"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A plan shows the access strategy for the data and conditions in that run. A scan can be appropriate on a tiny fixture with an index. Keep the query and input rows when comparing schemas. A recorded plan and matching output clarify the access strategy. They establish no real service throughput, Q1/Q2 targets or concurrent PostgreSQL behavior."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Why would separate "
+            },
+            {
+              "kind": "code",
+              "text": "UNIQUE"
+            },
+            {
+              "text": " constraints on employee and key break R2? Give valid rows that would become impossible to save."
+            }
+          ],
+          [
+            {
+              "text": "Does one row in "
+            },
+            {
+              "kind": "code",
+              "text": "request"
+            },
+            {
+              "text": " prove a "
+            },
+            {
+              "kind": "code",
+              "text": "dispatch_job"
+            },
+            {
+              "text": " row must exist? Distinguish the table rule from completed registration."
+            }
+          ],
+          [
+            {
+              "text": "Why do you test "
+            },
+            {
+              "kind": "code",
+              "text": "ACCEPTED"
+            },
+            {
+              "text": " without a time using an existing request? Propose a separate negative check for the foreign key."
+            }
+          ],
+          [
+            {
+              "text": "The coordinator looks up a request by number and now wants all requests for one equipment code. What new index would you consider and what could a plan comparison teach you?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the model"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A foreign key checks for a parent row. A composite uniqueness constraint protects the full pair. A transaction groups the actions of one workflow."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint for the self-check"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Use "
+              },
+              {
+                "kind": "code",
+                "text": "staff-a"
+              },
+              {
+                "text": ", "
+              },
+              {
+                "kind": "code",
+                "text": "staff-b"
+              },
+              {
+                "text": " and "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ". Choose one condition per experiment and leave everything else valid."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your reasoning"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Both employees may use "
+              },
+              {
+                "kind": "code",
+                "text": "K-7"
+              },
+              {
+                "text": ", and one employee may use different keys. The job's foreign and primary key provide zero or one matching row. The registration transaction establishes that a saved request has a job after this workflow commits. Test an invalid status on an existing request. Compare lookup by equipment with and without its index and record that the returned rows match."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Assignment and inputs"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Use the synthetic input in the "
+          },
+          {
+            "kind": "link",
+            "text": "M4 brief",
+            "asset": "m4-brief"
+          },
+          {
+            "text": " and start from the previous lesson's logical schema. For each field affected by R1–R3, provide one allowed and one invalid example."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "What to prepare"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Make three files or sections for DDL, the dictionary and a run log. Create accounts and equipment before requests and dispatch jobs. Keep observations separate from the current job state. Before each run, write a prediction, execute one operation using a clean copy or savepoint, then inspect the resulting state. For a first successful run, show that two employees using the same key have separate requests and can find each by its number."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "How to check"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Try an unknown reference, a duplicate pair, a missing description and an invalid status separately. Simulate a registration whose job insert fails after the request insert. Roll back and look up its number to confirm the incomplete pair is absent. Keep the input rows and errors or honestly mark a run as not executed. Identify the rules carried by DDL and those that remain part of the registration procedure."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "List tables in dependency order. Draw separate arrows for a foreign key and for the operations committed together."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For the composite uniqueness test, vary only the two fields of the pair. For the transaction failure, insert a valid request and make exactly one field of its job invalid."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare the model after an attempt"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Compare with the "
+              },
+              {
+                "kind": "link",
+                "text": "teaching SQL",
+                "file": "artifacts/workshop-data-model.sql"
+              },
+              {
+                "text": ". Identify where the service handles an exact replay and where SQLite prevents a duplicate. Record the constraint results separately from the expected business response."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Transfer the method to equipment reservations. The user supplies a replay key, a reservation number is issued after saving and confirmation history is kept separately. Propose a primary key, a composite constraint and one incomplete-transaction check."
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare your transfer"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A reservation number identifies the saved row, and the user and key pair uniquely identifies the operation. A failed second write should leave both parts absent after rollback. Events for one reservation receive separate identifiers."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

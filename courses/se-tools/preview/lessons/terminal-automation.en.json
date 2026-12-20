@@ -1,0 +1,1218 @@
+{
+  "schemaVersion": 1,
+  "courseId": "se-tools",
+  "lessonId": "se-tools.terminal-automation",
+  "locale": "en",
+  "title": "Development automation basics",
+  "sourceSha256": "7abc8fb58913992a62bf02f09a93c80713cd8a29f2710c34774f75c4031765e4",
+  "lab": true,
+  "practiceTitle": "Lab",
+  "stages": {
+    "explanation": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "kind": "strong",
+            "text": "Outcome."
+          },
+          {
+            "text": " You will build a small PowerShell script that verifies the training kit, gives a precise reason for a failure, and confirms readiness on a successful repeat run."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "You found the extracted project manually, checked the teaching ZIP, and ran the tests. A colleague will need to repeat the check after the next extraction. A script makes the order of checks explicit and keeps a consistent report format when one check stops the run."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Turn the manual steps into a clear plan"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open a separate teaching folder with the unpacked starter and a PowerShell terminal there. In VS Code, open that folder and choose Terminal → New Terminal. Enter "
+          },
+          {
+            "kind": "code",
+            "text": "Get-Location"
+          },
+          {
+            "text": " after the "
+          },
+          {
+            "kind": "code",
+            "text": "PS"
+          },
+          {
+            "text": " prompt and press Enter. Verify that the current folder holds "
+          },
+          {
+            "kind": "code",
+            "text": "check-workspace.ps1"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk"
+          },
+          {
+            "text": ". Script execution must be allowed by the settings of your training environment. On the checked computer, policy blocked direct "
+          },
+          {
+            "kind": "code",
+            "text": ".ps1"
+          },
+          {
+            "text": " execution in Windows PowerShell 5.1. Follow the manual steps there and record the limitation. Use the available PowerShell 7 for a full run if script execution is permitted, and record its version."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "A script is a text file containing commands and rules for running them. "
+          },
+          {
+            "kind": "strong",
+            "text": "Parameters"
+          },
+          {
+            "text": " give it the project path and the selected Python interpreter. An "
+          },
+          {
+            "kind": "code",
+            "text": "if"
+          },
+          {
+            "text": " statement selects a branch based on a condition. A "
+          },
+          {
+            "kind": "code",
+            "text": "foreach"
+          },
+          {
+            "text": " loop repeats one check for every required file. The result is collected in JSON so that it can be saved and compared with another run."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Stage"
+            }
+          ],
+          [
+            {
+              "text": "What to check"
+            }
+          ],
+          [
+            {
+              "text": "What a failure shows"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "kind": "code",
+                "text": "project"
+              }
+            ],
+            [
+              {
+                "text": "An existing teaching directory was supplied"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "project_directory_not_found"
+              },
+              {
+                "text": " and script exit code 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "files"
+              }
+            ],
+            [
+              {
+                "text": "The required ZIP, launcher, source file and tests are present"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "required_file_not_found"
+              },
+              {
+                "text": " with the path and exit code 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "python"
+              }
+            ],
+            [
+              {
+                "text": "The selected Python 3.12+ with SQLite 3.37+ runs"
+              }
+            ],
+            [
+              {
+                "text": "The reason for the environment failure and exit code 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "integrity"
+              }
+            ],
+            [
+              {
+                "text": "The SHA-256 of the accepted 1.1.2 archive matches the reference value"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "package_sha256_mismatch"
+              },
+              {
+                "text": " and exit code 2"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "kind": "code",
+                "text": "tests"
+              }
+            ],
+            [
+              {
+                "text": "Teaching tests were discovered and ran successfully"
+              }
+            ],
+            [
+              {
+                "kind": "code",
+                "text": "tests_failed"
+              },
+              {
+                "text": " or a discovery issue and exit code 3"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "diagram",
+        "id": "terminal-automation.en",
+        "source": "flowchart TD\n    accTitle: Order of the project readiness checks\n    accDescr: The folder, required files, version and archive hash come before tests, and the report identifies a failure stage or success\n    A[\"Project and Python parameters\"] --> B[\"Folder and required files\"]\n    B --> C[\"Python and SQLite versions\"]\n    C --> D[\"SHA-256 of the teaching ZIP\"]\n    D --> E[\"Tests in the project directory\"]\n    B --> F[\"Preparation failed: 2\"]\n    C --> F\n    D --> F\n    E --> G[\"Tests failed: 3\"]\n    E --> H[\"Ready: 0\"]\n    F --> R[\"One JSON report\"]\n    G --> R\n    H --> R",
+        "title": "Order of the project readiness checks",
+        "description": "The folder, required files, version and archive hash come before tests, and the report identifies a failure stage or success"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The starter requires "
+          },
+          {
+            "kind": "code",
+            "text": "packages/service-desk-1.1.2.zip"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "release_lab.py"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "checks/test_release_lab.py"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "kind": "code",
+            "text": "source/service_desk/__main__.py"
+          },
+          {
+            "text": ". Build paths with "
+          },
+          {
+            "kind": "code",
+            "text": "Join-Path"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "code",
+            "text": "Test-Path -LiteralPath ... -PathType Leaf"
+          },
+          {
+            "text": " checks for a file. Pass a path with spaces as one parameter value. Enter the project folder temporarily for testing with "
+          },
+          {
+            "kind": "code",
+            "text": "Push-Location"
+          },
+          {
+            "text": ", and restore the original folder with "
+          },
+          {
+            "kind": "code",
+            "text": "Pop-Location"
+          },
+          {
+            "text": " in "
+          },
+          {
+            "kind": "code",
+            "text": "finally"
+          },
+          {
+            "text": ". Keep the original teaching archive available for repeat verification."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Define success before writing the script"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Open your copy of "
+          },
+          {
+            "kind": "code",
+            "text": "check-workspace.ps1"
+          },
+          {
+            "text": " in an editor. Find "
+          },
+          {
+            "kind": "code",
+            "text": "param(...)"
+          },
+          {
+            "text": " and the starter's reporting block. Run it once. "
+          },
+          {
+            "kind": "code",
+            "text": "-ProjectRoot"
+          },
+          {
+            "text": " receives a path relative to the current terminal directory. "
+          },
+          {
+            "kind": "code",
+            "text": "-Python"
+          },
+          {
+            "text": " receives the verified "
+          },
+          {
+            "kind": "code",
+            "text": "$workspaceInterpreter"
+          },
+          {
+            "text": " path from M1. Enter the two lines in order."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& ./check-workspace.ps1 -ProjectRoot './examples/nexus-service-desk' -Python $workspaceInterpreter\n$checkExit = $LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The initial starter should report "
+          },
+          {
+            "kind": "code",
+            "text": "status: todo"
+          },
+          {
+            "text": " and exit 2. Open the script and explain why it returns that result. An implemented check should report "
+          },
+          {
+            "kind": "code",
+            "text": "status: passed"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "stage: complete"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "testExitCode: 0"
+          },
+          {
+            "text": ", empty "
+          },
+          {
+            "kind": "code",
+            "text": "issues"
+          },
+          {
+            "text": ", and script exit code 0. A preparation failure should report "
+          },
+          {
+            "kind": "code",
+            "text": "status: failed"
+          },
+          {
+            "text": ", the current stage, "
+          },
+          {
+            "kind": "code",
+            "text": "testExitCode: null"
+          },
+          {
+            "text": ", and exit code 2. On a test failure "
+          },
+          {
+            "kind": "code",
+            "text": "testExitCode"
+          },
+          {
+            "text": " records Python's code and the script returns 3. A run with zero discovered tests cannot establish readiness even if Python exits with 0."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Run the following manual test command inside "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk"
+          },
+          {
+            "text": ". Run the script itself from the starter root. The "
+          },
+          {
+            "kind": "code",
+            "text": "discover"
+          },
+          {
+            "text": " command finds tests, "
+          },
+          {
+            "kind": "code",
+            "text": "-s checks"
+          },
+          {
+            "text": " names the folder, and "
+          },
+          {
+            "kind": "code",
+            "text": "-q"
+          },
+          {
+            "text": " shortens the report."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -m unittest discover -s checks -q\n$testsExit = $LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "The reference SHA-256 of the 1.1.2 archive is "
+          },
+          {
+            "kind": "code",
+            "text": "3cb8a9eff05833a11f3aa45d4ce93b942e6b11888ab614013c68dbd155513b84"
+          },
+          {
+            "text": ". Use the selected Python for a manual comparison from the project directory. "
+          },
+          {
+            "kind": "code",
+            "text": "file_digest"
+          },
+          {
+            "text": " reads a binary file in parts and computes SHA-256. Mode "
+          },
+          {
+            "kind": "code",
+            "text": "rb"
+          },
+          {
+            "text": " opens it for reading bytes."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B -c \"import hashlib,pathlib; print(hashlib.file_digest(pathlib.Path('packages/service-desk-1.1.2.zip').open('rb'),'sha256').hexdigest())\"",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In your script, save "
+          },
+          {
+            "kind": "code",
+            "text": "$LASTEXITCODE"
+          },
+          {
+            "text": " after the native command separately from its output. "
+          },
+          {
+            "kind": "code",
+            "text": "try/catch"
+          },
+          {
+            "text": " handles PowerShell execution errors of the appropriate kind. Use a direct comparison to detect a nonzero native exit code. Set the stage before each check so the JSON can identify where a failure occurred. To keep a report, redirect the script's result to a new teaching JSON file with "
+          },
+          {
+            "kind": "code",
+            "text": ">"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "PowerShell error handling",
+            "external": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_try_catch_finally"
+          },
+          {
+            "text": ". "
+          },
+          {
+            "kind": "link",
+            "text": "The unittest command-line interface",
+            "external": "https://docs.python.org/3.12/library/unittest.html#command-line-interface"
+          },
+          {
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "text": [
+          {
+            "text": "Verify that the script distinguishes failure causes"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Check a clean extraction and a separate copy with spaces in the path. Record two executions of the same kit. For failure cases, use new separate copies. A bad directory argument should stop the directory check. A copy with a missing required file should report "
+          },
+          {
+            "kind": "code",
+            "text": "files"
+          },
+          {
+            "text": ". A copy with a pre-modified teaching ZIP should report "
+          },
+          {
+            "kind": "code",
+            "text": "integrity"
+          },
+          {
+            "text": ". Keep distinct paths for the clean and disposable copies."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "For a controlled test failure, add "
+          },
+          {
+            "kind": "code",
+            "text": "checks/test_m2_expected_failure.py"
+          },
+          {
+            "text": " inside a copy. Write one deliberately false assertion. Keep the earlier successful report separately."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "import unittest\n\nclass TeachingFailure(unittest.TestCase):\n    def test_observation_differs(self):\n        self.assertEqual(\"actual\", \"expected\")",
+        "language": "python"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect "
+          },
+          {
+            "kind": "code",
+            "text": "tests_failed"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "kind": "code",
+            "text": "testExitCode: 1"
+          },
+          {
+            "text": " and wrapper exit code 3. Check the stage in the JSON. Return to the unchanged clean extraction and repeat the successful run. That gives you checkable recovery evidence. The script checks the kit's readiness. Separate registration and readback show the state of a specific teaching database."
+          }
+        ]
+      }
+    ],
+    "selfcheck": [
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          [
+            {
+              "text": "Which parameters let you check a project whose path contains spaces?"
+            }
+          ],
+          [
+            {
+              "text": "Why loop through the required paths before starting Python?"
+            }
+          ],
+          [
+            {
+              "text": "How does "
+            },
+            {
+              "kind": "code",
+              "text": "testExitCode"
+            },
+            {
+              "text": " differ from the script's exit code?"
+            }
+          ],
+          [
+            {
+              "text": "The archive hash matches the reference value. What else do you need to check before claiming readiness?"
+            }
+          ],
+          [
+            {
+              "text": "What outcome would confirm recovery from a controlled failure?"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Recall the theory"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "A script repeats small, observable checks. "
+              },
+              {
+                "kind": "code",
+                "text": "param"
+              },
+              {
+                "text": " receives inputs, "
+              },
+              {
+                "kind": "code",
+                "text": "foreach"
+              },
+              {
+                "text": " checks a list of paths, and "
+              },
+              {
+                "kind": "code",
+                "text": "if"
+              },
+              {
+                "text": " selects what happens next. JSON preserves the final observations."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint. Mark the boundary of each stage"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Decide what must be true before the environment, archive and test checks begin. Record the stage and expected codes for each kind of failure."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Check your answers after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              [
+                {
+                  "text": "Pass one quoted path to "
+                },
+                {
+                  "kind": "code",
+                  "text": "-ProjectRoot"
+                },
+                {
+                  "text": " and the verified executable to "
+                },
+                {
+                  "kind": "code",
+                  "text": "-Python"
+                },
+                {
+                  "text": "."
+                }
+              ],
+              [
+                {
+                  "text": "One loop applies the same check to every file, and an incomplete kit stops before tests run."
+                }
+              ],
+              [
+                {
+                  "kind": "code",
+                  "text": "testExitCode"
+                },
+                {
+                  "text": " reports the test process outcome. The wrapper's code distinguishes success, preparation failure and a test-check failure."
+                }
+              ],
+              [
+                {
+                  "text": "Verify the files, environment versions, discovery and outcome of the tests. Examine the run report."
+                }
+              ],
+              [
+                {
+                  "text": "Repeat the same working scenario after returning to the clean kit. Look for "
+                },
+                {
+                  "kind": "code",
+                  "text": "passed"
+                },
+                {
+                  "text": ", "
+                },
+                {
+                  "kind": "code",
+                  "text": "complete"
+                },
+                {
+                  "text": " and both zero codes."
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "practice": [
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Automating verification and launch of a software project. Build the Service Desk 1.1.2 kit checker, complete a manual working launch, and document both success and failure."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Prepare the archive and synthetic data"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Extract the starter into a new folder. Enter "
+          },
+          {
+            "kind": "code",
+            "text": "examples/nexus-service-desk"
+          },
+          {
+            "text": ". Check the 1.1.2 archive and the interpreter and SQLite versions. Use "
+          },
+          {
+            "kind": "code",
+            "text": "observe-m2"
+          },
+          {
+            "text": " as a new lab name. To repeat, choose a new name and use it in all commands for that run. "
+          },
+          {
+            "kind": "code",
+            "text": "verify"
+          },
+          {
+            "text": " checks the package, and "
+          },
+          {
+            "kind": "code",
+            "text": "install"
+          },
+          {
+            "text": " extracts the teaching application into your lab folder."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B release_lab.py --lab observe-m2 verify packages/service-desk-1.1.2.zip\n& $workspaceInterpreter -B release_lab.py --lab observe-m2 install packages/service-desk-1.1.2.zip",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "After "
+          },
+          {
+            "kind": "code",
+            "text": "verified"
+          },
+          {
+            "text": " and a successful installation, use "
+          },
+          {
+            "kind": "code",
+            "text": "activate"
+          },
+          {
+            "text": " to select the release and "
+          },
+          {
+            "kind": "code",
+            "text": "run init"
+          },
+          {
+            "text": " to create an empty SQLite file. Expect "
+          },
+          {
+            "kind": "code",
+            "text": "initialized"
+          },
+          {
+            "text": ". Stop on the first unexpected result."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B release_lab.py --lab observe-m2 activate 1.1.2\n& $workspaceInterpreter -B release_lab.py --lab observe-m2 run init",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Send a teaching JSON object on standard input. Save the normal response, diagnostics and code separately. The local file names are for the new training extraction."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "'{\"equipmentCode\":\"A-17\",\"description\":\"M2 control\"}' | & $workspaceInterpreter -B release_lab.py --lab observe-m2 run register --employee staff-a --key M2-01 > './m2-register.json' 2> './m2-register-diagnostic.txt'\n$registerExit = $LASTEXITCODE\nGet-Content -LiteralPath './m2-register.json'",
+        "language": "powershell"
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Expect "
+          },
+          {
+            "kind": "code",
+            "text": "registered"
+          },
+          {
+            "text": " and exit code 0. The sample uses "
+          },
+          {
+            "kind": "code",
+            "text": "R-101"
+          },
+          {
+            "text": ", the expected first number in a clean database. Use the number from your own confirmation. "
+          },
+          {
+            "kind": "code",
+            "text": "find"
+          },
+          {
+            "text": " starts a fresh process that reads the same database. Check the number, equipment code "
+          },
+          {
+            "kind": "code",
+            "text": "A-17"
+          },
+          {
+            "text": ", and description "
+          },
+          {
+            "kind": "code",
+            "text": "M2 control"
+          },
+          {
+            "text": " in the "
+          },
+          {
+            "kind": "code",
+            "text": "found"
+          },
+          {
+            "text": " response. On rejection, read the code and reason before registering again."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "text": "& $workspaceInterpreter -B release_lab.py --lab observe-m2 run find R-101\n$findExit = $LASTEXITCODE",
+        "language": "powershell"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Implement checks and distinguish failures"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "In your copy of the script, check the required paths, versions and SHA-256 before running tests. Return in the terminal to the starter root containing "
+          },
+          {
+            "kind": "code",
+            "text": "check-workspace.ps1"
+          },
+          {
+            "text": ". Record the stage and reason when checks fail. Show a pass from a path with spaces. Prepare controlled cases for a missing directory, a missing file, a changed archive and failed tests. After each run, record the script code and check that the JSON explains the outcome."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Repeat the pass and finish the record"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Read the "
+          },
+          {
+            "kind": "link",
+            "text": "lab brief",
+            "asset": "m2-brief"
+          },
+          {
+            "text": ". Save your observations in the "
+          },
+          {
+            "kind": "link",
+            "text": "editable record",
+            "asset": "m2-template"
+          },
+          {
+            "text": ", then open the "
+          },
+          {
+            "kind": "link",
+            "text": "worked example",
+            "asset": "m2-example"
+          },
+          {
+            "text": " after your own attempt."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Return to the clean extraction and rerun the check. Record its path and command, PowerShell, Python and SQLite versions, SHA-256, how many tests were discovered, and both codes. Read the previous teaching record in a new process. Submit your completed script, passing JSON report, actual evidence for the four failures, and proof of repeat readback."
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "header": [
+          [
+            {
+              "text": "Criterion"
+            }
+          ],
+          [
+            {
+              "text": "Evidence"
+            }
+          ]
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Repeatable launch"
+              }
+            ],
+            [
+              {
+                "text": "Two passing runs, including a copy with spaces in the path"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Distinct failure causes"
+              }
+            ],
+            [
+              {
+                "text": "Four inputs, distinct stages and codes, and actual JSON reports"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Tests ran"
+              }
+            ],
+            [
+              {
+                "text": "Discovered tests and the saved Python exit code"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Saved state survived"
+              }
+            ],
+            [
+              {
+                "text": "The same number and fields read by a new process"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 1. Start with a small predictable check"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Check "
+              },
+              {
+                "kind": "code",
+                "text": "ProjectRoot"
+              },
+              {
+                "text": " and a single file. State the expected result and run the script with a missing directory. Add the other paths before moving on to Python."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Hint 2. Read the code together with the stage"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "For code 2, read "
+              },
+              {
+                "kind": "code",
+                "text": "stage"
+              },
+              {
+                "text": " and the first entry in "
+              },
+              {
+                "kind": "code",
+                "text": "issues"
+              },
+              {
+                "text": ". For code 3, compare this with "
+              },
+              {
+                "kind": "code",
+                "text": "testExitCode"
+              },
+              {
+                "text": " and the discovered-test count. Recovery requires a new run."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "details",
+        "summary": [
+          {
+            "text": "Compare with the reference after trying"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": [
+              {
+                "text": "Open the separate worked archive. Compare the order of failure checks, the discovery check, and restoration of the original location. Use the same teaching copies to verify "
+              },
+              {
+                "kind": "code",
+                "text": "passed"
+              },
+              {
+                "text": " and exit 0, preparation failure and exit 2, and test failure and exit 3."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "text": [
+          {
+            "text": "Transfer"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": [
+          {
+            "text": "Adapt the plan to local teaching bookings. Select three required files, state an interpreter requirement, and hash one synthetic fixture. Build a small copy of the script with checks for one good case and a missing file. Save both JSON results and explain how someone could repeat the experiment. A complete booking product belongs to a separate task."
+          }
+        ]
+      }
+    ]
+  }
+}
